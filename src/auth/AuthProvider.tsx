@@ -1,5 +1,5 @@
 import type { Session } from '@supabase/supabase-js';
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
 import { initI18n } from '@/i18n';
 import type { Database } from '@/lib/database.types';
@@ -21,24 +21,38 @@ const AuthContext = createContext<AuthState | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
-  const [profile, setProfile] = useState<Profile | null>(null);
-  const [loading, setLoading] = useState(true);
+  // The profile together with the user it was loaded for: a new session counts as loading until
+  // its own profile lands, so a fresh login is never briefly a plain "user".
+  const [loaded, setLoaded] = useState<{ userId: string | null; profile: Profile | null } | null>(null);
+  const [starting, setStarting] = useState(true);
+  const latestUser = useRef<string | null>(null);
 
   const loadProfile = useCallback(async (userId: string | undefined) => {
+    latestUser.current = userId ?? null;
     if (!userId) {
-      setProfile(null);
+      setLoaded({ userId: null, profile: null });
       return;
     }
-    const { data } = await supabase.from('profiles').select('*').eq('id', userId).single();
-    setProfile(data ?? null);
-    if (data?.language) initI18n(data.language);
+    let data: Profile | null = null;
+    try {
+      data = (await supabase.from('profiles').select('*').eq('id', userId).single()).data ?? null;
+    } finally {
+      // A slower load for a previous user must not overwrite the current one.
+      if (latestUser.current === userId) {
+        setLoaded({ userId, profile: data });
+        if (data?.language) initI18n(data.language);
+      }
+    }
   }, []);
 
   useEffect(() => {
     supabase.auth.getSession().then(async ({ data }) => {
       setSession(data.session);
-      await loadProfile(data.session?.user.id);
-      setLoading(false);
+      try {
+        await loadProfile(data.session?.user.id);
+      } finally {
+        setStarting(false);
+      }
     });
     const { data: sub } = supabase.auth.onAuthStateChange((_event, next) => {
       setSession(next);
@@ -47,6 +61,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
     return () => sub.subscription.unsubscribe();
   }, [loadProfile]);
+
+  const userId = session?.user.id ?? null;
+  const profileReady = loaded !== null && loaded.userId === userId;
+  const profile = profileReady ? loaded.profile : null;
+  const loading = starting || (session !== null && !profileReady);
 
   const value = useMemo<AuthState>(
     () => ({
