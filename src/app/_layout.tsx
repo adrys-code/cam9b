@@ -1,5 +1,3 @@
-import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold } from '@expo-google-fonts/inter';
-import { SpaceGrotesk_500Medium, SpaceGrotesk_700Bold } from '@expo-google-fonts/space-grotesk';
 import { getLocales } from 'expo-localization';
 import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
@@ -19,12 +17,17 @@ initI18n(startupLanguage(Platform.OS, getLocales().map((l) => l.languageTag)));
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
 export default function RootLayout() {
+  // Keys are the fontFamily names in src/theme/tokens.ts (files and licences in assets/fonts).
   const [fontsLoaded] = useFonts({
-    Inter_400Regular,
-    Inter_500Medium,
-    Inter_600SemiBold,
-    SpaceGrotesk_500Medium,
-    SpaceGrotesk_700Bold,
+    ArchivoDisplay: require('../../assets/fonts/ArchivoDisplay.ttf'),
+    'ArchivoCondensed-ExtraBold': require('../../assets/fonts/ArchivoCondensed-ExtraBold.ttf'),
+    'ArchivoCondensed-Bold': require('../../assets/fonts/ArchivoCondensed-Bold.ttf'),
+    'Archivo-Regular': require('../../assets/fonts/Archivo-Regular.ttf'),
+    'Archivo-SemiBold': require('../../assets/fonts/Archivo-SemiBold.ttf'),
+    'InstrumentSerif-Regular': require('../../assets/fonts/InstrumentSerif-Regular.ttf'),
+    'InstrumentSerif-Italic': require('../../assets/fonts/InstrumentSerif-Italic.ttf'),
+    'IBMPlexMono-Regular': require('../../assets/fonts/IBMPlexMono-Regular.ttf'),
+    'IBMPlexMono-Medium': require('../../assets/fonts/IBMPlexMono-Medium.ttf'),
   });
 
   useEffect(() => {

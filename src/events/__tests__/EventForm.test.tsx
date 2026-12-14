@@ -24,6 +24,10 @@ jest.mock('../api', () => ({
 jest.mock('expo-router', () => ({
   router: { replace: jest.fn(), push: jest.fn() },
   useLocalSearchParams: () => ({ id: 'e1' }),
+  Link: ({ children }: { children: React.ReactNode }) => {
+    const { Text } = require('react-native');
+    return <Text>{children}</Text>;
+  },
 }));
 const mockAuth = { role: 'admin', session: { user: { id: 'admin-1' } }, loading: false };
 jest.mock('@/auth/AuthProvider', () => ({

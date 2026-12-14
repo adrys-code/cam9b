@@ -14,3 +14,12 @@ export function useWide(breakpoint = 768): boolean {
   const { width } = useWindowDimensions();
   return useHydrated() && width >= breakpoint;
 }
+
+/**
+ * The window width once hydrated, 0 before (pre-render and the first client render), so sizes
+ * computed with `clamp()` from src/theme/tokens start at their phone value everywhere.
+ */
+export function useViewportWidth(): number {
+  const { width } = useWindowDimensions();
+  return useHydrated() ? width : 0;
+}

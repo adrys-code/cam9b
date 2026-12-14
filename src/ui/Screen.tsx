@@ -2,23 +2,44 @@ import type { ReactNode } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { SiteFooter } from '@/public/SiteFooter';
 import { colors, space } from '@/theme/tokens';
 
-export function Screen({ children, maxWidth = 480 }: { children: ReactNode; maxWidth?: number }) {
+/**
+ * Page shell for forms and utility pages: paper background, a centred column (`maxWidth`) and the
+ * compact ink footer at the bottom. The site header comes from the Stack (src/public/SiteHeader).
+ * Designed pages with full-width bands use <Page> instead.
+ */
+export function Screen({ children, maxWidth = 480, footer = true }: { children: ReactNode; maxWidth?: number; footer?: boolean }) {
   return (
     <SafeAreaView style={styles.safe}>
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
-          <View style={[styles.inner, { maxWidth }]}>{children}</View>
+          <View style={styles.body}>
+            <View style={[styles.inner, { maxWidth }]}>{children}</View>
+          </View>
+          {footer ? <SiteFooter /> : null}
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
 
+/** Full-width page: bands (SectionContainer) stacked edge to edge, then the footer. */
+export function Page({ children, footer = 'compact', stickyHeaderIndices }: { children: ReactNode; footer?: 'compact' | 'full' | 'none'; stickyHeaderIndices?: number[] }) {
+  return (
+    <ScrollView style={styles.safe} contentContainerStyle={styles.pageScroll} stickyHeaderIndices={stickyHeaderIndices}>
+      {children}
+      {footer === 'none' ? null : <SiteFooter variant={footer} />}
+    </ScrollView>
+  );
+}
+
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
   flex: { flex: 1 },
-  scroll: { flexGrow: 1, padding: space.lg, alignItems: 'center' },
-  inner: { width: '100%', gap: space.md },
+  scroll: { flexGrow: 1 },
+  pageScroll: { flexGrow: 1 },
+  body: { flexGrow: 1, paddingHorizontal: space.lg, paddingTop: space.xxl, paddingBottom: 72, alignItems: 'center' },
+  inner: { width: '100%', gap: space.lg },
 });
