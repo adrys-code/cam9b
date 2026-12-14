@@ -36,3 +36,13 @@ describe('translation files', () => {
     expect(Object.keys(flatten(ca)).sort()).toEqual(Object.keys(flatten(es)).sort());
   });
 });
+
+describe('startup language', () => {
+  const { startupLanguage } = require('../index');
+  it('on web renders first in the static-HTML language so hydration matches', () => {
+    expect(startupLanguage('web', ['es-ES'])).toBe('ca');
+  });
+  it('on native uses the device language straight away', () => {
+    expect(startupLanguage('android', ['es-ES'])).toBe('es');
+  });
+});
