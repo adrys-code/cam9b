@@ -19,7 +19,7 @@ export default function ProfileScreen() {
       <AvatarPicker profile={profile} onChanged={refreshProfile} />
       <ProfileForm profile={profile} onSaved={refreshProfile} />
       {role === 'user' ? <Button label={t('nav.membership')} variant="accent" onPress={() => router.push('/membership')} /> : null}
-      {role === 'admin' ? <Button label={t('nav.admin')} variant="outline" onPress={() => router.push('/admin/requests')} /> : null}
+      {role === 'admin' ? <Button label={t('nav.admin')} variant="outline" onPress={() => router.push('/admin')} /> : null}
       <Button
         label={t('nav.logout')}
         variant="ghost"

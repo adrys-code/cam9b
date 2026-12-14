@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, Platform, StyleSheet, View } from 'react-native';
 
+import { AdminTabs } from '@/admin/AdminTabs';
 import { useAuth } from '@/auth/AuthProvider';
 import { listMembers, MembershipError, removeMember, setAdmin } from '@/membership/api';
 import { useLoader } from '@/lib/useLoader';
@@ -39,6 +40,7 @@ export default function MembersScreen() {
 
   return (
     <Screen maxWidth={720}>
+      <AdminTabs />
       <Title>{t('admin.membersTitle')}</Title>
       {errorKey ? <Notice tone="error">{t(errorKey)}</Notice> : null}
       {members?.map((m) => (

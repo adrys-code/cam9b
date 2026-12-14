@@ -115,6 +115,12 @@
     "errors": {
       "lastAdmin": "No puedes quitar al último administrador.",
       "notAuthorized": "No tienes permiso para hacer esto."
+    },
+    "tabs": {
+      "label": "Secciones de administración",
+      "members": "Socios",
+      "requests": "Solicitudes",
+      "material": "Material"
     }
   },
   "public": {
@@ -390,6 +396,50 @@
       "snow": "Nieve",
       "camping": "Acampada",
       "other": "Otros"
+    },
+    "admin": {
+      "title": "Material",
+      "inventory": "Inventario",
+      "newItem": "+ Nuevo artículo",
+      "noItems": "Aún no hay ningún artículo.",
+      "archived": "Archivado",
+      "units": "{{count}} u.",
+      "edit": "Editar",
+      "editLabel": "Editar {{name}}",
+      "archive": "Archivar",
+      "archiveLabel": "Archivar {{name}}",
+      "unarchive": "Recuperar",
+      "unarchiveLabel": "Recuperar {{name}}",
+      "form": {
+        "newTitle": "Nuevo artículo",
+        "editTitle": "Editar artículo",
+        "name": "Nombre",
+        "category": "Categoría",
+        "quantity": "Cantidad",
+        "notes": "Notas",
+        "photo": "Foto",
+        "addPhoto": "Añadir una foto",
+        "changePhoto": "Cambiar la foto",
+        "removePhoto": "Quitar la foto",
+        "nameRequired": "Pon un nombre al artículo.",
+        "quantityInvalid": "La cantidad debe ser un número entero, como mínimo 1."
+      },
+      "open": {
+        "title": "Reservas abiertas",
+        "none": "No hay ninguna reserva abierta.",
+        "overdue": "Vencida",
+        "dates": "{{from}} → {{to}}",
+        "pickUp": "Recogido",
+        "return": "Devuelto",
+        "incident": "Incidencia (opcional)",
+        "confirmReturn": "Confirmar la devolución",
+        "cancel": "Cancelar",
+        "incidentShown": "Incidencia: {{text}}"
+      },
+      "status": {
+        "reserved": "Reservada",
+        "picked_up": "Recogida"
+      }
     }
   }
 }

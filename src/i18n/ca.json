@@ -115,6 +115,12 @@
     "errors": {
       "lastAdmin": "No pots treure l'últim administrador.",
       "notAuthorized": "No tens permís per fer això."
+    },
+    "tabs": {
+      "label": "Seccions d’administració",
+      "members": "Socis",
+      "requests": "Sol·licituds",
+      "material": "Material"
     }
   },
   "public": {
@@ -390,6 +396,50 @@
       "snow": "Neu",
       "camping": "Acampada",
       "other": "Altres"
+    },
+    "admin": {
+      "title": "Material",
+      "inventory": "Inventari",
+      "newItem": "+ Nou article",
+      "noItems": "Encara no hi ha cap article.",
+      "archived": "Arxivat",
+      "units": "{{count}} u.",
+      "edit": "Editar",
+      "editLabel": "Editar {{name}}",
+      "archive": "Arxivar",
+      "archiveLabel": "Arxivar {{name}}",
+      "unarchive": "Recuperar",
+      "unarchiveLabel": "Recuperar {{name}}",
+      "form": {
+        "newTitle": "Nou article",
+        "editTitle": "Edita l’article",
+        "name": "Nom",
+        "category": "Categoria",
+        "quantity": "Quantitat",
+        "notes": "Notes",
+        "photo": "Foto",
+        "addPhoto": "Afegeix una foto",
+        "changePhoto": "Canvia la foto",
+        "removePhoto": "Treu la foto",
+        "nameRequired": "Posa un nom a l’article.",
+        "quantityInvalid": "La quantitat ha de ser un nombre enter, com a mínim 1."
+      },
+      "open": {
+        "title": "Reserves obertes",
+        "none": "No hi ha cap reserva oberta.",
+        "overdue": "Vençuda",
+        "dates": "{{from}} → {{to}}",
+        "pickUp": "Recollit",
+        "return": "Retornat",
+        "incident": "Incidència (opcional)",
+        "confirmReturn": "Confirma el retorn",
+        "cancel": "Cancel·lar",
+        "incidentShown": "Incidència: {{text}}"
+      },
+      "status": {
+        "reserved": "Reservada",
+        "picked_up": "Recollida"
+      }
     }
   }
 }
