@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Image, Pressable, StyleSheet, Text, View, type DimensionValue } from 'react-native';
 
 import { formatEventDate } from '@/events/dates';
+import { useNowYear } from '@/events/useNowYear';
 import { colors, fonts, radius } from '@/theme/tokens';
 import type { ReportSummary } from './api';
 
@@ -14,6 +15,7 @@ export function sortNewestFirst(reports: ReportSummary[]): ReportSummary[] {
 export function ReportCard({ report, width = '100%' }: { report: ReportSummary; width?: DimensionValue }) {
   const { i18n } = useTranslation();
   const lang = i18n.language === 'es' ? 'es' : 'ca';
+  const nowYear = useNowYear();
   return (
     <Link href={`/sortides/${report.eventId}`} asChild>
       <Pressable accessibilityRole="link" accessibilityLabel={report.title} style={{ ...styles.card, width }}>
@@ -24,7 +26,7 @@ export function ReportCard({ report, width = '100%' }: { report: ReportSummary; 
         )}
         <View style={styles.text}>
           <Text style={styles.title}>{report.title}</Text>
-          <Text style={styles.date}>{formatEventDate(report.startsAt, null, lang)}</Text>
+          <Text style={styles.date}>{formatEventDate(report.startsAt, null, lang, nowYear)}</Text>
         </View>
       </Pressable>
     </Link>

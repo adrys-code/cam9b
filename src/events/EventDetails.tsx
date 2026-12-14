@@ -6,12 +6,14 @@ import { Body, Title } from '@/ui/Text';
 
 import { coverUrl } from './api';
 import { formatEventDate } from './dates';
+import { useNowYear } from './useNowYear';
 import { isOuting, type EventCounts, type EventRow } from './types';
 
 type Props = { event: EventRow; counts: EventCounts; lang: 'ca' | 'es' };
 
 export function EventDetails({ event, counts, lang }: Props) {
   const { t } = useTranslation();
+  const nowYear = useNowYear();
   const cover = coverUrl(event.cover_path);
   const outing = isOuting(event.type);
   const full = outing && event.max_places !== null && counts.accepted >= event.max_places;
@@ -45,7 +47,7 @@ export function EventDetails({ event, counts, lang }: Props) {
       ) : null}
       <Text style={styles.badge}>{t(`events.types.${event.type}`)}</Text>
       <Title>{event.title}</Title>
-      <Text style={styles.date}>{formatEventDate(event.starts_at, event.ends_at, lang)}</Text>
+      <Text style={styles.date}>{formatEventDate(event.starts_at, event.ends_at, lang, nowYear)}</Text>
       {rows.length > 0 ? (
         <View style={styles.rows}>
           {rows.map((r) => (

@@ -51,15 +51,25 @@ export function utcToMadridParts(iso: string): { date: string; time: string } {
   return { date: `${w.year}-${pad(w.month)}-${pad(w.day)}`, time: `${pad(w.hour)}:${pad(w.minute)}` };
 }
 
+/** The Madrid calendar year at the given instant (ms). */
+export function madridYear(ms: number): number {
+  return madridWallClock(ms).year;
+}
+
 const LOCALES = { ca: 'ca-ES', es: 'es-ES' } as const;
+const dayOptions = { timeZone: TIME_ZONE, weekday: 'short', day: 'numeric', month: 'short' } as const;
 const dayFormatters = {
-  ca: new Intl.DateTimeFormat(LOCALES.ca, { timeZone: TIME_ZONE, weekday: 'short', day: 'numeric', month: 'short' }),
-  es: new Intl.DateTimeFormat(LOCALES.es, { timeZone: TIME_ZONE, weekday: 'short', day: 'numeric', month: 'short' }),
+  ca: new Intl.DateTimeFormat(LOCALES.ca, dayOptions),
+  es: new Intl.DateTimeFormat(LOCALES.es, dayOptions),
+};
+const dayYearFormatters = {
+  ca: new Intl.DateTimeFormat(LOCALES.ca, { ...dayOptions, year: 'numeric' }),
+  es: new Intl.DateTimeFormat(LOCALES.es, { ...dayOptions, year: 'numeric' }),
 };
 
-// "ds. 12 de des." / "sáb 12 dic": built from parts so the punctuation is ours, not ICU's.
-function formatDay(iso: string, lang: 'ca' | 'es'): string {
-  return dayFormatters[lang]
+// "ds. 12 de des." / "sáb 12 dic" (+ " 2025"): built from parts so the punctuation is ours, not ICU's.
+function formatDay(iso: string, lang: 'ca' | 'es', withYear: boolean): string {
+  return (withYear ? dayYearFormatters : dayFormatters)[lang]
     .formatToParts(new Date(iso))
     .map((p) => (p.type === 'literal' ? p.value.replace(/,/g, '') : p.value))
     .join('')
@@ -67,14 +77,19 @@ function formatDay(iso: string, lang: 'ca' | 'es'): string {
     .trim();
 }
 
-/** e.g. ca "ds. 12 de des. · 08:00", "ds. 12 de des. · 08:00–14:00", "ds. 12 de des. · 08:00 – dg. 13 de des. · 18:00". */
-export function formatEventDate(startsAt: string, endsAt: string | null, lang: 'ca' | 'es'): string {
-  const start = `${formatDay(startsAt, lang)} · ${utcToMadridParts(startsAt).time}`;
-  if (!endsAt) return start;
+/**
+ * e.g. ca "ds. 12 de des. · 08:00", "ds. 12 de des. · 08:00–14:00", "ds. 12 de des. · 08:00 – dg. 13 de des. · 18:00".
+ * The year is shown unless the event is within `nowYear` (Madrid). Leave `nowYear` undefined while
+ * pre-rendering (no client clock yet): the year is then always shown, so the static HTML is stable.
+ */
+export function formatEventDate(startsAt: string, endsAt: string | null, lang: 'ca' | 'es', nowYear?: number): string {
   const s = utcToMadridParts(startsAt);
-  const e = utcToMadridParts(endsAt);
+  const e = endsAt ? utcToMadridParts(endsAt) : null;
+  const withYear = nowYear === undefined || s.date.slice(0, 4) !== String(nowYear) || (!!e && e.date.slice(0, 4) !== String(nowYear));
+  const start = `${formatDay(startsAt, lang, withYear)} · ${s.time}`;
+  if (!endsAt || !e) return start;
   if (s.date === e.date) return `${start}–${e.time}`;
-  return `${start} – ${formatDay(endsAt, lang)} · ${e.time}`;
+  return `${start} – ${formatDay(endsAt, lang, withYear)} · ${e.time}`;
 }
 
 export function isPast(iso: string, now: Date = new Date()): boolean {
