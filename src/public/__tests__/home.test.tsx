@@ -53,6 +53,12 @@ describe('public home (ca)', () => {
     expect(screen.getByText(/Som un grup de veïns de Nou Barris/)).toBeTruthy();
   });
 
+  it('leads the hero with the club share text, without the old material wording', async () => {
+    await render(<HomeScreen />);
+    expect(screen.getByText('Sortides de senderisme, trail, escalada, alpinisme i esquí. Obertes a tothom, vine a conèixer-nos!')).toBeTruthy();
+    expect(screen.queryByText(/compartim material/i)).toBeNull();
+  });
+
   it('shows the calendar empty state and links to all events', async () => {
     await render(<HomeScreen />);
     expect(await screen.findByText('Aviat publicarem les properes sortides.')).toBeTruthy();
@@ -124,6 +130,8 @@ describe('public home (es)', () => {
     await render(<HomeScreen />);
     expect(headings()).toContain('Un club de montaña de barrio');
     expect(headings()).toContain('La montaña empieza en Nou Barris');
+    expect(screen.getByText('Salidas de senderismo, trail, escalada, alpinismo y esquí. Abiertas a todo el mundo, ¡ven a conocernos!')).toBeTruthy();
+    expect(screen.queryByText(/compartimos material/i)).toBeNull();
   });
 
   it('lists the activities in the ticker in Spanish', async () => {

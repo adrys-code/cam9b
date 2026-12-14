@@ -90,7 +90,7 @@ Type scale:
 ### Text
 
 - `Headline` — the two-line title on every page and band: `line1` condensed uppercase,
-  `line2` serif italic accent. Sizes: `hero` (home), `page` (archive pages), `section`
+  `line2` serif italic accent. Sizes: `hero` (home, compact), `page` (archive pages), `section`
   (home sections), `band` (dark/mustard bands), `detail` (event/outing pages), `cta`,
   `small` (login box, panels). `tone` = background it sits on (`paper`, `ink`, `mustard`).
 - `MonoLabel` — eyebrows, field labels, meta. Section eyebrows are written `(LABEL)`.
