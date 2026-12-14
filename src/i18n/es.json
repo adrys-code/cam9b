@@ -9,7 +9,10 @@
     "back": "Volver",
     "error": "Algo ha fallado. Vuelve a intentarlo.",
     "language": "Idioma",
-    "languages": { "ca": "Català", "es": "Castellano" },
+    "languages": {
+      "ca": "Català",
+      "es": "Castellano"
+    },
     "yes": "Sí",
     "no": "No"
   },
@@ -60,6 +63,24 @@
       "emailNotConfirmed": "Todavía no has confirmado el correo.",
       "userExists": "Ya existe una cuenta con este correo.",
       "rateLimited": "Demasiados intentos. Espera un poco y vuelve a intentarlo."
+    }
+  },
+  "profile": {
+    "title": "Mi perfil",
+    "phone": "Teléfono",
+    "federated": "Estoy federado/a",
+    "licenceNumber": "Número de licencia",
+    "licenceExpiresOn": "Caducidad de la licencia (AAAA-MM-DD)",
+    "changeAvatar": "Cambiar la foto",
+    "roles": {
+      "user": "Usuario registrado",
+      "member": "Socio/a",
+      "admin": "Administrador/a"
+    },
+    "errors": {
+      "phone": "Escribe un teléfono válido.",
+      "licenceDate": "Escribe una fecha válida (AAAA-MM-DD).",
+      "avatar": "No se ha podido subir la foto."
     }
   }
 }

@@ -9,7 +9,10 @@
     "back": "Torna",
     "error": "Alguna cosa ha fallat. Torna-ho a provar.",
     "language": "Idioma",
-    "languages": { "ca": "Català", "es": "Castellano" },
+    "languages": {
+      "ca": "Català",
+      "es": "Castellano"
+    },
     "yes": "Sí",
     "no": "No"
   },
@@ -60,6 +63,24 @@
       "emailNotConfirmed": "Encara no has confirmat el correu.",
       "userExists": "Ja hi ha un compte amb aquest correu.",
       "rateLimited": "Massa intents. Espera una mica i torna-ho a provar."
+    }
+  },
+  "profile": {
+    "title": "El meu perfil",
+    "phone": "Telèfon",
+    "federated": "Estic federat/da",
+    "licenceNumber": "Número de llicència",
+    "licenceExpiresOn": "Caducitat de la llicència (AAAA-MM-DD)",
+    "changeAvatar": "Canvia la foto",
+    "roles": {
+      "user": "Usuari registrat",
+      "member": "Soci/a",
+      "admin": "Administrador/a"
+    },
+    "errors": {
+      "phone": "Escriu un telèfon vàlid.",
+      "licenceDate": "Escriu una data vàlida (AAAA-MM-DD).",
+      "avatar": "No s'ha pogut pujar la foto."
     }
   }
 }

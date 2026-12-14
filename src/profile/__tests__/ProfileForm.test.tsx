@@ -1,0 +1,55 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+
+import { initI18n } from '@/i18n';
+import * as i18nModule from '@/i18n';
+import { ProfileForm } from '../ProfileForm';
+import { supabase } from '@/lib/supabase';
+
+const update = jest.fn();
+const eq = jest.fn();
+jest.mock('@/lib/supabase', () => ({ supabase: { from: jest.fn() } }));
+jest.mock('../avatar', () => ({ uploadAvatar: jest.fn(), avatarUrl: () => null, pickImage: jest.fn() }));
+
+const profile = {
+  id: 'u1',
+  full_name: 'Ada',
+  phone: null,
+  avatar_path: null,
+  language: 'ca',
+  is_federated: false,
+  licence_number: null,
+  licence_expires_on: null,
+  role: 'user',
+  created_at: '2026-12-14T00:00:00Z',
+} as const;
+
+beforeAll(() => initI18n('ca'));
+beforeEach(() => {
+  jest.clearAllMocks();
+  eq.mockResolvedValue({ error: null });
+  update.mockReturnValue({ eq });
+  (supabase.from as jest.Mock).mockReturnValue({ update });
+});
+
+it('switches the app language and saves it to the profile', async () => {
+  const setLanguage = jest.spyOn(i18nModule, 'setLanguage').mockResolvedValue();
+  const onSaved = jest.fn();
+  await render(<ProfileForm profile={profile} onSaved={onSaved} />);
+  await fireEvent.press(screen.getByRole('radio', { name: 'Castellano' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Desa' }));
+  await waitFor(() => expect(update).toHaveBeenCalledWith(expect.objectContaining({ language: 'es', full_name: 'Ada' })));
+  expect(eq).toHaveBeenCalledWith('id', 'u1');
+  expect(setLanguage).toHaveBeenCalledWith('es');
+  expect(onSaved).toHaveBeenCalled();
+});
+
+it('saves empty optional fields as null', async () => {
+  jest.spyOn(i18nModule, 'setLanguage').mockResolvedValue();
+  await render(<ProfileForm profile={profile} onSaved={jest.fn()} />);
+  await fireEvent.press(screen.getByRole('button', { name: 'Desa' }));
+  await waitFor(() =>
+    expect(update).toHaveBeenCalledWith(
+      expect.objectContaining({ phone: null, licence_number: null, licence_expires_on: null, is_federated: false }),
+    ),
+  );
+});
