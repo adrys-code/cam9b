@@ -31,7 +31,7 @@ export default function RequestsScreen() {
 
   return (
     <Screen maxWidth={720}>
-      <AdminTabs />
+      <AdminTabs pending={requests?.length} />
       <Title>{t('admin.requestsTitle')}</Title>
       {errorKey ? <Notice tone="error">{t(errorKey)}</Notice> : null}
       {requests?.length === 0 ? <Body>{t('admin.noRequests')}</Body> : null}

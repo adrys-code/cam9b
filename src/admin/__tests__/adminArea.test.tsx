@@ -1,13 +1,15 @@
-import { render, screen } from '@testing-library/react-native';
+import { render, screen, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
 
 import { AdminTabs } from '@/admin/AdminTabs';
 import AdminLayout from '@/app/admin/_layout';
 import { useAuth } from '@/auth/AuthProvider';
 import { initI18n } from '@/i18n';
+import { listPendingRequests } from '@/membership/api';
 
 let mockPathname = '/admin/material';
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
+jest.mock('@/membership/api', () => ({ listPendingRequests: jest.fn() }));
 jest.mock('@/auth/AuthProvider', () => ({
   useAuth: jest.fn(),
   hasRole: jest.requireActual('@/auth/AuthProvider').hasRole,
@@ -27,7 +29,10 @@ jest.mock('expo-router', () => {
 });
 
 beforeAll(() => initI18n('ca'));
-beforeEach(() => jest.clearAllMocks());
+beforeEach(() => {
+  jest.clearAllMocks();
+  (listPendingRequests as jest.Mock).mockResolvedValue([]);
+});
 
 describe('AdminTabs', () => {
   it('renders the three sections with their hrefs, the current one selected', async () => {
@@ -46,6 +51,20 @@ describe('AdminTabs', () => {
       // A single style object (expo-router Link on web cannot take an array).
       expect(Array.isArray(tab.props.style)).toBe(false);
     }
+  });
+
+  it('shows how many membership requests are waiting', async () => {
+    mockPathname = '/admin/members';
+    (listPendingRequests as jest.Mock).mockResolvedValue([{ id: 'r1' }, { id: 'r2' }]);
+    await render(<AdminTabs />);
+    await waitFor(() => expect(screen.getByTestId('admin-tab-requests').props.children).toBe('Sol·licituds (2)'));
+  });
+
+  it('lets the requests page pass its own, fresher count', async () => {
+    mockPathname = '/admin/requests';
+    (listPendingRequests as jest.Mock).mockResolvedValue([{ id: 'r1' }, { id: 'r2' }]);
+    await render(<AdminTabs pending={1} />);
+    expect(screen.getByTestId('admin-tab-requests').props.children).toBe('Sol·licituds (1)');
   });
 
   it('treats /admin itself as the members section', async () => {
