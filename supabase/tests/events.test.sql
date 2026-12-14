@@ -13,7 +13,7 @@ update public.profiles set role = 'member'
 
 -- Events created by A (as the test superuser; RLS is exercised below).
 insert into public.events (id, type, title, starts_at, max_places, is_public, created_by) values
-  ('00000000-0000-0000-0000-0000000000e1', 'official_outing', 'Oficial', now() + interval '7 days', 1, false,
+  ('00000000-0000-0000-0000-0000000000e1', 'official_outing', 'Oficial', now() + interval '7 days', 1, true,
    '00000000-0000-0000-0000-000000000011'),
   ('00000000-0000-0000-0000-0000000000e2', 'private_outing', 'Privada', now() + interval '7 days', null, true,
    '00000000-0000-0000-0000-000000000011'),
@@ -28,9 +28,9 @@ insert into public.events (id, type, title, starts_at, is_public, minutes_text, 
 insert into public.event_links (event_id, whatsapp_url) values
   ('00000000-0000-0000-0000-0000000000e1', 'https://chat.whatsapp.com/AbC');
 
--- 1. Visibility forced by type.
+-- 1. Visibility: an official outing keeps what it was created with; a private outing is forced private.
 select is((select is_public from public.events where id = '00000000-0000-0000-0000-0000000000e1'),
-  true, 'an official outing is always public');
+  true, 'an official outing created public stays public');
 select is((select is_public from public.events where id = '00000000-0000-0000-0000-0000000000e2'),
   false, 'a private outing is always private');
 
@@ -66,9 +66,9 @@ select lives_ok(
   'a member can create an outing as themselves');
 select is((select created_by from public.events where id = '00000000-0000-0000-0000-0000000000e5'),
   '00000000-0000-0000-0000-000000000011'::uuid, 'the new outing belongs to its creator');
-update public.events set is_public = false, title = 'Oficial editada' where id = '00000000-0000-0000-0000-0000000000e1';
+update public.events set title = 'Oficial editada' where id = '00000000-0000-0000-0000-0000000000e1';
 select is((select is_public from public.events where id = '00000000-0000-0000-0000-0000000000e1'),
-  true, 'editing an official outing cannot make it private');
+  true, 'editing an official outing keeps its stored visibility');
 select throws_ok(
   $$update public.events set created_by = '00000000-0000-0000-0000-000000000012' where id = '00000000-0000-0000-0000-0000000000e1'$$,
   '42501', null, 'created_by cannot be changed');

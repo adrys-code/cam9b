@@ -37,7 +37,8 @@ export function availableActions(input: {
     if (role === 'anon') {
       actions.push('login');
     } else if (isOuting(type)) {
-      if (type === 'private_outing' && !isMember) actions.push('becomeMember');
+      // A private outing, or an official one that is not public, is for members only.
+      if ((type === 'private_outing' || !isPublic) && !isMember) actions.push('becomeMember');
       else if (myStatus === null) actions.push('join');
       // A rejected participant can neither join again nor leave (leave_event keeps the rejection).
       else if (myStatus === 'pending' || myStatus === 'accepted') actions.push('leave');

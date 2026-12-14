@@ -77,7 +77,7 @@ Campos comunes: título, foto de portada (opcional), info general (texto libre),
 | Tipo | Visibilidad | Quién se apunta | Mecánica |
 |---|---|---|---|
 | **Reunión** (gestora) | configurable (por defecto privada) | socios | Asistiré / No asistiré. Tras la reunión, el creador (o admin) **sube el acta** (PDF/imagen o texto). |
-| **Salida Oficial** | **siempre pública** | **cualquier usuario registrado** (socio o no) | Inscripción con aceptación del organizador. |
+| **Salida Oficial** | configurable (**por defecto privada**, decisión 2026-12-14: todo evento nuevo empieza privado) | socios; si pública, **cualquier usuario registrado** | Inscripción con aceptación del organizador. |
 | **Salida Privada** | **siempre privada** | solo socios | Inscripción con aceptación del organizador. |
 | **Evento** (cena, charla…) | configurable | socios (si público: usuarios registrados) | Asistiré / No asistiré. |
 

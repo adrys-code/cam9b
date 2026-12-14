@@ -19,9 +19,9 @@ insert into auth.users (id, email, raw_user_meta_data, email_confirmed_at) value
 update public.profiles set role = 'member'
   where id in ('00000000-0000-0000-0000-000000000031', '00000000-0000-0000-0000-000000000032');
 
-insert into public.events (id, type, title, starts_at, created_by, distance_km, elevation_gain_m, duration_text,
+insert into public.events (id, type, title, starts_at, is_public, created_by, distance_km, elevation_gain_m, duration_text,
                            level_notes, itinerary, price_member, price_guest, transport, guide) values
-  ('00000000-0000-0000-0000-0000000000d1', 'official_outing', 'Pedraforca', now() + interval '7 days',
+  ('00000000-0000-0000-0000-0000000000d1', 'official_outing', 'Pedraforca', now() + interval '7 days', true,
    '00000000-0000-0000-0000-000000000031', 12.5, 1100, '6 h', 'Bona forma física',
    '[{"time":"07:00","text":"Sortida de Gósol"}]', 'Gratuït', '5 €', 'Cotxes compartits', 'Anna');
 

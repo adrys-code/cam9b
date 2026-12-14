@@ -245,9 +245,12 @@ describe('toEventInsert', () => {
     expect(v.discipline).toBe('hiking');
     expect(v.whatsapp_url).toBe('https://chat.whatsapp.com/AbC');
   });
-  it('forces visibility by type', () => {
-    expect(toEventInsert({ ...base, type: 'private_outing', isPublic: true }).is_public).toBe(false);
-    expect(toEventInsert({ ...base, type: 'official_outing', isPublic: false }).is_public).toBe(true);
+  it('keeps the chosen visibility for every type but a private outing', () => {
+    expect(toEventInsert({ ...base, type: 'official_outing', isPublic: false }).is_public).toBe(false);
+    expect(toEventInsert({ ...base, type: 'official_outing', isPublic: true }).is_public).toBe(true);
+    expect(toEventInsert({ ...base, type: 'event', isPublic: false }).is_public).toBe(false);
     expect(toEventInsert({ ...base, type: 'event', isPublic: true }).is_public).toBe(true);
+    expect(toEventInsert({ ...base, type: 'meeting', isPublic: true }).is_public).toBe(true);
+    expect(toEventInsert({ ...base, type: 'private_outing', isPublic: true }).is_public).toBe(false);
   });
 });

@@ -160,8 +160,9 @@ export function toEventInsert(v: EventFormValues): EventInput {
     difficulty: v.difficulty.trim(),
     max_places: v.maxPlaces ?? null,
     discipline: orNull(v.discipline),
-    // Same rule as the events_before_write trigger.
-    is_public: v.type === 'official_outing' ? true : v.type === 'private_outing' ? false : v.isPublic,
+    // Same rule as the events_before_write trigger: a private outing is always members-only;
+    // every other type keeps the creator's toggle (new events start private).
+    is_public: v.type === 'private_outing' ? false : v.isPublic,
     whatsapp_url: orNull(v.whatsappUrl),
     location_lat: v.locationLat ?? null,
     location_lng: v.locationLng ?? null,
