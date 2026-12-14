@@ -56,6 +56,8 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # Also writes scripts/functionsConfig.js (Supabase URL + anon key from the env above) for
+      # the Pages Function in ./functions, which wrangler bundles and uploads with dist.
       - run: pnpm export:web
       - uses: cloudflare/wrangler-action@v3
         with:

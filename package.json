@@ -39,6 +39,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261211.1",
     "@testing-library/react-native": "^14.1.1",
     "@types/jest": "^30.0.0",
     "@types/leaflet": "^1.9.23",
@@ -55,9 +56,9 @@
     "android": "expo run:android",
     "web": "expo start --web",
     "lint": "expo lint",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p functions",
     "test": "jest",
-    "export:web": "expo export -p web && node scripts/fix-web-export.mjs dist && node scripts/check-web-export.mjs dist",
+    "export:web": "expo export -p web && node scripts/fix-web-export.mjs dist && node scripts/check-web-export.mjs dist && node scripts/write-functions-config.mjs",
     "db:types": "supabase gen types typescript --local > src/lib/database.types.ts",
     "db:test": "supabase test db",
     "db:reset": "supabase db reset"
