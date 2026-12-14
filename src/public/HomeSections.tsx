@@ -10,6 +10,8 @@ import { clamp, colors, fonts, tracking } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
 import { ButtonLink } from '@/ui/ButtonLink';
 import { ExternalLink } from '@/ui/ExternalLink';
+import { InstagramLink } from '@/ui/InstagramLink';
+import { MapView, MAP_SUPPORTED } from '@/ui/map/MapView';
 import { Headline } from '@/ui/Headline';
 import { MonoLabel } from '@/ui/MonoLabel';
 import { Cell, Grid, SectionContainer } from '@/ui/Section';
@@ -17,7 +19,7 @@ import { Lead } from '@/ui/Text';
 import { INSTAGRAM_URL, MAPS_URL } from './links';
 import { Logo } from './Logo';
 import { SITE_PHOTOS } from './sitePhotos';
-import { useViewportWidth } from './useWide';
+import { useHydrated, useViewportWidth } from './useWide';
 
 const monoLink = {
   fontFamily: fonts.mono,
@@ -164,9 +166,7 @@ export function InstagramGrid() {
         <Text accessibilityRole="header" aria-level={2} style={{ fontFamily: fonts.serifItalic, fontSize: size, lineHeight: Math.round(size * 0.95), color: colors.ink }}>
           {t('public.instagramTitle')}
         </Text>
-        <ExternalLink url={INSTAGRAM_URL} style={{ ...monoLink, fontSize: 13 }}>
-          @cam9barris →
-        </ExternalLink>
+        <InstagramLink url={INSTAGRAM_URL} handle="cam9barris" size={32} />
       </View>
       <Grid gap={8}>
         {SITE_PHOTOS.instagram.map((src, i) => (
@@ -186,8 +186,12 @@ export function InstagramGrid() {
   );
 }
 
+/** Masia de la Guineueta (Nou Barris), the club's home. */
+const MASIA = { lat: 41.4376, lng: 2.1693 };
+
 export function LocationSection() {
   const { t } = useTranslation();
+  const hydrated = useHydrated();
   return (
     <SectionContainer id="on-som" padded="section">
       <Grid gap={56} style={{ borderTopWidth: 2, borderTopColor: colors.ink, paddingTop: 32 }}>
@@ -201,8 +205,10 @@ export function LocationSection() {
             {`${t('public.openMap')} →`}
           </ExternalLink>
         </Cell>
-        <Cell basis={360} style={{ minHeight: 440, backgroundColor: colors.placeholder }}>
-          <Image source={{ uri: SITE_PHOTOS.location }} style={styles.fill} resizeMode="cover" accessibilityIgnoresInvertColors />
+        <Cell basis={360} style={{ minHeight: 440, backgroundColor: colors.placeholder, overflow: 'hidden' }}>
+          {MAP_SUPPORTED && hydrated ? (
+            <MapView pin={MASIA} zoom={16} style={{ height: 440 }} accessibilityLabel={t('public.openMap')} />
+          ) : null}
         </Cell>
       </Grid>
     </SectionContainer>

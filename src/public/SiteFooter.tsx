@@ -4,6 +4,7 @@ import { Text, View } from 'react-native';
 
 import { colors, fonts, tracking } from '@/theme/tokens';
 import { ExternalLink } from '@/ui/ExternalLink';
+import { InstagramLink } from '@/ui/InstagramLink';
 import { MonoLabel } from '@/ui/MonoLabel';
 import { Cell, Grid, SectionContainer } from '@/ui/Section';
 import { INSTAGRAM_URL, MAPS_URL } from './links';
@@ -58,9 +59,7 @@ export function SiteFooter({ variant = 'compact' }: { variant?: 'full' | 'compac
           <Link href="/privacitat" style={mono}>
             {t('public.privacyLink')}
           </Link>
-          <ExternalLink url={INSTAGRAM_URL} style={mono}>
-            @cam9barris
-          </ExternalLink>
+          <InstagramLink url={INSTAGRAM_URL} handle="cam9barris" size={20} color={colors.paper} />
         </View>
       </SectionContainer>
     );
@@ -98,9 +97,7 @@ export function SiteFooter({ variant = 'compact' }: { variant?: 'full' | 'compac
           <ExternalLink url={MAPS_URL} style={linkStyle}>
             {`${t('public.openMap')} →`}
           </ExternalLink>
-          <ExternalLink url={INSTAGRAM_URL} style={linkStyle}>
-            @cam9barris
-          </ExternalLink>
+          <InstagramLink url={INSTAGRAM_URL} handle="cam9barris" size={24} color={colors.paper} />
         </Cell>
       </Grid>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', flexWrap: 'wrap', gap: 16, borderTopWidth: 1, borderTopColor: colors.hairlineOnInk, paddingTop: 20 }}>
