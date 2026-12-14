@@ -372,7 +372,9 @@
       "transport": "Transport",
       "guide": "Guia",
       "priceMember": "Socis",
-      "priceGuest": "No socis"
+      "priceGuest": "No socis",
+      "clubLends_one": "El club en presta · {{count}} disponible",
+      "clubLends_other": "El club en presta · {{count}} disponibles"
     },
     "minutes": {
       "title": "Acta",

@@ -4,6 +4,7 @@ import { NO_OUTING_DETAILS } from '@/test/events';
 import { useAuth } from '@/auth/AuthProvider';
 import * as api from '@/events/api';
 import { initI18n } from '@/i18n';
+import * as material from '@/material/api';
 import EventPage from '@/app/events/[id]';
 
 jest.mock('expo-router', () => {
@@ -48,7 +49,10 @@ jest.mock('@/events/api', () => {
   };
 });
 
+jest.mock('@/material/api', () => ({ listItems: jest.fn(), getAvailability: jest.fn() }));
+
 const mocked = api as jest.Mocked<typeof api>;
+const gear = material as jest.Mocked<typeof material>;
 const useAuthMock = useAuth as jest.Mock;
 
 const outing = {
@@ -325,6 +329,34 @@ it('shows catalog gear in the reader\'s language and custom gear as typed, one r
   } finally {
     initI18n('ca');
   }
+});
+
+describe('club lending on the gear checklist', () => {
+  const piolet = {
+    id: 'g1', name: 'Piolet', category: 'snow' as const, photo_path: null, total_qty: 10, notes: '', archived: false,
+    created_at: '2026-12-01T00:00:00Z', updated_at: '2026-12-01T00:00:00Z', catalog_key: 'iceAxe',
+  };
+  beforeEach(() => {
+    mocked.getEvent.mockResolvedValue({ ...outing, gear: '@iceAxe\n@headlamp\nCorda pròpia', ends_at: '2099-07-02T16:00:00.000Z' });
+    gear.listItems.mockResolvedValue([piolet, { ...piolet, id: 'g2', name: 'Fogonet', catalog_key: null }]);
+    gear.getAvailability.mockResolvedValue({ g1: 7, g2: 1 });
+  });
+
+  it('tells members the club lends a linked item, with free units for the outing dates', async () => {
+    auth('member', 'm1');
+    await render(<EventPage />);
+    expect(await screen.findByText('El club en presta · 7 disponibles')).toBeTruthy();
+    expect(screen.getAllByText(/El club en presta/)).toHaveLength(1);
+    expect(gear.getAvailability).toHaveBeenCalledWith('2099-07-01', '2099-07-02');
+  });
+
+  it.each(['anon', 'user'] as const)('shows %s the plain checklist and never asks the inventory', async (role) => {
+    auth(role, role === 'anon' ? undefined : 'u1');
+    await render(<EventPage />);
+    expect(await screen.findByText('Piolet')).toBeTruthy();
+    expect(screen.queryByText(/El club en presta/)).toBeNull();
+    expect(gear.listItems).not.toHaveBeenCalled();
+  });
 });
 
 it('says when the outing is full (waiting list)', async () => {

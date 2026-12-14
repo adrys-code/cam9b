@@ -125,7 +125,9 @@ Type scale:
 - Sortida detail (`OutingDetail` in `src/events/EventLayouts.tsx`): "(0n) Itinerari" rows are a
   display-font time | body-text step between ink rules; "Què cal portar" is a CSS grid
   (`repeat(auto-fill, minmax(min(100%, 240px), 1fr))`, column gap 32) of square-check rows, one per
-  gear line, catalog items localized. Facts (Trobada, Nivell, Transport, Guia, Socis, No socis) only
+  gear line, catalog items localized. For members, a row whose catalog key is linked to
+  a lendable item (`gear_items.catalog_key`) adds a `TextLink` "El club en presta · N disponibles"
+  to `/material?item=…&from=…&to=…`. Facts (Trobada, Nivell, Transport, Guia, Socis, No socis) only
   when set.
 
 ### Forms

@@ -15,12 +15,14 @@ import { PhotoCard } from '@/ui/PhotoCard';
 import { PhotoHero } from '@/ui/PhotoHero';
 import { Cell, Grid, SectionContainer } from '@/ui/Section';
 import { StatsStrip } from '@/ui/StatsStrip';
+import { TextLink } from '@/ui/TextLink';
 import { Lead } from '@/ui/Text';
 
 import { coverUrl } from './api';
 import { dayParts, formatEventDate, shortDate, timeRange, utcToMadridParts } from './dates';
 import { EventCard } from './EventCard';
-import { gearLabel } from './gearCatalog';
+import { catalogKeyOf, gearLabel } from './gearCatalog';
+import type { Lending } from './gearLending';
 import { gearItems, itineraryItems, outingStats, placeOf, placesInfo, splitTitle } from './presentation';
 import { useNowYear } from './useNowYear';
 import { isOuting, type EventCounts, type EventRow } from './types';
@@ -61,7 +63,21 @@ function DateBox({ event, lang }: { event: EventRow; lang: 'ca' | 'es' }) {
 }
 
 /** Upcoming or past outing (sortida oficial/privada): photo hero, stats, text blocks, sticky aside. */
-export function OutingDetail({ event, past, counts, lang, actions, extras, more, wikilocUrl }: Common & { wikilocUrl: string | null }) {
+export function OutingDetail({
+  event,
+  past,
+  counts,
+  lang,
+  actions,
+  extras,
+  more,
+  wikilocUrl,
+  lending = {},
+}: Common & {
+  wikilocUrl: string | null;
+  /** Members only: catalog key → what the club lends (free units, /material link). */
+  lending?: Record<string, Lending>;
+}) {
   const { t } = useTranslation();
   const width = useViewportWidth();
   const nowYear = useNowYear();
@@ -70,6 +86,10 @@ export function OutingDetail({ event, past, counts, lang, actions, extras, more,
   const places = placesInfo(event.max_places, counts.accepted);
   const gear = gearItems(event.gear);
   const itinerary = itineraryItems(event.itinerary);
+  const lendingFor = (token: string) => {
+    const key = catalogKeyOf(token);
+    return key ? lending[key] : undefined;
+  };
   // The meeting time is the start time: "08:00 · Plaça Major".
   const meeting = [utcToMadridParts(event.starts_at).time, event.meeting_point.trim()].filter(Boolean).join(' · ');
   const facts = [
@@ -129,7 +149,12 @@ export function OutingDetail({ event, past, counts, lang, actions, extras, more,
                   {gear.map((g) => (
                     <View key={g} style={styles.gearRow} testID="gear-row">
                       <View style={styles.box} />
-                      <Text style={styles.gearText}>{gearLabel(g, t)}</Text>
+                      <View style={styles.gearBody}>
+                        <Text style={styles.gearText}>{gearLabel(g, t)}</Text>
+                        {lendingFor(g) ? (
+                          <TextLink href={lendingFor(g)!.href} label={t('events.page.clubLends', { count: lendingFor(g)!.available })} />
+                        ) : null}
+                      </View>
                     </View>
                   ))}
                 </View>
@@ -311,7 +336,8 @@ const styles = StyleSheet.create({
   dateLine: { fontFamily: fonts.serif, fontSize: 34, lineHeight: 36, color: colors.ink },
   gearRow: { flexBasis: 240, flexGrow: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: 'rgba(22,41,31,0.25)' },
   box: { width: 14, height: 14, borderWidth: 1.5, borderColor: colors.ink },
-  gearText: { flex: 1, fontFamily: fonts.body, fontSize: 17, lineHeight: 24, color: colors.ink },
+  gearBody: { flex: 1, minWidth: 0, gap: 4 },
+  gearText: { fontFamily: fonts.body, fontSize: 17, lineHeight: 24, color: colors.ink },
   planList: { borderTopWidth: 2, borderTopColor: colors.ink },
   planRow: { flexDirection: 'row', alignItems: 'baseline', gap: 24, paddingVertical: 18, borderBottomWidth: 1, borderBottomColor: colors.ink },
   planTime: { width: 96, fontFamily: fonts.display, fontSize: 32, lineHeight: 34, color: colors.ink, textTransform: 'uppercase' },
