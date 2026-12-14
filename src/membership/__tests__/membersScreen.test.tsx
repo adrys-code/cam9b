@@ -8,6 +8,18 @@ import { listFeeYears, listMembersWithFees, setFee, setFeeYear, type MemberWithF
 
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
 jest.mock('@/auth/AuthProvider', () => ({ useAuth: jest.fn() }));
+// members.tsx renders the admin tab bar (expo-router Link + usePathname).
+jest.mock('expo-router', () => {
+  const { Text } = require('react-native');
+  return {
+    usePathname: () => '/admin/members',
+    Link: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => (
+      <Text {...rest} accessibilityHint={href}>
+        {children}
+      </Text>
+    ),
+  };
+});
 jest.mock('@/events/useNowYear', () => ({ useNowYear: () => 2026 }));
 jest.mock('@/membership/api', () => ({
   ...jest.requireActual('@/membership/api'),
