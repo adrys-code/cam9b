@@ -1,10 +1,10 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
-import { noPlaces } from '@/test/eventFixtures';
 
 import { useAuth } from '@/auth/AuthProvider';
 import * as api from '@/events/api';
 import { initI18n } from '@/i18n';
 import EventPage from '@/app/events/[id]';
+import { noPlaces } from '@/test/eventFixtures';
 
 jest.mock('expo-router', () => {
   const { Text } = jest.requireActual('react-native');
@@ -21,6 +21,21 @@ jest.mock('@/lib/supabase', () => {
 });
 
 jest.mock('@/auth/AuthProvider', () => ({ useAuth: jest.fn() }));
+
+// Leaflet stays behind the adapter: the fake map prints what it would draw.
+jest.mock('@/ui/map/MapView', () => {
+  const { Text } = jest.requireActual('react-native');
+  return {
+    MAP_SUPPORTED: true,
+    MapView: ({ pin, pins, line, accessibilityLabel }: { pin?: unknown; pins?: unknown[]; line?: unknown[]; accessibilityLabel?: string }) => (
+      <Text accessibilityLabel={accessibilityLabel}>{`map pin=${JSON.stringify(pin ?? null)} pins=${pins?.length ?? 0} line=${line?.length ?? 0}`}</Text>
+    ),
+  };
+});
+jest.mock('@/events/trackApi', () => ({
+  loadGpx: jest.fn().mockResolvedValue(null),
+  gpxDownloadUrl: jest.fn().mockResolvedValue(null),
+}));
 
 jest.mock('@/events/api', () => {
   class EventError extends Error {
@@ -266,4 +281,77 @@ it('lays out a meeting as members-only, with our RSVP buttons', async () => {
   expect(screen.getByText('Per a socis')).toBeTruthy();
   expect(screen.getByRole('button', { name: 'Hi aniré' })).toBeTruthy();
   expect(screen.getByRole('link', { name: 'Com arribar →' })).toBeTruthy();
+});
+
+const hrefs = (name: string) => screen.getAllByRole('link', { name }).map((l) => (l.props as { href?: string }).href);
+
+describe('places on the detail page', () => {
+  it('outings show "Trobada" and "Destinació" with directions to the pin, and a mini map', async () => {
+    auth('anon');
+    mocked.getEvent.mockResolvedValue({ ...outing, meeting_lat: 41.437, meeting_lng: 2.166, location: 'Antic lloc' });
+    await render(<EventPage />);
+    expect(await screen.findByText('Trobada')).toBeTruthy();
+    expect(screen.getByText('Destinació')).toBeTruthy();
+    expect(screen.queryByText('Antic lloc')).toBeNull();
+    expect(hrefs('Com arribar →')).toEqual([
+      'https://www.google.com/maps/dir/?api=1&destination=41.437,2.166',
+      'https://www.google.com/maps/search/?api=1&query=Vall%20Ferrera',
+    ]);
+    expect(screen.getByText('map pin={"lat":41.437,"lng":2.166} pins=0 line=0')).toBeTruthy();
+  });
+
+  it('meetings show "On" from the location, with a text search when there is no pin', async () => {
+    auth('member', 'u1');
+    mocked.getEvent.mockResolvedValue({ ...outing, type: 'meeting', title: 'Assemblea', max_places: null, location: 'Masia de la Guineueta' });
+    await render(<EventPage />);
+    expect(await screen.findByText('On')).toBeTruthy();
+    expect(screen.getByText('Masia de la Guineueta')).toBeTruthy();
+    expect(hrefs('Com arribar →')).toEqual(['https://www.google.com/maps/search/?api=1&query=Masia%20de%20la%20Guineueta']);
+    expect(screen.queryByText(/^map /)).toBeNull();
+  });
+
+  it('events with a pin get directions to the coordinates', async () => {
+    auth('anon');
+    mocked.getEvent.mockResolvedValue({ ...outing, type: 'event', title: 'Rocobloc', location: 'Plaça Casassas', location_lat: 41.44, location_lng: 2.17 });
+    await render(<EventPage />);
+    expect(await screen.findByText('Rocobloc')).toBeTruthy();
+    expect(hrefs('Com arribar →')).toEqual(['https://www.google.com/maps/dir/?api=1&destination=41.44,2.17']);
+    expect(screen.getByText('map pin={"lat":41.44,"lng":2.17} pins=0 line=0')).toBeTruthy();
+  });
+});
+
+describe('"Mapa i track" on an outing', () => {
+  it('links the Wikiloc track', async () => {
+    auth('anon');
+    mocked.getEvent.mockResolvedValue({ ...outing, track_url: 'https://ca.wikiloc.com/rutes-senderisme/pica-d-estats-12345678' });
+    await render(<EventPage />);
+    expect(await screen.findByText(/Mapa i track/)).toBeTruthy();
+    expect(hrefs('Veure el track a Wikiloc →')).toEqual(['https://ca.wikiloc.com/rutes-senderisme/pica-d-estats-12345678']);
+  });
+
+  it('draws the GPX line and offers the download', async () => {
+    const { loadGpx, gpxDownloadUrl } = jest.requireMock('@/events/trackApi');
+    loadGpx.mockResolvedValueOnce('<gpx><trkpt lat="42.6" lon="1.4"/><trkpt lat="42.61" lon="1.41"/><trkpt lat="42.62" lon="1.42"/></gpx>');
+    gpxDownloadUrl.mockResolvedValueOnce('https://files.example/pica.gpx?token=x');
+    auth('anon');
+    mocked.getEvent.mockResolvedValue({ ...outing, track_path: 'e1/pica.gpx' });
+    await render(<EventPage />);
+    expect(await screen.findByText('map pin=null pins=0 line=3')).toBeTruthy();
+    expect(hrefs('Descarrega el GPX')).toEqual(['https://files.example/pica.gpx?token=x']);
+    expect(loadGpx).toHaveBeenCalledWith('e1/pica.gpx');
+  });
+
+  it('falls back to the pins, and hides with nothing to show', async () => {
+    auth('anon');
+    mocked.getEvent.mockResolvedValue({ ...outing, destination_lat: 42.66, destination_lng: 1.4 });
+    const view = await render(<EventPage />);
+    expect(await screen.findByText(/Mapa i track/)).toBeTruthy();
+    expect(screen.getByText('map pin=null pins=1 line=0')).toBeTruthy();
+    view.unmount();
+
+    mocked.getEvent.mockResolvedValue(outing);
+    await render(<EventPage />);
+    await screen.findByText('Pica d’Estats');
+    expect(screen.queryByText(/Mapa i track/)).toBeNull();
+  });
 });

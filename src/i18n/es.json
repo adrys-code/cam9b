@@ -245,7 +245,11 @@
       "endTime": "Indica la hora de finalización.",
       "endBeforeStart": "El final no puede ser antes del inicio.",
       "maxPlaces": "Las plazas deben ser un número mayor que 0.",
-      "whatsappUrl": "Debe ser un enlace de grupo de WhatsApp (https://chat.whatsapp.com/…)."
+      "whatsappUrl": "Debe ser un enlace de grupo de WhatsApp (https://chat.whatsapp.com/…).",
+      "coords": "El punto del mapa no es válido.",
+      "trackUrl": "Debe ser un enlace https de Wikiloc.",
+      "trackType": "Debe ser un archivo .gpx.",
+      "trackTooBig": "El GPX no puede superar 2 MB."
     },
     "share": {
       "destination": "Destino",
@@ -326,9 +330,9 @@
       "signedUp": "{{count}} apuntados",
       "goingCount": "{{count}} van",
       "waitlist": "Plaza en espera",
-      "location": "Lugar",
+      "location": "Dónde",
       "destination": "Destino",
-      "meetingPoint": "Punto de encuentro",
+      "meetingPoint": "Encuentro",
       "gear": "Material",
       "difficulty": "Dificultad",
       "discipline": "Disciplina",
@@ -394,8 +398,8 @@
       "time": "Hora (HH:MM)",
       "endDate": "Fecha de finalización (opcional)",
       "endTime": "Hora de finalización (opcional)",
-      "location": "Lugar",
-      "destination": "Destino",
+      "location": "Dónde es",
+      "destination": "Destino (zona, cima o ruta)",
       "meetingPoint": "Punto de encuentro",
       "gear": "Material",
       "difficulty": "Dificultad",
@@ -418,7 +422,15 @@
       "notFound": "Este evento no existe.",
       "notAllowed": "No puedes editar este evento.",
       "delete": "Eliminar el evento",
-      "confirmDelete": "¿Seguro que quieres eliminar este evento? No se puede deshacer."
+      "confirmDelete": "¿Seguro que quieres eliminar este evento? No se puede deshacer.",
+      "locationHint": "Dirección o nombre del lugar (p. ej. Masia de la Guineueta)",
+      "meetingPointHint": "Dónde quedamos para salir (p. ej. Metro Llucmajor)",
+      "track": "Track (Wikiloc o GPX)",
+      "trackUrl": "Enlace de Wikiloc",
+      "trackHelp": "Pega el enlace de la ruta en Wikiloc o sube un archivo GPX (máx. 2 MB).",
+      "trackPick": "Sube un GPX",
+      "trackReplace": "Cambia el GPX",
+      "trackRemove": "Quitar"
     },
     "difficulty": {
       "easy": "Fácil",
@@ -431,6 +443,14 @@
       "difficulty": "Dificultad",
       "duration": "Duración",
       "discipline": "Actividad"
+    },
+    "track": {
+      "title": "Mapa y track",
+      "download": "Descarga el GPX",
+      "wikiloc": "Ver el track en Wikiloc",
+      "distance": "{{km}} km de recorrido",
+      "mapLabel": "Mapa de la ruta",
+      "loading": "Cargando el track…"
     }
   },
   "sortides": {
@@ -605,5 +625,21 @@
       "confirmReturn": "Confirmar devolución",
       "incidentSaved": "Incidencia: {{text}}"
     }
+  },
+  "place": {
+    "pin": "Marcar en el mapa",
+    "move": "Mover el punto",
+    "clear": "Quitar el punto",
+    "pinned": "Punto marcado",
+    "done": "Hecho",
+    "cancel": "Cancelar",
+    "search": "Buscar",
+    "searchPlaceholder": "Busca una dirección o un lugar",
+    "noResults": "No hemos encontrado ningún lugar. Prueba otra búsqueda o toca el mapa.",
+    "searchError": "No se ha podido buscar ahora mismo. Toca el mapa para marcar el punto.",
+    "tapHint": "Toca el mapa para poner o mover el punto.",
+    "pickerEyebrow": "(Marca el lugar en el mapa)",
+    "mapLabel": "Mapa",
+    "viewMap": "Mapa del lugar"
   }
 }

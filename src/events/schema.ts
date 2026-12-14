@@ -4,6 +4,7 @@ import type { Database } from '@/lib/database.types';
 import { isValidIsoDate } from '@/profile/schema';
 
 import { madridToUtc } from './dates';
+import { isWikilocUrl } from './track';
 
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 const WHATSAPP_PREFIX = 'https://chat.whatsapp.com/';
@@ -11,6 +12,15 @@ export const DIFFICULTIES = ['easy', 'moderate', 'hard'] as const;
 export type Difficulty = (typeof DIFFICULTIES)[number];
 
 export const DISCIPLINES = ['hiking', 'trail', 'climbing', 'ski', 'other'] as const;
+
+// Map pins: optional so older callers can omit them; a pair is both set or both empty.
+const lat = z.number().min(-90, { message: 'events.errors.coords' }).max(90, { message: 'events.errors.coords' }).nullable().optional();
+const lng = z.number().min(-180, { message: 'events.errors.coords' }).max(180, { message: 'events.errors.coords' }).nullable().optional();
+const PIN_PAIRS = [
+  ['locationLat', 'locationLng'],
+  ['meetingLat', 'meetingLng'],
+  ['destinationLat', 'destinationLng'],
+] as const;
 
 // Input and output types are identical on purpose (no coerce/transform) so the form's
 // zodResolver works with EventFormValues directly. maxPlaces is a number: the form converts the text field.
@@ -44,6 +54,26 @@ export const eventSchema = z
       .refine((v) => !v || (v.startsWith(WHATSAPP_PREFIX) && v.length > WHATSAPP_PREFIX.length), {
         message: 'events.errors.whatsappUrl',
       }),
+    locationLat: lat,
+    locationLng: lng,
+    meetingLat: lat,
+    meetingLng: lng,
+    destinationLat: lat,
+    destinationLng: lng,
+    trackUrl: z
+      .string()
+      .trim()
+      .optional()
+      .refine((v) => !v || isWikilocUrl(v), { message: 'events.errors.trackUrl' }),
+    /** The stored GPX (edit); null once removed. */
+    trackPath: z.string().nullable().optional(),
+    /** A GPX picked in this form, uploaded after saving. */
+    trackFile: z.object({ uri: z.string(), name: z.string() }).nullable().optional(),
+  })
+  .superRefine((v, ctx) => {
+    for (const [a, b] of PIN_PAIRS) {
+      if ((v[a] == null) !== (v[b] == null)) ctx.addIssue({ code: 'custom', message: 'events.errors.coords', path: [a] });
+    }
   })
   .refine((v) => !v.endDate || !!v.endTime, { message: 'events.errors.endTime', path: ['endTime'] })
   .refine(
@@ -86,5 +116,13 @@ export function toEventInsert(v: EventFormValues): EventInput {
     // Same rule as the events_before_write trigger.
     is_public: v.type === 'official_outing' ? true : v.type === 'private_outing' ? false : v.isPublic,
     whatsapp_url: orNull(v.whatsappUrl),
+    location_lat: v.locationLat ?? null,
+    location_lng: v.locationLng ?? null,
+    meeting_lat: v.meetingLat ?? null,
+    meeting_lng: v.meetingLng ?? null,
+    destination_lat: v.destinationLat ?? null,
+    destination_lng: v.destinationLng ?? null,
+    track_url: orNull(v.trackUrl),
+    track_path: v.trackPath ?? null,
   };
 }

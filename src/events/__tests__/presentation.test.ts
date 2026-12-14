@@ -1,9 +1,9 @@
 import type { TFunction } from 'i18next';
-import { noPlaces } from '@/test/eventFixtures';
 
 import { dayParts, durationHours } from '../dates';
 import { chipKindFor, gearItems, outingStats, placesInfo } from '../presentation';
 import type { EventRow } from '../types';
+import { noPlaces } from '@/test/eventFixtures';
 
 const t = ((k: string, o?: Record<string, unknown>) => (o ? `${k}:${JSON.stringify(o)}` : k)) as unknown as TFunction;
 

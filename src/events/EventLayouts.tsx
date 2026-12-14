@@ -8,7 +8,6 @@ import { clamp, colors, fonts } from '@/theme/tokens';
 import { BackLink } from '@/ui/BackLink';
 import { Chip } from '@/ui/Chip';
 import { Aside, AsideSection, Block, DetailBody, Fact } from '@/ui/Detail';
-import { ExternalLink } from '@/ui/ExternalLink';
 import { Headline } from '@/ui/Headline';
 import { MonoLabel } from '@/ui/MonoLabel';
 import { PhotoCard } from '@/ui/PhotoCard';
@@ -21,6 +20,9 @@ import { coverUrl } from './api';
 import { dayParts, formatEventDate, shortDate, timeRange } from './dates';
 import { EventCard } from './EventCard';
 import { gearItems, outingStats, placeOf, placesInfo, splitTitle } from './presentation';
+import { PlaceFact } from './PlaceFact';
+import { placeOfRow } from './places';
+import { hasTrackSection, TrackSection } from './TrackSection';
 import { useNowYear } from './useNowYear';
 import { isOuting, type EventCounts, type EventRow } from './types';
 
@@ -104,13 +106,7 @@ export function OutingDetail({ event, past, counts, lang, actions, extras, more,
                 </Grid>
               </Block>
             ) : null}
-            {wikilocUrl ? (
-              <Block label={`${n(++block)} ${t('sortides.track')}`}>
-                <ExternalLink url={wikilocUrl} style={styles.trackLink}>
-                  {t('sortides.wikiloc')}
-                </ExternalLink>
-              </Block>
-            ) : null}
+            {hasTrackSection(event, wikilocUrl) ? <TrackSection label={`${n(++block)} ${t('events.track.title')}`} event={event} reportWikiloc={wikilocUrl} /> : null}
             {extras}
           </>
         }
@@ -137,9 +133,8 @@ export function OutingDetail({ event, past, counts, lang, actions, extras, more,
                 ) : null}
               </AsideSection>
             ) : null}
-            {event.meeting_point.trim() ? <Fact label={t('events.page.meetingPoint')} value={event.meeting_point} /> : null}
-            {event.destination.trim() ? <Fact label={t('events.page.destination')} value={event.destination} /> : null}
-            {event.location.trim() ? <Fact label={t('events.page.location')} value={event.location} /> : null}
+            <PlaceFact label={t('events.page.meetingPoint')} place={placeOfRow(event, 'meetingPoint')} />
+            <PlaceFact label={t('events.page.destination')} place={placeOfRow(event, 'destination')} />
             <AsideSection last>
               {actions}
               {!past && event.type === 'official_outing' ? <Text style={styles.note}>{t('public.aboutOpen')}</Text> : null}
@@ -182,11 +177,9 @@ export function GatheringDetail({ event, past, lang, actions, extras, more, coun
   const meeting = event.type === 'meeting';
   const cover = coverUrl(event.cover_path);
   const d = dayParts(event.starts_at, lang);
-  const place = placeOf(event);
   const titleSize = clamp(52, 7, 120, width);
   const back = past ? { href: '/esdeveniments', label: t('nav.events') } : { href: '/calendari', label: t('nav.calendar') };
   const membersOnly = meeting || !event.is_public;
-  const mapsUrl = place ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place)}` : null;
 
   return (
     <>
@@ -241,15 +234,10 @@ export function GatheringDetail({ event, past, lang, actions, extras, more, coun
           <Aside>
             <Fact label={t('events.stats.date')} value={`${d.weekday} ${d.day} ${d.monthName} ${d.year}`} />
             <Fact label={t('events.stats.time')} value={timeRange(event.starts_at, event.ends_at)} />
-            {place ? <Fact label={t('events.page.location')} value={place} /> : null}
+            <PlaceFact label={t('events.page.location')} place={placeOfRow(event, 'location')} />
             {counts.going > 0 ? <Fact label={t('events.page.goingLabel')} value={t('events.page.goingCount', { count: counts.going })} /> : null}
             <AsideSection last>
               {actions}
-              {mapsUrl ? (
-                <ExternalLink url={mapsUrl} style={styles.mapLink}>
-                  {`${t('events.page.directions')} →`}
-                </ExternalLink>
-              ) : null}
             </AsideSection>
           </Aside>
         }
@@ -278,19 +266,6 @@ const styles = StyleSheet.create({
   gearRow: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: 'rgba(22,41,31,0.25)' },
   box: { width: 14, height: 14, borderWidth: 1.5, borderColor: colors.ink },
   gearText: { flex: 1, fontFamily: fonts.body, fontSize: 17, lineHeight: 24, color: colors.ink },
-  trackLink: {
-    alignSelf: 'flex-start',
-    fontFamily: fonts.monoMedium,
-    fontSize: 13,
-    letterSpacing: 1.3,
-    textTransform: 'uppercase',
-    color: colors.ink,
-    borderWidth: 1,
-    borderColor: colors.ink,
-    borderRadius: 2,
-    paddingVertical: 16,
-    paddingHorizontal: 24,
-  },
   placesHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 12 },
   placesCount: { fontFamily: fonts.display, fontSize: 30, lineHeight: 32, color: colors.ink },
   track: { height: 8, backgroundColor: colors.placeholder },
@@ -305,13 +280,4 @@ const styles = StyleSheet.create({
   noPhoto: { flexDirection: 'row', alignItems: 'flex-end', gap: 24 },
   bigDate: { borderWidth: 1, borderColor: colors.paper, paddingVertical: 20, paddingHorizontal: 28, alignItems: 'center', gap: 10 },
   bigDateDay: { fontFamily: fonts.display, color: colors.paper },
-  mapLink: {
-    textAlign: 'center',
-    fontFamily: fonts.mono,
-    fontSize: 12,
-    letterSpacing: 1.2,
-    textTransform: 'uppercase',
-    color: colors.ink,
-    paddingVertical: 10,
-  },
 });

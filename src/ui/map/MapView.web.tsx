@@ -1,0 +1,121 @@
+// Leaflet + OpenStreetMap tiles, web only. Leaflet touches `window` when it loads, so the JS is
+// imported lazily inside an effect (after hydration, never during the static pre-render); the
+// pre-rendered HTML and the first client render are just the placeholder box. The CSS is plain
+// CSS and safe to bundle statically.
+import 'leaflet/dist/leaflet.css';
+
+import type * as Leaflet from 'leaflet';
+import { useEffect, useRef, useState, type ComponentRef, type Ref } from 'react';
+import { View } from 'react-native';
+
+import { colors } from '@/theme/tokens';
+
+import { DEFAULT_CENTER, DEFAULT_ZOOM, type LatLng, type MapViewProps } from './types';
+
+export const MAP_SUPPORTED = true;
+
+type L = typeof Leaflet;
+let leafletPromise: Promise<L> | null = null;
+function loadLeaflet(): Promise<L> {
+  leafletPromise ??= import('leaflet').then((m) => ((m as unknown as { default?: L }).default ?? m) as L);
+  return leafletPromise;
+}
+
+const ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>';
+
+function pinIcon(L: L, small = false) {
+  const s = small ? 16 : 22;
+  return L.divIcon({
+    className: '',
+    iconSize: [s, s],
+    iconAnchor: [s / 2, s / 2],
+    html: `<div style="width:${s}px;height:${s}px;box-sizing:border-box;border-radius:50%;background:${colors.mustard};border:3px solid ${colors.ink}"></div>`,
+  });
+}
+
+export function MapView({ pin = null, pins, line, center, zoom = DEFAULT_ZOOM, onPress, style, accessibilityLabel }: MapViewProps) {
+  const box = useRef<HTMLElement | null>(null);
+  const map = useRef<Leaflet.Map | null>(null);
+  const lib = useRef<L | null>(null);
+  const layer = useRef<Leaflet.LayerGroup | null>(null);
+  const press = useRef(onPress);
+  const [ready, setReady] = useState(false);
+
+  useEffect(() => {
+    press.current = onPress;
+  }, [onPress]);
+
+  // Create the map once, after mount.
+  useEffect(() => {
+    let alive = true;
+    let observer: ResizeObserver | null = null;
+    loadLeaflet().then((L) => {
+      const el = box.current;
+      if (!alive || !el) return;
+      const m = L.map(el, { scrollWheelZoom: false, attributionControl: true });
+      m.attributionControl.setPrefix(false);
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: ATTRIBUTION }).addTo(m);
+      m.on('click', (e: Leaflet.LeafletMouseEvent) => press.current?.({ lat: round(e.latlng.lat), lng: round(e.latlng.lng) }));
+      lib.current = L;
+      map.current = m;
+      layer.current = L.layerGroup().addTo(m);
+      // Inside a modal the box may still be 0×0 here: re-measure when it gets its size.
+      observer = new ResizeObserver(() => m.invalidateSize());
+      observer.observe(el);
+      setReady(true);
+    });
+    return () => {
+      alive = false;
+      observer?.disconnect();
+      map.current?.remove();
+      map.current = null;
+    };
+  }, []);
+
+  // Draw pins/line and frame them.
+  const key = JSON.stringify([pin, pins, line]);
+  useEffect(() => {
+    const L = lib.current;
+    const m = map.current;
+    const g = layer.current;
+    if (!ready || !L || !m || !g) return;
+    g.clearLayers();
+    const points: LatLng[] = [];
+    if (line && line.length > 1) {
+      L.polyline(line.map((p) => [p.lat, p.lng] as [number, number]), { color: colors.ink, weight: 4, opacity: 0.9 }).addTo(g);
+      L.marker([line[0].lat, line[0].lng], { icon: pinIcon(L, true), keyboard: false }).addTo(g);
+      points.push(...line);
+    }
+    for (const p of pins ?? []) {
+      L.marker([p.lat, p.lng], { icon: pinIcon(L), keyboard: false }).addTo(g);
+      points.push(p);
+    }
+    if (pin) {
+      L.marker([pin.lat, pin.lng], { icon: pinIcon(L), keyboard: false }).addTo(g);
+    }
+    if (points.length > 1) m.fitBounds(L.latLngBounds(points.map((p) => [p.lat, p.lng] as [number, number])), { padding: [24, 24], maxZoom: 15 });
+    else if (points.length === 1) m.setView([points[0].lat, points[0].lng], 14);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, key]);
+
+  // Centre: the picker's search result or the current pin; only when it changes.
+  const c = center ?? (pin && !pins?.length && !line?.length ? pin : null);
+  const cKey = c ? `${c.lat},${c.lng},${zoom}` : '';
+  useEffect(() => {
+    const m = map.current;
+    if (!ready || !m) return;
+    if (c) m.setView([c.lat, c.lng], Math.max(zoom, m.getZoom() || zoom));
+    else if (!pins?.length && !line?.length) m.setView([DEFAULT_CENTER.lat, DEFAULT_CENTER.lng], zoom);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, cKey]);
+
+  return (
+    <View
+      ref={box as unknown as Ref<ComponentRef<typeof View>>}
+      accessibilityLabel={accessibilityLabel}
+      style={{ width: '100%', height: 280, backgroundColor: colors.placeholder, cursor: onPress ? 'crosshair' : undefined, ...style } as object}
+    />
+  );
+}
+
+const round = (n: number) => Math.round(n * 1e6) / 1e6;

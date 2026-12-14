@@ -122,6 +122,12 @@ Type scale:
 - `DetailBody` — main column + sticky aside on wide screens, stacked on phones.
 - `Block` — numbered/labelled content section in the main column.
 - `Aside` / `AsideSection` / `Fact` — right column panels and label/value rows.
+- `PlaceFact` (`src/events/PlaceFact.tsx`) — a `Fact`-style place row: text, a small map when the
+  place has a pin, and "Com arribar →" (directions to the pin, else a Google Maps search of the
+  text). Labels: "On" (meetings/events), "Trobada" and "Destinació" (outings).
+- `TrackSection` (`src/events/TrackSection.tsx`) — "(0n) Mapa i track" block of outings: GPX route
+  on the map (+ "Descarrega el GPX"), else a Wikiloc link card (event track, else the crònica's
+  link), else the meeting/destination pins; hidden with nothing to show (`hasTrackSection`).
 
 ### Forms
 
@@ -129,6 +135,25 @@ Type scale:
 - `SegmentedChoice` (`src/ui/Choice.tsx`) — pill radio group for filters and choices;
   `inline` puts the label on the same row; options may show a `count`.
 - `Toggle` — boolean switch.
+- `PlaceField` (`src/ui/PlaceField.tsx`) — a place: `TextField` + optional muted `hint` line +
+  "Marcar al mapa" (outline, compact) which opens `PlacePicker` (bottom sheet on phones, centred
+  panel on wide screens) to search (Nominatim, on submit only) and tap the map to drop the pin;
+  "Fet" saves, "Treure el punt" clears. Value `{ text, lat, lng }` (`lat`/`lng` null = no pin).
+  Where maps are not supported (native for now) it is a plain text field. In the event form use
+  `PlaceFormField` (`src/events/`), which binds the text and its lat/lng pair to react-hook-form.
+
+### Maps (`src/ui/map/`)
+
+- `MapView` — the only door to the map library. Web (`MapView.web.tsx`): Leaflet + OpenStreetMap
+  tiles, JS loaded lazily in an effect (Leaflet touches `window`: never at module top or during
+  the pre-render), the CSS bundled statically. Native (`MapView.tsx`): renders nothing and
+  `MAP_SUPPORTED` is false. Props: `pin`, `pins`, `line`, `center`, `zoom`, `onPress`, `style`.
+  Tests mock this module; nothing else imports `leaflet`.
+- Look: placeholder-tint box with a 1 px ink border, square corners; pins are mustard dots with
+  an ink ring, routes an ink line. Keep the OSM attribution visible. Default view: Masia de la
+  Guineueta (41.441, 2.170), zoom 13. Scroll-wheel zoom is off so pages scroll past maps.
+- Free services only, within their policies: OSM tiles, Nominatim (≤ 1 request/s, explicit
+  search, UI language, no personal data). Directions go to Google Maps links (no API key).
 
 ### Site chrome (`src/public/`)
 

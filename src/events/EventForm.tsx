@@ -15,7 +15,10 @@ import { Toggle } from '@/ui/Toggle';
 
 import { EventError } from './api';
 import { KindChooser, type EventKind } from './KindChooser';
+import { PlaceFormField } from './PlaceFormField';
+import { placeFieldsFor } from './places';
 import { DIFFICULTIES, DISCIPLINES, eventSchema, type EventFormValues } from './schema';
+import { TrackField } from './TrackField';
 import { isOuting, type EventType } from './types';
 
 type Discipline = (typeof DISCIPLINES)[number];
@@ -36,6 +39,15 @@ const EMPTY: Omit<EventFormValues, 'type'> = {
   discipline: '',
   isPublic: false,
   whatsappUrl: '',
+  locationLat: null,
+  locationLng: null,
+  meetingLat: null,
+  meetingLng: null,
+  destinationLat: null,
+  destinationLng: null,
+  trackUrl: '',
+  trackPath: null,
+  trackFile: null,
 };
 
 export function EventForm({
@@ -85,7 +97,8 @@ export function EventForm({
   const preview = coverUri ?? initialCoverUrl;
   const outing = type ? isOuting(type) : false;
 
-  const text = (name: Exclude<keyof EventFormValues, 'type' | 'maxPlaces' | 'discipline' | 'isPublic'>, labelKey: string, extra?: object) => (
+  type TextKey = Exclude<keyof EventFormValues, 'type' | 'maxPlaces' | 'discipline' | 'isPublic' | `${string}Lat` | `${string}Lng` | `track${string}`>;
+  const text = (name: TextKey, labelKey: string, extra?: object) => (
     <Controller
       control={control}
       name={name}
@@ -126,11 +139,12 @@ export function EventForm({
           {text('time', 'events.form.time', { placeholder: '08:00' })}
           {text('endDate', 'events.form.endDate', { placeholder: '2027-03-14' })}
           {text('endTime', 'events.form.endTime', { placeholder: '18:00' })}
-          {text('location', 'events.form.location')}
+          {placeFieldsFor(type).map((p) => (
+            <PlaceFormField key={p.name} control={control} name={p.name} label={p.label} hint={p.hint} />
+          ))}
           {outing ? (
             <>
-              {text('destination', 'events.form.destination')}
-              {text('meetingPoint', 'events.form.meetingPoint')}
+              <TrackField control={control} />
               {text('gear', 'events.form.gear', { multiline: true })}
               <Controller
                 control={control}

@@ -6,6 +6,7 @@ import { Image, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { hasRole, useAuth } from '@/auth/AuthProvider';
 import { dayParts } from '@/events/dates';
 import { outingStats, placeOf, splitTitle } from '@/events/presentation';
+import { hasTrackSection, TrackSection } from '@/events/TrackSection';
 import { isOuting } from '@/events/types';
 import { useLoader } from '@/lib/useLoader';
 import { useViewportWidth } from '@/public/useWide';
@@ -136,12 +137,8 @@ export default function ReportScreen() {
                 </Grid>
               </Block>
             ) : null}
-            {report.wikiloc_url ? (
-              <Block label={`${n(++block)} ${t('sortides.track')}`}>
-                <ExternalLink url={report.wikiloc_url} style={{ ...linkButton(false), alignSelf: 'flex-start' }}>
-                  {t('sortides.wikiloc')}
-                </ExternalLink>
-              </Block>
+            {hasTrackSection(event, report.wikiloc_url) ? (
+              <TrackSection label={`${n(++block)} ${t('events.track.title')}`} event={event} reportWikiloc={report.wikiloc_url} />
             ) : null}
             {member ? (
               <Block label={`${n(++block)} ${t('sortides.attendees')}`}>
@@ -166,8 +163,8 @@ export default function ReportScreen() {
               <Text style={styles.dateLine}>{`${d.day} ${d.monthName} ${d.year}`}</Text>
             </AsideSection>
             {member && attendees && attendees.length > 0 ? <Fact label={t('sortides.participants')} value={String(attendees.length)} /> : null}
-            {event.destination.trim() ? <Fact label={t('events.page.destination')} value={event.destination} /> : null}
-            {event.location.trim() ? <Fact label={t('events.page.location')} value={event.location} /> : null}
+            {outing && event.destination.trim() ? <Fact label={t('events.page.destination')} value={event.destination} /> : null}
+            {!outing && event.location.trim() ? <Fact label={t('events.page.location')} value={event.location} /> : null}
             <AsideSection last>
               {report.album_url ? (
                 <ExternalLink url={report.album_url} style={linkButton(true)}>

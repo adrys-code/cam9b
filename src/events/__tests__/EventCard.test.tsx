@@ -1,13 +1,14 @@
 import { render, screen } from '@testing-library/react-native';
-import { noPlaces } from '@/test/eventFixtures';
 
 import { EventCard } from '@/events/EventCard';
 import { GatheringDetail } from '@/events/EventLayouts';
 import type { EventRow } from '@/events/types';
 import { initI18n } from '@/i18n';
 import { ReportCard } from '@/sortides/ReportCard';
+import { noPlaces } from '@/test/eventFixtures';
 
 jest.mock('@/events/api', () => ({ coverUrl: () => null }));
+jest.mock('@/lib/supabase', () => ({ supabase: {} }));
 jest.mock('expo-router', () => ({
   Link: ({ children }: { children: React.ReactNode }) => {
     const { Text, View } = require('react-native');

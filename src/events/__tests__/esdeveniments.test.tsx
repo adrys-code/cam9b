@@ -1,5 +1,4 @@
 import { render, screen } from '@testing-library/react-native';
-import { noPlaces } from '@/test/eventFixtures';
 
 import EventsScreen from '@/app/esdeveniments';
 import { useAuth } from '@/auth/AuthProvider';
@@ -7,6 +6,7 @@ import { listPast, listUpcoming } from '@/events/api';
 import type { EventRow } from '@/events/types';
 import { initI18n } from '@/i18n';
 import { listReports } from '@/sortides/api';
+import { noPlaces } from '@/test/eventFixtures';
 
 jest.mock('@/auth/AuthProvider', () => ({ useAuth: jest.fn() }));
 jest.mock('@/events/api', () => ({
