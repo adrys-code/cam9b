@@ -42,6 +42,11 @@ describe('PublicHeader', () => {
     expect(screen.queryByText('Calendari')).toBeNull();
   });
 
+  it('on phones puts the page links on their own full-width line, so they never overlap the language switch', async () => {
+    await render(<PublicHeader />);
+    expect(screen.getByTestId('header-nav')).toHaveStyle({ flexBasis: '100%' });
+  });
+
   it('shows "+ Crear" only to members', async () => {
     await render(<PublicHeader />);
     expect(screen.queryByText('+ Crear')).toBeNull();
