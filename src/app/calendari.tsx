@@ -242,7 +242,7 @@ export default function CalendarScreen() {
 
       <SectionContainer style={{ backgroundColor: colors.ink }} innerStyle={{ paddingVertical: clamp(56, 7, 96, width), flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: 32 }}>
         <Headline line1={t('sortides.archiveTitle')} line2={t('sortides.archiveTitleAccent')} tone="ink" size="band" />
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, flexShrink: 1, maxWidth: '100%' }}>
           <ButtonLink href="/sortides" label={t('sortides.archiveLink')} variant="paper" />
           <ButtonLink href="/esdeveniments" label={t('esdeveniments.archiveLink')} variant="outlineLight" />
         </View>

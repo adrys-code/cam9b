@@ -271,7 +271,7 @@ const styles = StyleSheet.create({
   empty: { borderBottomWidth: 1, borderBottomColor: colors.ink, paddingVertical: 56 },
   emptyText: { fontFamily: fonts.serifItalic, fontSize: 36, lineHeight: 42, color: colors.ink },
   bottomLinks: { flexDirection: 'row', justifyContent: 'space-between', flexWrap: 'wrap', gap: 16, marginTop: 20 },
-  ctas: { flexDirection: 'row', gap: 12, flexWrap: 'wrap' },
+  ctas: { flexDirection: 'row', gap: 12, flexWrap: 'wrap', flexShrink: 1, maxWidth: '100%' },
   tile: { width: '100%', aspectRatio: 1, overflow: 'hidden', backgroundColor: colors.placeholder },
   mapButton: {
     alignSelf: 'flex-start',

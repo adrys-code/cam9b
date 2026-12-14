@@ -67,5 +67,5 @@ const styles = StyleSheet.create({
     paddingTop: 24,
   },
   text: { fontFamily: fonts.body, fontSize: 18, lineHeight: 27, color: colors.paper, maxWidth: 420 },
-  ctas: { flexDirection: 'row', gap: 12, flexWrap: 'wrap' },
+  ctas: { flexDirection: 'row', gap: 12, flexWrap: 'wrap', flexShrink: 1, maxWidth: '100%' },
 });

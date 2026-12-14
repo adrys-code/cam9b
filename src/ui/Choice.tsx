@@ -52,7 +52,7 @@ const mono = { fontFamily: fonts.mono, fontSize: 12, letterSpacing: tracking(12,
 
 const styles = StyleSheet.create({
   wrap: { gap: 8 },
-  wrapInline: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8 },
+  wrapInline: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8, flexShrink: 1, maxWidth: '100%' },
   label: { ...mono, fontSize: 11, color: colors.muted },
   labelInline: { marginRight: 6 },
   row: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
