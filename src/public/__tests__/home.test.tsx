@@ -8,6 +8,7 @@ import { useAuth } from '@/auth/AuthProvider';
 
 jest.mock('@/auth/AuthProvider', () => ({ useAuth: jest.fn() }));
 jest.mock('@/events/api', () => ({ listUpcoming: jest.fn().mockResolvedValue([]), coverUrl: () => null }));
+jest.mock('@/sortides/api', () => ({ listReports: jest.fn().mockResolvedValue([]) }));
 jest.mock('expo-router', () => ({
   router: { push: jest.fn(), replace: jest.fn() },
   Link: ({ children }: { children: React.ReactNode }) => {
