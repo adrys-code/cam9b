@@ -6,15 +6,15 @@ import { AdminTabs } from '@/admin/AdminTabs';
 import { useAuth } from '@/auth/AuthProvider';
 import { useNowYear } from '@/events/useNowYear';
 import { MembershipError, removeMember, setAdmin } from '@/membership/api';
-import { FeeStatus } from '@/membership/FeeStatus';
 import { FeeYearPanel } from '@/membership/FeeYearPanel';
 import { listFeeYears, listMembersWithFees, setFee, setFeeYear, type MemberWithFee } from '@/membership/fees';
 import { useLoader } from '@/lib/useLoader';
-import { colors, fonts, radius } from '@/theme/tokens';
-import { Avatar } from '@/ui/Avatar';
-import { Button } from '@/ui/Button';
+import { MemberCard } from '@/membership/MemberCard';
+import { useViewportWidth } from '@/public/useWide';
+import { layout, space } from '@/theme/tokens';
 import { Screen } from '@/ui/Screen';
 import { Body, Notice, Title } from '@/ui/Text';
+import { TextField } from '@/ui/TextField';
 import { Toggle } from '@/ui/Toggle';
 
 function confirm(message: string): Promise<boolean> {
@@ -40,6 +40,7 @@ export default function MembersScreen() {
   const { data: members, reload } = useLoader(fetchMembers);
   const { data: feeYears, reload: reloadYears } = useLoader(listFeeYears);
   const [onlyPending, setOnlyPending] = useState(false);
+  const [query, setQuery] = useState('');
   const [errorKey, setErrorKey] = useState<string | null>(null);
 
   const run = async (fn: () => Promise<void>): Promise<boolean> => {
@@ -55,79 +56,88 @@ export default function MembersScreen() {
     }
   };
   const paidCount = members?.filter((m) => m.fee_paid_on).length ?? 0;
-  const shown = onlyPending ? members?.filter((m) => !m.fee_paid_on) : members;
+  const needle = normalize(query.trim());
+  const shown = members?.filter((m) => (!onlyPending || !m.fee_paid_on) && (!needle || normalize(`${m.full_name ?? ''} ${m.email}`).includes(needle)));
+  const columns = columnsFor(useViewportWidth());
 
   return (
-    <Screen maxWidth={720}>
-      <AdminTabs />
-      <Title>{t('admin.membersTitle')}</Title>
-      {errorKey ? <Notice tone="error">{t(errorKey)}</Notice> : null}
-      {year !== undefined && nowYear !== undefined ? (
-        <FeeYearPanel
-          years={feeYears ?? []}
-          year={year}
-          currentYear={nowYear}
-          onSelectYear={setPickedYear}
-          onSaveAmount={(y, cents) =>
-            run(async () => {
-              await setFeeYear(y, cents);
-              reloadYears();
-            })
-          }
+    <Screen maxWidth={layout.maxWidth}>
+      <View style={styles.top}>
+        <AdminTabs />
+        <Title>{t('admin.membersTitle')}</Title>
+        {errorKey ? <Notice tone="error">{t(errorKey)}</Notice> : null}
+        {year !== undefined && nowYear !== undefined ? (
+          <FeeYearPanel
+            years={feeYears ?? []}
+            year={year}
+            currentYear={nowYear}
+            onSelectYear={setPickedYear}
+            onSaveAmount={(y, cents) =>
+              run(async () => {
+                await setFeeYear(y, cents);
+                reloadYears();
+              })
+            }
+          />
+        ) : null}
+        <Toggle label={t('membership.fees.onlyPending')} value={onlyPending} onChange={setOnlyPending} />
+        <TextField
+          label={t('admin.search')}
+          placeholder={t('admin.searchPlaceholder')}
+          value={query}
+          onChangeText={setQuery}
+          autoCapitalize="none"
+          autoCorrect={false}
         />
-      ) : null}
-      <Toggle label={t('membership.fees.onlyPending')} value={onlyPending} onChange={setOnlyPending} />
-      {members ? <Body>{t('membership.fees.count', { paid: paidCount, total: members.length })}</Body> : null}
-      {shown?.length === 0 ? <Notice>{t('membership.fees.noMembers')}</Notice> : null}
-      {shown?.map((m) => (
-        <View key={m.id} style={styles.card}>
-          <View style={styles.who}>
-            <Avatar path={m.avatar_path} name={m.full_name} email={m.email} size={48} testID={`member-avatar-photo-${m.id}`} />
-            <View style={styles.whoText}>
-              <Body style={{ fontFamily: fonts.bodySemiBold }}>
-                {m.full_name || '—'} {m.role === 'admin' ? '· admin' : ''}
-              </Body>
-              <Body style={{ color: colors.sub }}>{`${m.email} · ${m.phone ?? '—'}`}</Body>
-            </View>
-          </View>
-          <Body style={{ color: colors.sub }}>
-            {t(m.is_federated ? 'admin.federated' : 'admin.notFederated')}
-            {m.licence_expires_on ? ` (${m.licence_expires_on})` : ''}
-          </Body>
-          {year !== undefined ? (
-            <FeeStatus
+        {members ? <Body>{t('membership.fees.count', { paid: paidCount, total: members.length })}</Body> : null}
+        {shown?.length === 0 ? <Notice>{t('membership.fees.noMembers')}</Notice> : null}
+      </View>
+      <View style={styles.grid}>
+        {shown?.map((m) => (
+          <View key={m.id} style={[styles.cell, { width: `${100 / columns}%` }]}>
+            <MemberCard
+              member={m}
               year={year}
-              paidOn={m.fee_paid_on}
-              note={m.fee_note}
-              onMark={(v) => run(() => setFee(m.id, year, true, v))}
-              onUnmark={() => run(() => setFee(m.id, year, false))}
+              canRemove={m.id !== profile?.id}
+              onMarkFee={(v) => year !== undefined && run(() => setFee(m.id, year, true, v))}
+              onUnmarkFee={() => year !== undefined && run(() => setFee(m.id, year, false))}
+              onToggleAdmin={() => run(() => setAdmin(m.id, m.role !== 'admin'))}
+              onRemove={async () => {
+                if (await confirm(t('admin.confirmRemove', { name: m.full_name }))) run(() => removeMember(m.id));
+              }}
             />
-          ) : null}
-          <View style={styles.actions}>
-            <Button
-              label={t(m.role === 'admin' ? 'admin.removeAdmin' : 'admin.makeAdmin')}
-              variant="outline"
-              onPress={() => run(() => setAdmin(m.id, m.role !== 'admin'))}
-            />
-            {m.id !== profile?.id ? (
-              <Button
-                label={t('admin.remove')}
-                variant="danger"
-                onPress={async () => {
-                  if (await confirm(t('admin.confirmRemove', { name: m.full_name }))) run(() => removeMember(m.id));
-                }}
-              />
-            ) : null}
           </View>
-        </View>
-      ))}
+        ))}
+      </View>
     </Screen>
   );
 }
 
+const GAP = space.md;
+
+/** 1 column on phones, 2 on tablets, 3–4 on desktop. 0 (before hydration) = phone. */
+function columnsFor(width: number): number {
+  if (width >= 1360) return 4;
+  if (width >= 1024) return 3;
+  if (width >= 640) return 2;
+  return 1;
+}
+
+/** Name or email contains the query, ignoring case and accents. */
+function normalize(s: string): string {
+  return s
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+}
+
 const styles = StyleSheet.create({
-  who: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  whoText: { flex: 1, gap: 2 },
-  card: { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1, borderRadius: radius.md, padding: 16, gap: 6 },
-  actions: { flexDirection: 'row', gap: 8, flexWrap: 'wrap', marginTop: 8 },
+  top: { width: '100%', maxWidth: 720, gap: space.lg },
+  grid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    marginHorizontal: -GAP / 2,
+    rowGap: GAP,
+  },
+  cell: { paddingHorizontal: GAP / 2 },
 });

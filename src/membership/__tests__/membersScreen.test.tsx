@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { Alert, type AlertButton } from 'react-native';
 
 import MembersScreen from '@/app/admin/members';
 import { useAuth } from '@/auth/AuthProvider';
@@ -13,7 +14,7 @@ jest.mock('expo-router', () => {
   const { Text } = require('react-native');
   return {
     usePathname: () => '/admin/members',
-    Link: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => (
+    Link: ({ href, children, asChild: _asChild, ...rest }: { href: string; children: React.ReactNode; asChild?: boolean }) => (
       <Text {...rest} accessibilityHint={href}>
         {children}
       </Text>
@@ -71,15 +72,65 @@ beforeEach(() => {
   (removeMember as jest.Mock).mockResolvedValue(undefined);
 });
 
-it('shows each member with email, phone and the fee of the current year', async () => {
+it('shows each member as a profile card with contact, licence and the fee of the current year', async () => {
   await render(<MembersScreen />);
-  expect(await screen.findByText('anna@test.cat · 600111222')).toBeTruthy();
-  expect(screen.getByText('bernat@test.cat · —')).toBeTruthy();
-  expect(screen.getByText('Quota 2026: pagada (2026-01-10)')).toBeTruthy();
-  expect(screen.getByText('Quota 2026: pendent')).toBeTruthy();
+  expect(await screen.findByText('anna@test.cat')).toBeTruthy();
+  expect(screen.getByText('600111222')).toBeTruthy();
+  expect(screen.getByText('bernat@test.cat')).toBeTruthy();
+  expect(screen.getByText('Federat/da · llicència fins 2026-12-31')).toBeTruthy();
+  expect(screen.getByText('No federat/da')).toBeTruthy();
+  expect(screen.getByTestId('fee-chip-u1').props.children).toBe('Quota 2026: pagada');
+  expect(screen.getByTestId('fee-chip-u2').props.children).toBe('Quota 2026: pendent');
+  expect(screen.getByText('Pagada el 2026-01-10 · Bizum')).toBeTruthy();
   expect(screen.getByText('1 de 2 pagades')).toBeTruthy();
   expect(screen.getByText('Quota 2026: 40 €')).toBeTruthy();
   expect(mockedList).toHaveBeenCalledWith(2026);
+});
+
+it('badges each member with their role', async () => {
+  mockedList.mockResolvedValue([member({ role: 'admin' }), bernat]);
+  await render(<MembersScreen />);
+  await screen.findByText('Anna Sòcia');
+  expect(screen.getByTestId('role-badge-u1').props.children).toBe('Admin');
+  expect(screen.getByTestId('role-badge-u2').props.children).toBe('Soci');
+  expect(screen.getByRole('button', { name: 'Treure admin' })).toBeTruthy();
+});
+
+it('links each card to the member page to view and edit them', async () => {
+  await render(<MembersScreen />);
+  await screen.findByText('Anna Sòcia');
+  expect(screen.getAllByLabelText('Veure / editar')).toHaveLength(2);
+  expect(screen.getAllByHintText('/admin/members/u1').length).toBeGreaterThan(0);
+  expect(screen.getAllByHintText('/admin/members/u2').length).toBeGreaterThan(0);
+});
+
+it('searches members by name or email, ignoring accents and case', async () => {
+  await render(<MembersScreen />);
+  await screen.findByText('Anna Sòcia');
+  await fireEvent.changeText(screen.getByLabelText('Cerca'), 'socia');
+  expect(screen.getByText('Anna Sòcia')).toBeTruthy();
+  expect(screen.queryByText('Bernat Soci')).toBeNull();
+  await fireEvent.changeText(screen.getByLabelText('Cerca'), 'BERNAT@');
+  expect(screen.queryByText('Anna Sòcia')).toBeNull();
+  expect(screen.getByText('Bernat Soci')).toBeTruthy();
+  await fireEvent.changeText(screen.getByLabelText('Cerca'), 'ningú');
+  expect(screen.getByText('No hi ha socis per mostrar.')).toBeTruthy();
+  // The count is always over the whole year.
+  expect(screen.getByText('1 de 2 pagades')).toBeTruthy();
+});
+
+it('asks before removing a member', async () => {
+  let answer = 0;
+  const spy = jest.spyOn(Alert, 'alert').mockImplementation((_t, _m, buttons?: AlertButton[]) => buttons?.[answer]?.onPress?.());
+  await render(<MembersScreen />);
+  await screen.findByText('Anna Sòcia');
+  await fireEvent.press(screen.getAllByRole('button', { name: 'Treure de soci' })[0]);
+  expect(spy).toHaveBeenCalledWith('', 'Segur que vols treure Anna Sòcia de soci?', expect.any(Array));
+  expect(removeMember).not.toHaveBeenCalled();
+  answer = 1;
+  await fireEvent.press(screen.getAllByRole('button', { name: 'Treure de soci' })[1]);
+  await waitFor(() => expect(removeMember).toHaveBeenCalledWith('u2'));
+  spy.mockRestore();
 });
 
 it('keeps the role actions', async () => {

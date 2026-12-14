@@ -108,8 +108,16 @@ Type scale:
 
 ### Data display
 
-- `Chip` — pill tag (`ink`, `mustard`, `outline`, `outlineLight`, `mustardOutline`). Event
+- `Chip` — pill tag (`ink`, `mustard`, `outline`, `outlineLight`, `mustardOutline`, `success`). Event
   type, status, discipline. Use `chipKindFor` from `src/events/presentation.ts` for events.
+  `success` (success fill, paper text) marks a done status, `mustard` its pending pair (fee chips).
+- `Avatar` (`src/ui/Avatar.tsx`) — round photo or initials on ink; `size`, and `ring` (a 3 px
+  border in the given colour) when it overlaps a band.
+- `MemberCard` (`src/membership/MemberCard.tsx`) — admin profile card: 64 px band (mustard for
+  admins, ink for members), 88 px ringed `Avatar` overlapping it, condensed name (links to
+  `/admin/members/<id>`), role `Chip`, muted contact/licence lines, fee chip, then compact
+  actions under a hairline, pinned to the bottom so they line up. `/admin/members` lays them out
+  in 1 / 2 / 3 / 4 columns at < 640 / 640 / 1024 / 1360 px (`useViewportWidth`, phone first).
 - `StatsStrip` — row of big numerals with mono labels, separated by ink rules. Only show
   stats we actually have; never render a placeholder dash.
 - `Card` — plain bordered panel (square, 1 px ink). Keep it minimal.
