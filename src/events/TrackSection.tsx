@@ -11,6 +11,7 @@ import { EMBED_SUPPORTED, GoogleMapEmbed } from '@/ui/map/GoogleMapEmbed';
 import { pinsTarget } from '@/ui/map/googleEmbed';
 import { MapView, MAP_SUPPORTED } from '@/ui/map/MapView';
 import { MonoLabel } from '@/ui/MonoLabel';
+import { WikilocLink } from '@/ui/WikilocLink';
 
 import { placePins } from './places';
 import { parseGpx, trackView } from './track';
@@ -71,9 +72,7 @@ export function TrackSection({ label, event, reportWikiloc }: { label: string; e
           <MonoLabel size={11} tone="muted">
             Wikiloc
           </MonoLabel>
-          <ExternalLink url={trackUrl!} style={styles.cardLink}>
-            {`${t('events.track.wikiloc')} →`}
-          </ExternalLink>
+          <WikilocLink url={trackUrl!} label={`${t('events.track.wikiloc')} →`} filled />
         </View>
       ) : null}
       <View style={styles.links}>
@@ -86,9 +85,7 @@ export function TrackSection({ label, event, reportWikiloc }: { label: string; e
           </ExternalLink>
         ) : null}
         {trackUrl && view !== 'wikiloc' ? (
-          <ExternalLink url={trackUrl} style={styles.button}>
-            {`${t('events.track.wikiloc')} →`}
-          </ExternalLink>
+          <WikilocLink url={trackUrl} label={`${t('events.track.wikiloc')} →`} />
         ) : null}
       </View>
     </Block>
@@ -112,7 +109,6 @@ const styles = StyleSheet.create({
   mapBox: { backgroundColor: colors.placeholder, borderWidth: 1, borderColor: colors.ink, borderRadius: radius.media, overflow: 'hidden' },
   center: { alignItems: 'center', justifyContent: 'center' },
   card: { borderWidth: 1, borderColor: colors.ink, backgroundColor: colors.paperRaised, padding: 24, gap: 14, alignItems: 'flex-start' },
-  cardLink: { ...button, backgroundColor: colors.ink, color: colors.paper, borderColor: colors.ink },
   links: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, alignItems: 'center' },
   button: { ...button },
   meta: { fontFamily: fonts.mono, fontSize: 12, letterSpacing: 1.2, textTransform: 'uppercase', color: colors.muted },

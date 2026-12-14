@@ -98,6 +98,13 @@ Type scale:
 - `Title`, `Body`, `Lead`, `Notice` (`src/ui/Text.tsx`) — screen title, running text,
   serif lead paragraph, info/error/success message.
 - `TextLink` — inline underlined mono link (internal route). `ExternalLink` for URLs.
+- Brand links (`src/ui/InstagramLink.tsx`, `src/ui/WikilocLink.tsx`) — a third-party mark only
+  identifies where a link goes (nominative use); the page never takes on that brand's colours.
+  `InstagramLink` is an icon-only glyph drawn in our ink. `WikilocLink` (the "Mapa i track" link)
+  is a mono button (outlined, or `filled` ink in the Wikiloc card) with Wikiloc's own round mark at
+  22 px before the text label, which stays as the accessible name. Brand bitmaps live in
+  `assets/brands/` with their source in its README; use the owner's official asset, never a
+  redrawn copy.
 
 ### Actions
 
