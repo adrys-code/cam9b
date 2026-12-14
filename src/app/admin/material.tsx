@@ -74,6 +74,16 @@ export default function AdminMaterialScreen() {
     reloadPast();
     setHistoryKey((k) => k + 1);
   }, [reloadReservations, reloadPast]);
+  // A deleted item leaves the inventory, the "Per material" picker (and the URL, if it was picked)
+  // and the history, which lose its reservations.
+  const onItemDeleted = useCallback(
+    (itemId: string) => {
+      reloadItems();
+      onReservationsChanged();
+      if (itemParam === itemId) router.setParams({ item: undefined });
+    },
+    [reloadItems, onReservationsChanged, itemParam],
+  );
 
   return (
     <Screen maxWidth={720}>
@@ -152,6 +162,7 @@ export default function AdminMaterialScreen() {
               today={today}
               userId={profile?.id}
               onItemsChanged={reloadItems}
+              onItemDeleted={onItemDeleted}
               onShowReservations={(item) => router.setParams({ s: 'material', item })}
             />
           ) : null}

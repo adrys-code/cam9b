@@ -651,7 +651,10 @@
       "invalidQuantity": "La quantitat ha de ser com a mínim 1.",
       "invalidState": "Aquesta reserva ja no es pot canviar així.",
       "archived": "Aquest article està arxivat i no es pot reservar.",
-      "catalogKeyTaken": "Aquest element del catàleg ja està enllaçat a un altre article."
+      "catalogKeyTaken": "Aquest element del catàleg ja està enllaçat a un altre article.",
+      "openReservations": "No es pot eliminar: l’article té reserves obertes (reservades o recollides). Tanca-les primer.",
+      "notArchived": "Només es poden eliminar els articles arxivats.",
+      "notFound": "Aquest article ja no existeix."
     },
     "categories": {
       "climbing": "Escalada",
@@ -678,6 +681,11 @@
       "archiveLabel": "Arxivar {{name}}",
       "unarchive": "Recuperar",
       "unarchiveLabel": "Recuperar {{name}}",
+      "deleteForever": "Eliminar definitivament",
+      "deleteForeverLabel": "Eliminar definitivament {{name}}",
+      "deleteForeverConfirm_zero": "S’eliminarà l’article (no té cap reserva a l’historial). No es pot desfer.",
+      "deleteForeverConfirm_one": "S’eliminarà l’article i el seu historial d’{{count}} reserva. No es pot desfer.",
+      "deleteForeverConfirm_other": "S’eliminarà l’article i el seu historial de {{count}} reserves. No es pot desfer.",
       "form": {
         "newTitle": "Nou article",
         "editTitle": "Edita l’article",
