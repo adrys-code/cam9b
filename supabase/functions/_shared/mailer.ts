@@ -1,7 +1,7 @@
 // Deno-only (npm: import): excluded from the app's tsconfig.
 import nodemailer from 'npm:nodemailer@6';
 
-export async function send(to: string[], subject: string, text: string, tag = 'mailer') {
+export async function send(to: string[], subject: string, text: string, tag = 'mailer', html?: string) {
   const host = Deno.env.get('SMTP_HOST');
   if (!host) {
     console.log(`[${tag}] SMTP not configured, would send`, { to, subject });
@@ -14,5 +14,5 @@ export async function send(to: string[], subject: string, text: string, tag = 'm
     secure: true,
     auth: { user: Deno.env.get('SMTP_USER'), pass: Deno.env.get('SMTP_PASS') },
   });
-  await transport.sendMail({ from: Deno.env.get('SMTP_FROM') ?? Deno.env.get('SMTP_USER'), to, subject, text });
+  await transport.sendMail({ from: Deno.env.get('SMTP_FROM') ?? Deno.env.get('SMTP_USER'), to, subject, text, html });
 }

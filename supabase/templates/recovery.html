@@ -1,6 +1,53 @@
-<h2>CAM 9 Barris</h2>
-<p><strong>CA</strong> · Has demanat restablir la contrasenya. Si no has estat tu, ignora aquest correu.</p>
-<p><a href="{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&type=recovery">Restablir la contrasenya</a></p>
-<hr>
-<p><strong>ES</strong> · Has pedido restablecer la contraseña. Si no has sido tú, ignora este correo.</p>
-<p><a href="{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&type=recovery">Restablecer la contraseña</a></p>
+<!DOCTYPE html>
+<!-- Branded layout copied from supabase/functions/_shared/emailLayout.ts: keep in sync. -->
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="supported-color-schemes" content="light">
+<title>CAM 9B · Restablir / restablecer contrasenya</title>
+</head>
+<body style="margin:0;padding:0;background:#eef2ee;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#eef2ee" style="background:#eef2ee;">
+<tr><td align="center" style="padding:24px 12px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;width:100%;">
+<tr><td align="center" bgcolor="#1f3a2e" style="background:#1f3a2e;border-radius:16px 16px 0 0;padding:28px 24px 22px;">
+<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+<td align="center" bgcolor="#ffffff" style="background:#ffffff;border-radius:50%;padding:8px;line-height:0;">
+<img src="https://cam9b.pages.dev/email/logo.png" width="72" height="72" alt="CAM 9B" style="display:block;width:72px;height:72px;border:0;border-radius:50%;">
+</td></tr></table>
+<p style="margin:12px 0 0;font-family:-apple-system, 'Segoe UI', Roboto, Arial, sans-serif;font-size:13px;letter-spacing:2px;font-weight:700;color:#ffffff;">CAM 9B</p>
+</td></tr>
+<tr><td bgcolor="#ffffff" style="background:#ffffff;border-radius:0 0 16px 16px;padding:28px 28px 8px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+<tr><td>
+<p style="margin:0 0 6px;font-family:-apple-system, 'Segoe UI', Roboto, Arial, sans-serif;font-size:12px;letter-spacing:1.5px;font-weight:700;color:#5b6b62;">CA</p>
+<h1 style="margin:0 0 12px;font-family:-apple-system, 'Segoe UI', Roboto, Arial, sans-serif;font-size:22px;line-height:1.3;font-weight:700;color:#1b2a22;">Restablir la contrasenya</h1>
+<p style="margin:0 0 16px;font-family:-apple-system, 'Segoe UI', Roboto, Arial, sans-serif;font-size:16px;line-height:1.55;color:#1b2a22;">Has demanat restablir la contrasenya. Si no has estat tu, ignora aquest correu.</p>
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 20px;"><tr>
+<td align="center" bgcolor="#e07a2e" style="border-radius:999px;background:#e07a2e;">
+<a href="{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&type=recovery" target="_blank" style="display:inline-block;padding:13px 28px;font-family:-apple-system, 'Segoe UI', Roboto, Arial, sans-serif;font-size:16px;font-weight:700;line-height:1.2;color:#1b1b1b;text-decoration:none;border-radius:999px;">Restablir la contrasenya</a>
+</td></tr></table>
+</td></tr>
+<tr><td style="padding:4px 0 20px;"><div style="height:1px;line-height:1px;font-size:0;background:#dfe6e0;">&nbsp;</div></td></tr>
+<tr><td>
+<p style="margin:0 0 6px;font-family:-apple-system, 'Segoe UI', Roboto, Arial, sans-serif;font-size:12px;letter-spacing:1.5px;font-weight:700;color:#5b6b62;">ES</p>
+<h1 style="margin:0 0 12px;font-family:-apple-system, 'Segoe UI', Roboto, Arial, sans-serif;font-size:22px;line-height:1.3;font-weight:700;color:#1b2a22;">Restablecer la contraseña</h1>
+<p style="margin:0 0 16px;font-family:-apple-system, 'Segoe UI', Roboto, Arial, sans-serif;font-size:16px;line-height:1.55;color:#1b2a22;">Has pedido restablecer la contraseña. Si no has sido tú, ignora este correo.</p>
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 20px;"><tr>
+<td align="center" bgcolor="#e07a2e" style="border-radius:999px;background:#e07a2e;">
+<a href="{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&type=recovery" target="_blank" style="display:inline-block;padding:13px 28px;font-family:-apple-system, 'Segoe UI', Roboto, Arial, sans-serif;font-size:16px;font-weight:700;line-height:1.2;color:#1b1b1b;text-decoration:none;border-radius:999px;">Restablecer la contraseña</a>
+</td></tr></table>
+</td></tr>
+</table>
+</td></tr>
+<tr><td align="center" style="padding:20px 16px 8px;font-family:-apple-system, 'Segoe UI', Roboto, Arial, sans-serif;font-size:12px;line-height:1.6;color:#5b6b62;">
+CAM 9B · Centre d'Activitats de Muntanya 9 Barris · Masia de la Guineueta, Nou Barris<br>
+<a href="https://cam9b.pages.dev" target="_blank" style="color:#5b6b62;text-decoration:underline;">cam9b.pages.dev</a> · <a href="https://www.instagram.com/cam9barris/" target="_blank" style="color:#5b6b62;text-decoration:underline;">Instagram</a>
+</td></tr>
+</table>
+</td></tr>
+</table>
+</body>
+</html>

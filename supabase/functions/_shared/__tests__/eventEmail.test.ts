@@ -48,3 +48,32 @@ describe('buildEventEmail', () => {
     expect(m.text).toBe(buildEventEmail('accepted', 'ca', base).text);
   });
 });
+
+describe('buildEventEmail html', () => {
+  const LOGO = 'https://cam9b.pages.dev/email/logo.png';
+
+  it('has the logo and the event page as a button in every kind and language', () => {
+    for (const lang of ['ca', 'es'] as const) {
+      for (const k of kinds) {
+        const m = buildEventEmail(k, lang, base);
+        expect(m.html).toContain(`src="${LOGO}"`);
+        expect(m.html).toMatch(/<a href="https:\/\/cam9b\.pages\.dev\/events\/abc"[^>]*>/);
+        expect(m.html).toContain('Pica d’Estats');
+      }
+    }
+  });
+
+  it('links the WhatsApp group only when there is one', () => {
+    const withLink = buildEventEmail('accepted', 'es', { ...base, whatsappUrl: 'https://chat.whatsapp.com/XYZ' });
+    expect(withLink.html).toMatch(/<a href="https:\/\/chat\.whatsapp\.com\/XYZ"[^>]*>/);
+    const without = buildEventEmail('accepted', 'es', { ...base, whatsappUrl: null });
+    expect(without.html).not.toMatch(/whatsapp/i);
+  });
+
+  it('escapes the event title and the person name', () => {
+    const m = buildEventEmail('signup', 'ca', { ...base, eventTitle: 'Montseny <script>', personName: 'Tom & Jerry' });
+    expect(m.html).toContain('Montseny &lt;script&gt;');
+    expect(m.html).toContain('Tom &amp; Jerry');
+    expect(m.html).not.toContain('<script>');
+  });
+});

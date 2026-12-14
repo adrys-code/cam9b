@@ -55,7 +55,7 @@ Deno.serve(async (req) => {
         const { data: u } = await admin.auth.admin.getUserById(r.id);
         if (!u.user?.email) continue;
         const m = buildEventEmail(kind, lang(r.language), { eventTitle: event.title, eventUrl, personName });
-        await send([u.user.email], m.subject, m.text, 'notify-event');
+        await send([u.user.email], m.subject, m.text, 'notify-event', m.html);
       }
       return json({ ok: true });
     }
@@ -72,7 +72,7 @@ Deno.serve(async (req) => {
     const { data: u } = await admin.auth.admin.getUserById(userId);
     if (u.user?.email) {
       const m = buildEventEmail(kind, lang(person?.language), { eventTitle: event.title, eventUrl, personName, whatsappUrl });
-      await send([u.user.email], m.subject, m.text, 'notify-event');
+      await send([u.user.email], m.subject, m.text, 'notify-event', m.html);
     }
     return json({ ok: true });
   } catch (e) {
