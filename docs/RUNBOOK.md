@@ -43,6 +43,9 @@ Todas las cuentas están a nombre de **Adrià** (titular). Ningún secreto vive 
 ## Despliegue
 
 - **Web + BD:** automático en cada merge a `main` (`.github/workflows/deploy.yml`): tests → `supabase db push` + deploy de funciones → export web → Cloudflare Pages.
+- **Páginas con id (`/events/<id>`, `/sortides/<id>`, y sus `/edit`):** el export estático genera una sola página por ruta (`events/[id].html`); `public/_redirects` le dice a Cloudflare que sirva esa página para cualquier id (reescritura 200). `pnpm export:web` falla si se añade una ruta dinámica nueva sin su regla. Las rutas estáticas del mismo nivel (`/events/new`) van **antes** en `_redirects`, porque Cloudflare aplica las reglas aunque exista el fichero.
+- **Edge Functions:** `notify-membership` (solicitudes de socio) y `notify-event` (avisos de eventos: inscripción, aceptación, cambios). Las dos usan los mismos secretos SMTP.
+- **Storage (fase 2):** `event-covers` y `report-photos` son públicos (portadas y fotos de crónicas); `minutes` (actas) es privado, solo socios. Cada usuario sube solo bajo su carpeta `<user id>/`.
 - **Android:** `git tag v0.1.0 && git push origin v0.1.0` → `android-release.yml` compila el APK firmado y crea la release en GitHub con el `.apk` adjunto.
 - **Instalar el APK:** abrir el enlace de la release en el móvil → descargar `cam9b-vX.Y.Z.apk` → permitir "instalar apps desconocidas" para el navegador → instalar. Las versiones nuevas se instalan encima sin perder la sesión (misma firma).
 - **iPhone:** abrir `https://cam9b.pages.dev` en Safari → Compartir → "Añadir a pantalla de inicio".
