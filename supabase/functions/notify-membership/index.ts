@@ -1,12 +1,11 @@
 // Sends membership emails. Invoked by the app after a request is created / decided.
 // Callers are verified: new_request must come from the requester, decisions from an admin.
 import { createClient } from 'jsr:@supabase/supabase-js@2';
-import nodemailer from 'npm:nodemailer@6';
 
+import { send as sendMail } from '../_shared/mailer.ts';
 import { buildMembershipEmail, type MembershipEmailKind } from '../_shared/membershipEmail.ts';
 
 const SITE_URL = Deno.env.get('SITE_URL') ?? 'http://localhost:8081';
-const SMTP_HOST = Deno.env.get('SMTP_HOST');
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -17,19 +16,8 @@ function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
 }
 
-async function send(to: string[], subject: string, text: string) {
-  if (!SMTP_HOST) {
-    console.log('[notify-membership] SMTP not configured, would send', { to, subject });
-    return;
-  }
-  // Supabase Edge Functions block ports 25 and 587: use 465 (implicit TLS).
-  const transport = nodemailer.createTransport({
-    host: SMTP_HOST,
-    port: Number(Deno.env.get('SMTP_PORT') ?? 465),
-    secure: true,
-    auth: { user: Deno.env.get('SMTP_USER'), pass: Deno.env.get('SMTP_PASS') },
-  });
-  await transport.sendMail({ from: Deno.env.get('SMTP_FROM') ?? Deno.env.get('SMTP_USER'), to, subject, text });
+function send(to: string[], subject: string, text: string) {
+  return sendMail(to, subject, text, 'notify-membership');
 }
 
 Deno.serve(async (req) => {
