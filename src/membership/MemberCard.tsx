@@ -17,7 +17,16 @@ const BAND = 56;
  * year's fee as a chip and a pill "Veure perfil". The whole card links to the member's page,
  * where the contact details and the actions live.
  */
-export function MemberCard({ member: m, year }: { member: MemberWithFee; year: number | undefined }) {
+export function MemberCard({
+  member: m,
+  year,
+  narrow = false,
+}: {
+  member: MemberWithFee;
+  year: number | undefined;
+  /** Cards under ~200 px (two columns on phones): the fee chip drops "Quota" to stay on one line. */
+  narrow?: boolean;
+}) {
   const { t } = useTranslation();
   const isAdmin = m.role === 'admin';
   const paid = !!m.fee_paid_on;
@@ -43,7 +52,7 @@ export function MemberCard({ member: m, year }: { member: MemberWithFee; year: n
             <View style={styles.chip}>
               <Chip
                 testID={`fee-chip-${m.id}`}
-                label={t(paid ? 'admin.feeChipPaid' : 'admin.feeChipPending', { year })}
+                label={t(`admin.${paid ? 'feeChipPaid' : 'feeChipPending'}${narrow ? 'Short' : ''}`, { year })}
                 kind={paid ? 'success' : 'mustard'}
               />
             </View>

@@ -168,6 +168,8 @@
     "viewProfileOf": "Ver el perfil de {{name}}",
     "feeChipPaid": "Cuota {{year}} ✓ pagada",
     "feeChipPending": "Cuota {{year}} · pendiente",
+    "feeChipPaidShort": "{{year}} ✓ pagada",
+    "feeChipPendingShort": "{{year}} · pendiente",
     "requestedOn": "Solicitado el {{date}}",
     "errors": {
       "lastAdmin": "No puedes quitar al último administrador.",

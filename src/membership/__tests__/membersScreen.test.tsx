@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react-nativ
 import MembersScreen from '@/app/admin/members';
 import { useAuth } from '@/auth/AuthProvider';
 import { initI18n } from '@/i18n';
+import { MemberCard } from '@/membership/MemberCard';
 import { listFeeYears, listMembersWithFees, setFeeYear, type MemberWithFee } from '@/membership/fees';
 
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
@@ -166,4 +167,9 @@ it("shows each member's profile photo, or their initials without one", async () 
   const photo = screen.getByTestId('member-avatar-photo-u1', { includeHiddenElements: true });
   expect(photo.props.source).toEqual({ uri: expect.stringMatching(/\/storage\/v1\/object\/public\/avatars\/u1\/avatar\.jpg$/) });
   expect(screen.getByText('BS', { includeHiddenElements: true })).toBeTruthy();
+});
+
+it('shortens the fee chip on narrow cards (two columns on phones)', async () => {
+  await render(<MemberCard member={anna} year={2026} narrow />);
+  expect(screen.getByTestId('fee-chip-u1').props.children).toBe('2026 ✓ pagada');
 });

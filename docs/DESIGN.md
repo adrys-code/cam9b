@@ -121,7 +121,8 @@ Type scale:
   (`success` "Quota 2026 ✓ pagada" / `mustard` "pendent") and an outline pill "Veure perfil" at
   the bottom (lined up across a row). The whole card is a link to `/admin/members/<id>`, where
   contact details and actions live. `/admin/members` auto-fills columns of at least 200 px
-  (never fewer than two, so phones get 2), via `useViewportWidth` (2 before hydration).
+  (never fewer than two, so phones get 2), via `useViewportWidth` (2 before hydration); under
+  200 px the card is `narrow` and the chip drops "Quota" ("2026 ✓ pagada") to stay on one line.
 - `StatsStrip` — row of big numerals with mono labels, separated by ink rules. Only show
   stats we actually have; never render a placeholder dash.
 - `Card` — plain bordered panel (square, 1 px ink). Keep it minimal.

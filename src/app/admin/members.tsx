@@ -48,7 +48,9 @@ export default function MembersScreen() {
   const paidCount = members?.filter((m) => m.fee_paid_on).length ?? 0;
   const needle = normalize(query.trim());
   const shown = members?.filter((m) => (!onlyPending || !m.fee_paid_on) && (!needle || normalize(`${m.full_name ?? ''} ${m.email}`).includes(needle)));
-  const columns = columnsFor(useViewportWidth());
+  const width = useViewportWidth();
+  const columns = columnsFor(width);
+  const narrow = cardWidth(width, columns) < CARD_MIN;
 
   return (
     <Screen maxWidth={layout.maxWidth}>
@@ -85,7 +87,7 @@ export default function MembersScreen() {
       <View style={styles.grid}>
         {shown?.map((m) => (
           <View key={m.id} style={[styles.cell, { width: `${100 / columns}%` }]}>
-            <MemberCard member={m} year={year} />
+            <MemberCard member={m} year={year} narrow={narrow} />
           </View>
         ))}
       </View>
@@ -103,6 +105,11 @@ const SIDE = 2 * space.lg;
 function columnsFor(width: number): number {
   const content = Math.min(width - SIDE, layout.maxWidth);
   return Math.max(2, Math.floor((content + GAP) / (CARD_MIN + GAP)));
+}
+
+/** Width of one card; negative before hydration (width 0), which also counts as narrow. */
+function cardWidth(width: number, columns: number): number {
+  return (Math.min(width - SIDE, layout.maxWidth) - GAP * (columns - 1)) / columns;
 }
 
 /** Name or email contains the query, ignoring case and accents. */
