@@ -1,5 +1,7 @@
 import { lendingByKey, outingDays } from '../gearLending';
 
+jest.mock('@/lib/supabase', () => ({ supabase: {} }));
+
 const item = (id: string, catalog_key: string | null) => ({ id, catalog_key });
 
 describe('lendingByKey', () => {
