@@ -12,3 +12,15 @@ export const NO_OUTING_DETAILS = {
   transport: null,
   guide: null,
 } satisfies Partial<EventRow>;
+
+/** Map pin and track columns of an event row that has none set: spread into test fixtures. */
+export const NO_PLACES = {
+  location_lat: null,
+  location_lng: null,
+  meeting_lat: null,
+  meeting_lng: null,
+  destination_lat: null,
+  destination_lng: null,
+  track_url: null,
+  track_path: null,
+} satisfies Partial<EventRow>;

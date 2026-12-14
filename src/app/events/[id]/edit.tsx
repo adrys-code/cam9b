@@ -8,6 +8,7 @@ import { useRequireRole } from '@/auth/useRequireRole';
 import { coverUrl, deleteEvent, EventError, getEvent, getWhatsappLink, updateEvent, uploadEventCover } from '@/events/api';
 import { EventForm } from '@/events/EventForm';
 import { toEventFormValues, toEventInsert, type EventFormValues } from '@/events/schema';
+import { saveTrack } from '@/events/trackApi';
 import { useLoader } from '@/lib/useLoader';
 import { Button } from '@/ui/Button';
 import { Screen } from '@/ui/Screen';
@@ -65,6 +66,7 @@ export default function EditEventScreen() {
     // Only touch cover_path when a new image was picked; updateEvent patches the keys it gets.
     const patch = coverUri ? { ...input, cover_path: await uploadEventCover(userId, coverUri) } : input;
     await updateEvent(event.id, patch);
+    await saveTrack(event.id, values, event.track_path);
     router.replace(`/events/${event.id}` as Href);
   };
 

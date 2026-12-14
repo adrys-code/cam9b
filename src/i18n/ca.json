@@ -252,7 +252,11 @@
       "whatsappUrl": "Ha de ser un enllaç de grup de WhatsApp (https://chat.whatsapp.com/…).",
       "distance": "Ha de ser un nombre de quilòmetres, 0 o més.",
       "elevation": "Ha de ser un nombre enter de metres, 0 o més.",
-      "itineraryText": "Cada pas amb hora necessita un text."
+      "itineraryText": "Cada pas amb hora necessita un text.",
+      "coords": "El punt del mapa no és vàlid.",
+      "trackUrl": "Ha de ser un enllaç https de Wikiloc.",
+      "trackType": "Ha de ser un fitxer .gpx.",
+      "trackTooBig": "El GPX no pot passar de 2 MB."
     },
     "share": {
       "destination": "Destinació",
@@ -333,9 +337,9 @@
       "signedUp": "{{count}} apuntats",
       "goingCount": "{{count}} hi van",
       "waitlist": "Plaça en espera",
-      "location": "Lloc",
+      "location": "On",
       "destination": "Destinació",
-      "meetingPoint": "Punt de trobada",
+      "meetingPoint": "Trobada",
       "gear": "Material",
       "difficulty": "Dificultat",
       "discipline": "Disciplina",
@@ -418,8 +422,8 @@
       "time": "Hora",
       "endDate": "Data de finalització (opcional)",
       "endTime": "Hora de finalització (opcional)",
-      "location": "Lloc",
-      "destination": "Destinació",
+      "location": "On es fa",
+      "destination": "Destinació (zona, cim o ruta)",
       "meetingPoint": "Punt de trobada",
       "gear": "Què cal portar",
       "difficulty": "Dificultat",
@@ -464,7 +468,15 @@
       "gearCustom": "Afegeix un altre",
       "gearCustomHint": "Corda de 60 m, mapa…",
       "gearAdd": "Afegir",
-      "gearRemove": "Treu {{item}}"
+      "gearRemove": "Treu {{item}}",
+      "locationHint": "Adreça o nom del lloc (p. ex. Masia de la Guineueta)",
+      "meetingPointHint": "On quedem per sortir (p. ex. Metro Llucmajor)",
+      "track": "Track (Wikiloc o GPX)",
+      "trackUrl": "Enllaç de Wikiloc",
+      "trackHelp": "Enganxa l'enllaç de la ruta a Wikiloc o puja un fitxer GPX (màx. 2 MB).",
+      "trackPick": "Puja un GPX",
+      "trackReplace": "Canvia el GPX",
+      "trackRemove": "Treure"
     },
     "difficulty": {
       "easy": "Fàcil",
@@ -526,6 +538,14 @@
         "sleepingBag": "Sac de dormir o sac de llençol",
         "gaiters": "Polaines"
       }
+    },
+    "track": {
+      "title": "Mapa i track",
+      "download": "Descarrega el GPX",
+      "wikiloc": "Veure el track a Wikiloc",
+      "distance": "{{km}} km de recorregut",
+      "mapLabel": "Mapa de la ruta",
+      "loading": "Carregant el track…"
     }
   },
   "sortides": {
@@ -702,5 +722,21 @@
       "confirmReturn": "Confirmar retorn",
       "incidentSaved": "Incidència: {{text}}"
     }
+  },
+  "place": {
+    "pin": "Marcar al mapa",
+    "move": "Moure el punt",
+    "clear": "Treure el punt",
+    "pinned": "Punt marcat",
+    "done": "Fet",
+    "cancel": "Cancel·lar",
+    "search": "Cercar",
+    "searchPlaceholder": "Cerca una adreça o un lloc",
+    "noResults": "No hem trobat cap lloc. Prova una altra cerca o toca el mapa.",
+    "searchError": "No s'ha pogut cercar ara mateix. Toca el mapa per marcar el punt.",
+    "tapHint": "Toca el mapa per posar o moure el punt.",
+    "pickerEyebrow": "(Marca el lloc al mapa)",
+    "mapLabel": "Mapa",
+    "viewMap": "Mapa del lloc"
   }
 }

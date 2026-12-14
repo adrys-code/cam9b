@@ -115,7 +115,7 @@ describe('/sortides/<id>', () => {
   it('shows the Wikiloc and album links', async () => {
     await render(<ReportScreen />);
     expect(await screen.findByText('Una gran sortida.')).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Ruta a Wikiloc' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Veure el track a Wikiloc →' })).toBeTruthy();
     expect(screen.getByRole('link', { name: "Àlbum de fotos" })).toBeTruthy();
   });
 

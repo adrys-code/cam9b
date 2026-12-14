@@ -1,5 +1,5 @@
 import type { TFunction } from 'i18next';
-import { NO_OUTING_DETAILS } from '@/test/events';
+import { NO_OUTING_DETAILS, NO_PLACES } from '@/test/events';
 
 import { dayParts, durationHours } from '../dates';
 import { chipKindFor, gearItems, itineraryItems, outingMeta, outingStats, placesInfo } from '../presentation';
@@ -11,7 +11,7 @@ function event(over: Partial<EventRow>): EventRow {
   return {
     id: 'e1', title: 'Event', type: 'official_outing', starts_at: '2026-12-12T07:00:00Z', ends_at: null,
     location: '', destination: '', meeting_point: '', description: '', difficulty: '', discipline: null, gear: '',
-    is_public: true, max_places: null, cover_path: null, minutes_path: null, minutes_text: null, ...NO_OUTING_DETAILS, created_by: null,
+    is_public: true, max_places: null, cover_path: null, minutes_path: null, minutes_text: null, ...NO_OUTING_DETAILS, ...NO_PLACES, created_by: null,
     created_at: '2026-12-01T00:00:00Z', updated_at: '2026-12-01T00:00:00Z', ...over,
   };
 }

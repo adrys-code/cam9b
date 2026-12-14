@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
-import { NO_OUTING_DETAILS } from '@/test/events';
+import { NO_OUTING_DETAILS, NO_PLACES } from '@/test/events';
 
 import CalendarScreen from '@/app/calendari';
 import { useAuth } from '@/auth/AuthProvider';
@@ -45,7 +45,7 @@ function event(over: Partial<EventRow>): EventRow {
     cover_path: null,
     minutes_path: null,
     minutes_text: null,
-    ...NO_OUTING_DETAILS,
+    ...NO_OUTING_DETAILS, ...NO_PLACES,
     created_by: null,
     created_at: '2026-12-01T00:00:00Z',
     updated_at: '2026-12-01T00:00:00Z',

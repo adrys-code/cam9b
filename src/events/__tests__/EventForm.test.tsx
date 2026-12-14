@@ -1,16 +1,31 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { Alert, type AlertButton } from 'react-native';
-import { NO_OUTING_DETAILS } from '@/test/events';
+import { NO_OUTING_DETAILS, NO_PLACES } from '@/test/events';
 
 import { initI18n } from '@/i18n';
 import EditEventScreen from '@/app/events/[id]/edit';
 import { deleteEvent, getEvent, getWhatsappLink, updateEvent } from '../api';
 import { EventForm } from '../EventForm';
+import { saveTrack } from '../trackApi';
 import type { EventRow } from '../types';
 
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
 jest.mock('@/profile/avatar', () => ({ pickImage: jest.fn() }));
+jest.mock('../trackApi', () => ({ saveTrack: jest.fn().mockResolvedValue(undefined) }));
+jest.mock('expo-document-picker', () => ({ getDocumentAsync: jest.fn() }));
+// Leaflet stays behind the adapter: a fake map that "taps" at a fixed point.
+jest.mock('@/ui/map/MapView', () => {
+  const { Pressable, Text } = jest.requireActual('react-native');
+  return {
+    MAP_SUPPORTED: true,
+    MapView: ({ onPress }: { onPress?: (p: { lat: number; lng: number }) => void }) => (
+      <Pressable accessibilityLabel="fake-map" onPress={() => onPress?.({ lat: 41.437, lng: 2.166 })}>
+        <Text>map</Text>
+      </Pressable>
+    ),
+  };
+});
 jest.mock('../api', () => ({
   EventError: class EventError extends Error {
     key = 'common.error';
@@ -63,7 +78,7 @@ describe('EventForm', () => {
     expect(screen.queryByLabelText('Títol')).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: 'Sortida' }));
     await fireEvent.press(screen.getByRole('radio', { name: 'Oficial' }));
-    expect(label('Destinació')).toBeTruthy();
+    expect(label('Destinació (zona, cim o ruta)')).toBeTruthy();
     expect(label("Enllaç del grup de WhatsApp")).toBeTruthy();
     expect(screen.queryByLabelText('Públic')).toBeNull();
   });
@@ -73,8 +88,74 @@ describe('EventForm', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Esdeveniment' }));
     await fireEvent.press(screen.getByRole('radio', { name: 'Reunió' }));
     expect(label('Públic')).toBeTruthy();
-    expect(screen.queryByLabelText('Destinació')).toBeNull();
+    expect(screen.queryByLabelText('Destinació (zona, cim o ruta)')).toBeNull();
     expect(screen.queryByLabelText("Enllaç del grup de WhatsApp")).toBeNull();
+  });
+
+  it('a meeting or event has one "On es fa" place with its hint', async () => {
+    await render(<EventForm initialKind="esdeveniment" onSubmit={jest.fn()} />);
+    await fireEvent.press(screen.getByRole('radio', { name: 'Reunió' }));
+    expect(label('On es fa')).toBeTruthy();
+    expect(screen.getByText('Adreça o nom del lloc (p. ex. Masia de la Guineueta)')).toBeTruthy();
+    expect(screen.queryByLabelText('Punt de trobada')).toBeNull();
+    expect(screen.queryByLabelText('Track (Wikiloc o GPX)')).toBeNull();
+    expect(screen.getAllByRole('button', { name: 'Marcar al mapa' })).toHaveLength(1);
+  });
+
+  it('an outing has destination and meeting point, not "On es fa"', async () => {
+    await render(<EventForm initialKind="sortida" onSubmit={jest.fn()} />);
+    await fireEvent.press(screen.getByRole('radio', { name: 'Privada' }));
+    expect(screen.queryByLabelText('On es fa')).toBeNull();
+    expect(label('Destinació (zona, cim o ruta)')).toBeTruthy();
+    expect(label('Punt de trobada')).toBeTruthy();
+    expect(screen.getByText('On quedem per sortir (p. ex. Metro Llucmajor)')).toBeTruthy();
+    expect(screen.getAllByRole('button', { name: 'Marcar al mapa' })).toHaveLength(2);
+    expect(label('Enllaç de Wikiloc')).toBeTruthy();
+  });
+
+  it('submits the meeting point pin dropped on the map', async () => {
+    const onSubmit = jest.fn().mockResolvedValue(undefined);
+    await render(<EventForm initialKind="sortida" onSubmit={onSubmit} />);
+    await fireEvent.press(screen.getByRole('radio', { name: 'Oficial' }));
+    await fireEvent.changeText(label('Títol'), 'Pedraforca');
+    await pickDate('Data', 'diumenge, 20 de desembre del 2026');
+    await pickTime('Hora', '08', '00');
+    await fireEvent.changeText(label('Punt de trobada'), 'Metro Llucmajor');
+    await fireEvent.press(screen.getAllByRole('button', { name: 'Marcar al mapa' })[1]);
+    await fireEvent.press(screen.getByLabelText('fake-map'));
+    await fireEvent.press(screen.getByRole('button', { name: 'Fet' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Publicar' }));
+    await waitFor(() =>
+      expect(onSubmit).toHaveBeenCalledWith(
+        expect.objectContaining({ meetingPoint: 'Metro Llucmajor', meetingLat: 41.437, meetingLng: 2.166, destinationLat: null }),
+        null,
+      ),
+    );
+  });
+
+  it('rejects a track link that is not Wikiloc', async () => {
+    const onSubmit = jest.fn();
+    await render(<EventForm initialKind="sortida" onSubmit={onSubmit} />);
+    await fireEvent.press(screen.getByRole('radio', { name: 'Oficial' }));
+    await fireEvent.changeText(label('Enllaç de Wikiloc'), 'https://example.com/ruta');
+    await fireEvent.press(screen.getByRole('button', { name: 'Publicar' }));
+    expect(await screen.findByText('Ha de ser un enllaç https de Wikiloc.')).toBeTruthy();
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it('a hidden outing track never blocks a meeting submit', async () => {
+    const onSubmit = jest.fn().mockResolvedValue(undefined);
+    await render(<EventForm onSubmit={onSubmit} />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Sortida' }));
+    await fireEvent.press(screen.getByRole('radio', { name: 'Oficial' }));
+    await fireEvent.changeText(label('Enllaç de Wikiloc'), 'https://example.com');
+    await fireEvent.press(screen.getByRole('button', { name: 'Esdeveniment' }));
+    await fireEvent.press(screen.getByRole('radio', { name: 'Reunió' }));
+    await fireEvent.changeText(label('Títol'), 'Assemblea');
+    await pickDate('Data', 'diumenge, 20 de desembre del 2026');
+    await pickTime('Hora', '19', '00');
+    await fireEvent.press(screen.getByRole('button', { name: 'Publicar' }));
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ type: 'meeting', trackUrl: '', trackFile: null }), null));
   });
 
   it('?kind=sortida preselects the first step', async () => {
@@ -257,7 +338,7 @@ const seeded: EventRow = {
   updated_at: '2026-12-01T00:00:00Z',
   minutes_path: null,
   minutes_text: null,
-  ...NO_OUTING_DETAILS,
+  ...NO_OUTING_DETAILS, ...NO_PLACES,
 };
 
 describe('edit event screen', () => {
@@ -276,6 +357,33 @@ describe('edit event screen', () => {
     await waitFor(() => expect(updateEvent).toHaveBeenCalledWith('e1', expect.objectContaining({ title: 'Vallibierna' })));
     expect(updateEvent).toHaveBeenCalledWith('e1', expect.not.objectContaining({ cover_path: expect.anything() }));
     expect(router.replace).toHaveBeenCalledWith('/events/e1');
+  });
+
+  it('loads the saved pins and the GPX, and saves them back (or clears them)', async () => {
+    (getEvent as jest.Mock).mockResolvedValue({
+      ...seeded,
+      meeting_point: 'Metro Llucmajor',
+      meeting_lat: 41.437,
+      meeting_lng: 2.166,
+      track_path: 'e1/vallibierna.gpx',
+    });
+    await render(<EditEventScreen />);
+    expect(await screen.findByDisplayValue('Metro Llucmajor')).toBeTruthy();
+    expect(screen.getByText(/Punt marcat · 41.43700, 2.16600/)).toBeTruthy();
+    expect(screen.getByText('vallibierna.gpx')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Desar' }));
+    await waitFor(() =>
+      expect(updateEvent).toHaveBeenCalledWith('e1', expect.objectContaining({ meeting_lat: 41.437, meeting_lng: 2.166, track_path: 'e1/vallibierna.gpx' })),
+    );
+    expect(saveTrack).toHaveBeenCalledWith('e1', expect.objectContaining({ trackFile: null }), 'e1/vallibierna.gpx');
+
+    (updateEvent as jest.Mock).mockClear();
+    await fireEvent.press(screen.getByRole('button', { name: 'Treure el punt' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Treure' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Desar' }));
+    await waitFor(() =>
+      expect(updateEvent).toHaveBeenCalledWith('e1', expect.objectContaining({ meeting_lat: null, meeting_lng: null, track_path: null })),
+    );
   });
 
   it('loads and saves the outing details of an existing outing', async () => {

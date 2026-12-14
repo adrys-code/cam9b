@@ -19,7 +19,10 @@ import { Toggle } from '@/ui/Toggle';
 import { EventError } from './api';
 import { GearPicker } from './GearPicker';
 import { KindChooser, type EventKind } from './KindChooser';
+import { PlaceFormField } from './PlaceFormField';
+import { placeFieldsFor } from './places';
 import { DIFFICULTIES, DISCIPLINES, eventSchema, type EventFormValues } from './schema';
+import { TrackField } from './TrackField';
 import { isOuting, type EventType } from './types';
 
 type Discipline = (typeof DISCIPLINES)[number];
@@ -49,6 +52,15 @@ const EMPTY: Omit<EventFormValues, 'type'> = {
   priceGuest: '',
   transport: '',
   guide: '',
+  locationLat: null,
+  locationLng: null,
+  meetingLat: null,
+  meetingLng: null,
+  destinationLat: null,
+  destinationLng: null,
+  trackUrl: '',
+  trackPath: null,
+  trackFile: null,
 };
 
 export function EventForm({
@@ -83,6 +95,9 @@ export function EventForm({
     if (!isOuting(next)) {
       setValue('whatsappUrl', '');
       setValue('maxPlaces', undefined);
+      setValue('trackUrl', '');
+      setValue('trackFile', null);
+      setValue('trackPath', null);
       setValue('distanceKm', '');
       setValue('elevationGainM', '');
       setValue('itinerary', []);
@@ -103,7 +118,8 @@ export function EventForm({
   const preview = coverUri ?? initialCoverUrl;
   const outing = type ? isOuting(type) : false;
 
-  const text = (name: Exclude<keyof EventFormValues, 'type' | 'maxPlaces' | 'discipline' | 'isPublic' | 'itinerary'>, labelKey: string, extra?: object) => (
+  type TextKey = Exclude<keyof EventFormValues, 'type' | 'maxPlaces' | 'discipline' | 'isPublic' | 'itinerary' | `${string}Lat` | `${string}Lng` | `track${string}`>;
+  const text = (name: TextKey, labelKey: string, extra?: object) => (
     <Controller
       control={control}
       name={name}
@@ -168,11 +184,12 @@ export function EventForm({
           {picker('time', 'events.form.time')}
           {picker('endDate', 'events.form.endDate')}
           {picker('endTime', 'events.form.endTime')}
-          {text('location', 'events.form.location')}
+          {placeFieldsFor(type).map((p) => (
+            <PlaceFormField key={p.name} control={control} name={p.name} label={p.label} hint={p.hint} />
+          ))}
           {outing ? (
             <>
-              {text('destination', 'events.form.destination')}
-              {text('meetingPoint', 'events.form.meetingPoint')}
+              <TrackField control={control} />
               <Controller
                 control={control}
                 name="gear"

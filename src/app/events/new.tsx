@@ -7,6 +7,7 @@ import { createEvent, uploadEventCover } from '@/events/api';
 import { EventForm } from '@/events/EventForm';
 import { parseKind } from '@/events/KindChooser';
 import { toEventInsert, type EventFormValues } from '@/events/schema';
+import { saveTrack } from '@/events/trackApi';
 import { Screen } from '@/ui/Screen';
 import { Title } from '@/ui/Text';
 
@@ -21,6 +22,7 @@ export default function NewEventScreen() {
   const onSubmit = async (values: EventFormValues, coverUri: string | null) => {
     const cover_path = coverUri ? await uploadEventCover(userId, coverUri) : null;
     const id = await createEvent({ ...toEventInsert(values), cover_path });
+    await saveTrack(id, values, null);
     router.replace(`/events/${id}` as Href);
   };
 

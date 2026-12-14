@@ -4,7 +4,9 @@ import type { Database } from '@/lib/database.types';
 import { isValidIsoDate } from '@/profile/schema';
 
 import { madridToUtc, utcToMadridParts } from './dates';
+import { placeFormValues } from './places';
 import { itineraryItems } from './presentation';
+import { isWikilocUrl } from './track';
 import { isOuting, type EventRow } from './types';
 
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -13,6 +15,15 @@ export const DIFFICULTIES = ['easy', 'moderate', 'hard'] as const;
 export type Difficulty = (typeof DIFFICULTIES)[number];
 
 export const DISCIPLINES = ['hiking', 'trail', 'climbing', 'ski', 'other'] as const;
+
+// Map pins: optional so older callers can omit them; a pair is both set or both empty.
+const lat = z.number().min(-90, { message: 'events.errors.coords' }).max(90, { message: 'events.errors.coords' }).nullable().optional();
+const lng = z.number().min(-180, { message: 'events.errors.coords' }).max(180, { message: 'events.errors.coords' }).nullable().optional();
+const PIN_PAIRS = [
+  ['locationLat', 'locationLng'],
+  ['meetingLat', 'meetingLng'],
+  ['destinationLat', 'destinationLng'],
+] as const;
 
 // Typed as text in the form; stored as numeric(6,1) km and int metres. Never negative.
 const DISTANCE = /^\d{1,5}([.,]\d)?$/; // numeric(6,1): up to 99999,9
@@ -66,6 +77,26 @@ export const eventSchema = z
     priceGuest: z.string(),
     transport: z.string(),
     guide: z.string(),
+    locationLat: lat,
+    locationLng: lng,
+    meetingLat: lat,
+    meetingLng: lng,
+    destinationLat: lat,
+    destinationLng: lng,
+    trackUrl: z
+      .string()
+      .trim()
+      .optional()
+      .refine((v) => !v || isWikilocUrl(v), { message: 'events.errors.trackUrl' }),
+    /** The stored GPX (edit); null once removed. */
+    trackPath: z.string().nullable().optional(),
+    /** A GPX picked in this form, uploaded after saving. */
+    trackFile: z.object({ uri: z.string(), name: z.string() }).nullable().optional(),
+  })
+  .superRefine((v, ctx) => {
+    for (const [a, b] of PIN_PAIRS) {
+      if ((v[a] == null) !== (v[b] == null)) ctx.addIssue({ code: 'custom', message: 'events.errors.coords', path: [a] });
+    }
   })
   .refine((v) => !v.endDate || !!v.endTime, { message: 'events.errors.endTime', path: ['endTime'] })
   .refine(
@@ -132,6 +163,14 @@ export function toEventInsert(v: EventFormValues): EventInput {
     // Same rule as the events_before_write trigger.
     is_public: v.type === 'official_outing' ? true : v.type === 'private_outing' ? false : v.isPublic,
     whatsapp_url: orNull(v.whatsappUrl),
+    location_lat: v.locationLat ?? null,
+    location_lng: v.locationLng ?? null,
+    meeting_lat: v.meetingLat ?? null,
+    meeting_lng: v.meetingLng ?? null,
+    destination_lat: v.destinationLat ?? null,
+    destination_lng: v.destinationLng ?? null,
+    track_url: orNull(v.trackUrl),
+    track_path: v.trackPath ?? null,
     ...outingDetails(v),
   };
 }
@@ -167,5 +206,6 @@ export function toEventFormValues(e: EventRow, whatsappUrl: string | null): Even
     priceGuest: e.price_guest ?? '',
     transport: e.transport ?? '',
     guide: e.guide ?? '',
+    ...placeFormValues(e),
   };
 }
