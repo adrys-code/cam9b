@@ -114,6 +114,9 @@ Type scale:
   `success` (success fill, paper text) marks a done status, `mustard` its pending pair (fee chips).
 - `Avatar` (`src/ui/Avatar.tsx`) — round photo or initials on ink; `size`, and `ring` (a 3 px
   border in the given colour) when it overlaps a band.
+- `MemberLine` (`src/material/MemberLine.tsx`) — a 28 px `Avatar` vertically centred beside the
+  text that names a member (admin material calendar day list, open reservations, item holders);
+  the text wraps beside the photo.
 - `MemberCard` (`src/membership/MemberCard.tsx`) — admin "people you may know" card: small
   (~200–230 px), `radius.card` with a 1 px `hairline` border and `overflow: 'hidden'`; 56 px band
   (mustard for admins, ink for members), 76 px ringed `Avatar` centred over it, then centred name

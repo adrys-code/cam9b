@@ -21,6 +21,7 @@ function res(over: Partial<GearReservation>): GearReservation {
     created_at: '2026-12-01T00:00:00Z',
     item_name: 'Corda',
     member_name: 'Bernat',
+    member_avatar_path: null,
     ...over,
   };
 }
@@ -111,5 +112,15 @@ describe('MaterialCalendar', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Mes anterior' }));
     expect(screen.getByRole('header', { name: 'Novembre del 2026' })).toBeTruthy();
     expect(screen.queryByTestId(/^material-day-count-/)).toBeNull();
+  });
+
+  it("shows each member's photo next to their line, or their initials without one", async () => {
+    const withPhoto = { ...anna, member_avatar_path: 'u9/avatar.jpg' };
+    await render(<MaterialCalendar reservations={[withPhoto, carla]} today={TODAY} />);
+    const photo = screen.getByTestId('avatar-day-anna', { includeHiddenElements: true });
+    expect(photo.props.source).toEqual({ uri: expect.stringMatching(/\/storage\/v1\/object\/public\/avatars\/u9\/avatar\.jpg$/) });
+    const carlaLine = screen.getByTestId('material-day-line-carla');
+    expect(within(carlaLine).queryByTestId('avatar-day-carla', { includeHiddenElements: true })).toBeNull();
+    expect(within(carlaLine).getByText('C', { includeHiddenElements: true })).toBeTruthy();
   });
 });

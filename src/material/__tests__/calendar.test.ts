@@ -16,6 +16,7 @@ function res(over: Partial<GearReservation>): GearReservation {
     created_at: '2026-12-01T00:00:00Z',
     item_name: 'Corda',
     member_name: 'Bernat',
+    member_avatar_path: null,
     ...over,
   };
 }

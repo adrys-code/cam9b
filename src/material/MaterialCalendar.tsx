@@ -9,6 +9,7 @@ import { MonoLabel } from '@/ui/MonoLabel';
 import { Body, Notice } from '@/ui/Text';
 
 import { dayLoads, isLate, reservationsOn } from './calendar';
+import { MemberLine } from './MemberLine';
 import type { GearReservation } from './types';
 
 const LOCALES: Record<Lang, string> = { ca: 'ca-ES', es: 'es-ES' };
@@ -135,11 +136,13 @@ export function MaterialCalendar({ reservations, today }: Props) {
           const params = { name: r.member_name ?? '—', item: r.item_name, qty: r.qty };
           return (
             <View key={r.id} testID={`material-day-line-${r.id}`} style={styles.line}>
-              <Body>
-                {r.status === 'picked_up'
-                  ? t('material.admin.calendar.holdingLine', { ...params, to: shortDay(r.return_date, lang) })
-                  : t('material.admin.calendar.reservedLine', { ...params, range: shortRange(r.pickup_date, r.return_date, lang) })}
-              </Body>
+              <MemberLine name={r.member_name} avatarPath={r.member_avatar_path} avatarTestID={`avatar-day-${r.id}`}>
+                <Body>
+                  {r.status === 'picked_up'
+                    ? t('material.admin.calendar.holdingLine', { ...params, to: shortDay(r.return_date, lang) })
+                    : t('material.admin.calendar.reservedLine', { ...params, range: shortRange(r.pickup_date, r.return_date, lang) })}
+                </Body>
+              </MemberLine>
               {isLate(r, today) ? (
                 <Notice tone="error" style={styles.late}>
                   {t('material.admin.holders.overdue')}
@@ -216,7 +219,7 @@ const styles = StyleSheet.create({
   countLate: { backgroundColor: colors.danger, color: colors.paper },
   dayList: { gap: space.xs, borderTopWidth: 1, borderTopColor: colors.hairline, paddingTop: space.sm },
   dayTitle: { fontFamily: fonts.bodySemiBold },
-  line: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: space.sm },
+  line: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.sm, rowGap: space.xs },
   late: { fontFamily: fonts.bodySemiBold },
   sub: { color: colors.sub },
 });
