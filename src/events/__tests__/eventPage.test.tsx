@@ -482,6 +482,8 @@ describe('"Mapa i track" on an outing', () => {
     await render(<EventPage />);
     expect(await screen.findByText(/Mapa i track/)).toBeTruthy();
     expect(hrefs('Veure el track a Wikiloc →')).toEqual(['https://ca.wikiloc.com/rutes-senderisme/pica-d-estats-12345678']);
+    const link = screen.getByRole('link', { name: 'Veure el track a Wikiloc →' });
+    expect(within(link).getByTestId('wikiloc-logo', { includeHiddenElements: true })).toBeTruthy();
   });
 
   it('draws the GPX line and offers the download', async () => {
