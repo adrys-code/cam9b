@@ -1,4 +1,4 @@
-import { decideParticipant, EventError, getCounts, joinOuting, leaveEvent } from '../api';
+import { decideParticipant, EventError, getCounts, getEvent, joinOuting, leaveEvent, listUpcoming } from '../api';
 import { supabase } from '@/lib/supabase';
 
 jest.mock('@/lib/supabase', () => ({
@@ -79,5 +79,31 @@ describe('getCounts', () => {
   it('returns zeros when the event is not visible', async () => {
     rpc.mockResolvedValue({ data: [], error: null });
     await expect(getCounts('e1')).resolves.toEqual({ accepted: 0, pending: 0, going: 0 });
+  });
+});
+
+describe('members-only minutes', () => {
+  const from = supabase.from as jest.Mock;
+
+  it('lists events without the minutes columns (they are not readable directly)', async () => {
+    const limit = jest.fn().mockResolvedValue({ data: [], error: null });
+    const select = jest.fn().mockReturnValue({ gte: () => ({ order: () => ({ limit }) }) });
+    from.mockReturnValue({ select });
+    await listUpcoming(3);
+    expect(select.mock.calls[0][0]).not.toBe('*');
+    expect(select.mock.calls[0][0]).not.toMatch(/minutes/);
+  });
+
+  it('adds the minutes from event_minutes, empty for non-members', async () => {
+    const maybeSingle = jest.fn().mockResolvedValue({ data: { id: 'e1', title: 'Junta' }, error: null });
+    const select = jest.fn().mockReturnValue({ eq: () => ({ maybeSingle }) });
+    from.mockReturnValue({ select });
+    rpc.mockResolvedValueOnce({ data: [{ minutes_text: 'Acta', minutes_path: null }], error: null });
+    expect(await getEvent('e1')).toMatchObject({ title: 'Junta', minutes_text: 'Acta', minutes_path: null });
+    expect(rpc).toHaveBeenCalledWith('event_minutes', { p_event: 'e1' });
+    expect(select.mock.calls[0][0]).not.toMatch(/minutes|\*/);
+
+    rpc.mockResolvedValueOnce({ data: [], error: null });
+    expect(await getEvent('e1')).toMatchObject({ minutes_text: null, minutes_path: null });
   });
 });

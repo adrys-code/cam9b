@@ -130,7 +130,10 @@ create policy "events: organizer or admin delete" on public.events
   using (created_by = auth.uid() or public.is_admin());
 
 revoke all on public.events from anon, authenticated;
-grant select on public.events to anon, authenticated;
+-- Minutes are members-only even when the meeting is public: not readable directly, see event_minutes().
+grant select (id, type, title, description, cover_path, starts_at, ends_at, location, destination,
+  meeting_point, gear, difficulty, max_places, discipline, is_public, created_by, created_at, updated_at)
+  on public.events to anon, authenticated;
 grant insert, delete on public.events to authenticated;
 grant update (type, title, description, cover_path, starts_at, ends_at, location, destination,
   meeting_point, gear, difficulty, max_places, discipline, is_public, minutes_text, minutes_path, updated_at)
@@ -223,6 +226,19 @@ begin
 end;
 $$;
 
+-- Email notice log, written only by the server (leave_event and the notify-event function with the
+-- service role). A "left" email needs a pending row from a real leave; other kinds are rate limited.
+create table public.event_notices (
+  event_id uuid not null references public.events (id) on delete cascade,
+  user_id uuid not null references public.profiles (id) on delete cascade,
+  kind text not null check (kind in ('signup', 'accepted', 'rejected', 'left')),
+  created_at timestamptz not null default now(),
+  sent_at timestamptz,
+  primary key (event_id, user_id, kind)
+);
+alter table public.event_notices enable row level security;
+revoke all on public.event_notices from anon, authenticated;
+
 create function public.leave_event(p_event uuid) returns public.participant_status
 language plpgsql security definer set search_path = '' as $$
 declare s public.participant_status;
@@ -230,6 +246,11 @@ begin
   delete from public.event_participants
    where event_id = p_event and user_id = auth.uid()
   returning status into s;
+  if s is not null then
+    insert into public.event_notices (event_id, user_id, kind)
+    values (p_event, auth.uid(), 'left')
+    on conflict (event_id, user_id, kind) do update set created_at = now(), sent_at = null;
+  end if;
   return s;
 end;
 $$;
@@ -287,6 +308,16 @@ language sql stable security definer set search_path = '' as $$
    order by a.ord
 $$;
 
+-- Meeting minutes: one row for members (and the organizer) who can see the event, none otherwise.
+create function public.event_minutes(p_event uuid)
+returns table (minutes_text text, minutes_path text)
+language sql stable security definer set search_path = '' as $$
+  select e.minutes_text, e.minutes_path
+    from public.events e
+   where e.id = p_event
+     and (public.is_member() or public.is_event_organizer(p_event))
+$$;
+
 -- Creates or replaces a report; organizer (creator or admin) only. Blank links become null.
 create function public.save_report(
   p_event uuid, p_body text, p_wikiloc_url text, p_album_url text,
@@ -321,18 +352,18 @@ revoke execute on function
   public.join_outing(uuid), public.rsvp(uuid, boolean), public.leave_event(uuid),
   public.decide_participant(uuid, uuid, boolean), public.event_participant_list(uuid),
   public.event_counts(uuid), public.report_attendees(uuid), public.report_private(uuid),
-  public.save_report(uuid, text, text, text, text[], uuid[], text)
+  public.save_report(uuid, text, text, text, text[], uuid[], text), public.event_minutes(uuid)
   from public, anon;
 grant execute on function
   public.can_see_event(uuid), public.is_event_organizer(uuid), public.is_accepted_participant(uuid),
   public.join_outing(uuid), public.rsvp(uuid, boolean), public.leave_event(uuid),
   public.decide_participant(uuid, uuid, boolean), public.event_participant_list(uuid),
   public.event_counts(uuid), public.report_attendees(uuid), public.report_private(uuid),
-  public.save_report(uuid, text, text, text, text[], uuid[], text)
+  public.save_report(uuid, text, text, text, text[], uuid[], text), public.event_minutes(uuid)
   to authenticated;
 -- anon: visibility check (used by the reports policy), counts, and attendees (returns no rows).
 grant execute on function public.can_see_event(uuid), public.event_counts(uuid), public.report_attendees(uuid),
-  public.report_private(uuid)
+  public.report_private(uuid), public.event_minutes(uuid)
   to anon;
 
 -- Storage: covers and report photos are public; minutes are readable by members only.

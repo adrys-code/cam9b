@@ -1,9 +1,11 @@
 // Sends event participation emails. Invoked by the app after a sign-up, a decision or a leave.
 // Callers are verified: signup/left must come from the participant, decisions from the organizer or an admin.
+// event_notices limits each (event, person, kind) email, and "left" needs a leave recorded by leave_event.
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 
 import { buildEventEmail, type EventEmailKind } from '../_shared/eventEmail.ts';
 import { send } from '../_shared/mailer.ts';
+import { noticeDecision } from '../_shared/noticeGate.ts';
 
 const SITE_URL = (Deno.env.get('SITE_URL') ?? 'http://localhost:8081').replace(/\/$/, '');
 const KINDS: EventEmailKind[] = ['signup', 'accepted', 'rejected', 'left'];
@@ -39,6 +41,24 @@ Deno.serve(async (req) => {
       .eq('user_id', userId)
       .maybeSingle();
 
+    // Claims the notice before sending: forbidden → 403, already sent recently → ok without an email.
+    const claim = async (): Promise<Response | null> => {
+      const { data: notice } = await admin
+        .from('event_notices')
+        .select('created_at, sent_at')
+        .eq('event_id', eventId)
+        .eq('user_id', userId)
+        .eq('kind', kind)
+        .maybeSingle();
+      const decision = noticeDecision(kind, notice, new Date());
+      if (decision === 'forbidden') return json({ error: 'forbidden' }, 403);
+      if (decision === 'skip') return json({ ok: true, skipped: true });
+      const { error } = await admin
+        .from('event_notices')
+        .upsert({ event_id: eventId, user_id: userId, kind, sent_at: new Date().toISOString() });
+      return error ? json({ error: 'internal' }, 500) : null;
+    };
+
     const eventUrl = `${SITE_URL}/events/${eventId}`;
     const { data: person } = await admin.from('profiles').select('full_name, language').eq('id', userId).single();
     const personName = person?.full_name || (userId === caller.user.id ? (caller.user.email ?? '') : '');
@@ -47,6 +67,8 @@ Deno.serve(async (req) => {
       if (userId !== caller.user.id) return json({ error: 'forbidden' }, 403);
       if (kind === 'signup' && row?.status !== 'pending') return json({ error: 'forbidden' }, 403);
       if (kind === 'left' && row) return json({ error: 'forbidden' }, 403);
+      const stop = await claim();
+      if (stop) return stop;
 
       const { data: recipients } = event.created_by
         ? await admin.from('profiles').select('id, language').eq('id', event.created_by)
@@ -63,6 +85,8 @@ Deno.serve(async (req) => {
     const { data: callerProfile } = await admin.from('profiles').select('role').eq('id', caller.user.id).single();
     const callerCanDecide = callerProfile?.role === 'admin' || event.created_by === caller.user.id;
     if (!callerCanDecide || row?.status !== kind) return json({ error: 'forbidden' }, 403);
+    const stop = await claim();
+    if (stop) return stop;
 
     let whatsappUrl: string | null = null;
     if (kind === 'accepted') {

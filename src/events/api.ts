@@ -43,34 +43,47 @@ async function requireUserId(): Promise<string> {
 
 // ---- Events ----
 
+/** Every readable column: the minutes are members-only and come from event_minutes(). */
+// prettier-ignore
+export const EVENT_COLUMNS = 'id, type, title, description, cover_path, starts_at, ends_at, location, destination, meeting_point, gear, difficulty, max_places, discipline, is_public, created_by, created_at, updated_at';
+const NO_MINUTES = { minutes_text: null, minutes_path: null } as const;
+
 export async function listEvents(from: Date, to: Date): Promise<EventRow[]> {
   const { data, error } = await supabase
     .from('events')
-    .select('*')
+    .select(EVENT_COLUMNS)
     .gte('starts_at', from.toISOString())
     .lt('starts_at', to.toISOString())
     .order('starts_at', { ascending: true });
   raise(error);
-  return data ?? [];
+  return (data ?? []).map((e) => ({ ...e, ...NO_MINUTES }));
 }
 
 export async function listUpcoming(limit: number): Promise<EventRow[]> {
   const { data, error } = await supabase
     .from('events')
-    .select('*')
+    .select(EVENT_COLUMNS)
     .gte('starts_at', new Date().toISOString())
     .order('starts_at', { ascending: true })
     .limit(limit);
   raise(error);
-  return data ?? [];
+  return (data ?? []).map((e) => ({ ...e, ...NO_MINUTES }));
 }
 
-/** null when it does not exist, is not visible to the caller, or the id is not a uuid. */
+/**
+ * null when it does not exist, is not visible to the caller, or the id is not a uuid.
+ * minutes_text/minutes_path are filled only for members (event_minutes returns nothing otherwise).
+ */
 export async function getEvent(id: string): Promise<EventRow | null> {
-  const { data, error } = await supabase.from('events').select('*').eq('id', id).maybeSingle();
+  const [{ data, error }, minutes] = await Promise.all([
+    supabase.from('events').select(EVENT_COLUMNS).eq('id', id).maybeSingle(),
+    supabase.rpc('event_minutes', { p_event: id }),
+  ]);
   if (error?.code === '22P02') return null; // invalid uuid in the URL
   raise(error);
-  return data ?? null;
+  if (!data) return null;
+  const m = (minutes.data as { minutes_text: string | null; minutes_path: string | null }[] | null)?.[0];
+  return { ...data, minutes_text: m?.minutes_text ?? null, minutes_path: m?.minutes_path ?? null };
 }
 
 function splitInput(input: EventInput) {

@@ -43,6 +43,38 @@ isOneToOne: true
       referencedColumns: ["id"]
     }
                   ]
+                },"event_notices": {
+                  Row: {
+                    "created_at": string,"event_id": string,"kind": string,"sent_at": string | null,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"event_id": string,"kind": string,"sent_at"?: string | null,"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"event_id"?: string,"kind"?: string,"sent_at"?: string | null,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "event_notices_event_id_fkey"
+      columns: ["event_id"]
+isOneToOne: false
+      referencedRelation: "events"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "event_notices_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "member_directory"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "event_notices_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"event_participants": {
                   Row: {
                     "created_at": string,"decided_at": string | null,"event_id": string,"status": Database["public"]['Enums']["participant_status"],"user_id": string
@@ -226,6 +258,11 @@ isOneToOne: false
 "event_counts":
 { Args: { "p_event": string }; Returns: {
               "accepted": number,"going": number,"pending": number
+            }[]
+                           },
+"event_minutes":
+{ Args: { "p_event": string }; Returns: {
+              "minutes_path": string,"minutes_text": string
             }[]
                            },
 "event_participant_list":

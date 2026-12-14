@@ -1,6 +1,6 @@
 import type { Database } from '@/lib/database.types';
 import { supabase } from '@/lib/supabase';
-import { coverUrl } from '@/events/api';
+import { coverUrl, EVENT_COLUMNS } from '@/events/api';
 import type { EventRow, EventType } from '@/events/types';
 
 import { photoUrl } from './photos';
@@ -77,7 +77,7 @@ const PUBLIC_REPORT_COLUMNS = 'event_id, body, wikiloc_url, album_url, photos, u
  */
 export async function getReport(eventId: string): Promise<Report | null> {
   const [{ data, error }, priv] = await Promise.all([
-    supabase.from('outing_reports').select(`${PUBLIC_REPORT_COLUMNS}, event:events!inner(*)`).eq('event_id', eventId).maybeSingle(),
+    supabase.from('outing_reports').select(`${PUBLIC_REPORT_COLUMNS}, event:events!inner(${EVENT_COLUMNS})`).eq('event_id', eventId).maybeSingle(),
     supabase.rpc('report_private', { p_event: eventId }),
   ]);
   if (error?.code === '22P02') return null;

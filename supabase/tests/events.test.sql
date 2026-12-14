@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(48);
+select plan(57);
 
 -- Fixtures: admin, member A (organizer), member B, plain user C.
 insert into auth.users (id, email, raw_user_meta_data, email_confirmed_at) values
@@ -21,6 +21,10 @@ insert into public.events (id, type, title, starts_at, max_places, is_public, cr
    '00000000-0000-0000-0000-000000000011'),
   ('00000000-0000-0000-0000-0000000000e4', 'official_outing', 'Passada', now() - interval '1 day', null, true,
    '00000000-0000-0000-0000-000000000011');
+-- A public meeting whose minutes are still members-only.
+insert into public.events (id, type, title, starts_at, is_public, minutes_text, created_by) values
+  ('00000000-0000-0000-0000-0000000000e6', 'meeting', 'Assemblea oberta', now() - interval '2 days', true,
+   'Acta secreta', '00000000-0000-0000-0000-000000000011');
 insert into public.event_links (event_id, whatsapp_url) values
   ('00000000-0000-0000-0000-0000000000e1', 'https://chat.whatsapp.com/AbC');
 
@@ -138,6 +142,18 @@ select is(public.leave_event('00000000-0000-0000-0000-0000000000e1')::text, 'acc
 select is((select count(*)::int from public.event_participants
             where event_id = '00000000-0000-0000-0000-0000000000e1' and user_id = '00000000-0000-0000-0000-000000000013'),
   0, 'leaving removes the row');
+select is(public.leave_event('00000000-0000-0000-0000-0000000000e2'), null,
+  'leaving an event you never joined returns null');
+select throws_ok($$select * from public.event_notices$$, '42501', null, 'users cannot read the notice log');
+reset role;
+select is((select count(*)::int from public.event_notices
+            where event_id = '00000000-0000-0000-0000-0000000000e1' and user_id = '00000000-0000-0000-0000-000000000013'
+              and kind = 'left' and sent_at is null),
+  1, 'a real leave records a pending "left" notice');
+select is((select count(*)::int from public.event_notices
+            where event_id = '00000000-0000-0000-0000-0000000000e2' and user_id = '00000000-0000-0000-0000-000000000013'),
+  0, 'leaving an event you never joined records no notice');
+set local role authenticated;
 
 -- 14. Started event.
 select throws_ok($$select public.join_outing('00000000-0000-0000-0000-0000000000e4')$$,
@@ -162,9 +178,13 @@ select is((select count(*)::int from public.report_attendees('00000000-0000-0000
   2, 'a member sees who attended');
 select is((select cardinality(attendee_ids) from public.report_private('00000000-0000-0000-0000-0000000000e4')),
   2, 'a member gets the attendee ids and guests of a report');
+select is((select minutes_text from public.event_minutes('00000000-0000-0000-0000-0000000000e6')),
+  'Acta secreta', 'a member reads the minutes of a public meeting');
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-000000000013","role":"authenticated"}';
 select is((select count(*)::int from public.report_private('00000000-0000-0000-0000-0000000000e4')),
   0, 'a signed-in non-member gets no attendee ids or guests');
+select is((select count(*)::int from public.event_minutes('00000000-0000-0000-0000-0000000000e6')),
+  0, 'a signed-in non-member gets no minutes, even of a public meeting');
 select throws_ok($$select guests from public.outing_reports$$,
   '42501', null, 'a signed-in non-member cannot read the guests column directly');
 reset role;
@@ -174,6 +194,12 @@ select throws_ok($$select attendee_ids from public.outing_reports$$,
   '42501', null, 'anon cannot read the attendee ids directly');
 select is((select count(*)::int from public.report_private('00000000-0000-0000-0000-0000000000e4')),
   0, 'anon gets no attendee ids or guests');
+select throws_ok($$select minutes_text from public.events$$,
+  '42501', null, 'anon cannot read minutes directly');
+select is((select count(*)::int from public.event_minutes('00000000-0000-0000-0000-0000000000e6')),
+  0, 'anon gets no minutes');
+select is((select title from public.events where id = '00000000-0000-0000-0000-0000000000e6'),
+  'Assemblea oberta', 'anon still sees the public meeting itself');
 select is((select body from public.outing_reports where event_id = '00000000-0000-0000-0000-0000000000e4'),
   'Gran dia', 'anon can read the report of a public outing');
 select is((select count(*)::int from public.report_attendees('00000000-0000-0000-0000-0000000000e4')),
