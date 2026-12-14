@@ -92,6 +92,16 @@ Campos extra de salidas: destino, fecha/hora salida y vuelta, punto de encuentro
 
 Calendario: vista mensual + lista de próximos; filtros por tipo.
 
+### 3.4b Salidas hechas (crónicas)
+Sección **"Sortides" / "Salidas"** con las salidas que ya se han hecho, cada una **enlazada a su evento del calendario**.
+- Campos: evento (obligatorio, una crónica por evento), descripción libre ("crónica"), enlace a la ruta de **Wikiloc**, **quién fue** (por defecto los aceptados del evento, editable), enlace al **álbum de fotos** (Google Photos, etc.) y unas pocas fotos subidas (máx. ~6, comprimidas).
+- La escribe el organizador del evento (o un admin); cualquier asistente podría añadir fotos *(propuesta)*.
+- Visibilidad: hereda la del evento. Las crónicas de **salidas oficiales** son públicas y salen en la web como "Últimes sortides" (sirven para darse a conocer); las de salidas privadas solo las ven socios. Los nombres de asistentes solo se muestran a socios *(propuesta, privacidad)*.
+- Datos iniciales (eventos pasados reales):
+  - 2026-12-12 · **CAM Vallibierna–Russell** · foto `assets/seed/20261212_vallibierna.jpg`
+  - 2026-11-07 · **CAM Pedraforca** · foto pendiente (no está en Descargas)
+- Se construye en la **fase 2**, junto con los eventos.
+
 ### 3.5 Material (inventario)
 - Todo el material está en la Masia de la Guineueta.
 - Artículo: nombre, categoría, foto, cantidad total (por unidades, no por pieza individual), notas. Solo el admin crea/edita.
@@ -190,7 +200,7 @@ La API oficial de WhatsApp Business permite crear grupos, pero **máximo 8 parti
 ## 9. Fases
 
 1. **Base:** proyecto, CI/CD, auth completa, perfil, i18n, roles, solicitud de alta y aprobación, parte pública (info, mapa, Instagram).
-2. **Eventos y calendario:** 4 tipos, inscripciones con aceptación, actas, compartir a WhatsApp, enlace de grupo para aceptados, notificaciones push.
+2. **Eventos y calendario:** 4 tipos, inscripciones con aceptación, actas, compartir a WhatsApp, enlace de grupo para aceptados, notificaciones push, **crónicas de salidas** (§3.4b) con los 2 eventos pasados reales.
 3. **Material:** inventario, reservas por fechas, recogido/devuelto, incidencias, avisos de retraso.
 4. **Resto:** encuestas, lista de miembros, cuotas, federación y avisos de caducidad.
 
