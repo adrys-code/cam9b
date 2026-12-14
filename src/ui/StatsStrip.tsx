@@ -57,20 +57,35 @@ export function StatsStrip({ stats, size = 'md' }: { stats: Stat[]; size?: 'md' 
   const valueSize = fitStatValueSize({ values: stats.map((s) => s.value), viewport: width, base, pad, cellMin: z.cell });
   return (
     <View style={{ borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.ink }}>
-      <View style={{ width: '100%', maxWidth: layout.maxWidth, alignSelf: 'center', flexDirection: 'row', flexWrap: 'wrap' }}>
-        {stats.map((s) => (
-          <View
-            key={s.label}
-            style={{ flexGrow: 1, flexBasis: z.cell, paddingVertical: z.padV, paddingHorizontal: pad, borderRightWidth: 1, borderColor: colors.ink, gap: z.gap }}
-          >
-            <MonoLabel tone="muted" size={11}>
-              {s.label}
-            </MonoLabel>
-            <Text style={{ fontFamily: fonts.display, fontSize: valueSize, lineHeight: Math.round(valueSize * 0.95), color: colors.ink, textTransform: 'uppercase' }}>
-              {s.value}
-            </Text>
-          </View>
-        ))}
+      {/* Rules only BETWEEN cells: each cell draws its left and top rule and the grid is pulled
+          1 px up/left under a clipping row, so no stray rule at the row ends (no "box" look on
+          phones) and wrapped rows still get a rule between them. */}
+      <View style={{ width: '100%', maxWidth: layout.maxWidth, alignSelf: 'center', overflow: 'hidden' }}>
+        <View testID="stats-grid" style={{ marginLeft: -1, marginTop: -1, flexDirection: 'row', flexWrap: 'wrap' }}>
+          {stats.map((s) => (
+            <View
+              key={s.label}
+              testID="stats-cell"
+              style={{
+                flexGrow: 1,
+                flexBasis: z.cell,
+                paddingVertical: z.padV,
+                paddingHorizontal: pad,
+                borderLeftWidth: 1,
+                borderTopWidth: 1,
+                borderColor: colors.ink,
+                gap: z.gap,
+              }}
+            >
+              <MonoLabel tone="muted" size={11}>
+                {s.label}
+              </MonoLabel>
+              <Text style={{ fontFamily: fonts.display, fontSize: valueSize, lineHeight: Math.round(valueSize * 0.95), color: colors.ink, textTransform: 'uppercase' }}>
+                {s.value}
+              </Text>
+            </View>
+          ))}
+        </View>
       </View>
     </View>
   );

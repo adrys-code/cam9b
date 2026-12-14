@@ -177,7 +177,8 @@ Type scale:
   stats we actually have; never render a placeholder dash. `md` (detail pages, part of the page
   top) is slim: 12 px vertical padding, values `clamp(24, 2.2vw, 34)`, 120 px min cells (3 per row
   on a phone), ~78 px tall on desktop. `lg` (season totals on `/sortides`): 22 px padding, values
-  `clamp(40, 4vw, 64)`, 180 px cells.
+  `clamp(40, 4vw, 64)`, 180 px cells. It is a full-bleed band, not a box: ink rules above and
+  below, and rules only between cells (never at the row ends; wrapped rows get a rule between).
 - `Card` — plain bordered panel (`radius.panel`, 1 px ink). Keep it minimal.
 - `PhotoCard` — image card linking somewhere (archive grids, "more" rows): rounded photo (`radius.media`), optional
   badge and eyebrow, condensed title.
