@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(38);
+select plan(39);
 
 -- Fixtures: admin, member A (organizer), member B, plain user C.
 insert into auth.users (id, email, raw_user_meta_data, email_confirmed_at) values
@@ -173,6 +173,11 @@ select is((select pending from public.event_counts('00000000-0000-0000-0000-0000
   1, 'anon can read the counts of a public outing');
 select is((select count(*)::int from public.event_counts('00000000-0000-0000-0000-0000000000e2')),
   0, 'anon gets no counts for a private outing');
+
+-- Seeded past outings (Task 2): public, each with a report.
+select is((select count(*)::int from public.outing_reports r join public.events e on e.id = r.event_id
+            where e.id in ('00000000-0000-4000-8000-000000001212', '00000000-0000-4000-8000-000000001107')),
+  2, 'anon sees the two seeded outings with their report');
 
 -- Storage buckets.
 reset role;
