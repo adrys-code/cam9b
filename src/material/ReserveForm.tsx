@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 import { z } from 'zod';
 
-import { colors, fonts, space } from '@/theme/tokens';
+import { fonts, space } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
 import { Body, Notice } from '@/ui/Text';
 import { TextField } from '@/ui/TextField';
@@ -78,7 +78,7 @@ export function ReserveForm({ itemName, max, from, to, onSubmit, onCancel }: Pro
 }
 
 const styles = StyleSheet.create({
-  form: { gap: space.sm, borderTopWidth: 1, borderTopColor: colors.border, paddingTop: space.md },
+  form: { gap: space.sm },
   heading: { fontFamily: fonts.bodySemiBold },
   buttons: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
 });

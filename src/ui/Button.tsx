@@ -1,6 +1,6 @@
 import { ActivityIndicator, Pressable, StyleSheet, Text, type PressableProps } from 'react-native';
 
-import { colors, fonts, radius, tracking } from '@/theme/tokens';
+import { colors, fonts, radius, space, tracking } from '@/theme/tokens';
 
 /**
  * primary = ink fill (default action) · accent = mustard fill (the one CTA per view)
@@ -29,9 +29,11 @@ type Props = Omit<PressableProps, 'children'> & {
   loading?: boolean;
   /** Smaller padding, for rows and the header. */
   compact?: boolean;
+  /** Rounded pill shape (compact height), for the action at the foot of a small card. */
+  pill?: boolean;
 };
 
-export function Button({ label, variant = 'primary', loading, disabled, compact, style, ...rest }: Props) {
+export function Button({ label, variant = 'primary', loading, disabled, compact, pill, style, ...rest }: Props) {
   const v = buttonLooks[variant];
   return (
     <Pressable
@@ -43,7 +45,8 @@ export function Button({ label, variant = 'primary', loading, disabled, compact,
         const hovered = (state as { hovered?: boolean }).hovered && !disabled && !loading;
         return [
           buttonStyles.base,
-          compact && buttonStyles.compact,
+          (compact || pill) && buttonStyles.compact,
+          pill && buttonStyles.pill,
           { backgroundColor: hovered ? v.hoverBg : v.bg, borderColor: hovered && variant !== 'ghost' ? v.hoverBg : v.border },
           (disabled || loading) && buttonStyles.disabled,
           state.pressed && buttonStyles.pressed,
@@ -57,7 +60,7 @@ export function Button({ label, variant = 'primary', loading, disabled, compact,
         return loading ? (
           <ActivityIndicator color={v.fg} />
         ) : (
-          <Text style={[buttonStyles.label, compact && buttonStyles.labelCompact, { color: hovered ? v.hoverFg : v.fg }]}>{label}</Text>
+          <Text style={[buttonStyles.label, (compact || pill) && buttonStyles.labelCompact, { color: hovered ? v.hoverFg : v.fg }]}>{label}</Text>
         );
       }}
     </Pressable>
@@ -75,6 +78,7 @@ export const buttonStyles = StyleSheet.create({
     justifyContent: 'center',
   },
   compact: { minHeight: 40, paddingHorizontal: 18, paddingVertical: 10 },
+  pill: { borderRadius: radius.pill, paddingHorizontal: space.md },
   label: {
     fontFamily: fonts.monoMedium,
     fontSize: 13,

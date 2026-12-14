@@ -1,10 +1,11 @@
 import { Link, type Href } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, Text, View, type ViewStyle } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { colors, fonts, radius, space, tracking } from '@/theme/tokens';
+import { colors, fonts, space } from '@/theme/tokens';
 import { Avatar } from '@/ui/Avatar';
 import { Chip } from '@/ui/Chip';
+import { smallCardFooterStyle, smallCardPillText, smallCardStyle } from '@/ui/SmallCard';
 
 import type { MemberWithFee } from './fees';
 
@@ -36,7 +37,7 @@ export function MemberCard({
 
   return (
     <Link href={href} asChild>
-      <Pressable accessibilityRole="link" accessibilityLabel={t('admin.viewProfileOf', { name })} style={cardStyle}>
+      <Pressable accessibilityRole="link" accessibilityLabel={t('admin.viewProfileOf', { name })} style={smallCardStyle}>
         <View style={[styles.band, { backgroundColor: isAdmin ? colors.mustard : colors.ink }]} />
         <View style={styles.avatar}>
           <Avatar path={m.avatar_path} name={m.full_name} email={m.email} size={AVATAR} ring={colors.surface} testID={`member-avatar-photo-${m.id}`} />
@@ -66,17 +67,7 @@ export function MemberCard({
   );
 }
 
-// Link asChild passes one style object to its child (docs/DESIGN.md).
-const cardStyle: ViewStyle = {
-  flex: 1,
-  backgroundColor: colors.surface,
-  borderColor: colors.hairline,
-  borderWidth: 1,
-  borderRadius: radius.card,
-  overflow: 'hidden',
-  alignItems: 'stretch',
-};
-
+// Link asChild passes one style object to its child (docs/DESIGN.md): smallCardStyle is one.
 const styles = StyleSheet.create({
   band: { height: BAND },
   avatar: { alignItems: 'center', marginTop: -AVATAR / 2 },
@@ -84,20 +75,6 @@ const styles = StyleSheet.create({
   name: { fontFamily: fonts.bodySemiBold, fontSize: 16, lineHeight: 21, color: colors.ink, textAlign: 'center' },
   subtitle: { fontFamily: fonts.body, fontSize: 13, lineHeight: 18, color: colors.muted, textAlign: 'center' },
   chip: { marginTop: space.xs, alignItems: 'center' },
-  // Pushed to the bottom so the buttons line up across a row of cards.
-  footer: { marginTop: 'auto', padding: space.md, paddingTop: space.md },
-  pill: {
-    textAlign: 'center',
-    fontFamily: fonts.monoMedium,
-    fontSize: 12,
-    lineHeight: 16,
-    letterSpacing: tracking(12, 0.12),
-    textTransform: 'uppercase',
-    color: colors.ink,
-    borderWidth: 1,
-    borderColor: colors.ink,
-    borderRadius: radius.pill,
-    paddingVertical: space.sm,
-    overflow: 'hidden',
-  },
+  footer: smallCardFooterStyle,
+  pill: smallCardPillText,
 });
