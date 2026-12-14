@@ -3,9 +3,9 @@
 
 insert into public.events (id, type, title, starts_at, destination, discipline, is_public, created_by) values
   ('00000000-0000-4000-8000-000000001212', 'official_outing', 'CAM Vallibierna–Russell',
-   '2026-12-12 07:00:00+00', 'Vallibierna–Russell', 'hiking', true, null),
+   '2026-12-12 07:00:00+00', 'Vallibierna–Russell', null, true, null),
   ('00000000-0000-4000-8000-000000001107', 'official_outing', 'CAM Pedraforca',
-   '2026-11-07 07:00:00+00', 'Pedraforca', 'hiking', true, null)
+   '2026-11-07 07:00:00+00', 'Pedraforca', null, true, null)
 on conflict (id) do nothing;
 
 insert into public.outing_reports (event_id, body, photos) values

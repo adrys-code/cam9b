@@ -212,7 +212,7 @@ Expected: all green.
 
 **Interfaces:**
 - Consumes: `eventSchema`, `toEventInsert`, `createEvent`, `updateEvent`, `uploadEventCover`, `pickImage` (`src/profile/avatar.ts`), `useRequireRole('member')`.
-- Produces: `EventForm({ initial?: EventFormValues; onSubmit(values: EventFormValues, coverUri: string | null): Promise<void> })`. Type picker first; outing-only fields (destination, meeting point, gear, difficulty, max places, discipline, WhatsApp link) only for outing types; "Públic" toggle only for `meeting`/`event` (default off); date as `YYYY-MM-DD` and time as `HH:MM` text fields (same ruling as the licence date in phase 1). `new` → creates and navigates to `/events/<id>`; `edit` loads the event + link, only organizer/admin, saves and returns.
+- Produces: `EventForm({ initial?: EventFormValues; onSubmit(values: EventFormValues, coverUri: string | null): Promise<void> })`. **Adrià (2026-12-14): creating starts with a two-card choice "Sortida" (then Oficial / Privada) or "Esdeveniment" (then Reunió / Altres = `event`)**; the route `/events/new` accepts `?kind=sortida|esdeveniment` to preselect. Type picker first; outing-only fields (destination, meeting point, gear, difficulty, max places, discipline, WhatsApp link) only for outing types; "Públic" toggle only for `meeting`/`event` (default off); date as `YYYY-MM-DD` and time as `HH:MM` text fields (same ruling as the licence date in phase 1). `new` → creates and navigates to `/events/<id>`; `edit` loads the event + link, only organizer/admin, saves and returns.
 
 - [ ] **Step 1: Failing tests:** choosing "Sortida oficial" shows the destination and WhatsApp fields, "Reunió" hides them and shows "Públic"; submitting a valid outing calls `onSubmit` with `title`, `date`, `time`; blank title shows the translated error; invalid WhatsApp URL shows `events.errors.whatsapp`.
 - [ ] **Step 2:** Run → FAIL.
@@ -245,7 +245,7 @@ Expected: all green.
 
 **Files:**
 - Create: `public/_redirects`
-- Modify: `src/public/PublicHeader.tsx` (nav: Qui som / Activitats anchors stay; "Calendari" → `/calendari`, new "Sortides" → `/sortides`; members also get "+ Nou esdeveniment" → `/events/new`), `scripts/check-web-export.mjs` (fail if `public/_redirects` rules are missing from `dist/_redirects` or a dynamic route html is absent), `docs/RUNBOOK.md` (new function, buckets), i18n
+- Modify: `src/public/PublicHeader.tsx` (nav: Qui som / Activitats anchors stay; **"Esdeveniments"/"Eventos" → `/calendari` replaces "Calendari"**, new "Sortides"/"Salidas" → `/sortides`; members also get a "+ Crear" button → `/events/new`), `scripts/check-web-export.mjs` (fail if `public/_redirects` rules are missing from `dist/_redirects` or a dynamic route html is absent), `docs/RUNBOOK.md` (new function, buckets), i18n
 - Test: `src/public/__tests__/home.test.tsx` (header links), export check
 
 **Interfaces:**
@@ -257,3 +257,13 @@ Expected: all green.
 - [ ] **Step 3:** End-to-end against the local stack (`npx supabase start`, `pnpm web` or the exported `dist/` served with `python3 -m http.server`) in Chrome: register two users via Mailpit, make one member through admin, create an official outing with a WhatsApp link, sign up with the other user, accept, see the link, share message opens `wa.me`, write the crónica with a photo, see it on `/sortides` and on the home page. Note any defect and fix it with a test first.
 - [ ] **Step 4:** Full gate + `npx supabase db reset && npx supabase test db` green.
 - [ ] **Step 5: Commit** `feat(web): navigation, Cloudflare rewrites for event and outing pages`
+
+---
+
+### Task 10: Branded HTML emails (Adrià, 2026-12-14: "los emails son bastante feos y sin logos")
+
+**Files:** `supabase/templates/confirm.html`, `supabase/templates/recovery.html`, `supabase/functions/_shared/emailLayout.ts`, `membershipEmail.ts`, `eventEmail.ts`, `mailer.ts` (optional `html`), both functions' `index.ts`, `public/email/logo.png`, RUNBOOK note.
+
+**Interfaces:** `renderEmail({ lang, title, paragraphs, button?, footerNote? }): string`, `escapeHtml(s)`; builders return `{ subject, text, html }`. Palette Bosc, logo PNG at `https://cam9b.pages.dev/email/logo.png`. After deploy, production Auth templates must be re-sent via the Management API.
+
+- [ ] Tests first (html contains logo URL, button link, escapes user text) → implement → gate → commit `feat(email): branded HTML emails with the club logo`.
