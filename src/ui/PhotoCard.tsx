@@ -1,7 +1,7 @@
 import { Link, type Href } from 'expo-router';
 import { Image, Pressable, Text, View } from 'react-native';
 
-import { colors, fonts } from '@/theme/tokens';
+import { colors, fonts, radius } from '@/theme/tokens';
 import { MonoLabel } from './MonoLabel';
 
 type Props = {
@@ -17,17 +17,17 @@ type Props = {
   titleSize?: number;
 };
 
-/** Photo card of the archives: square-cornered photo (placeholder colour if none), badge, mono line, serif title. */
+/** Photo card of the archives: rounded (`radius.media`) photo (placeholder colour if none), badge, mono line, serif title. */
 export function PhotoCard({ href, title, image, badge, eyebrow, aspect = 4 / 5, titleSize = 30 }: Props) {
   return (
     <Link href={href as Href} asChild>
       <Pressable accessibilityRole="link" accessibilityLabel={title} style={{ gap: 14 }}>
-        <View style={{ width: '100%', aspectRatio: aspect, backgroundColor: colors.placeholder, overflow: 'hidden' }}>
+        <View style={{ width: '100%', aspectRatio: aspect, backgroundColor: colors.placeholder, borderRadius: radius.media, overflow: 'hidden' }}>
           {image ? (
             <Image source={{ uri: image }} style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' }} resizeMode="cover" accessibilityIgnoresInvertColors />
           ) : null}
           {badge ? (
-            <View style={{ position: 'absolute', top: 12, left: 12, backgroundColor: colors.paper, paddingVertical: 6, paddingHorizontal: 10 }}>
+            <View style={{ position: 'absolute', top: 12, left: 12, backgroundColor: colors.paper, borderRadius: radius.sm, paddingVertical: 6, paddingHorizontal: 10 }}>
               <MonoLabel size={11} em={0.12}>
                 {badge}
               </MonoLabel>

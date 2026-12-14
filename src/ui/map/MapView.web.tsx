@@ -8,7 +8,7 @@ import type * as Leaflet from 'leaflet';
 import { useEffect, useRef, useState, type ComponentRef, type Ref } from 'react';
 import { View } from 'react-native';
 
-import { colors } from '@/theme/tokens';
+import { colors, radius } from '@/theme/tokens';
 
 import { DEFAULT_CENTER, DEFAULT_ZOOM, type LatLng, type MapViewProps } from './types';
 
@@ -113,7 +113,7 @@ export function MapView({ pin = null, pins, line, center, zoom = DEFAULT_ZOOM, o
     <View
       ref={box as unknown as Ref<ComponentRef<typeof View>>}
       accessibilityLabel={accessibilityLabel}
-      style={{ width: '100%', height: 280, backgroundColor: colors.placeholder, cursor: onPress ? 'crosshair' : undefined, ...style } as object}
+      style={{ width: '100%', height: 280, backgroundColor: colors.placeholder, borderRadius: radius.media, overflow: 'hidden', cursor: onPress ? 'crosshair' : undefined, ...style } as object}
     />
   );
 }

@@ -23,6 +23,7 @@ jest.mock('@/sortides/photos', () => ({
   pickPhotos: jest.fn().mockResolvedValue([]),
   compressAndUpload: jest.fn(),
 }));
+jest.mock('@/ui/map/GoogleMapEmbed', () => jest.requireActual('@/ui/map/GoogleMapEmbed.web'));
 jest.mock('@/lib/supabase', () => ({ supabase: { storage: { from: () => ({ getPublicUrl: () => ({ data: { publicUrl: '' } }) }) } } }));
 jest.mock('expo-router', () => ({
   router: { push: jest.fn(), replace: jest.fn(), back: jest.fn() },
@@ -110,6 +111,13 @@ describe('/sortides/<id>', () => {
     (getReport as jest.Mock).mockResolvedValue(report);
     (listReports as jest.Mock).mockResolvedValue([]);
     (listAttendees as jest.Mock).mockResolvedValue([{ user_id: 'u2', full_name: 'Marta Puig', avatar_path: null }]);
+  });
+
+  it('maps the destination with a small Google map in the aside', async () => {
+    await render(<ReportScreen />);
+    expect(await screen.findByText('Destinació')).toBeTruthy();
+    const srcs = screen.container.queryAll((n) => n.type === 'iframe').map((f) => f.props.src);
+    expect(srcs).toContain('https://maps.google.com/maps?q=Pedraforca&z=12&hl=ca&output=embed');
   });
 
   it('shows the Wikiloc and album links', async () => {

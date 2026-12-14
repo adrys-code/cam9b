@@ -4,9 +4,11 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { useLoader } from '@/lib/useLoader';
 import { useHydrated, useViewportWidth } from '@/public/useWide';
-import { clamp, colors, fonts } from '@/theme/tokens';
+import { clamp, colors, fonts, radius } from '@/theme/tokens';
 import { Block } from '@/ui/Detail';
 import { ExternalLink } from '@/ui/ExternalLink';
+import { EMBED_SUPPORTED, GoogleMapEmbed } from '@/ui/map/GoogleMapEmbed';
+import { pinsTarget } from '@/ui/map/googleEmbed';
 import { MapView, MAP_SUPPORTED } from '@/ui/map/MapView';
 import { MonoLabel } from '@/ui/MonoLabel';
 
@@ -22,12 +24,14 @@ export function trackUrlOf(event: EventRow, reportWikiloc: string | null | undef
 
 /** Whether "Mapa i track" has anything to show (decide before numbering the block). */
 export function hasTrackSection(event: EventRow, reportWikiloc: string | null | undefined): boolean {
-  return trackView({ hasGpx: !!event.track_path, gpxPoints: 0, trackUrl: trackUrlOf(event, reportWikiloc), pins: MAP_SUPPORTED ? placePins(event) : [] }) !== null;
+  return trackView({ hasGpx: !!event.track_path, gpxPoints: 0, trackUrl: trackUrlOf(event, reportWikiloc), pins: EMBED_SUPPORTED ? placePins(event) : [] }) !== null;
 }
 
 /**
  * "(04) Mapa i track": the GPX route on the map (with download), else a Wikiloc link card, else
- * the meeting/destination pins. The GPX is read client-side; Leaflet loads only after hydration.
+ * the meeting/destination pins on a Google map (the route between them when both exist). The GPX
+ * is read client-side and drawn with Leaflet (the free Google embed can't draw a line), loaded
+ * only after hydration.
  */
 export function TrackSection({ label, event, reportWikiloc }: { label: string; event: EventRow; reportWikiloc?: string | null }) {
   const { t } = useTranslation();
@@ -41,7 +45,7 @@ export function TrackSection({ label, event, reportWikiloc }: { label: string; e
   }, [path]);
   const { data } = useLoader(fetcher);
   const trackUrl = trackUrlOf(event, reportWikiloc);
-  const pins = MAP_SUPPORTED ? placePins(event) : [];
+  const pins = EMBED_SUPPORTED ? placePins(event) : [];
   const loading = !!path && data === undefined;
   const view = trackView({ hasGpx: !!path, gpxPoints: MAP_SUPPORTED ? (data?.gpx.points.length ?? 0) : 0, trackUrl, pins });
   if (!view) return null;
@@ -61,7 +65,7 @@ export function TrackSection({ label, event, reportWikiloc }: { label: string; e
       ) : view === 'gpx' ? (
         map({ line: data!.gpx.points })
       ) : view === 'pins' ? (
-        map({ pins })
+        <GoogleMapEmbed target={pinsTarget(pins)} height={height} title={t('events.track.mapLabel')} bordered />
       ) : view === 'wikiloc' ? (
         <View style={styles.card}>
           <MonoLabel size={11} tone="muted">
@@ -105,7 +109,7 @@ const button = {
 } as const;
 
 const styles = StyleSheet.create({
-  mapBox: { backgroundColor: colors.placeholder, borderWidth: 1, borderColor: colors.ink, overflow: 'hidden' },
+  mapBox: { backgroundColor: colors.placeholder, borderWidth: 1, borderColor: colors.ink, borderRadius: radius.media, overflow: 'hidden' },
   center: { alignItems: 'center', justifyContent: 'center' },
   card: { borderWidth: 1, borderColor: colors.ink, backgroundColor: colors.paperRaised, padding: 24, gap: 14, alignItems: 'flex-start' },
   cardLink: { ...button, backgroundColor: colors.ink, color: colors.paper, borderColor: colors.ink },

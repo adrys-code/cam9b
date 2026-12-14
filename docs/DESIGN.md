@@ -57,7 +57,9 @@ Type scale:
 ### Shape, spacing, layout
 
 - `radius.sm` (2 px) for buttons and inputs, `radius.pill` for chips and pill filters,
-  `0` for cards, photos and panels. **No shadows.**
+  `radius.media` (12 px, with `overflow: 'hidden'`) for photos and maps (photo cards, galleries,
+  the Instagram grid, event covers, every Google and Leaflet map), `0` for panels and full-bleed
+  heroes (`PhotoHero` runs edge to edge). **No shadows.**
 - Rules are 1 px ink (`colors.ink`); list separators use `colors.hairline`.
 - `space.*` for gaps; `layout.maxWidth` 1480; gutter `clamp(20, 4vw, 56)`; section padding
   `clamp(80, 10vw, 140)`.
@@ -111,7 +113,7 @@ Type scale:
 - `StatsStrip` — row of big numerals with mono labels, separated by ink rules. Only show
   stats we actually have; never render a placeholder dash.
 - `Card` — plain bordered panel (square, 1 px ink). Keep it minimal.
-- `PhotoCard` — image card linking somewhere (archive grids, "more" rows): photo, optional
+- `PhotoCard` — image card linking somewhere (archive grids, "more" rows): rounded photo (`radius.media`), optional
   badge and eyebrow, condensed title.
 - `PhotoHero` + `Scrim` — full-bleed photo header with a dark gradient for legible text.
   With no photo, use an ink band instead; never invent an image.
@@ -178,16 +180,25 @@ Type scale:
 
 ### Maps (`src/ui/map/`)
 
-- `MapView` — the only door to the map library. Web (`MapView.web.tsx`): Leaflet + OpenStreetMap
-  tiles, JS loaded lazily in an effect (Leaflet touches `window`: never at module top or during
-  the pre-render), the CSS bundled statically. Native (`MapView.tsx`): renders nothing and
-  `MAP_SUPPORTED` is false. Props: `pin`, `pins`, `line`, `center`, `zoom`, `onPress`, `style`.
-  Tests mock this module; nothing else imports `leaflet`.
-- Look: placeholder-tint box with a 1 px ink border, square corners; pins are mustard dots with
-  an ink ring, routes an ink line. Keep the OSM attribution visible. Default view: Masia de la
-  Guineueta (41.441, 2.170), zoom 13. Scroll-wheel zoom is off so pages scroll past maps.
-- Free services only, within their policies: OSM tiles, Nominatim (≤ 1 request/s, explicit
-  search, UI language, no personal data). Directions go to Google Maps links (no API key).
+- `GoogleMapEmbed` — every read-only map (home "On som", the event aside `PlaceFact`, the
+  "Mapa i track" pins). Web (`GoogleMapEmbed.web.tsx`): an `<iframe>` to Google's free, keyless
+  embed (`maps.google.com/maps?q=…&output=embed`, built by `googleEmbedUrl` in `googleEmbed.ts`):
+  a pin (`q=lat,lng`), a place by name when there is no pin (`q=<text>`), or a route between the
+  meeting point and the destination (`saddr`/`daddr`). `hl` follows the UI language. The iframe
+  is created only after hydration (placeholder box before), `loading="lazy"`, with a `title`.
+  Native (`GoogleMapEmbed.tsx`): renders nothing, `EMBED_SUPPORTED` is false.
+- `MapView` — Leaflet + OpenStreetMap, kept only where the free embed can't do the job: the
+  interactive pin picker (`PlacePicker`/`PlaceField`) and drawing a GPX track line
+  (`TrackSection`). Web (`MapView.web.tsx`): JS loaded lazily in an effect (Leaflet touches
+  `window`: never at module top or during the pre-render), the CSS bundled statically. Native
+  (`MapView.tsx`): renders nothing and `MAP_SUPPORTED` is false. Props: `pin`, `pins`, `line`,
+  `center`, `zoom`, `onPress`, `style`. Tests mock this module; nothing else imports `leaflet`.
+- Look: rounded `radius.media` box on the placeholder tint, `overflow: 'hidden'`; aside and
+  track maps add a 1 px ink border. Leaflet pins are mustard dots with an ink ring, routes an
+  ink line; keep the OSM attribution visible. Default view: Masia de la Guineueta (41.441,
+  2.170), zoom 13. Scroll-wheel zoom is off so pages scroll past maps.
+- Free services only, within their policies: Google's keyless embed and Maps links (no API
+  key), OSM tiles, Nominatim (≤ 1 request/s, explicit search, UI language, no personal data).
 
 ### Site chrome (`src/public/`)
 

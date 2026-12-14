@@ -5,6 +5,8 @@ import { Image, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { hasRole, useAuth } from '@/auth/AuthProvider';
 import { dayParts } from '@/events/dates';
+import { PlaceFact } from '@/events/PlaceFact';
+import { placeOfRow } from '@/events/places';
 import { outingStats, placeOf, splitTitle } from '@/events/presentation';
 import { hasTrackSection, TrackSection } from '@/events/TrackSection';
 import { isOuting } from '@/events/types';
@@ -13,7 +15,7 @@ import { useViewportWidth } from '@/public/useWide';
 import { getReport, listAttendees, listReports, type Attendee } from '@/sortides/api';
 import { photoUrl } from '@/sortides/photos';
 import { ReportCard } from '@/sortides/ReportCard';
-import { clamp, colors, fonts, space, tracking } from '@/theme/tokens';
+import { clamp, colors, fonts, radius, space, tracking } from '@/theme/tokens';
 import { BackLink } from '@/ui/BackLink';
 import { Button } from '@/ui/Button';
 import { ButtonLink } from '@/ui/ButtonLink';
@@ -163,8 +165,8 @@ export default function ReportScreen() {
               <Text style={styles.dateLine}>{`${d.day} ${d.monthName} ${d.year}`}</Text>
             </AsideSection>
             {member && attendees && attendees.length > 0 ? <Fact label={t('sortides.participants')} value={String(attendees.length)} /> : null}
-            {outing && event.destination.trim() ? <Fact label={t('events.page.destination')} value={event.destination} /> : null}
-            {!outing && event.location.trim() ? <Fact label={t('events.page.location')} value={event.location} /> : null}
+            {outing ? <PlaceFact label={t('events.page.destination')} place={placeOfRow(event, 'destination')} /> : null}
+            {!outing ? <PlaceFact label={t('events.page.location')} place={placeOfRow(event, 'location')} /> : null}
             {event.guide?.trim() ? <Fact label={t('events.page.guide')} value={event.guide.trim()} /> : null}
             <AsideSection last>
               {report.album_url ? (
@@ -207,7 +209,7 @@ export default function ReportScreen() {
 const styles = StyleSheet.create({
   heroTop: { flexDirection: 'row', justifyContent: 'space-between', flexWrap: 'wrap', gap: 16 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  photo: { width: '100%', aspectRatio: 4 / 5, backgroundColor: colors.placeholder, overflow: 'hidden' },
+  photo: { width: '100%', aspectRatio: 4 / 5, backgroundColor: colors.placeholder, borderRadius: radius.media, overflow: 'hidden' },
   fill: { position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' },
   names: { borderTopWidth: 2, borderTopColor: colors.ink },
   name: { fontFamily: fonts.body, fontSize: 18, lineHeight: 26, color: colors.ink, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: colors.hairline },
