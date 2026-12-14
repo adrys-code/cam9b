@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { Fragment, useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
@@ -11,8 +11,10 @@ import { ItemCard } from '@/material/ItemCard';
 import { MyReservations } from '@/material/MyReservations';
 import { ReserveForm } from '@/material/ReserveForm';
 import { CATEGORIES, type GearCategory, type GearItem } from '@/material/types';
-import { space } from '@/theme/tokens';
+import { useViewportWidth } from '@/public/useWide';
+import { colors, radius, space } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
+import { CARD_GAP, gridColumns, rowsOf } from '@/ui/cardGrid';
 import { SegmentedChoice } from '@/ui/Choice';
 import { Screen } from '@/ui/Screen';
 import { Body, Notice, Title } from '@/ui/Text';
@@ -38,6 +40,11 @@ function initialDates(from: unknown, to: unknown): DateRange {
   const t = typeof to === 'string' && isValidDay(to) && (!f || to >= f) ? to : '';
   return { from: f, to: f ? t : '' };
 }
+
+/** The page column: the standard 720 px of the member and admin utility pages. */
+const MAX_WIDTH = 720;
+/** Smallest card: four fit in the 720 px column, two on phones. */
+const CARD_MIN = 160;
 
 const fetchItems = () => settle(() => listItems());
 const fetchMine = () => settle(() => listMyReservations());
@@ -139,10 +146,11 @@ function MemberMaterial() {
     ...CATEGORIES.map((c) => ({ value: c, label: t(`material.categories.${c}`) })),
   ];
 
+  const columns = gridColumns(useViewportWidth(), MAX_WIDTH, CARD_MIN);
   const list = items && 'value' in items ? items.value.filter((i) => filter === 'all' || i.category === filter) : [];
 
   return (
-    <Screen maxWidth={720}>
+    <Screen maxWidth={MAX_WIDTH}>
       <Title aria-level={1}>{t('material.title')}</Title>
       <Body>{t('material.intro')}</Body>
 
@@ -186,30 +194,42 @@ function MemberMaterial() {
       ) : list.length === 0 ? (
         <Notice>{t('material.empty')}</Notice>
       ) : (
-        <View style={styles.list}>
-          {list.map((item) => {
-            const available = free ? (free[item.id] ?? 0) : undefined;
+        <View style={styles.grid}>
+          {!range ? <Notice>{t('material.needDates')}</Notice> : null}
+          {rowsOf(list, columns).map((row) => {
+            const openHere = row.find((item) => openItem === item.id && !!range && !!free && (free[item.id] ?? 0) > 0);
             return (
-              <ItemCard
-                key={item.id}
-                item={item}
-                availableNow={freeNow ? (freeNow[item.id] ?? 0) : undefined}
-                available={available}
-                range={range ? { from, to } : null}
-                blockedKey={blockedKey(item)}
-                open={openItem === item.id && !!range && !!available}
-                onReserve={() => openForm(item.id)}
-              >
-                <ReserveForm
-                  key={`${item.id}|${range}`}
-                  itemName={item.name}
-                  max={available ?? 0}
-                  from={from}
-                  to={to}
-                  onSubmit={(qty) => reserve(item, qty)}
-                  onCancel={() => setOpenItem(null)}
-                />
-              </ItemCard>
+              <Fragment key={row[0].id}>
+                <View style={styles.row}>
+                  {row.map((item) => (
+                    <View key={item.id} style={[styles.cell, { width: `${100 / columns}%` }]}>
+                      <ItemCard
+                        item={item}
+                        availableNow={freeNow ? (freeNow[item.id] ?? 0) : undefined}
+                        available={free ? (free[item.id] ?? 0) : undefined}
+                        range={range ? { from, to } : null}
+                        blockedKey={blockedKey(item)}
+                        open={openHere?.id === item.id}
+                        onReserve={() => openForm(item.id)}
+                      />
+                    </View>
+                  ))}
+                </View>
+                {/* The form opens under the item's row: the small cards have no room for it. */}
+                {openHere && free ? (
+                  <View style={styles.formPanel}>
+                    <ReserveForm
+                      key={`${openHere.id}|${range}`}
+                      itemName={openHere.name}
+                      max={free[openHere.id] ?? 0}
+                      from={from}
+                      to={to}
+                      onSubmit={(qty) => reserve(openHere, qty)}
+                      onCancel={() => setOpenItem(null)}
+                    />
+                  </View>
+                ) : null}
+              </Fragment>
             );
           })}
         </View>
@@ -221,5 +241,14 @@ function MemberMaterial() {
 const styles = StyleSheet.create({
   block: { gap: space.sm },
   h2: { fontSize: 24 },
-  list: { gap: space.md },
+  grid: { gap: CARD_GAP },
+  row: { flexDirection: 'row', marginHorizontal: -CARD_GAP / 2 },
+  cell: { paddingHorizontal: CARD_GAP / 2 },
+  formPanel: {
+    backgroundColor: colors.surface,
+    borderColor: colors.hairline,
+    borderWidth: 1,
+    borderRadius: radius.card,
+    padding: space.md,
+  },
 });

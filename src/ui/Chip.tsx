@@ -39,9 +39,22 @@ export function chipStyle(kind: ChipKind, size: 'sm' | 'md' = 'sm'): TextStyle {
 }
 
 /** Pill tag: event kind, status, discipline. */
-export function Chip({ label, kind = 'outline', size = 'sm', testID }: { label: string; kind?: ChipKind; size?: 'sm' | 'md'; testID?: string }) {
+export function Chip({
+  label,
+  kind = 'outline',
+  size = 'sm',
+  testID,
+  accessibilityLabel,
+}: {
+  label: string;
+  kind?: ChipKind;
+  size?: 'sm' | 'md';
+  testID?: string;
+  /** The full wording when `label` is a short form (narrow cards). */
+  accessibilityLabel?: string;
+}) {
   return (
-    <Text testID={testID} style={chipStyle(kind, size)}>
+    <Text testID={testID} accessibilityLabel={accessibilityLabel} style={chipStyle(kind, size)}>
       {label}
     </Text>
   );

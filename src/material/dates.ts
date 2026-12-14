@@ -15,6 +15,18 @@ export function formatDay(s: string): string {
   return `${d}/${m}/${y}`;
 }
 
+/**
+ * A pickup–return range in a few characters for chips: "19–21/12" (same month), "19/12" (one
+ * day), "28/12–2/1" otherwise. The year is left out: the full range is in the date field.
+ */
+export function formatShortRange(from: string, to: string): string {
+  const [, fm, fd] = from.split('-').map(Number);
+  const [, tm, td] = to.split('-').map(Number);
+  if (from === to) return `${fd}/${fm}`;
+  if (from.slice(0, 7) === to.slice(0, 7)) return `${fd}–${td}/${tm}`;
+  return `${fd}/${fm}–${td}/${tm}`;
+}
+
 /** Today in Madrid (YYYY-MM-DD), or null while pre-rendering / hydrating. */
 export function useMadridToday(): string | null {
   const now = useNow();

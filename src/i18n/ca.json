@@ -728,6 +728,8 @@
     "empty": "No hi ha material en aquesta categoria.",
     "total": "Total: {{n}}",
     "availableNow": "Disponibles ara: {{n}} de {{total}}",
+    "nowLabel": "Ara",
+    "stockChip": "{{n}} de {{total}}",
     "availableForDates": "Del {{from}} al {{to}}: {{n}} de {{total}} disponibles",
     "photo": "Foto de {{name}}",
     "reserve": "Reservar",

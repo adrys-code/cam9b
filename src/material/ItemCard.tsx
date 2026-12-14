@@ -1,13 +1,14 @@
-import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Image, StyleSheet, View } from 'react-native';
+import { Image, StyleSheet, Text, View } from 'react-native';
 
-import { colors, fonts, radius, space } from '@/theme/tokens';
+import { colors, fonts, space } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
-import { Body, Notice, Title } from '@/ui/Text';
+import { Chip } from '@/ui/Chip';
+import { smallCardFooterStyle, smallCardStyle } from '@/ui/SmallCard';
+import { Title } from '@/ui/Text';
 
 import { gearPhotoUrl } from './api';
-import { formatDay } from './dates';
+import { formatDay, formatShortRange } from './dates';
 import type { GearItem } from './types';
 
 type Props = {
@@ -18,71 +19,104 @@ type Props = {
   available: number | undefined;
   /** The chosen dates (YYYY-MM-DD), labelling `available`. */
   range: { from: string; to: string } | null;
-  /** Why "Reservar" is disabled, if it is. */
+  /** Why "Reservar" is disabled, if it is (read out as the button's hint). */
   blockedKey: string | null;
+  /** The reserve form for this item is open (under its row). */
   open: boolean;
   onReserve: () => void;
-  /** The reserve form, shown under the item while open. */
-  children?: ReactNode;
 };
 
-export function ItemCard({ item, availableNow, available, range, blockedKey, open, onReserve, children }: Props) {
+/**
+ * One item in the member catalogue, in the small-card language of `MemberCard`: photo on top
+ * (rounded by the card), centred name, muted category and notes, availability rows ("Ara [1 de 3]",
+ * and "19–21/12 [2 de 3]" once dates are chosen) and a pill "Reservar" at the bottom. The reserve form is drawn by the page
+ * under the card's row, since a ~165 px card has no room for it.
+ */
+export function ItemCard({ item, availableNow, available, range, blockedKey, open, onReserve }: Props) {
   const { t } = useTranslation();
   const photo = gearPhotoUrl(item.photo_path);
   return (
-    <View style={styles.card}>
-      <View style={styles.row}>
-        {photo ? (
-          <Image source={{ uri: photo }} style={styles.photo} accessibilityLabel={t('material.photo', { name: item.name })} />
+    <View style={smallCardStyle} testID={`item-card-${item.id}`}>
+      {photo ? (
+        <Image
+          source={{ uri: photo }}
+          style={styles.photo}
+          resizeMode="cover"
+          accessibilityLabel={t('material.photo', { name: item.name })}
+        />
+      ) : (
+        <View style={[styles.photo, styles.placeholder]} testID={`item-photo-placeholder-${item.id}`}>
+          <Text style={styles.initial} aria-hidden>
+            {item.name.trim().charAt(0).toUpperCase()}
+          </Text>
+        </View>
+      )}
+      <View style={styles.body}>
+        <Title aria-level={3} style={styles.name} numberOfLines={2}>
+          {item.name}
+        </Title>
+        <Text style={styles.muted} numberOfLines={1}>
+          {t(`material.categories.${item.category}`)}
+        </Text>
+        {item.notes ? (
+          <Text style={styles.notes} numberOfLines={2}>
+            {item.notes}
+          </Text>
         ) : null}
-        <View style={styles.info}>
-          <Title aria-level={3} style={styles.name}>
-            {item.name}
-          </Title>
-          <Notice>{t(`material.categories.${item.category}`)}</Notice>
-          {item.notes ? <Body>{item.notes}</Body> : null}
+        <View style={styles.chips}>
           {availableNow !== undefined ? (
-            <Body style={styles.stock}>{t('material.availableNow', { n: availableNow, total: item.total_qty })}</Body>
+            <View style={styles.stockRow}>
+              <Text style={styles.stockLabel}>{t('material.nowLabel')}</Text>
+              <Chip
+                label={t('material.stockChip', { n: availableNow, total: item.total_qty })}
+                accessibilityLabel={t('material.availableNow', { n: availableNow, total: item.total_qty })}
+                kind={availableNow > 0 ? 'success' : 'mustard'}
+              />
+            </View>
           ) : (
-            <Body>{t('material.total', { n: item.total_qty })}</Body>
+            <Chip label={t('material.total', { n: item.total_qty })} />
           )}
           {available !== undefined && range ? (
-            <Notice tone={available > 0 ? 'success' : 'error'}>
-              {t('material.availableForDates', {
-                from: formatDay(range.from),
-                to: formatDay(range.to),
-                n: available,
-                total: item.total_qty,
-              })}
-            </Notice>
+            <View style={styles.stockRow}>
+              <Text style={styles.stockLabel}>{formatShortRange(range.from, range.to)}</Text>
+              <Chip
+                label={t('material.stockChip', { n: available, total: item.total_qty })}
+                accessibilityLabel={t('material.availableForDates', {
+                  from: formatDay(range.from),
+                  to: formatDay(range.to),
+                  n: available,
+                  total: item.total_qty,
+                })}
+                kind={available > 0 ? 'success' : 'mustard'}
+              />
+            </View>
           ) : null}
         </View>
       </View>
-      {open ? (
-        children
-      ) : (
-        <View style={styles.actions}>
-          <Button label={t('material.reserve')} variant="outline" onPress={onReserve} disabled={!!blockedKey} />
-          {blockedKey ? <Notice>{t(blockedKey)}</Notice> : null}
-        </View>
-      )}
+      <View style={smallCardFooterStyle}>
+        <Button
+          pill
+          label={t('material.reserve')}
+          variant={open ? 'primary' : 'outline'}
+          onPress={onReserve}
+          disabled={!!blockedKey}
+          accessibilityHint={blockedKey ? t(blockedKey) : undefined}
+        />
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  card: {
-    backgroundColor: colors.surface,
-    borderColor: colors.border,
-    borderWidth: 1,
-    borderRadius: radius.md,
-    padding: space.md,
-    gap: space.md,
-  },
-  row: { flexDirection: 'row', gap: space.md, flexWrap: 'wrap' },
-  photo: { width: 96, height: 96, borderRadius: radius.sm, backgroundColor: colors.tint },
-  info: { flex: 1, minWidth: 180, gap: space.xs },
-  name: { fontSize: 20 },
-  stock: { fontFamily: fonts.bodySemiBold },
-  actions: { gap: space.sm, alignItems: 'flex-start' },
+  photo: { width: '100%', aspectRatio: 4 / 3, backgroundColor: colors.placeholder },
+  placeholder: { alignItems: 'center', justifyContent: 'center' },
+  initial: { fontFamily: fonts.condensed, fontSize: 40, lineHeight: 44, color: colors.muted, opacity: 0.6 },
+  body: { alignItems: 'center', paddingHorizontal: space.sm, paddingTop: space.md, gap: space.xs },
+  name: { fontFamily: fonts.bodySemiBold, fontSize: 16, lineHeight: 21, color: colors.ink, textAlign: 'center', textTransform: 'none' },
+  muted: { fontFamily: fonts.body, fontSize: 13, lineHeight: 18, color: colors.muted, textAlign: 'center' },
+  notes: { fontFamily: fonts.body, fontSize: 12, lineHeight: 16, color: colors.muted, textAlign: 'center' },
+  chips: { marginTop: space.xs, alignItems: 'center', gap: space.xs },
+  // "Ara [1 de 3]" / "19–21/12 [2 de 3]": the label stays outside the chip so it fits ~165 px cards.
+  stockRow: { flexDirection: 'row', alignItems: 'center', gap: space.xs + 2 },
+  stockLabel: { fontFamily: fonts.body, fontSize: 12, lineHeight: 16, color: colors.muted },
 });

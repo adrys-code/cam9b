@@ -57,7 +57,8 @@ Type scale:
 ### Shape, spacing, layout
 
 - `radius.sm` (2 px) for buttons and inputs, `radius.pill` for chips and pill filters,
-  `radius.card` (12 px, with `overflow: 'hidden'`) for small profile cards (`MemberCard`),
+  `radius.card` (12 px, with `overflow: 'hidden'`) for small cards (`MemberCard`, `ItemCard`;
+  frame in `smallCardStyle` from `src/ui/SmallCard.ts`),
   `radius.media` (12 px, with `overflow: 'hidden'`) for photos and maps (photo cards, galleries,
   the Instagram grid, event covers, every Google and Leaflet map), `0` for panels and full-bleed
   heroes (`PhotoHero` runs edge to edge). **No shadows.**
@@ -101,7 +102,8 @@ Type scale:
 
 - `Button` — every pressable action. Variants: `primary` (ink), `accent`/`mustard`
   (mustard CTA), `outline`, `outlineLight` (on ink), `paper` (on photos), `ghost` (header),
-  `danger`. `compact` for header/inline use.
+  `danger`. `compact` for header/inline use; `pill` rounds it (`radius.pill`, compact height)
+  for the action at the foot of a small card (`ItemCard` "Reservar").
 - `ButtonLink` — the same look as a link (`href`). Use for navigation, not `Button` + router.
 - `BackLink` — "← back" mono link at the top of detail pages.
 - Links: expo-router `Link` and `<Link asChild>` children take **one style object**, never
@@ -112,8 +114,16 @@ Type scale:
 - `Chip` — pill tag (`ink`, `mustard`, `outline`, `outlineLight`, `mustardOutline`, `success`). Event
   type, status, discipline. Use `chipKindFor` from `src/events/presentation.ts` for events.
   `success` (success fill, paper text) marks a done status, `mustard` its pending pair (fee chips).
+  When the label is a short form for a narrow card, pass the full wording as `accessibilityLabel`.
 - `Avatar` (`src/ui/Avatar.tsx`) — round photo or initials on ink; `size`, and `ring` (a 3 px
   border in the given colour) when it overlaps a band.
+- Small cards share their frame from `src/ui/SmallCard.ts`: `smallCardStyle` (raised paper,
+  1 px `hairline`, `radius.card`, `overflow: 'hidden'`, one plain object so it works as a
+  `<Link asChild>` child), `smallCardFooterStyle` (pill pushed to the bottom, lined up across a
+  row) and `smallCardPillText` (outline pill drawn as text when the whole card is the link).
+  Grids of them use `gridColumns(viewportWidth, maxWidth, min)` / `rowsOf` from `src/ui/cardGrid.ts`
+  (never fewer than two columns; 2 before hydration) with `CARD_GAP`, inside the page's normal
+  `Screen` column: don't widen the page to fit more cards.
 - `MemberCard` (`src/membership/MemberCard.tsx`) — admin "people you may know" card: small
   (~200–230 px), `radius.card` with a 1 px `hairline` border and `overflow: 'hidden'`; 56 px band
   (mustard for admins, ink for members), 76 px ringed `Avatar` centred over it, then centred name
@@ -123,6 +133,16 @@ Type scale:
   contact details and actions live. `/admin/members` auto-fills columns of at least 200 px
   (never fewer than two, so phones get 2), via `useViewportWidth` (2 before hydration); under
   200 px the card is `narrow` and the chip drops "Quota" ("2026 ✓ pagada") to stay on one line.
+- `ItemCard` (`src/material/ItemCard.tsx`) — gear item in the member catalogue `/material`, the
+  same small-card language: photo on top (`gearPhotoUrl`, full width, 4:3, cover, rounded by the
+  card; no photo → `colors.placeholder` box with the name's initial), centred name (semibold 16),
+  muted category and up to two lines of notes, availability rows — a muted label and a short
+  `Chip`: "Ara [1 de 3]" and, once dates are chosen, "19–21/12 [2 de 3]"; `success` above 0,
+  `mustard` at 0, the full wording ("Disponibles ara: 1 de 3", "Del … al …: 2 de 3 disponibles")
+  as the chip's `accessibilityLabel` — and a `pill` "Reservar" at the bottom (outline; ink while its form is
+  open; disabled with the reason as hint until there are dates and free units). Cards are
+  ~165 px: 4 per row in the 720 px column on desktop, 3 on mid widths, 2 on phones; the reserve
+  form opens in a `radius.card` panel under the item's row.
 - `StatsStrip` — row of big numerals with mono labels, separated by ink rules. Only show
   stats we actually have; never render a placeholder dash.
 - `Card` — plain bordered panel (square, 1 px ink). Keep it minimal.

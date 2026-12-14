@@ -6,6 +6,7 @@ import { useAuth } from '@/auth/AuthProvider';
 import { initI18n } from '@/i18n';
 import * as api from '@/material/api';
 import type { GearItem, GearReservation } from '@/material/types';
+import { colors } from '@/theme/tokens';
 
 jest.mock('expo-router', () => {
   const { Text } = jest.requireActual('react-native');
@@ -142,10 +143,23 @@ it('shows the inventory to a member', async () => {
   expect(await screen.findByText('Corda 60 m')).toBeTruthy();
   expect(screen.getByText('Dinàmica, 9,8 mm')).toBeTruthy();
   expect(screen.getAllByText('Cordes').length).toBeGreaterThan(0);
-  expect(await screen.findByText('Disponibles ara: 1 de 3')).toBeTruthy();
+  expect(await screen.findByLabelText('Disponibles ara: 1 de 3')).toBeTruthy();
   expect(screen.queryByText('Total: 3')).toBeNull();
   expect(mocked.getAvailability).toHaveBeenCalledTimes(1);
   expect(mocked.getAvailability).toHaveBeenCalledWith('2026-12-14', '2026-12-14');
+});
+
+it('shows each item as a card: placeholder photo, stock chip and a disabled pill until there are dates', async () => {
+  auth('member');
+  await render(<MaterialPage />);
+  const chip = await screen.findByLabelText('Disponibles ara: 1 de 3');
+  // "Ara" next to a short chip (cards are ~165 px), green while some are free.
+  expect(screen.getByText('Ara')).toBeTruthy();
+  expect(screen.getByText('1 de 3')).toBeTruthy();
+  expect(chip).toHaveStyle({ backgroundColor: colors.success });
+  expect(screen.getByTestId('item-photo-placeholder-i1')).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Reservar' })).toBeDisabled();
+  expect(screen.getByText('Tria les dates per reservar.')).toBeTruthy();
 });
 
 it('shows availability once both dates are valid', async () => {
@@ -153,17 +167,33 @@ it('shows availability once both dates are valid', async () => {
   await render(<MaterialPage />);
   await screen.findByText('Corda 60 m');
   await setDates(SAT, MON);
-  expect(await screen.findByText('Del 19/12/2026 al 21/12/2026: 2 de 3 disponibles')).toBeTruthy();
+  expect(await screen.findByLabelText('Del 19/12/2026 al 21/12/2026: 2 de 3 disponibles')).toBeTruthy();
+  expect(screen.getByText('19–21/12')).toBeTruthy();
+  expect(screen.getByText('2 de 3')).toHaveStyle({ backgroundColor: colors.success });
   expect(mocked.getAvailability).toHaveBeenCalledWith('2026-12-19', '2026-12-21');
+  expect(screen.getByRole('button', { name: 'Reservar' })).toBeEnabled();
+  expect(screen.queryByText('Tria les dates per reservar.')).toBeNull();
   // The current stock stays visible next to the stock for the chosen dates.
-  expect(screen.getByText('Disponibles ara: 1 de 3')).toBeTruthy();
+  expect(screen.getByLabelText('Disponibles ara: 1 de 3')).toBeTruthy();
 });
 
 it('shows none available now when every unit is out today', async () => {
   auth('member');
   mocked.getAvailability.mockResolvedValue({});
   await render(<MaterialPage />);
-  expect(await screen.findByText('Disponibles ara: 0 de 3')).toBeTruthy();
+  expect(await screen.findByLabelText('Disponibles ara: 0 de 3')).toHaveStyle({ backgroundColor: colors.mustard });
+});
+
+it('marks dates with no free units in mustard and keeps the pill disabled', async () => {
+  auth('member');
+  mocked.getAvailability.mockImplementation(async (from: string): Promise<Record<string, number>> => (from === '2026-12-14' ? { i1: 1 } : {}));
+  await render(<MaterialPage />);
+  await screen.findByText('Corda 60 m');
+  await setDates(SAT, MON);
+  expect(await screen.findByLabelText('Del 19/12/2026 al 21/12/2026: 0 de 3 disponibles')).toHaveStyle({
+    backgroundColor: colors.mustard,
+  });
+  expect(screen.getByRole('button', { name: 'Reservar' })).toBeDisabled();
 });
 
 it('picks pickup and return in one calendar with two clicks', async () => {
@@ -182,11 +212,11 @@ it('picks pickup and return in one calendar with two clicks', async () => {
   expect(mocked.getAvailability).not.toHaveBeenCalledWith('2026-12-21', expect.anything());
   await fireEvent.press(day(MON));
   expect(screen.getByText('ds., 19 de des. – dl., 21 de des. 2026')).toBeTruthy();
-  expect(await screen.findByText('Del 19/12/2026 al 21/12/2026: 2 de 3 disponibles')).toBeTruthy();
+  expect(await screen.findByLabelText('Del 19/12/2026 al 21/12/2026: 2 de 3 disponibles')).toBeTruthy();
   // A new selection replaces the range.
   await setDates('dimarts, 22 de desembre del 2026', 'dimarts, 22 de desembre del 2026');
   expect(screen.getByText('dt., 22 de des. 2026')).toBeTruthy();
-  expect(await screen.findByText('Del 22/12/2026 al 22/12/2026: 2 de 3 disponibles')).toBeTruthy();
+  expect(await screen.findByLabelText('Del 22/12/2026 al 22/12/2026: 2 de 3 disponibles')).toBeTruthy();
 });
 
 it('opens with the dates and item from an outing link (/material?item=…&from=…&to=…)', async () => {
@@ -194,7 +224,7 @@ it('opens with the dates and item from an outing link (/material?item=…&from=�
   mockParams = { item: 'i1', from: '2099-07-01', to: '2099-07-03' };
   try {
     await render(<MaterialPage />);
-    expect(await screen.findByText('Del 01/07/2099 al 03/07/2099: 2 de 3 disponibles')).toBeTruthy();
+    expect(await screen.findByLabelText('Del 01/07/2099 al 03/07/2099: 2 de 3 disponibles')).toBeTruthy();
     expect(mocked.getAvailability).toHaveBeenCalledWith('2099-07-01', '2099-07-03');
     expect(screen.getByText('dc., 1 de jul. – dv., 3 de jul. 2099')).toBeTruthy();
     expect(await screen.findByRole('button', { name: 'Confirmar reserva' })).toBeTruthy();
@@ -208,7 +238,7 @@ it('reserves with the chosen quantity and dates', async () => {
   await render(<MaterialPage />);
   await screen.findByText('Corda 60 m');
   await setDates(SAT, MON);
-  await screen.findByText('Del 19/12/2026 al 21/12/2026: 2 de 3 disponibles');
+  await screen.findByLabelText('Del 19/12/2026 al 21/12/2026: 2 de 3 disponibles');
   await fireEvent.press(screen.getByRole('button', { name: 'Reservar' }));
   await fireEvent.changeText(screen.getByLabelText('Quantitat'), '2');
   await fireEvent.press(screen.getByRole('button', { name: 'Confirmar reserva' }));
@@ -227,7 +257,7 @@ it('shows the translated error when there are not enough units', async () => {
   await render(<MaterialPage />);
   await screen.findByText('Corda 60 m');
   await setDates(SAT, MON);
-  await screen.findByText('Del 19/12/2026 al 21/12/2026: 2 de 3 disponibles');
+  await screen.findByLabelText('Del 19/12/2026 al 21/12/2026: 2 de 3 disponibles');
   await fireEvent.press(screen.getByRole('button', { name: 'Reservar' }));
   await fireEvent.press(screen.getByRole('button', { name: 'Confirmar reserva' }));
   expect(await screen.findByText('No hi ha prou unitats lliures per a aquestes dates.')).toBeTruthy();
