@@ -702,7 +702,9 @@
       },
       "status": {
         "reserved": "Reservada",
-        "picked_up": "Recogida"
+        "picked_up": "Recogida",
+        "returned": "Devuelto",
+        "cancelled": "Cancelada"
       },
       "holders": {
         "holding": "Ahora lo tienen",
@@ -720,7 +722,21 @@
         "dayLabelLate": "{{date}}: {{count}} u. fuera o reservadas, {{late}} con devolución atrasada",
         "none": "Ningún material fuera ni reservado este día.",
         "holdingLine": "{{name}} · {{item}} ×{{qty}} · recogido (hasta el {{to}})",
-        "reservedLine": "{{name}} · {{item}} ×{{qty}} · reservado ({{range}})"
+        "reservedLine": "{{name}} · {{item}} ×{{qty}} · reservado ({{range}})",
+        "pastUnits_one": "{{count}} u. ya devuelta",
+        "pastUnits_other": "{{count}} u. ya devueltas",
+        "returnedLine": "{{name}} · {{item}} ×{{qty}} · devuelto el {{day}}"
+      },
+      "history": {
+        "title": "Historial de reservas",
+        "none": "Todavía no hay ninguna reserva cerrada.",
+        "noMatch": "Ninguna reserva coincide con el filtro.",
+        "item": "Artículo",
+        "allItems": "Todos",
+        "search": "Buscar por nombre",
+        "searchButton": "Buscar",
+        "loadMore": "Cargar más",
+        "returnedOn": "Devuelto el {{date}}"
       }
     },
     "title": "Material del club",

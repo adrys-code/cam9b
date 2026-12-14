@@ -25,3 +25,6 @@ export const CATEGORIES: GearCategory[] = ['rope', 'hardware', 'protection', 'sn
 
 /** Statuses in which a reservation still holds its units. */
 export const OPEN_STATUSES: GearStatus[] = ['reserved', 'picked_up'];
+
+/** Statuses of a finished reservation (the admin history). */
+export const CLOSED_STATUSES: GearStatus[] = ['returned', 'cancelled'];

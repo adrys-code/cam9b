@@ -5,10 +5,11 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { buildMonthGrid, shiftMonth } from '@/events/monthGrid';
 import { colors, fonts, radius, space, tracking } from '@/theme/tokens';
 import { dayLabel, monthTitle, parseDay, toLang, type Lang } from '@/ui/dateFormat';
+import { Chip } from '@/ui/Chip';
 import { MonoLabel } from '@/ui/MonoLabel';
 import { Body, Notice } from '@/ui/Text';
 
-import { dayLoads, isLate, reservationsOn } from './calendar';
+import { dayLoads, isLate, pastLoads, pastOn, reservationsOn, returnedEnd } from './calendar';
 import { MemberLine } from './MemberLine';
 import type { GearReservation } from './types';
 
@@ -33,13 +34,19 @@ type Props = {
   reservations: GearReservation[];
   /** Today's Madrid date (YYYY-MM-DD); the page renders the calendar only once it is known. */
   today: string;
+  /** Returned reservations around the month on screen, shown muted apart from the open ones. */
+  past?: GearReservation[];
+  /** Called with the month shown after each ← / → (to fetch its returned reservations). */
+  onMonthChange?: (month: { year: number; month0: number }) => void;
 };
+
+const NO_PAST: GearReservation[] = [];
 
 /**
  * Admin month view of the material out or reserved: each day shows the units held that day (in the
  * error tone when some are overdue); pressing a day lists its reservations below. Today by default.
  */
-export function MaterialCalendar({ reservations, today }: Props) {
+export function MaterialCalendar({ reservations, today, past = NO_PAST, onMonthChange }: Props) {
   const { t, i18n } = useTranslation();
   const lang = toLang(i18n.language);
   const [selected, setSelected] = useState(today);
@@ -50,9 +57,16 @@ export function MaterialCalendar({ reservations, today }: Props) {
 
   const weekdays = t('events.calendar.weekdays', { returnObjects: true }) as string[];
   const weeks = buildMonthGrid(view.year, view.month0);
-  const loads = dayLoads(reservations, weeks.flat().filter((d): d is string => !!d), today);
+  const days = weeks.flat().filter((d): d is string => !!d);
+  const loads = dayLoads(reservations, days, today);
+  const pastUnits = pastLoads(past, days);
   const onDay = reservationsOn(reservations, selected, today);
-  const goMonth = (delta: number) => setView(shiftMonth(view.year, view.month0, delta));
+  const pastOnDay = pastOn(past, selected);
+  const goMonth = (delta: number) => {
+    const next = shiftMonth(view.year, view.month0, delta);
+    setView(next);
+    onMonthChange?.(next);
+  };
 
   return (
     <View style={styles.root} testID="material-calendar">
@@ -83,11 +97,15 @@ export function MaterialCalendar({ reservations, today }: Props) {
               const isToday = day === today;
               const late = !!load && load.overdueUnits > 0;
               const date = dayLabel(day, lang);
-              const label = !load
+              const returned = pastUnits.get(day);
+              const openLabel = !load
                 ? date
                 : late
                   ? t('material.admin.calendar.dayLabelLate', { date, count: load.units, late: load.overdueUnits })
                   : t('material.admin.calendar.dayLabel', { date, count: load.units });
+              const label = returned
+                ? `${openLabel}${load ? '; ' : ': '}${t('material.admin.calendar.pastUnits', { count: returned })}`
+                : openLabel;
               return (
                 <Pressable
                   key={day}
@@ -117,6 +135,13 @@ export function MaterialCalendar({ reservations, today }: Props) {
                     >
                       {t('material.admin.calendar.dayUnits', { count: load.units })}
                     </Text>
+                  ) : returned ? (
+                    <Text
+                      testID={`material-day-past-${day}`}
+                      style={[styles.count, styles.countPast, isSelected && styles.countSelected]}
+                    >
+                      {t('material.admin.calendar.dayUnits', { count: returned })}
+                    </Text>
                   ) : (
                     <Text style={styles.count}> </Text>
                   )}
@@ -131,7 +156,7 @@ export function MaterialCalendar({ reservations, today }: Props) {
         <Body style={styles.dayTitle} accessibilityRole="header">
           {capitalize(dayLabel(selected, lang))}
         </Body>
-        {onDay.length === 0 ? <Body style={styles.sub}>{t('material.admin.calendar.none')}</Body> : null}
+        {onDay.length === 0 && pastOnDay.length === 0 ? <Body style={styles.sub}>{t('material.admin.calendar.none')}</Body> : null}
         {onDay.map((r) => {
           const params = { name: r.member_name ?? '—', item: r.item_name, qty: r.qty };
           return (
@@ -151,6 +176,21 @@ export function MaterialCalendar({ reservations, today }: Props) {
             </View>
           );
         })}
+        {pastOnDay.map((r) => (
+          <View key={r.id} testID={`material-day-past-line-${r.id}`} style={styles.line}>
+            <MemberLine name={r.member_name} avatarPath={r.member_avatar_path} avatarTestID={`avatar-day-${r.id}`}>
+              <Body style={styles.sub}>
+                {t('material.admin.calendar.returnedLine', {
+                  name: r.member_name ?? '—',
+                  item: r.item_name,
+                  qty: r.qty,
+                  day: shortDay(returnedEnd(r), lang),
+                })}
+              </Body>
+            </MemberLine>
+            <Chip label={t('material.admin.status.returned')} />
+          </View>
+        ))}
       </View>
     </View>
   );
@@ -217,6 +257,8 @@ const styles = StyleSheet.create({
   },
   countSelected: { color: colors.paper },
   countLate: { backgroundColor: colors.danger, color: colors.paper },
+  // Gear that was out and came back: a dashed hairline pill, so it reads as history, not load.
+  countPast: { borderWidth: 1, borderStyle: 'dashed', borderColor: colors.muted },
   dayList: { gap: space.xs, borderTopWidth: 1, borderTopColor: colors.hairline, paddingTop: space.sm },
   dayTitle: { fontFamily: fonts.bodySemiBold },
   line: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.sm, rowGap: space.xs },

@@ -212,7 +212,17 @@ Type scale:
   for the material out or reserved that day, on a `danger` pill with paper text when some units are
   overdue. Default selected day = today; the day's reservations are listed below
   ("Anna Sòcia · Piolet ×2 · recollit (fins al 20 de des.)", overdue ones marked). Logic in
-  `src/material/calendar.ts`.
+  `src/material/calendar.ts`. Returned reservations of the month on screen (`past`, fetched per
+  month by the page via `onMonthChange`) are history: from pickup to the Madrid day they came back,
+  their units show on days with no open load as a muted count in a dashed `muted` pill ("2 u.",
+  "…: 2 u. ja retornades" for screen readers), never in the open/overdue count, and the day list
+  adds them below the open ones in muted text with an outline "Retornat" `Chip`.
+- `ReservationHistory` (`src/material/ReservationHistory.tsx`, "Historial de reserves" on
+  `/admin/material`) — returned and cancelled reservations, newest first (pickup date), 20 at a time
+  with an outline "Carregar més". Filters: item pills (`SegmentedChoice inline`, "Tots" + every item)
+  and a name `TextField` with an outline "Cercar". Rows between `hairline` rules: `MemberLine`,
+  status `Chip` (`success` Retornat / `outline` Cancel·lada), "Corda · 2 u.", the period
+  ("25 de des. → 27 de des. del 2026"), "Retornat el …" and the incident as an error `Notice`.
 - `TimeField` (`src/ui/TimeField.tsx`) — `'HH:MM'` (24 h). Quick picker: hour grid 00–23, then
   minutes in quarter-hour steps (00, 15, 30, 45) (picking the minute closes it; an off-step minute like 08:07 is
   kept when only the hour changes).

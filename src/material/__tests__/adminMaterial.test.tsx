@@ -9,6 +9,8 @@ import {
   createItem,
   listItems,
   listOpenReservations,
+  listReservationHistory,
+  listReturnedBetween,
   pickUp,
   returnGear,
   updateItem,
@@ -24,6 +26,8 @@ jest.mock('@/material/api', () => ({
   archiveItem: jest.fn(),
   uploadGearPhoto: jest.fn(),
   listOpenReservations: jest.fn(),
+  listReservationHistory: jest.fn(),
+  listReturnedBetween: jest.fn(),
   pickUp: jest.fn(),
   returnGear: jest.fn(),
   cancelReservation: jest.fn(),
@@ -85,6 +89,8 @@ beforeEach(() => {
   (useAuth as jest.Mock).mockReturnValue({ role: 'admin', profile: { id: 'admin1' }, session: {}, loading: false });
   (listItems as jest.Mock).mockResolvedValue([rope, oldTent]);
   (listOpenReservations as jest.Mock).mockResolvedValue([]);
+  (listReservationHistory as jest.Mock).mockResolvedValue({ rows: [], hasMore: false });
+  (listReturnedBetween as jest.Mock).mockResolvedValue([]);
   (createItem as jest.Mock).mockResolvedValue('new-id');
   (updateItem as jest.Mock).mockResolvedValue(undefined);
   (archiveItem as jest.Mock).mockResolvedValue(undefined);
@@ -96,8 +102,9 @@ beforeEach(() => {
 describe('/admin/material inventory', () => {
   it('lists every item, archived ones marked, asking the API for archived too', async () => {
     await render(<AdminMaterialScreen />);
-    expect(await screen.findByText('Corda 60 m')).toBeTruthy();
-    expect(screen.getByText('Tenda vella')).toBeTruthy();
+    // Item names also label the history filter pills: find the inventory cards by their actions.
+    expect(await screen.findByRole('button', { name: 'Editar Corda 60 m' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Editar Tenda vella' })).toBeTruthy();
     expect(listItems).toHaveBeenCalledWith(true);
     expect(screen.getAllByText('Arxivat')).toHaveLength(1);
     expect(screen.getByRole('button', { name: 'Recuperar Tenda vella' })).toBeTruthy();
@@ -105,7 +112,7 @@ describe('/admin/material inventory', () => {
 
   it('creates an item with the values entered', async () => {
     await render(<AdminMaterialScreen />);
-    await screen.findByText('Corda 60 m');
+    await screen.findByRole('button', { name: 'Editar Corda 60 m' });
     await fireEvent.press(screen.getByRole('button', { name: '+ Nou article' }));
     await fireEvent.changeText(screen.getByLabelText('Nom'), '  Piolet  ');
     await fireEvent.press(screen.getByRole('radio', { name: 'Neu' }));
@@ -127,7 +134,7 @@ describe('/admin/material inventory', () => {
 
   it('blocks submit with messages for an empty name and a zero quantity', async () => {
     await render(<AdminMaterialScreen />);
-    await screen.findByText('Corda 60 m');
+    await screen.findByRole('button', { name: 'Editar Corda 60 m' });
     await fireEvent.press(screen.getByRole('button', { name: '+ Nou article' }));
     await fireEvent.changeText(screen.getByLabelText('Quantitat'), '0');
     await fireEvent.press(screen.getByRole('button', { name: 'Desa' }));
@@ -138,7 +145,7 @@ describe('/admin/material inventory', () => {
 
   it('edits an existing item with updateItem', async () => {
     await render(<AdminMaterialScreen />);
-    await screen.findByText('Corda 60 m');
+    await screen.findByRole('button', { name: 'Editar Corda 60 m' });
     await fireEvent.press(screen.getByRole('button', { name: 'Editar Corda 60 m' }));
     const qty = screen.getByLabelText('Quantitat');
     expect(qty.props.value).toBe('2');
@@ -159,7 +166,7 @@ describe('/admin/material inventory', () => {
 
   it('has no gear catalog section in the item form', async () => {
     await render(<AdminMaterialScreen />);
-    await screen.findByText('Corda 60 m');
+    await screen.findByRole('button', { name: 'Editar Corda 60 m' });
     await fireEvent.press(screen.getByRole('button', { name: '+ Nou article' }));
     expect(screen.getByLabelText('Nom')).toBeTruthy();
     expect(screen.queryByText('Element del catàleg')).toBeNull();
@@ -169,7 +176,7 @@ describe('/admin/material inventory', () => {
   it('keeps an existing catalog link when the item is edited', async () => {
     (listItems as jest.Mock).mockResolvedValue([{ ...rope, catalog_key: 'ropes' }, oldTent]);
     await render(<AdminMaterialScreen />);
-    await screen.findByText('Corda 60 m');
+    await screen.findByRole('button', { name: 'Editar Corda 60 m' });
     await fireEvent.press(screen.getByRole('button', { name: 'Editar Corda 60 m' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Desa' }));
     await waitFor(() => expect(updateItem).toHaveBeenCalledWith('i1', expect.objectContaining({ catalog_key: 'ropes' })));
@@ -177,7 +184,7 @@ describe('/admin/material inventory', () => {
 
   it('archives and recovers items', async () => {
     await render(<AdminMaterialScreen />);
-    await screen.findByText('Corda 60 m');
+    await screen.findByRole('button', { name: 'Editar Corda 60 m' });
     await fireEvent.press(screen.getByRole('button', { name: 'Arxivar Corda 60 m' }));
     await waitFor(() => expect(archiveItem).toHaveBeenCalledWith('i1', true));
     await fireEvent.press(screen.getByRole('button', { name: 'Recuperar Tenda vella' }));
@@ -298,5 +305,104 @@ describe('/admin/material member photos', () => {
     const betHolder = within(card).getByTestId('holder-r2');
     expect(within(betHolder).queryByTestId('avatar-holder-r2', { includeHiddenElements: true })).toBeNull();
     expect(within(betHolder).getByText('BS', { includeHiddenElements: true })).toBeTruthy();
+  });
+});
+
+describe('/admin/material reservation history', () => {
+  const returned = reservation({
+    id: 'h1',
+    status: 'returned',
+    qty: 2,
+    pickup_date: '2026-12-25',
+    return_date: '2026-12-27',
+    returned_at: '2026-12-27T18:00:00Z',
+    incident: 'Una baga tallada',
+    member_name: 'Anna Sòcia',
+    member_avatar_path: 'u3/avatar.jpg',
+  });
+  const cancelled = reservation({ id: 'h2', status: 'cancelled', pickup_date: '2026-11-02', return_date: '2026-11-02', member_name: 'Bernat' });
+  const history = () => screen.getByTestId('reservation-history');
+
+  it('lists returned and cancelled reservations with member, item, dates, status, return day and incident', async () => {
+    (listReservationHistory as jest.Mock).mockResolvedValue({ rows: [returned, cancelled], hasMore: false });
+    await render(<AdminMaterialScreen />);
+    expect(await screen.findByRole('header', { name: 'Historial de reserves' })).toBeTruthy();
+    const rows = await within(history()).findAllByTestId(/^history-row-/);
+    expect(rows).toHaveLength(2);
+    expect(listReservationHistory).toHaveBeenCalledWith({ offset: 0, limit: 20, itemId: null, name: '' });
+
+    const first = within(rows[0]);
+    expect(first.getByText('Anna Sòcia')).toBeTruthy();
+    expect(first.getByText('Corda 60 m · 2 u.')).toBeTruthy();
+    expect(first.getByText('25 de des. → 27 de des. del 2026')).toBeTruthy();
+    expect(first.getByText('Retornat')).toBeTruthy();
+    expect(first.getByText('Retornat el 27 de des. del 2026')).toBeTruthy();
+    expect(first.getByText('Incidència: Una baga tallada')).toBeTruthy();
+    expect(screen.getByTestId('avatar-history-h1', { includeHiddenElements: true })).toBeTruthy();
+
+    const second = within(rows[1]);
+    expect(second.getByText('Bernat')).toBeTruthy();
+    expect(second.getByText('2 de nov. del 2026')).toBeTruthy();
+    expect(second.getByText('Cancel·lada')).toBeTruthy();
+    expect(second.queryByText(/^Retornat el/)).toBeNull();
+    expect(second.queryByText(/^Incidència/)).toBeNull();
+  });
+
+  it('says so when there is no history yet', async () => {
+    await render(<AdminMaterialScreen />);
+    expect(await within(history()).findByText('Encara no hi ha cap reserva tancada.')).toBeTruthy();
+    expect(within(history()).queryByRole('button', { name: 'Carregar més' })).toBeNull();
+  });
+
+  it('loads 20 more after the ones shown', async () => {
+    const page1 = Array.from({ length: 20 }, (_, i) => reservation({ id: `p${i}`, status: 'returned', member_name: `Soci ${i}` }));
+    (listReservationHistory as jest.Mock)
+      .mockResolvedValueOnce({ rows: page1, hasMore: true })
+      .mockResolvedValueOnce({ rows: [cancelled], hasMore: false });
+    await render(<AdminMaterialScreen />);
+    expect(await within(history()).findAllByTestId(/^history-row-/)).toHaveLength(20);
+    await fireEvent.press(within(history()).getByRole('button', { name: 'Carregar més' }));
+    await waitFor(() => expect(within(history()).getAllByTestId(/^history-row-/)).toHaveLength(21));
+    expect(listReservationHistory).toHaveBeenLastCalledWith({ offset: 20, limit: 20, itemId: null, name: '' });
+    expect(within(history()).queryByRole('button', { name: 'Carregar més' })).toBeNull();
+  });
+
+  it('filters by item and by member name', async () => {
+    (listReservationHistory as jest.Mock).mockResolvedValue({ rows: [returned], hasMore: false });
+    await render(<AdminMaterialScreen />);
+    await within(history()).findAllByTestId(/^history-row-/);
+    await fireEvent.press(within(history()).getByRole('radio', { name: 'Corda 60 m' }));
+    await waitFor(() =>
+      expect(listReservationHistory).toHaveBeenLastCalledWith({ offset: 0, limit: 20, itemId: 'i1', name: '' }),
+    );
+    (listReservationHistory as jest.Mock).mockResolvedValue({ rows: [], hasMore: false });
+    await fireEvent.changeText(within(history()).getByLabelText('Cerca per nom'), 'anna');
+    await fireEvent.press(within(history()).getByRole('button', { name: 'Cercar' }));
+    await waitFor(() =>
+      expect(listReservationHistory).toHaveBeenLastCalledWith({ offset: 0, limit: 20, itemId: 'i1', name: 'anna' }),
+    );
+    expect(await within(history()).findByText('Cap reserva coincideix amb el filtre.')).toBeTruthy();
+  });
+
+  it('feeds the calendar the returned reservations of the month on screen', async () => {
+    const dani = reservation({ id: 'dani', status: 'returned', pickup_date: '2026-12-01', return_date: '2026-12-03', returned_at: '2026-12-03T10:00:00Z' });
+    (listReturnedBetween as jest.Mock).mockResolvedValue([dani]);
+    await render(<AdminMaterialScreen />);
+    expect(await screen.findByTestId('material-day-past-2026-12-02')).toHaveTextContent('1 u.');
+    expect(listReturnedBetween).toHaveBeenCalledWith('2026-12-01', '2026-12-31');
+    await fireEvent.press(screen.getByRole('button', { name: 'Mes anterior' }));
+    await waitFor(() => expect(listReturnedBetween).toHaveBeenLastCalledWith('2026-11-01', '2026-11-30'));
+  });
+
+  it('refreshes history and calendar after a return', async () => {
+    (listOpenReservations as jest.Mock).mockResolvedValue([reservation({ id: 'o1', status: 'picked_up' })]);
+    await render(<AdminMaterialScreen />);
+    const open = await screen.findByTestId('open-reservation');
+    const historyCalls = (listReservationHistory as jest.Mock).mock.calls.length;
+    const pastCalls = (listReturnedBetween as jest.Mock).mock.calls.length;
+    await fireEvent.press(within(open).getByRole('button', { name: 'Retornat' }));
+    await fireEvent.press(within(open).getByRole('button', { name: 'Confirma el retorn' }));
+    await waitFor(() => expect((listReservationHistory as jest.Mock).mock.calls.length).toBeGreaterThan(historyCalls));
+    expect((listReturnedBetween as jest.Mock).mock.calls.length).toBeGreaterThan(pastCalls);
   });
 });
