@@ -237,7 +237,7 @@ export function GatheringDetail({ event, past, lang, actions, extras, more, coun
   const cover = coverUrl(event.cover_path);
   const d = dayParts(event.starts_at, lang);
   const [titleA, titleB] = splitTitle(event.title);
-  const bigDay = clamp(72, 8, 128, width);
+  const bigDay = clamp(56, 5.5, 88, width);
   const wide = useWide();
   const mediaHeight = clamp(pageTop.heroMediaHeight[0], pageTop.heroMediaHeight[1], pageTop.heroMediaHeight[2], width);
   const back = past ? { href: '/esdeveniments', label: t('nav.events') } : { href: '/calendari', label: t('nav.calendar') };
@@ -267,7 +267,7 @@ export function GatheringDetail({ event, past, lang, actions, extras, more, coun
             </View>
           ) : (
             <View style={styles.noPhoto}>
-              <Logo size={clamp(72, 7, 120, width)} onDark style={{ opacity: 0.9, transform: [{ rotate: '-8deg' }] }} />
+              <Logo size={clamp(56, 5, 88, width)} onDark style={{ opacity: 0.9, transform: [{ rotate: '-8deg' }] }} />
               <View style={styles.bigDate}>
                 <Text style={[styles.bigDateDay, { fontSize: bigDay, lineHeight: Math.round(bigDay * 0.85) }]}>{d.day}</Text>
                 <MonoLabel size={13} tone="paper" em={0.16}>{`${d.monthName} ${d.year}`}</MonoLabel>
@@ -342,6 +342,6 @@ const styles = StyleSheet.create({
   dateTab: { position: 'absolute', top: 0, right: 0, backgroundColor: colors.mustard, paddingVertical: 14, paddingHorizontal: 18, alignItems: 'center' },
   dateTabDay: { fontFamily: fonts.display, fontSize: 56, lineHeight: 50, color: colors.ink },
   noPhoto: { flexDirection: 'row', alignItems: 'flex-end', gap: 24 },
-  bigDate: { borderWidth: 1, borderColor: colors.paper, paddingVertical: 20, paddingHorizontal: 28, alignItems: 'center', gap: 10 },
+  bigDate: { borderWidth: 1, borderColor: colors.paper, paddingVertical: 14, paddingHorizontal: 22, alignItems: 'center', gap: 10 },
   bigDateDay: { fontFamily: fonts.display, color: colors.paper },
 });

@@ -20,6 +20,13 @@ describe('fitStatValueSize', () => {
     expect(size).toBeGreaterThanOrEqual(24);
   });
 
+  it('fits three slim cells per row on a phone when the cell min is 120 (detail-page strip)', () => {
+    const size = fitStatValueSize({ values: outing, viewport: 390, base: 24, pad: 14, cellMin: 120 });
+    const cell = 390 / 3 - 2 * 14;
+    expect(size).toBeLessThanOrEqual(24);
+    expect(size * '+800'.length * 0.62).toBeLessThanOrEqual(cell);
+  });
+
   it('returns the base before hydration (viewport 0)', () => {
     expect(fitStatValueSize({ values: outing, viewport: 0, base: 34, pad: 20 })).toBe(34);
   });
