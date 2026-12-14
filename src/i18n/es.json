@@ -440,6 +440,57 @@
         "reserved": "Reservada",
         "picked_up": "Recogida"
       }
+    },
+    "title": "Material del club",
+    "intro": "Consulta qué hay en la Masia y resérvalo para tus fechas.",
+    "membersOnly": "El material es para los socios.",
+    "becomeMember": "Hacerme socio",
+    "login": "Entra",
+    "dates": {
+      "heading": "Fechas",
+      "hint": "Indica las fechas para ver qué hay libre y poder reservar.",
+      "pickup": "Fecha de recogida",
+      "return": "Fecha de devolución",
+      "placeholder": "AAAA-MM-DD",
+      "badFormat": "Formato AAAA-MM-DD (p. ej. 2027-03-15).",
+      "returnBeforePickup": "La devolución no puede ser antes de la recogida."
+    },
+    "filterLabel": "Categoría",
+    "all": "Todo",
+    "empty": "No hay material en esta categoría.",
+    "total": "Total: {{n}}",
+    "available": "{{n}} disponibles",
+    "photo": "Foto de {{name}}",
+    "reserve": "Reservar",
+    "needDates": "Elige las fechas para reservar.",
+    "noneAvailable": "No queda ninguno para estas fechas.",
+    "form": {
+      "title": "Reservar {{name}}",
+      "range": "Del {{from}} al {{to}}",
+      "qty": "Cantidad",
+      "qtyRange": "Entre 1 y {{max}}.",
+      "confirm": "Confirmar reserva"
+    },
+    "reserved": "¡Reserva hecha! La encontrarás en «Mis reservas».",
+    "mine": {
+      "title": "Mis reservas",
+      "empty": "Todavía no tienes ninguna reserva.",
+      "line": "{{qty}} × {{name}}",
+      "range": "Del {{from}} al {{to}}",
+      "status": {
+        "reserved": "Reservada",
+        "picked_up": "Recogida",
+        "returned": "Devuelta",
+        "cancelled": "Cancelada"
+      },
+      "overdue": "Devolución atrasada",
+      "pickUp": "Recogido",
+      "cancel": "Cancelar",
+      "return": "Devuelto",
+      "incident": "Incidencias (opcional)",
+      "incidentHint": "Explica si se ha estropeado o falta algo.",
+      "confirmReturn": "Confirmar devolución",
+      "incidentSaved": "Incidencia: {{text}}"
     }
   }
 }
