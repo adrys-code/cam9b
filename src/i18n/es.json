@@ -245,7 +245,16 @@
         "S",
         "D"
       ],
-      "past": "Anteriores"
+      "past": "Anteriores",
+      "label": "(Calendario)",
+      "titleAccent": "salidas, reuniones y encuentros",
+      "activities_one": "{{count}} actividad",
+      "activities_other": "{{count}} actividades",
+      "legend": {
+        "official_outing": "Salida",
+        "event": "Evento",
+        "meeting": "Reunión"
+      }
     },
     "types": {
       "meeting": "Reunión",
@@ -403,6 +412,12 @@
       "url": "Debe ser un enlace (https://…)."
     },
     "sectionReport": "Crónica",
-    "sectionLinks": "Enlaces"
+    "sectionLinks": "Enlaces",
+    "archiveTitle": "Las salidas",
+    "archiveTitleAccent": "que hemos hecho",
+    "archiveLink": "Ver el archivo →"
+  },
+  "esdeveniments": {
+    "archiveLink": "Eventos pasados →"
   }
 }

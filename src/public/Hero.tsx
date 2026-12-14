@@ -19,7 +19,7 @@ export function Scrim({ stops }: { stops: [number, number][] }) {
   // Unique per set of stops: two scrims on one web page must not share an SVG id.
   const id = `scrim-${stops.map(([o, a]) => `${o}-${a}`).join('-').replace(/\./g, '')}`;
   return (
-    <Svg style={StyleSheet.absoluteFill} pointerEvents="none" aria-hidden preserveAspectRatio="none" viewBox="0 0 1 1">
+    <Svg width="100%" height="100%" style={StyleSheet.absoluteFill} pointerEvents="none" aria-hidden preserveAspectRatio="none" viewBox="0 0 1 1">
       <Defs>
         <LinearGradient id={id} x1="0" y1="0" x2="0" y2="1">
           {stops.map(([offset, opacity]) => (

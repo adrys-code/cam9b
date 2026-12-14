@@ -245,7 +245,16 @@
         "Ds",
         "Dg"
       ],
-      "past": "Anteriors"
+      "past": "Anteriors",
+      "label": "(Calendari)",
+      "titleAccent": "sortides, reunions i trobades",
+      "activities_one": "{{count}} activitat",
+      "activities_other": "{{count}} activitats",
+      "legend": {
+        "official_outing": "Sortida",
+        "event": "Esdeveniment",
+        "meeting": "Reunió"
+      }
     },
     "types": {
       "meeting": "Reunió",
@@ -403,6 +412,12 @@
       "url": "Ha de ser un enllaç (https://…)."
     },
     "sectionReport": "Crònica",
-    "sectionLinks": "Enllaços"
+    "sectionLinks": "Enllaços",
+    "archiveTitle": "Les sortides",
+    "archiveTitleAccent": "que hem fet",
+    "archiveLink": "Veure l'arxiu →"
+  },
+  "esdeveniments": {
+    "archiveLink": "Esdeveniments passats →"
   }
 }

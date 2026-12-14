@@ -146,3 +146,19 @@ it('lists past events under "Anteriors" so the club history shows', async () => 
   expect(screen.getByText('Anteriors')).toBeTruthy();
   expect(screen.getByText('Encara no hi ha esdeveniments programats.')).toBeTruthy();
 });
+
+it('groups the list by month with a count, and counts each type on the filter pills', async () => {
+  mockedUpcoming.mockResolvedValue([
+    event({ id: 'a', title: 'Pica d’Estats', type: 'official_outing', starts_at: '2099-01-10T07:00:00Z' }),
+    event({ id: 'b', title: 'Junta', type: 'meeting', starts_at: '2099-01-12T17:00:00Z' }),
+    event({ id: 'c', title: 'Rocobloc', type: 'event', starts_at: '2099-02-20T14:00:00Z' }),
+  ]);
+  await render(<CalendarScreen />);
+  await fireEvent.press(screen.getByRole('radio', { name: 'Llista' }));
+  expect(await screen.findByText('Gener 2099')).toBeTruthy();
+  expect(screen.getByText('Febrer 2099')).toBeTruthy();
+  expect(screen.getByText('2 activitats')).toBeTruthy();
+  expect(screen.getByText('1 activitat')).toBeTruthy();
+  expect(screen.getByRole('radio', { name: 'Tots' })).toHaveTextContent('Tots 3');
+  expect(screen.getByRole('radio', { name: 'Reunions' })).toHaveTextContent('Reunions 1');
+});
