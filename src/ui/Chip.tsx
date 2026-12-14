@@ -2,8 +2,11 @@ import { Text, type TextStyle } from 'react-native';
 
 import { colors, fonts, radius, tracking } from '@/theme/tokens';
 
-/** ink = sortida · mustard = esdeveniment · outline = reunió · outlineLight / mustardOutline on ink. */
-export type ChipKind = 'ink' | 'mustard' | 'outline' | 'outlineLight' | 'mustardOutline';
+/**
+ * ink = sortida · mustard = esdeveniment · outline = reunió · outlineLight / mustardOutline on ink.
+ * success = a done status (fee paid); pair it with mustard for the pending one.
+ */
+export type ChipKind = 'ink' | 'mustard' | 'outline' | 'outlineLight' | 'mustardOutline' | 'success';
 
 const look: Record<ChipKind, { bg: string; fg: string; border: string }> = {
   ink: { bg: colors.ink, fg: colors.paper, border: colors.ink },
@@ -11,6 +14,7 @@ const look: Record<ChipKind, { bg: string; fg: string; border: string }> = {
   outline: { bg: 'transparent', fg: colors.ink, border: colors.ink },
   outlineLight: { bg: 'transparent', fg: colors.paper, border: colors.paper },
   mustardOutline: { bg: 'transparent', fg: colors.mustardLight, border: colors.mustard },
+  success: { bg: colors.success, fg: colors.paper, border: colors.success },
 };
 
 export function chipStyle(kind: ChipKind, size: 'sm' | 'md' = 'sm'): TextStyle {
