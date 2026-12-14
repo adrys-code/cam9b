@@ -74,6 +74,7 @@ function reservation(over: Partial<GearReservation>): GearReservation {
     created_at: '2026-12-01T00:00:00Z',
     item_name: 'Corda 60 m',
     member_name: 'Marta Puig',
+    member_avatar_path: null,
     ...over,
   };
 }
@@ -275,5 +276,27 @@ describe('/admin/material calendar', () => {
     expect(within(list).getByText('Marta Puig · Corda 60 m ×2 · recollit (fins al 20 de des.)')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('material-day-2026-12-22'));
     expect(within(screen.getByTestId('material-day-list')).getByText('Bernat · Corda 60 m ×1 · reservat (22–24 de des.)')).toBeTruthy();
+  });
+});
+
+describe('/admin/material member photos', () => {
+  it('shows the member photo, or initials, next to the name in open reservations and holders', async () => {
+    (listOpenReservations as jest.Mock).mockResolvedValue([
+      reservation({ id: 'r1', member_name: 'Anna Sòcia', member_avatar_path: 'u2/avatar.jpg', status: 'picked_up' }),
+      reservation({ id: 'r2', member_name: 'Bet Soler', pickup_date: '2026-12-22', return_date: '2026-12-24' }),
+    ]);
+    await render(<AdminMaterialScreen />);
+    const [anna, bet] = await screen.findAllByTestId('open-reservation');
+    const photo = within(anna).getByTestId('avatar-open-r1', { includeHiddenElements: true });
+    expect(photo.props.source).toEqual({ uri: expect.stringMatching(/\/avatars\/u2\/avatar\.jpg$/) });
+    expect(within(anna).getByText('Anna Sòcia')).toBeTruthy();
+    expect(within(bet).queryByTestId('avatar-open-r2', { includeHiddenElements: true })).toBeNull();
+    expect(within(bet).getByText('BS', { includeHiddenElements: true })).toBeTruthy();
+
+    const card = screen.getByTestId('holders-i1');
+    expect(within(card).getByTestId('avatar-holder-r1', { includeHiddenElements: true })).toBeTruthy();
+    const betHolder = within(card).getByTestId('holder-r2');
+    expect(within(betHolder).queryByTestId('avatar-holder-r2', { includeHiddenElements: true })).toBeNull();
+    expect(within(betHolder).getByText('BS', { includeHiddenElements: true })).toBeTruthy();
   });
 });
