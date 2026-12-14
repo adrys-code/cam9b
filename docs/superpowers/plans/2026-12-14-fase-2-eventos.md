@@ -267,3 +267,13 @@ Expected: all green.
 **Interfaces:** `renderEmail({ lang, title, paragraphs, button?, footerNote? }): string`, `escapeHtml(s)`; builders return `{ subject, text, html }`. Palette Bosc, logo PNG at `https://cam9b.pages.dev/email/logo.png`. After deploy, production Auth templates must be re-sent via the Management API.
 
 - [ ] Tests first (html contains logo URL, button link, escapes user text) → implement → gate → commit `feat(email): branded HTML emails with the club logo`.
+
+---
+
+### Task 11: Header logo, activity photo carousels, Rocobloc seeds (Adrià, 2026-12-14)
+
+**Files:** `src/public/PublicHeader.tsx` (bigger logo, 64 px, with the wordmark "CAM 9 Barris" next to it, on wide and narrow layouts), `src/public/ActivityCarousel.tsx` + `src/public/activityPhotos.ts`, `src/public/HomeSections.tsx` (`ActivitiesBand` cards show a small swipeable/auto-advancing photo carousel when the activity has photos, otherwise the current icon), `public/activities/<activity>/*.jpg`, `supabase/migrations/20261214000005_seed_rocobloc.sql`, `supabase/tests/events.test.sql`.
+
+**Interfaces:** `ACTIVITY_PHOTOS: Record<'hiking' | 'trail' | 'climbing' | 'gear', string[]>` (static URLs; initial: hiking = the two seed outing photos, climbing = the two Rocobloc posters, trail/gear = []); `ActivityCarousel({ photos: string[]; label: string })` (accessible, dots, no new dependency; first render identical on server and client). Rocobloc seeds: two public `event` rows, `00000000-0000-4000-8000-000000002026` "8è Rocobloc · Blocada popular de 9 Barris" 2026-06-13 16:00–20:00 Madrid, and `00000000-0000-4000-8000-000000002025` "7è Rocobloc · Blocada popular de 9 Barris" 2025-06-07 16:00–21:00 Madrid, location "Plaça de Lluís Casassas (dalt del Parc de la Guineueta)", `cover_path` `/seed/rocobloc_2026.jpg` / `/seed/rocobloc_2025.jpg`, description from the posters (24 blocs per a tots els nivells, sorteig de material, samarreta 8 € / 6 €, DJ William, bar amb cervesa artesana; 2026 also: vermut popular i graellada oberta a partir de les 12 h). Past `event`s may also have an outing report (no DB change needed if reports aren't type-restricted; verify with a pgTAP assertion).
+
+- [ ] Tests first (pgTAP: both Rocobloc events visible to anon; header renders the wordmark; carousel shows dots for 2 photos and nothing extra for 0) → implement → gate → commit `feat(home): header logo, activity carousels, Rocobloc events`.
