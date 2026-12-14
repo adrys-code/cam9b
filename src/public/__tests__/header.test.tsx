@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react-native';
+import { fireEvent, render, screen, within } from '@testing-library/react-native';
 
 import { PublicHeader } from '@/public/PublicHeader';
 import { initI18n } from '@/i18n';
@@ -23,8 +23,9 @@ jest.mock('expo-router', () => ({
   },
 }));
 
+const mockChangeLanguage = jest.fn();
 const asRole = (role: 'anon' | 'user' | 'member' | 'admin') =>
-  (useAuth as jest.Mock).mockReturnValue({ role, profile: null, session: role === 'anon' ? null : {} });
+  (useAuth as jest.Mock).mockReturnValue({ role, profile: null, session: role === 'anon' ? null : {}, changeLanguage: mockChangeLanguage });
 
 beforeAll(() => initI18n('ca'));
 beforeEach(() => {
@@ -33,6 +34,14 @@ beforeEach(() => {
 });
 
 describe('PublicHeader', () => {
+  it('the language switch goes through the auth picker (saved to the profile when signed in)', async () => {
+    mockChangeLanguage.mockClear();
+    asRole('admin');
+    await render(<PublicHeader />);
+    await fireEvent.press(screen.getByRole('radio', { name: 'Castellano' }));
+    expect(mockChangeLanguage).toHaveBeenCalledWith('es');
+  });
+
   it('shows the CAM 9B wordmark next to the logo, both linking home', async () => {
     await render(<PublicHeader />);
     const home = screen.getByTestId('link:/');

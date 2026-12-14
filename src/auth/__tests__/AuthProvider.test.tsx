@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { act, render, screen } from '@testing-library/react-native';
-import { Text } from 'react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import i18next from 'i18next';
+import { Pressable, Text } from 'react-native';
 
 import { AuthProvider, useAuth } from '@/auth/AuthProvider';
 import { useRequireRole } from '@/auth/useRequireRole';
@@ -10,6 +11,7 @@ type AuthCallback = (event: string, session: unknown) => void;
 let mockAuthCallback: AuthCallback = () => {};
 let mockInitialSession: unknown = null;
 let mockProfileResolvers: ((value: { data: unknown }) => void)[] = [];
+let mockUpdates: { values: Record<string, unknown>; id: string }[] = [];
 
 jest.mock('expo-router', () => ({ router: { replace: jest.fn() } }));
 jest.mock('@/lib/supabase', () => ({
@@ -23,6 +25,12 @@ jest.mock('@/lib/supabase', () => ({
       signOut: jest.fn(),
     },
     from: () => ({
+      update: (values: Record<string, unknown>) => ({
+        eq: (_col: string, id: string) => {
+          mockUpdates.push({ values, id });
+          return Promise.resolve({ error: null });
+        },
+      }),
       select: () => ({
         eq: () => ({
           single: () => new Promise((resolve) => mockProfileResolvers.push(resolve)),
@@ -45,6 +53,16 @@ function Gate() {
   return <Text testID="gate">{allowed ? 'open' : 'closed'}</Text>;
 }
 
+function Picker() {
+  const { changeLanguage, profile } = useAuth();
+  return (
+    <>
+      <Pressable testID="pick-es" onPress={() => changeLanguage('es')} />
+      <Text testID="profile-lang">{String(profile?.language ?? '-')}</Text>
+    </>
+  );
+}
+
 const probe = () => screen.getByTestId('probe').props.children as string;
 
 async function flushTimers() {
@@ -58,6 +76,7 @@ beforeEach(async () => {
   mockAuthCallback = () => {};
   mockInitialSession = null;
   mockProfileResolvers = [];
+  mockUpdates = [];
   initI18n('ca');
   await AsyncStorage.clear();
 });
@@ -141,5 +160,69 @@ describe('AuthProvider', () => {
     expect(screen.getByTestId('gate').props.children).toBe('closed');
     await act(async () => mockProfileResolvers[mockProfileResolvers.length - 1]({ data: profile('u4') }));
     expect(screen.getByTestId('gate').props.children).toBe('open');
+  });
+
+  it('a signed-out language pick stays local (no profile update)', async () => {
+    await render(
+      <AuthProvider>
+        <Picker />
+      </AuthProvider>,
+    );
+    await fireEvent.press(screen.getByTestId('pick-es'));
+    expect(i18next.language).toBe('es');
+    expect(await AsyncStorage.getItem('cam9b.lang')).toBe('es');
+    expect(mockUpdates).toEqual([]);
+    initI18n('ca');
+  });
+
+  it('a signed-in language pick is saved to the profile, so a reload keeps it', async () => {
+    mockInitialSession = session('u5');
+    const first = await render(
+      <AuthProvider>
+        <Picker />
+      </AuthProvider>,
+    );
+    await act(async () => mockProfileResolvers[0]({ data: profile('u5', { language: 'ca' }) }));
+    expect(i18next.language).toBe('ca');
+
+    await fireEvent.press(screen.getByTestId('pick-es'));
+    expect(i18next.language).toBe('es');
+    expect(mockUpdates).toEqual([{ values: { language: 'es' }, id: 'u5' }]);
+    // The in-memory profile follows, so nothing flips it back before the next fetch.
+    expect(screen.getByTestId('profile-lang').props.children).toBe('es');
+    await act(async () => mockAuthCallback('TOKEN_REFRESHED', session('u5')));
+    expect(screen.getByTestId('profile-lang').props.children).toBe('es');
+    expect(i18next.language).toBe('es');
+    await first.unmount();
+
+    // Reload: the profile now comes back with the saved language.
+    initI18n('ca');
+    mockProfileResolvers = [];
+    await render(
+      <AuthProvider>
+        <Picker />
+      </AuthProvider>,
+    );
+    await act(async () => mockProfileResolvers[0]({ data: profile('u5', mockUpdates[0].values) }));
+    expect(i18next.language).toBe('es');
+    initI18n('ca');
+  });
+
+  it('keeps the picked language even if saving it to the profile fails', async () => {
+    mockInitialSession = session('u6');
+    const { supabase } = require('@/lib/supabase');
+    const realFrom = supabase.from;
+    await render(
+      <AuthProvider>
+        <Picker />
+      </AuthProvider>,
+    );
+    await act(async () => mockProfileResolvers[0]({ data: profile('u6') }));
+    supabase.from = () => ({ update: () => ({ eq: () => Promise.reject(new Error('offline')) }) });
+    await fireEvent.press(screen.getByTestId('pick-es'));
+    supabase.from = realFrom;
+    expect(i18next.language).toBe('es');
+    expect(screen.getByTestId('profile-lang').props.children).toBe('es');
+    initI18n('ca');
   });
 });

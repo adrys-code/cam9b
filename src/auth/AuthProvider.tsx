@@ -1,7 +1,7 @@
 import type { Session } from '@supabase/supabase-js';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
-import { resolveLocale, setLanguage } from '@/i18n';
+import { resolveLocale, setLanguage, type Language } from '@/i18n';
 import type { Database } from '@/lib/database.types';
 import { supabase } from '@/lib/supabase';
 
@@ -15,6 +15,8 @@ type AuthState = {
   loading: boolean;
   signOut: () => Promise<void>;
   refreshProfile: () => Promise<void>;
+  /** The language picker: switches and remembers locally, and saves it to the profile when signed in. */
+  changeLanguage: (lang: Language) => void;
 };
 
 const AuthContext = createContext<AuthState | null>(null);
@@ -63,6 +65,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => sub.subscription.unsubscribe();
   }, [loadProfile]);
 
+  const changeLanguage = useCallback(
+    (lang: Language) => {
+      setLanguage(lang).catch(() => undefined);
+      const id = session?.user.id;
+      if (!id) return;
+      // Optimistic: the in-memory profile follows straight away (a later profile load would
+      // otherwise apply the old language), and a failed save keeps the local change.
+      setLoaded((cur) => (cur?.userId === id && cur.profile ? { userId: id, profile: { ...cur.profile, language: lang } } : cur));
+      Promise.resolve(supabase.from('profiles').update({ language: lang }).eq('id', id)).catch(() => undefined);
+    },
+    [session],
+  );
+
   const userId = session?.user.id ?? null;
   const profileReady = loaded !== null && loaded.userId === userId;
   const profile = profileReady ? loaded.profile : null;
@@ -78,8 +93,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         await supabase.auth.signOut();
       },
       refreshProfile: () => loadProfile(session?.user.id),
+      changeLanguage,
     }),
-    [session, profile, loading, loadProfile],
+    [session, profile, loading, loadProfile, changeLanguage],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
