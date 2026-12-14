@@ -8,8 +8,27 @@ export type CallbackPlan =
 
 const OTP_TYPES: readonly string[] = ['email', 'signup', 'recovery', 'email_change', 'invite'];
 
+// Only same-site paths: a single leading "/", no backslash (browsers read "/\" as "//"),
+// no whitespace or control characters (browsers strip them, so "/\t/x" would become "//x").
 export function safeNext(next: unknown): string {
-  return typeof next === 'string' && next.startsWith('/') && !next.startsWith('//') ? next : '/';
+  if (typeof next !== 'string' || !next.startsWith('/') || next.startsWith('//')) return '/';
+  if (/[\\\s\u0000-\u001f\u007f]/.test(next)) return '/';
+  return next;
+}
+
+// Where to go once the callback succeeded. A sign-up from the one-step join form carries its
+// request in the user metadata (the database already created it on confirmation), so a plain
+// email confirmation (token_hash link from our templates, or a PKCE code from Supabase's default
+// one) lands on /membership, which shows the request as pending.
+export function landingFor(plan: Exclude<CallbackPlan, { kind: 'fail' }>, userMeta: unknown): string {
+  const confirming = (plan.kind === 'verify' && (plan.type === 'email' || plan.type === 'signup')) || plan.kind === 'exchange';
+  if (confirming && plan.next === '/' && hasJoin(userMeta)) return '/membership';
+  return plan.next;
+}
+
+function hasJoin(meta: unknown): boolean {
+  const join = (meta as { join?: unknown } | null | undefined)?.join;
+  return typeof join === 'object' && join !== null;
 }
 
 // Decides what the /auth/callback route does. token_hash links come from our email

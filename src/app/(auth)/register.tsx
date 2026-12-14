@@ -1,56 +1,75 @@
 import { zodResolver } from '@hookform/resolvers/zod';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Controller, useForm } from 'react-hook-form';
+import { Controller, useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
 import { authErrorKey } from '@/auth/errors';
 import { GoogleButton } from '@/auth/GoogleButton';
 import { emailRedirectUrl } from '@/auth/oauth';
-import { registerSchema, type RegisterInput } from '@/auth/schemas';
+import { joinSchema, registerSchema, type JoinInput } from '@/auth/schemas';
 import i18n from 'i18next';
 import { supabase } from '@/lib/supabase';
+import { saveRequestDraft } from '@/membership/requestDraft';
+import { RequestFields } from '@/membership/RequestFields';
 import { Button } from '@/ui/Button';
 import { MonoLabel } from '@/ui/MonoLabel';
 import { Screen } from '@/ui/Screen';
 import { TextLink } from '@/ui/TextLink';
-import { Notice, Title } from '@/ui/Text';
+import { Body, Notice, Title } from '@/ui/Text';
 import { TextField } from '@/ui/TextField';
 
+// /register creates an account. /register?join=1 ("Vull ser soci") is the one-step join form:
+// the same account fields plus the membership request ones, sent as user metadata so the
+// database creates the request as soon as the email is confirmed (no session needed here).
 export default function RegisterScreen() {
   const { t } = useTranslation();
+  const { join: joinParam } = useLocalSearchParams<{ join?: string }>();
+  const join = joinParam === '1';
   const [errorKey, setErrorKey] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
-  const { control, handleSubmit, formState } = useForm<RegisterInput>({
-    resolver: zodResolver(registerSchema),
-    defaultValues: { fullName: '', email: '', password: '' },
+  const { control, handleSubmit, formState, setValue } = useForm<JoinInput>({
+    // Plain mode validates only the account fields; the request ones keep their defaults.
+    resolver: zodResolver(join ? joinSchema : registerSchema) as never,
+    defaultValues: { fullName: '', email: '', password: '', phone: '', isFederated: false, motivation: '' },
   });
+  const loginHref = join ? `/login?next=${encodeURIComponent('/membership')}` : '/login';
 
-  const onSubmit = handleSubmit(async ({ fullName, email, password }) => {
+  const onSubmit = handleSubmit(async ({ fullName, email, password, phone, isFederated, motivation }) => {
     setErrorKey(null);
-    const { data, error } = await supabase.auth.signUp({
+    const data: Record<string, unknown> = { full_name: fullName, language: i18n.language };
+    if (join) data.join = { phone, is_federated: isFederated, motivation };
+    const { data: res, error } = await supabase.auth.signUp({
       email,
       password,
-      options: { emailRedirectTo: emailRedirectUrl(), data: { full_name: fullName, language: i18n.language } },
+      options: { emailRedirectTo: emailRedirectUrl(), data },
     });
     if (error) return setErrorKey(authErrorKey(error));
     // Supabase hides existing accounts: an empty identities list means the email is taken.
-    if (data.user && data.user.identities?.length === 0) return setErrorKey('auth.errors.userExists');
+    if (res.user && res.user.identities?.length === 0) return setErrorKey('auth.errors.userExists');
+    // Confirmations off: already signed in, and the request already exists.
+    if (join && res.session) return router.replace('/membership');
     setSent(true);
   });
+
+  const request = useWatch({ control, name: ['phone', 'isFederated', 'motivation'] });
+  const title = join ? t('membership.title') : t('auth.registerTitle');
 
   if (sent) {
     return (
       <Screen card>
-        <Title>{t('auth.registerTitle')}</Title>
-        <Notice tone="success">{t('auth.checkEmail')}</Notice>
-        <TextLink href="/login" label={t('auth.haveAccount')} />
+        <Title>{title}</Title>
+        <Notice tone="success">{t(join ? 'membership.joinSent' : 'auth.checkEmail')}</Notice>
+        <TextLink href={loginHref} label={t('auth.haveAccount')} />
       </Screen>
     );
   }
 
+
   return (
     <Screen card>
-      <Title>{t('auth.registerTitle')}</Title>
+      <Title>{title}</Title>
+      {join ? <Body>{t('membership.joinIntro')}</Body> : null}
       <Controller
         control={control}
         name="fullName"
@@ -96,11 +115,30 @@ export default function RegisterScreen() {
           />
         )}
       />
+      {join ? (
+        <RequestFields
+          value={{ phone: request[0], isFederated: request[1], motivation: request[2] }}
+          onChange={(patch) => {
+            for (const [k, v] of Object.entries(patch)) setValue(k as 'phone', v as never, { shouldValidate: formState.isSubmitted });
+          }}
+          errors={{ phone: formState.errors.phone?.message, motivation: formState.errors.motivation?.message }}
+        />
+      ) : null}
       {errorKey ? <Notice tone="error">{t(errorKey)}</Notice> : null}
-      <Button label={t('auth.registerButton')} onPress={() => onSubmit()} loading={formState.isSubmitting} />
+      <Button
+        label={join ? t('membership.submit') : t('auth.registerButton')}
+        variant={join ? 'accent' : undefined}
+        onPress={() => onSubmit()}
+        loading={formState.isSubmitting}
+      />
       <MonoLabel tone="muted" style={{ textAlign: 'center' }}>{t('auth.or')}</MonoLabel>
-      <GoogleButton onError={setErrorKey} />
-      <TextLink href="/login" label={t('auth.haveAccount')} />
+      {/* Google can't carry the request fields: it comes back to /membership, prefilled, to finish there. */}
+      <GoogleButton
+        onError={setErrorKey}
+        next={join ? '/membership' : undefined}
+        onStart={join ? () => saveRequestDraft({ phone: request[0], isFederated: request[1], motivation: request[2] }) : undefined}
+      />
+      <TextLink href={loginHref} label={t('auth.haveAccount')} />
     </Screen>
   );
 }

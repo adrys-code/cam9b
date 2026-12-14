@@ -113,20 +113,22 @@
   "membership": {
     "title": "Fer-me soci",
     "intro": "Omple la sol·licitud i l'administració del club la revisarà.",
+    "joinIntro": "Crea el compte i envia la sol·licitud en un sol pas. L'administració del club la revisarà.",
+    "joinSent": "Sol·licitud enviada. Confirma el teu correu: t'hem enviat un enllaç per activar el compte.",
     "motivation": "Per què vols fer-te soci?",
     "submit": "Envia la sol·licitud",
     "pending": "La teva sol·licitud està pendent de revisió.",
     "rejected": "La teva última sol·licitud no s'ha acceptat. Pots tornar-la a enviar.",
     "alreadyMember": "Ja ets soci del club.",
     "errors": {
-      "alreadyPending": "Ja tens una sol·licitud pendent."
+      "alreadyPending": "Ja tens una sol·licitud pendent.",
+      "motivationTooLong": "Com a màxim 1000 caràcters."
     },
     "fees": {
       "title": "Quota {{year}}",
       "titleAmount": "Quota {{year}} ({{amount}})",
       "paid": "pagada",
       "paidOn": "pagada ({{date}})",
-      "paidOnDate": "Pagada el {{date}}",
       "pending": "pendent",
       "markPaid": "Marcar pagada",
       "unmark": "Desmarcar",
@@ -163,10 +165,14 @@
     "notFederated": "No federat/da",
     "roleAdmin": "Admin",
     "roleMember": "Soci",
-    "licenceUntil": "llicència fins {{date}}",
     "search": "Cerca",
     "searchPlaceholder": "Nom o correu",
-    "viewEdit": "Veure / editar",
+    "viewProfile": "Veure perfil",
+    "viewProfileOf": "Veure el perfil de {{name}}",
+    "feeChipPaid": "Quota {{year}} ✓ pagada",
+    "feeChipPending": "Quota {{year}} · pendent",
+    "feeChipPaidShort": "{{year}} ✓ pagada",
+    "feeChipPendingShort": "{{year}} · pendent",
     "requestedOn": "Sol·licitat el {{date}}",
     "errors": {
       "lastAdmin": "No pots treure l'últim administrador.",

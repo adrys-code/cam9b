@@ -139,7 +139,7 @@ export function JoinBand() {
         <Cell basis={380} style={{ gap: 24, maxWidth: 400, alignItems: 'flex-start' }}>
           <Logo size={110} style={{ transform: [{ rotate: '10deg' }] }} />
           <View style={styles.ctas}>
-            {member ? null : <Button label={t('public.ctaJoin')} variant="primary" onPress={() => router.push(role === 'anon' ? '/register' : '/membership')} />}
+            {member ? null : <Button label={t('public.ctaJoin')} variant="primary" onPress={() => router.push(role === 'anon' ? '/register?join=1' : '/membership')} />}
             <ButtonLink href="/calendari" label={t('public.ctaOutings')} variant="outline" />
           </View>
         </Cell>

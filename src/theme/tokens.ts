@@ -63,9 +63,10 @@ export const fonts = {
 
 /**
  * 2 px buttons and inputs, pills round, panels square. `media` (12 px) rounds photos and maps:
- * photo cards, galleries, the Instagram grid and every map. No shadows anywhere.
+ * photo cards, galleries, the Instagram grid and every map. `card` (12 px) rounds small profile
+ * cards (admin member grid). No shadows anywhere.
  */
-export const radius = { sm: 2, md: 0, lg: 0, media: 12, pill: 9999 } as const;
+export const radius = { sm: 2, md: 0, lg: 0, media: 12, card: 12, pill: 9999 } as const;
 export const space = { xs: 4, sm: 8, md: 16, lg: 24, xl: 32, xxl: 48 } as const;
 
 /** Mono label letter spacing: 0.1–0.16 em of the font size. */

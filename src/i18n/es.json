@@ -113,20 +113,22 @@
   "membership": {
     "title": "Hacerme socio",
     "intro": "Rellena la solicitud y la administración del club la revisará.",
+    "joinIntro": "Crea la cuenta y envía la solicitud en un solo paso. La administración del club la revisará.",
+    "joinSent": "Solicitud enviada. Confirma tu correo: te hemos enviado un enlace para activar la cuenta.",
     "motivation": "¿Por qué quieres hacerte socio?",
     "submit": "Enviar la solicitud",
     "pending": "Tu solicitud está pendiente de revisión.",
     "rejected": "Tu última solicitud no se ha aceptado. Puedes volver a enviarla.",
     "alreadyMember": "Ya eres socio del club.",
     "errors": {
-      "alreadyPending": "Ya tienes una solicitud pendiente."
+      "alreadyPending": "Ya tienes una solicitud pendiente.",
+      "motivationTooLong": "Como máximo 1000 caracteres."
     },
     "fees": {
       "title": "Cuota {{year}}",
       "titleAmount": "Cuota {{year}} ({{amount}})",
       "paid": "pagada",
       "paidOn": "pagada ({{date}})",
-      "paidOnDate": "Pagada el {{date}}",
       "pending": "pendiente",
       "markPaid": "Marcar pagada",
       "unmark": "Desmarcar",
@@ -163,10 +165,14 @@
     "notFederated": "No federado/a",
     "roleAdmin": "Admin",
     "roleMember": "Socio",
-    "licenceUntil": "licencia hasta {{date}}",
     "search": "Buscar",
     "searchPlaceholder": "Nombre o correo",
-    "viewEdit": "Ver / editar",
+    "viewProfile": "Ver perfil",
+    "viewProfileOf": "Ver el perfil de {{name}}",
+    "feeChipPaid": "Cuota {{year}} ✓ pagada",
+    "feeChipPending": "Cuota {{year}} · pendiente",
+    "feeChipPaidShort": "{{year}} ✓ pagada",
+    "feeChipPendingShort": "{{year}} · pendiente",
     "requestedOn": "Solicitado el {{date}}",
     "errors": {
       "lastAdmin": "No puedes quitar al último administrador.",
