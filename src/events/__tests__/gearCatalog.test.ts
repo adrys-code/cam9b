@@ -56,10 +56,10 @@ describe('gear catalog', () => {
     const ca = tFor('ca');
     const caLabels = sortedGearKeys(clothing, ca, 'ca').map((k) => gearLabel(gearToken(k), ca));
     expect(caLabels).toEqual([...caLabels].sort((a, b) => a.localeCompare(b, 'ca')));
-    expect(caLabels.slice(0, 3)).toEqual(['Botes', 'Braga de coll', 'Gorra']);
+    expect(caLabels.slice(0, 4)).toEqual(['Anorac', 'Barret', 'Botes', 'Braga de coll']);
     const es = tFor('es');
     const esKeys = sortedGearKeys(clothing, es, 'es');
-    expect(esKeys.map((k) => gearLabel(gearToken(k), es)).slice(0, 3)).toEqual(['Botas', 'Braga de cuello', 'Calcetines gruesos']);
+    expect(esKeys.map((k) => gearLabel(gearToken(k), es)).slice(0, 4)).toEqual(['Anorak', 'Botas', 'Braga de cuello', 'Calcetines gruesos']);
     expect([...esKeys].sort()).toEqual([...clothing].sort());
     initI18n('ca');
   });
@@ -69,6 +69,22 @@ describe('gear catalog', () => {
     expect(sortGearByLabel(['@water', 'corda pròpia', '@headlamp', 'Èquip extra', '@helmet'], ca, 'ca')).toEqual([
       '@water', '@helmet', 'corda pròpia', 'Èquip extra', '@headlamp',
     ]);
+  });
+
+  it('splits former alternatives into their own items, each in its group', () => {
+    const groupOf = (k: string) => GEAR_GROUPS.find((g) => (g.items as readonly string[]).includes(k))?.key;
+    const split = [
+      ['sleepingBagLiner', 'pack', 'Sac de llençol', 'Saco sábana'],
+      ['sunHat', 'clothing', 'Barret', 'Sombrero'],
+      ['anorak', 'clothing', 'Anorac', 'Anorak'],
+      ['lanyards', 'technical', 'Ferms', 'Cabos de anclaje'],
+    ] as const;
+    for (const [k, group, caLabel, esLabel] of split) {
+      expect(groupOf(k)).toBe(group);
+      expect(gearLabel(gearToken(k), tFor('ca'))).toBe(caLabel);
+      expect(gearLabel(gearToken(k), tFor('es'))).toBe(esLabel);
+    }
+    initI18n('ca');
   });
 
   it('gives the catalog key of a token, or null for custom text', () => {

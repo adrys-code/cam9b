@@ -537,7 +537,11 @@
         "neckGaiter": "Braga de coll",
         "beanie": "Gorro",
         "sleepingBag": "Sac de dormir",
-        "gaiters": "Polaines"
+        "gaiters": "Polaines",
+        "sleepingBagLiner": "Sac de llençol",
+        "sunHat": "Barret",
+        "anorak": "Anorac",
+        "lanyards": "Ferms"
       }
     },
     "track": {

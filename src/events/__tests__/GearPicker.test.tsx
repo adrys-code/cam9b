@@ -16,8 +16,8 @@ describe('GearPicker', () => {
     await render(<GearPicker label="Què cal portar" value="" onChange={jest.fn()} />);
     expect(screen.getByText('Roba i calçat')).toBeTruthy();
     expect(chipNames().slice(0, CLOTHING)).toEqual([
-      'Botes', 'Braga de coll', 'Gorra', 'Gorro', 'Guants', "Guants d'hivern", 'Impermeable', 'Jaqueta de plomes',
-      'Mitjons gruixuts', 'Paravents', 'Polar', 'Roba tèrmica', 'Sabatilles de trail',
+      'Anorac', 'Barret', 'Botes', 'Braga de coll', 'Gorra', 'Gorro', 'Guants', "Guants d'hivern", 'Impermeable',
+      'Jaqueta de plomes', 'Mitjons gruixuts', 'Paravents', 'Polar', 'Roba tèrmica', 'Sabatilles de trail',
     ]);
     expect(screen.queryByText(/parells/)).toBeNull();
   });
@@ -32,7 +32,7 @@ describe('GearPicker', () => {
       expect(group).toEqual([...group].sort((a, b) => a.localeCompare(b, 'es')));
       start += g.items.length;
     }
-    expect(names.slice(0, 3)).toEqual(['Botas', 'Braga de cuello', 'Calcetines gruesos']);
+    expect(names.slice(0, 4)).toEqual(['Anorak', 'Botas', 'Braga de cuello', 'Calcetines gruesos']);
     expect(screen.getByRole('checkbox', { name: 'Calcetines gruesos' }).props.accessibilityState).toMatchObject({ checked: true });
     expect(screen.getByRole('checkbox', { name: 'Piolet' }).props.accessibilityState).toMatchObject({ checked: true });
   });

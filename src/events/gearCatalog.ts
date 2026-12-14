@@ -12,12 +12,12 @@ import { gearItems } from './presentation';
 export const GEAR_GROUPS = [
   {
     key: 'clothing',
-    items: ['hikingBoots', 'trailShoes', 'thickSocks', 'thermalLayer', 'fleece', 'windbreaker', 'downJacket', 'rainJacket', 'gloves', 'winterGloves', 'neckGaiter', 'beanie', 'hat'],
+    items: ['hikingBoots', 'trailShoes', 'thickSocks', 'thermalLayer', 'fleece', 'windbreaker', 'downJacket', 'anorak', 'rainJacket', 'gloves', 'winterGloves', 'neckGaiter', 'beanie', 'hat', 'sunHat'],
   },
-  { key: 'pack', items: ['backpack', 'hydrationPack', 'sleepingBag'] },
+  { key: 'pack', items: ['backpack', 'hydrationPack', 'sleepingBag', 'sleepingBagLiner'] },
   { key: 'foodWater', items: ['water', 'food', 'gels'] },
   { key: 'safety', items: ['headlamp', 'firstAid', 'sunscreen', 'sunglasses', 'thermalBlanket'] },
-  { key: 'technical', items: ['helmet', 'harness', 'ropes', 'slings', 'iceAxe', 'crampons', 'gaiters', 'snowshoes', 'poles'] },
+  { key: 'technical', items: ['helmet', 'harness', 'ropes', 'slings', 'lanyards', 'iceAxe', 'crampons', 'gaiters', 'snowshoes', 'poles'] },
   { key: 'documents', items: ['idCard', 'federationCard'] },
 ] as const;
 

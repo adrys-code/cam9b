@@ -537,7 +537,11 @@
         "neckGaiter": "Braga de cuello",
         "beanie": "Gorro",
         "sleepingBag": "Saco de dormir",
-        "gaiters": "Polainas"
+        "gaiters": "Polainas",
+        "sleepingBagLiner": "Saco sábana",
+        "sunHat": "Sombrero",
+        "anorak": "Anorak",
+        "lanyards": "Cabos de anclaje"
       }
     },
     "track": {
