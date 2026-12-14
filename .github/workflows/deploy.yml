@@ -48,6 +48,9 @@ jobs:
   web:
     needs: db
     runs-on: ubuntu-latest
+    env:
+      # Optional (without it the interactive maps use Leaflet). Restricted by HTTP referrer.
+      EXPO_PUBLIC_GOOGLE_MAPS_KEY: ${{ secrets.EXPO_PUBLIC_GOOGLE_MAPS_KEY }}
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4

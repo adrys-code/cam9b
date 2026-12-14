@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "main": "expo-router/entry",
   "dependencies": {
+    "@googlemaps/js-api-loader": "^2.1.3",
     "@hookform/resolvers": "^7.0.16",
     "@react-native-async-storage/async-storage": "2.2.0",
     "@supabase/supabase-js": "^2.120.0",
@@ -41,6 +42,7 @@
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261211.1",
     "@testing-library/react-native": "^14.1.1",
+    "@types/google.maps": "^3.67.1",
     "@types/jest": "^30.0.0",
     "@types/leaflet": "^1.9.23",
     "@types/react": "~19.3.0",
