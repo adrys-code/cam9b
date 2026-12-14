@@ -7,7 +7,7 @@ export type GearStatus = PublicSchema['Enums']['gear_status'];
 export type GearItem = PublicSchema['Tables']['gear_items']['Row'];
 
 /** Fields an admin sets when creating or editing an item. */
-export type GearItemInput = Pick<GearItem, 'name' | 'category' | 'total_qty' | 'notes' | 'photo_path'>;
+export type GearItemInput = Pick<GearItem, 'name' | 'category' | 'total_qty' | 'notes' | 'photo_path' | 'catalog_key'>;
 
 type ReservationRow = PublicSchema['Tables']['gear_reservations']['Row'];
 

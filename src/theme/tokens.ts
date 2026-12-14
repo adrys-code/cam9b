@@ -16,6 +16,8 @@ const palette = {
   hairline: 'rgba(22,41,31,0.2)',
   /** Hairlines on ink (footer bottom bar, hero rules): paper at 25 %. */
   hairlineOnInk: 'rgba(236,237,228,0.25)',
+  /** Backdrop behind bottom sheets and dialogs: ink at 45 %. */
+  scrim: 'rgba(22,41,31,0.45)',
 } as const;
 
 export const colors = {

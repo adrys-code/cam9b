@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Image } from 'expo-image';
 import { useState } from 'react';
-import { Controller, useForm } from 'react-hook-form';
+import { Controller, useFieldArray, useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
@@ -9,11 +9,15 @@ import { pickImage } from '@/profile/avatar';
 import { colors, radius } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
 import { SegmentedChoice } from '@/ui/Choice';
+import { DateField } from '@/ui/DateField';
+import { MonoLabel } from '@/ui/MonoLabel';
 import { Body, Notice } from '@/ui/Text';
 import { TextField } from '@/ui/TextField';
+import { TimeField } from '@/ui/TimeField';
 import { Toggle } from '@/ui/Toggle';
 
 import { EventError } from './api';
+import { GearPicker } from './GearPicker';
 import { KindChooser, type EventKind } from './KindChooser';
 import { PlaceFormField } from './PlaceFormField';
 import { placeFieldsFor } from './places';
@@ -39,6 +43,15 @@ const EMPTY: Omit<EventFormValues, 'type'> = {
   discipline: '',
   isPublic: false,
   whatsappUrl: '',
+  distanceKm: '',
+  elevationGainM: '',
+  durationText: '',
+  levelNotes: '',
+  itinerary: [],
+  priceMember: '',
+  priceGuest: '',
+  transport: '',
+  guide: '',
   locationLat: null,
   locationLng: null,
   meetingLat: null,
@@ -68,10 +81,11 @@ export function EventForm({
   const [type, setType] = useState<EventType | null>(initial?.type ?? null);
   const [coverUri, setCoverUri] = useState<string | null>(null);
   const [errorKey, setErrorKey] = useState<string | null>(null);
-  const { control, handleSubmit, setValue, formState } = useForm<EventFormValues>({
+  const { control, handleSubmit, setValue, getValues, formState } = useForm<EventFormValues>({
     resolver: zodResolver(eventSchema),
     defaultValues: initial ?? { ...EMPTY, type: 'event' },
   });
+  const steps = useFieldArray({ control, name: 'itinerary' });
 
   const chooseType = (next: EventType | null) => {
     setType(next);
@@ -84,6 +98,9 @@ export function EventForm({
       setValue('trackUrl', '');
       setValue('trackFile', null);
       setValue('trackPath', null);
+      setValue('distanceKm', '');
+      setValue('elevationGainM', '');
+      setValue('itinerary', []);
     }
   };
 
@@ -97,10 +114,11 @@ export function EventForm({
   });
 
   const err = (m?: string) => (m ? t(m) : undefined);
+  const startDate = useWatch({ control, name: 'date' });
   const preview = coverUri ?? initialCoverUrl;
   const outing = type ? isOuting(type) : false;
 
-  type TextKey = Exclude<keyof EventFormValues, 'type' | 'maxPlaces' | 'discipline' | 'isPublic' | `${string}Lat` | `${string}Lng` | `track${string}`>;
+  type TextKey = Exclude<keyof EventFormValues, 'type' | 'maxPlaces' | 'discipline' | 'isPublic' | 'itinerary' | `${string}Lat` | `${string}Lng` | `track${string}`>;
   const text = (name: TextKey, labelKey: string, extra?: object) => (
     <Controller
       control={control}
@@ -115,6 +133,30 @@ export function EventForm({
           {...extra}
         />
       )}
+    />
+  );
+
+  // Date/time pickers. The end date can't be before the start; a start after the end clears the end.
+  const picker = (name: 'date' | 'time' | 'endDate' | 'endTime', labelKey: string) => (
+    <Controller
+      control={control}
+      name={name}
+      render={({ field, fieldState }) => {
+        const props = { label: t(labelKey), value: field.value ?? '', error: err(fieldState.error?.message) };
+        if (name === 'time' || name === 'endTime') return <TimeField {...props} onChange={field.onChange} clearable={name === 'endTime'} />;
+        return (
+          <DateField
+            {...props}
+            min={name === 'endDate' ? startDate || undefined : undefined}
+            clearable={name === 'endDate'}
+            onChange={(v) => {
+              field.onChange(v);
+              const end = getValues('endDate');
+              if (name === 'date' && end && v > end) setValue('endDate', '');
+            }}
+          />
+        );
+      }}
     />
   );
 
@@ -138,17 +180,21 @@ export function EventForm({
             />
           </View>
           {text('description', 'events.form.description', { multiline: true, numberOfLines: 5, style: styles.multiline })}
-          {text('date', 'events.form.date', { placeholder: '2027-03-14' })}
-          {text('time', 'events.form.time', { placeholder: '08:00' })}
-          {text('endDate', 'events.form.endDate', { placeholder: '2027-03-14' })}
-          {text('endTime', 'events.form.endTime', { placeholder: '18:00' })}
+          {picker('date', 'events.form.date')}
+          {picker('time', 'events.form.time')}
+          {picker('endDate', 'events.form.endDate')}
+          {picker('endTime', 'events.form.endTime')}
           {placeFieldsFor(type).map((p) => (
             <PlaceFormField key={p.name} control={control} name={p.name} label={p.label} hint={p.hint} />
           ))}
           {outing ? (
             <>
               <TrackField control={control} />
-              {text('gear', 'events.form.gear', { multiline: true })}
+              <Controller
+                control={control}
+                name="gear"
+                render={({ field }) => <GearPicker label={t('events.form.gear')} value={field.value} onChange={field.onChange} />}
+              />
               <Controller
                 control={control}
                 name="difficulty"
@@ -190,6 +236,63 @@ export function EventForm({
                   />
                 )}
               />
+              <View style={styles.details}>
+                <MonoLabel em={0.16}>{t('events.form.detailsTitle')}</MonoLabel>
+                {text('distanceKm', 'events.form.distance', { keyboardType: 'decimal-pad', placeholder: '12,5' })}
+                {text('elevationGainM', 'events.form.elevation', { keyboardType: 'number-pad', placeholder: '900' })}
+                {text('durationText', 'events.form.duration', { placeholder: t('events.form.durationHint') })}
+                {text('levelNotes', 'events.form.levelNotes', { placeholder: t('events.form.levelNotesHint') })}
+                <View style={styles.steps}>
+                  <MonoLabel size={11}>{t('events.form.itinerary')}</MonoLabel>
+                  {steps.fields.map((f, i) => (
+                    <View key={f.id} style={styles.step}>
+                      <View style={styles.stepTime}>
+                        <Controller
+                          control={control}
+                          name={`itinerary.${i}.time`}
+                          render={({ field }) => (
+                            <TextField
+                              label={t('events.form.itineraryTime', { n: i + 1 })}
+                              placeholder="07:00"
+                              value={field.value}
+                              onChangeText={field.onChange}
+                              onBlur={field.onBlur}
+                            />
+                          )}
+                        />
+                      </View>
+                      <View style={styles.stepText}>
+                        <Controller
+                          control={control}
+                          name={`itinerary.${i}.text`}
+                          render={({ field, fieldState }) => (
+                            <TextField
+                              label={t('events.form.itineraryText', { n: i + 1 })}
+                              value={field.value}
+                              onChangeText={field.onChange}
+                              onBlur={field.onBlur}
+                              error={err(fieldState.error?.message)}
+                            />
+                          )}
+                        />
+                      </View>
+                      <Button
+                        label="×"
+                        accessibilityLabel={t('events.form.removeStep', { n: i + 1 })}
+                        variant="outline"
+                        compact
+                        style={styles.stepRemove}
+                        onPress={() => steps.remove(i)}
+                      />
+                    </View>
+                  ))}
+                  <Button label={t('events.form.addStep')} variant="outline" compact style={styles.addStep} onPress={() => steps.append({ time: '', text: '' })} />
+                </View>
+                {text('priceMember', 'events.form.priceMember', { placeholder: t('events.form.priceHint') })}
+                {text('priceGuest', 'events.form.priceGuest', { placeholder: t('events.form.priceHint') })}
+                {text('transport', 'events.form.transport', { placeholder: t('events.form.transportHint') })}
+                {text('guide', 'events.form.guide')}
+              </View>
               {text('whatsappUrl', 'events.form.whatsapp', { placeholder: 'https://chat.whatsapp.com/…', autoCapitalize: 'none', keyboardType: 'url' })}
               <Body style={styles.help}>{t('events.form.whatsappHelp')}</Body>
             </>
@@ -223,4 +326,11 @@ const styles = StyleSheet.create({
   coverImage: { width: '100%', aspectRatio: 16 / 9, borderRadius: radius.md, backgroundColor: colors.border },
   multiline: { minHeight: 120, paddingTop: 12, textAlignVertical: 'top' },
   help: { fontSize: 14, color: colors.sub },
+  details: { gap: 16, paddingTop: 16, borderTopWidth: 1, borderTopColor: colors.ink },
+  steps: { gap: 12 },
+  step: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', gap: 8 },
+  stepTime: { flexBasis: 96, flexGrow: 0 },
+  stepText: { flexBasis: 200, flexGrow: 1, minWidth: 0 },
+  stepRemove: { minHeight: 50 },
+  addStep: { alignSelf: 'flex-start' },
 });

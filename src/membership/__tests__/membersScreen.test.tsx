@@ -21,6 +21,7 @@ jest.mock('expo-router', () => {
   };
 });
 jest.mock('@/events/useNowYear', () => ({ useNowYear: () => 2026 }));
+jest.mock('@/lib/useNow', () => ({ useNow: () => Date.UTC(2026, 11, 14, 10) }));
 jest.mock('@/membership/api', () => ({
   ...jest.requireActual('@/membership/api'),
   removeMember: jest.fn(),
@@ -141,23 +142,14 @@ it('marks a fee as paid with date and note', async () => {
   await render(<MembersScreen />);
   await screen.findByText('Bernat Soci');
   await fireEvent.press(screen.getByRole('button', { name: 'Marcar pagada' }));
-  const date = screen.getByLabelText('Data de pagament (AAAA-MM-DD)');
-  expect(date.props.value).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-  await fireEvent.changeText(date, '2026-03-02');
+  // Defaults to today (pinned to 14 Dec 2026); pick another day in the calendar.
+  expect(screen.getByText('dl., 14 de des. 2026')).toBeTruthy();
+  await fireEvent.press(screen.getByLabelText('Data de pagament'));
+  await fireEvent.press(screen.getByLabelText('dimecres, 2 de desembre del 2026'));
   await fireEvent.changeText(screen.getByLabelText('Nota (opcional)'), 'Efectiu');
   await fireEvent.press(screen.getByRole('button', { name: 'Desa el pagament' }));
-  await waitFor(() => expect(setFee).toHaveBeenCalledWith('u2', 2026, true, { paidOn: '2026-03-02', note: 'Efectiu' }));
+  await waitFor(() => expect(setFee).toHaveBeenCalledWith('u2', 2026, true, { paidOn: '2026-12-02', note: 'Efectiu' }));
   expect(mockedList).toHaveBeenCalledTimes(2);
-});
-
-it('rejects an invalid payment date', async () => {
-  await render(<MembersScreen />);
-  await screen.findByText('Bernat Soci');
-  await fireEvent.press(screen.getByRole('button', { name: 'Marcar pagada' }));
-  await fireEvent.changeText(screen.getByLabelText('Data de pagament (AAAA-MM-DD)'), '2/3/26');
-  await fireEvent.press(screen.getByRole('button', { name: 'Desa el pagament' }));
-  expect(await screen.findByText('Escriu una data vàlida (AAAA-MM-DD).')).toBeTruthy();
-  expect(setFee).not.toHaveBeenCalled();
 });
 
 it('unmarks a paid fee', async () => {

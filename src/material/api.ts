@@ -25,6 +25,8 @@ function raise(error: { code?: string; message?: string } | null): void {
   const match = ERRORS.find(([message]) => error.message === message);
   if (match) throw new GearError(match[1]);
   if (error.code === '42501') throw new GearError('material.errors.notAllowed');
+  // The only unique column an admin writes: gear_items.catalog_key.
+  if (error.code === '23505') throw new GearError('material.errors.catalogKeyTaken');
   throw new GearError('common.error');
 }
 
@@ -40,7 +42,7 @@ async function notify(reservationId: string, kind: 'reserved' | 'incident'): Pro
 // ---- Inventory ----
 
 // prettier-ignore
-export const ITEM_COLUMNS = 'id, name, category, photo_path, total_qty, notes, archived, created_at, updated_at';
+export const ITEM_COLUMNS = 'id, name, category, photo_path, total_qty, notes, archived, created_at, updated_at, catalog_key';
 
 /** Members only (RLS): anyone else gets an empty list. Archived items only when asked (admin). */
 export async function listItems(includeArchived = false): Promise<GearItem[]> {

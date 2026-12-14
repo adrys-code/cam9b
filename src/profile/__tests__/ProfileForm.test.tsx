@@ -8,6 +8,7 @@ import { supabase } from '@/lib/supabase';
 const update = jest.fn();
 const eq = jest.fn();
 jest.mock('@/lib/supabase', () => ({ supabase: { from: jest.fn() } }));
+jest.mock('@/lib/useNow', () => ({ useNow: () => Date.UTC(2026, 11, 14, 10) }));
 jest.mock('../avatar', () => ({ uploadAvatar: jest.fn(), avatarUrl: () => null, pickImage: jest.fn() }));
 
 const profile = {
@@ -52,4 +53,15 @@ it('saves empty optional fields as null', async () => {
       expect.objectContaining({ phone: null, licence_number: null, licence_expires_on: null, is_federated: false }),
     ),
   );
+});
+
+it('picks the licence expiry date from the calendar', async () => {
+  jest.spyOn(i18nModule, 'setLanguage').mockResolvedValue();
+  await render(<ProfileForm profile={{ ...profile, is_federated: true, licence_expires_on: '2026-12-31' }} onSaved={jest.fn()} />);
+  expect(screen.getByText('dj., 31 de des. 2026')).toBeTruthy();
+  await fireEvent.press(screen.getByLabelText('Caducitat de la llicència'));
+  await fireEvent.press(screen.getByRole('button', { name: 'Mes següent' }));
+  await fireEvent.press(screen.getByLabelText('diumenge, 31 de gener del 2027'));
+  await fireEvent.press(screen.getByRole('button', { name: 'Desa' }));
+  await waitFor(() => expect(update).toHaveBeenCalledWith(expect.objectContaining({ licence_expires_on: '2027-01-31' })));
 });

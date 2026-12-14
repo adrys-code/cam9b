@@ -12,6 +12,7 @@ jest.mock('expo-router', () => {
   return {
     Link: ({ children }: { children: unknown }) => <Text>{children}</Text>,
     router: { push: jest.fn() },
+    useLocalSearchParams: () => mockParams,
   };
 });
 
@@ -21,6 +22,7 @@ jest.mock('@/auth/AuthProvider', () => ({
 }));
 
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
+jest.mock('@/lib/useNow', () => ({ useNow: () => Date.UTC(2026, 11, 14, 10) }));
 
 jest.mock('@/material/api', () => {
   class GearError extends Error {
@@ -45,6 +47,7 @@ jest.mock('@/material/api', () => {
   };
 });
 
+let mockParams: Record<string, string> = {};
 const mocked = api as jest.Mocked<typeof api>;
 const useAuthMock = useAuth as jest.Mock;
 
@@ -58,6 +61,7 @@ const rope: GearItem = {
   archived: false,
   created_at: '2026-12-01T00:00:00Z',
   updated_at: '2026-12-01T00:00:00Z',
+  catalog_key: null,
 };
 
 function reservation(over: Partial<GearReservation>): GearReservation {
@@ -88,10 +92,16 @@ function auth(role: 'anon' | 'user' | 'member' | 'admin') {
   });
 }
 
+// Picks the days in the calendars (today is pinned to Monday 14 Dec 2026).
 async function setDates(from: string, to: string) {
-  await fireEvent.changeText(screen.getByLabelText('Data de recollida'), from);
-  await fireEvent.changeText(screen.getByLabelText('Data de retorn'), to);
+  await fireEvent.press(screen.getByLabelText('Data de recollida'));
+  await fireEvent.press(screen.getByLabelText(from));
+  await fireEvent.press(screen.getByLabelText('Data de retorn'));
+  await fireEvent.press(screen.getByLabelText(to));
 }
+
+const SAT = 'dissabte, 19 de desembre del 2026';
+const MON = 'dilluns, 21 de desembre del 2026';
 
 beforeAll(() => initI18n('ca'));
 beforeEach(() => {
@@ -136,21 +146,56 @@ it('shows availability once both dates are valid', async () => {
   auth('member');
   await render(<MaterialPage />);
   await screen.findByText('Corda 60 m');
-  await setDates('2099-07-01', '2099-07-03');
+  await setDates(SAT, MON);
   expect(await screen.findByText('2 disponibles')).toBeTruthy();
-  expect(mocked.getAvailability).toHaveBeenCalledWith('2099-07-01', '2099-07-03');
+  expect(mocked.getAvailability).toHaveBeenCalledWith('2026-12-19', '2026-12-21');
+});
+
+it('return calendar starts at the pickup day; a later pickup clears the return', async () => {
+  auth('member');
+  await render(<MaterialPage />);
+  await screen.findByText('Corda 60 m');
+  await fireEvent.press(screen.getByLabelText('Data de recollida'));
+  expect(screen.getByLabelText('diumenge, 13 de desembre del 2026').props.accessibilityState).toEqual(
+    expect.objectContaining({ disabled: true }),
+  );
+  await fireEvent.press(screen.getByLabelText(SAT));
+  await fireEvent.press(screen.getByLabelText('Data de retorn'));
+  expect(screen.getByLabelText('divendres, 18 de desembre del 2026').props.accessibilityState).toEqual(
+    expect.objectContaining({ disabled: true }),
+  );
+  await fireEvent.press(screen.getByLabelText(MON));
+  expect(screen.getByText('dl., 21 de des. 2026')).toBeTruthy();
+  await fireEvent.press(screen.getByLabelText('Data de recollida'));
+  await fireEvent.press(screen.getByLabelText('dimarts, 22 de desembre del 2026'));
+  expect(screen.queryByText('dl., 21 de des. 2026')).toBeNull();
+});
+
+it('opens with the dates and item from an outing link (/material?item=…&from=…&to=…)', async () => {
+  auth('member');
+  mockParams = { item: 'i1', from: '2099-07-01', to: '2099-07-03' };
+  try {
+    await render(<MaterialPage />);
+    expect(await screen.findByText('2 disponibles')).toBeTruthy();
+    expect(mocked.getAvailability).toHaveBeenCalledWith('2099-07-01', '2099-07-03');
+    expect(screen.getByText('dc., 1 de jul. 2099')).toBeTruthy();
+    expect(screen.getByText('dv., 3 de jul. 2099')).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Confirmar reserva' })).toBeTruthy();
+  } finally {
+    mockParams = {};
+  }
 });
 
 it('reserves with the chosen quantity and dates', async () => {
   auth('member');
   await render(<MaterialPage />);
   await screen.findByText('Corda 60 m');
-  await setDates('2099-07-01', '2099-07-03');
+  await setDates(SAT, MON);
   await screen.findByText('2 disponibles');
   await fireEvent.press(screen.getByRole('button', { name: 'Reservar' }));
   await fireEvent.changeText(screen.getByLabelText('Quantitat'), '2');
   await fireEvent.press(screen.getByRole('button', { name: 'Confirmar reserva' }));
-  await waitFor(() => expect(mocked.reserveGear).toHaveBeenCalledWith('i1', 2, '2099-07-01', '2099-07-03'));
+  await waitFor(() => expect(mocked.reserveGear).toHaveBeenCalledWith('i1', 2, '2026-12-19', '2026-12-21'));
   expect(await screen.findByText(/Reserva feta/)).toBeTruthy();
   expect(mocked.listMyReservations).toHaveBeenCalledTimes(2);
 });
@@ -160,7 +205,7 @@ it('shows the translated error when there are not enough units', async () => {
   mocked.reserveGear.mockRejectedValue(new api.GearError('material.errors.notEnough'));
   await render(<MaterialPage />);
   await screen.findByText('Corda 60 m');
-  await setDates('2099-07-01', '2099-07-03');
+  await setDates(SAT, MON);
   await screen.findByText('2 disponibles');
   await fireEvent.press(screen.getByRole('button', { name: 'Reservar' }));
   await fireEvent.press(screen.getByRole('button', { name: 'Confirmar reserva' }));

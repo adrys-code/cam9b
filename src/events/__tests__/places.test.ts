@@ -1,9 +1,9 @@
 import { directionsUrl, placeFieldsFor, placeFormValues, placePins } from '../places';
 import type { EventRow } from '../types';
-import { noPlaces } from '@/test/eventFixtures';
+import { NO_PLACES } from '@/test/events';
 
 const row = {
-  ...noPlaces,
+  ...NO_PLACES,
   location: 'Masia de la Guineueta',
   meeting_point: 'Metro Llucmajor',
   destination: 'Pedraforca',

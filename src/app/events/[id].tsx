@@ -19,6 +19,7 @@ import {
 } from '@/events/api';
 import { isPast } from '@/events/dates';
 import { GatheringDetail, OutingDetail } from '@/events/EventLayouts';
+import { useGearLending } from '@/events/gearLending';
 import { buildIcs, downloadIcs, icsFileName } from '@/events/ics';
 import { minutesUrl } from '@/events/minutes';
 import { MinutesSection } from '@/events/MinutesSection';
@@ -97,6 +98,9 @@ export default function EventPage() {
   }, [id, userId, role]);
   const { data, reload } = useLoader(fetchPage);
   const { data: upcoming } = useLoader(fetchUpcoming);
+  // Members see which gear the club lends, for upcoming outings only.
+  const outingEvent = data?.event && isOuting(data.event.type) && !data.past ? data.event : null;
+  const lending = useGearLending(outingEvent, isMember);
 
   // Wait for the session: fetched as anon, a private event would flash "not found" to a member.
   if (authLoading || data === undefined) {
@@ -231,7 +235,7 @@ export default function EventPage() {
   const common = { event, past, counts, lang, actions: panel, extras, more } as const;
   return (
     <Page>
-      {isOuting(event.type) ? <OutingDetail {...common} wikilocUrl={wikilocUrl} /> : <GatheringDetail {...common} />}
+      {isOuting(event.type) ? <OutingDetail {...common} wikilocUrl={wikilocUrl} lending={lending} /> : <GatheringDetail {...common} />}
     </Page>
   );
 }

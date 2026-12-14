@@ -12,15 +12,15 @@ import { directionsUrl } from './places';
 /**
  * Aside row for a place (same look as `Fact`): label, text, a small map when it has a pin
  * (web, after hydration) and "Com arribar →" (directions to the pin, else a search for the text).
- * Renders nothing without text or pin.
+ * `value` replaces the displayed text (e.g. "08:00 · Metro Llucmajor"). Renders nothing without text or pin.
  */
-export function PlaceFact({ label, place }: { label: string; place: { text: string; lat: number | null; lng: number | null } }) {
+export function PlaceFact({ label, place, value }: { label: string; place: { text: string; lat: number | null; lng: number | null }; value?: string }) {
   const { t } = useTranslation();
   const hydrated = useHydrated();
   const pin = place.lat != null && place.lng != null ? { lat: place.lat, lng: place.lng } : null;
   const url = directionsUrl(place);
-  if (!url) return null;
-  const text = place.text.trim() || t('place.pinned');
+  const text = value?.trim() || place.text.trim() || (pin ? t('place.pinned') : '');
+  if (!text) return null;
   return (
     <View style={styles.wrap}>
       <View style={styles.row}>
@@ -32,9 +32,11 @@ export function PlaceFact({ label, place }: { label: string; place: { text: stri
       {pin && MAP_SUPPORTED ? (
         <View style={styles.map}>{hydrated ? <MapView pin={pin} zoom={15} style={{ height: 160 }} accessibilityLabel={t('place.viewMap')} /> : null}</View>
       ) : null}
-      <ExternalLink url={url} style={styles.link}>
-        {`${t('events.page.directions')} →`}
-      </ExternalLink>
+      {url ? (
+        <ExternalLink url={url} style={styles.link}>
+          {`${t('events.page.directions')} →`}
+        </ExternalLink>
+      ) : null}
     </View>
   );
 }

@@ -111,6 +111,21 @@ describe('/sortides/<id>', () => {
     expect(screen.getByRole('link', { name: "Àlbum de fotos" })).toBeTruthy();
   });
 
+  it('shows the outing stats and guide on the crònica, only when set', async () => {
+    (getReport as jest.Mock).mockResolvedValue({ ...report, event: { ...event, distance_km: 9.5, elevation_gain_m: 1200, guide: 'Anna' } });
+    await render(<ReportScreen />);
+    expect(await screen.findByText('9,5 km')).toBeTruthy();
+    expect(screen.getByText('+1.200 m')).toBeTruthy();
+    expect(screen.getByText('Guia')).toBeTruthy();
+    expect(screen.getByText('Anna')).toBeTruthy();
+  });
+
+  it('has no outing-detail stats or guide when the outing has none', async () => {
+    await render(<ReportScreen />);
+    await screen.findByText('Una gran sortida.');
+    expect(screen.queryByText(/Distància|Desnivell|Guia/)).toBeNull();
+  });
+
   it('is the page of the outing: no second link to the same outing', async () => {
     await render(<ReportScreen />);
     await screen.findByText('Una gran sortida.');

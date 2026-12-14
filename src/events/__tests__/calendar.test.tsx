@@ -1,11 +1,11 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
+import { NO_OUTING_DETAILS, NO_PLACES } from '@/test/events';
 
 import CalendarScreen from '@/app/calendari';
 import { useAuth } from '@/auth/AuthProvider';
 import { listEvents, listPast, listUpcoming } from '@/events/api';
 import type { EventRow } from '@/events/types';
 import { initI18n } from '@/i18n';
-import { noPlaces } from '@/test/eventFixtures';
 
 jest.mock('@/auth/AuthProvider', () => ({ useAuth: jest.fn() }));
 jest.mock('@/events/api', () => ({
@@ -44,7 +44,8 @@ function event(over: Partial<EventRow>): EventRow {
     max_places: null,
     cover_path: null,
     minutes_path: null,
-    minutes_text: null, ...noPlaces,
+    minutes_text: null,
+    ...NO_OUTING_DETAILS, ...NO_PLACES,
     created_by: null,
     created_at: '2026-12-01T00:00:00Z',
     updated_at: '2026-12-01T00:00:00Z',
