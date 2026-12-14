@@ -1,0 +1,44 @@
+{
+  "expo": {
+    "name": "CAM 9B",
+    "slug": "cam9b",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/images/icon.png",
+    "scheme": "cam9b",
+    "userInterfaceStyle": "light",
+    "android": {
+      "package": "cat.cam9b.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#ffffff",
+        "foregroundImage": "./assets/images/icon.png"
+      }
+    },
+    "web": {
+      "output": "static",
+      "bundler": "metro",
+      "favicon": "./assets/images/favicon.png",
+      "name": "CAM 9B",
+      "shortName": "CAM 9B",
+      "themeColor": "#1f3a2e",
+      "backgroundColor": "#eef2ee"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#ffffff",
+          "image": "./assets/logo.png",
+          "imageWidth": 160
+        }
+      ],
+      "expo-localization",
+      "expo-secure-store"
+    ],
+    "experiments": {
+      "typedRoutes": true,
+      "reactCompiler": true
+    }
+  }
+}
