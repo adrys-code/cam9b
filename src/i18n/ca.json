@@ -415,9 +415,26 @@
     "sectionLinks": "Enllaços",
     "archiveTitle": "Les sortides",
     "archiveTitleAccent": "que hem fet",
-    "archiveLink": "Veure l'arxiu →"
+    "archiveLink": "Veure l'arxiu →",
+    "label": "(Arxiu)",
+    "totals": {
+      "outings": "Sortides",
+      "photos": "Fotos"
+    },
+    "activity": "Activitat",
+    "allActivities": "Totes",
+    "latest": "L'última",
+    "done": "Sortida feta",
+    "gallery": "Galeria",
+    "track": "Mapa i track",
+    "participants": "Participants",
+    "moreTitle": "Més sortides",
+    "moreTitleAccent": "de la temporada"
   },
   "esdeveniments": {
-    "archiveLink": "Esdeveniments passats →"
+    "archiveLink": "Esdeveniments passats →",
+    "done": "Ja fet",
+    "moreTitle": "Més esdeveniments",
+    "moreTitleAccent": "que hem fet"
   }
 }

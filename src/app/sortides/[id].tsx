@@ -1,24 +1,56 @@
-import { Link, router, useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Image, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { hasRole, useAuth } from '@/auth/AuthProvider';
-import { formatEventDate } from '@/events/dates';
-import { useNowYear } from '@/events/useNowYear';
+import { dayParts } from '@/events/dates';
+import { outingStats, placeOf, splitTitle } from '@/events/presentation';
+import { isOuting } from '@/events/types';
 import { useLoader } from '@/lib/useLoader';
-import { getReport, listAttendees, type Attendee } from '@/sortides/api';
+import { useViewportWidth } from '@/public/useWide';
+import { getReport, listAttendees, listReports, type Attendee } from '@/sortides/api';
 import { photoUrl } from '@/sortides/photos';
-import { colors, fonts, radius, space } from '@/theme/tokens';
+import { ReportCard } from '@/sortides/ReportCard';
+import { clamp, colors, fonts, space, tracking } from '@/theme/tokens';
+import { BackLink } from '@/ui/BackLink';
 import { Button } from '@/ui/Button';
+import { ButtonLink } from '@/ui/ButtonLink';
+import { Chip } from '@/ui/Chip';
+import { Aside, AsideSection, Block, DetailBody, Fact } from '@/ui/Detail';
 import { ExternalLink } from '@/ui/ExternalLink';
+import { Headline } from '@/ui/Headline';
+import { MonoLabel } from '@/ui/MonoLabel';
+import { PhotoHero } from '@/ui/PhotoHero';
+import { Page } from '@/ui/Screen';
+import { Cell, Grid, SectionContainer } from '@/ui/Section';
+import { StatsStrip } from '@/ui/StatsStrip';
+import { Lead } from '@/ui/Text';
 
 const noAttendees = (): Promise<Attendee[]> => Promise.resolve([]);
 
+const linkButton = (filled: boolean) =>
+  ({
+    textAlign: 'center',
+    fontFamily: fonts.monoMedium,
+    fontSize: 13,
+    letterSpacing: tracking(13, 0.1),
+    textTransform: 'uppercase',
+    paddingVertical: 16,
+    paddingHorizontal: 20,
+    borderWidth: 1,
+    borderColor: colors.ink,
+    borderRadius: 2,
+    backgroundColor: filled ? colors.ink : 'transparent',
+    color: filled ? colors.paper : colors.ink,
+    overflow: 'hidden',
+  }) as const;
+
+/** /sortides/<id>: the crònica of a past outing (or event) — hero, stats, crònica, gallery, aside. */
 export default function ReportScreen() {
   const { t, i18n } = useTranslation();
   const lang = i18n.language === 'es' ? 'es' : 'ca';
-  const nowYear = useNowYear();
+  const width = useViewportWidth();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { role, session } = useAuth();
   const member = hasRole(role, 'member');
@@ -29,83 +61,140 @@ export default function ReportScreen() {
   // Names of who went are for members only (the database also returns no rows to anyone else).
   const fetchAttendees = useCallback(() => (member ? listAttendees(id) : noAttendees()), [id, member]);
   const { data: attendees } = useLoader(fetchAttendees);
+  const outing = report ? isOuting(report.event.type) : true;
+  const fetchMore = useCallback(() => listReports({ kind: outing ? 'outings' : 'events', limit: 4 }), [outing]);
+  const { data: more } = useLoader(fetchMore);
 
-  if (report === undefined) {
+  const back = outing ? { href: '/sortides', label: t('sortides.title') } : { href: '/esdeveniments', label: t('nav.events') };
+
+  if (report === undefined || report === null) {
     return (
       <Page>
-        <Text style={styles.p}>{t('common.loading')}</Text>
-      </Page>
-    );
-  }
-  if (report === null) {
-    return (
-      <Page>
-        <Text style={styles.p}>{t('sortides.notFound')}</Text>
-        <Link href="/sortides" style={styles.link}>{`← ${t('sortides.title')}`}</Link>
+        <SectionContainer innerStyle={{ paddingVertical: 72, gap: space.lg }}>
+          {report === null ? (
+            <>
+              <Lead>{t('sortides.notFound')}</Lead>
+              <BackLink href="/sortides" label={t('sortides.title')} tone="paper" />
+            </>
+          ) : (
+            <MonoLabel tone="muted">{t('common.loading')}</MonoLabel>
+          )}
+        </SectionContainer>
       </Page>
     );
   }
 
   const { event } = report;
   const organizer = role === 'admin' || (!!session && event.created_by === session.user.id);
+  const photos = report.photos.map(photoUrl);
+  const heroImage = photos[0] ?? null;
+  const [titleA, titleB] = splitTitle(event.title);
+  const d = dayParts(event.starts_at, lang);
+  const place = placeOf(event);
+  const activity = event.discipline ? t(`events.page.disciplines.${event.discipline}`, { defaultValue: event.discipline }) : t(`events.types.${event.type}`);
+  const others = (more ?? []).filter((r) => r.eventId !== event.id).slice(0, 3);
+  const n = (i: number) => `(0${i})`;
+  let block = 0;
 
   return (
     <Page>
-      <Link href="/sortides" style={styles.link}>{`← ${t('sortides.title')}`}</Link>
-      <Text role="heading" aria-level={1} style={styles.h1}>
-        {event.title}
-      </Text>
-      <Text style={styles.date}>{formatEventDate(event.starts_at, event.ends_at, lang, nowYear)}</Text>
-
-      {report.body ? <Text style={styles.p}>{report.body}</Text> : null}
-
-      {report.wikiloc_url || report.album_url ? (
-        <View style={styles.buttons}>
-          {report.wikiloc_url ? (
-            <ExternalLink url={report.wikiloc_url} style={styles.pill}>
-              {t('sortides.wikiloc')}
-            </ExternalLink>
-          ) : null}
-          {report.album_url ? (
-            <ExternalLink url={report.album_url} style={styles.pill}>
-              {t('sortides.album')}
-            </ExternalLink>
-          ) : null}
+      <PhotoHero
+        image={heroImage}
+        top={
+          <View style={styles.heroTop}>
+            <BackLink href={back.href} label={back.label} />
+            {place ? <MonoLabel tone="paper">{place}</MonoLabel> : null}
+          </View>
+        }
+      >
+        <View style={styles.chips}>
+          <Chip label={activity} kind="mustard" size="md" />
+          <Chip label={t(outing ? 'sortides.done' : 'esdeveniments.done')} kind="outlineLight" size="md" />
         </View>
-      ) : null}
+        <Headline line1={titleA} line2={titleB || undefined} tone="ink" size="detail" level={1} />
+      </PhotoHero>
+      <StatsStrip stats={outingStats(event, lang, t)} />
 
-      {report.photos.length ? (
-        <View style={styles.gallery}>
-          {report.photos.map((p, i) => (
-            <Pressable
-              key={p}
-              accessibilityRole="imagebutton"
-              accessibilityLabel={t('sortides.photo', { n: i + 1 })}
-              onPress={() => setEnlarged(photoUrl(p))}
-              style={styles.photoWrap}
-            >
-              <Image source={{ uri: photoUrl(p) }} style={styles.photo} accessibilityIgnoresInvertColors />
-            </Pressable>
-          ))}
-        </View>
-      ) : null}
+      <DetailBody
+        main={
+          <>
+            {report.body ? (
+              <Block label={`${n(++block)} ${t('sortides.body')}`}>
+                <Lead size={clamp(26, 2.6, 38, width)}>{report.body}</Lead>
+              </Block>
+            ) : null}
+            {photos.length ? (
+              <Block id="galeria" label={`${n(++block)} ${t('sortides.gallery')}`}>
+                <Grid gap={8}>
+                  {photos.map((p, i) => (
+                    <Cell key={p} basis={220}>
+                      <Pressable accessibilityRole="imagebutton" accessibilityLabel={t('sortides.photo', { n: i + 1 })} onPress={() => setEnlarged(p)} style={styles.photo}>
+                        <Image source={{ uri: p }} style={styles.fill} resizeMode="cover" accessibilityIgnoresInvertColors />
+                      </Pressable>
+                    </Cell>
+                  ))}
+                </Grid>
+              </Block>
+            ) : null}
+            {report.wikiloc_url ? (
+              <Block label={`${n(++block)} ${t('sortides.track')}`}>
+                <ExternalLink url={report.wikiloc_url} style={{ ...linkButton(false), alignSelf: 'flex-start' }}>
+                  {t('sortides.wikiloc')}
+                </ExternalLink>
+              </Block>
+            ) : null}
+            {member ? (
+              <Block label={`${n(++block)} ${t('sortides.attendees')}`}>
+                <View style={styles.names}>
+                  {attendees?.map((a) => (
+                    <Text key={a.user_id} style={styles.name}>
+                      {a.full_name}
+                    </Text>
+                  ))}
+                </View>
+                {report.guests ? <Text style={styles.p}>{t('sortides.guests', { guests: report.guests })}</Text> : null}
+              </Block>
+            ) : null}
+          </>
+        }
+        aside={
+          <Aside>
+            <AsideSection style={{ gap: 6 }}>
+              <MonoLabel size={11} tone="muted">
+                {d.weekday}
+              </MonoLabel>
+              <Text style={styles.dateLine}>{`${d.day} ${d.monthName} ${d.year}`}</Text>
+            </AsideSection>
+            {member && attendees && attendees.length > 0 ? <Fact label={t('sortides.participants')} value={String(attendees.length)} /> : null}
+            {event.destination.trim() ? <Fact label={t('events.page.destination')} value={event.destination} /> : null}
+            {event.location.trim() ? <Fact label={t('events.page.location')} value={event.location} /> : null}
+            <AsideSection last>
+              {report.album_url ? (
+                <ExternalLink url={report.album_url} style={linkButton(true)}>
+                  {t('sortides.album')}
+                </ExternalLink>
+              ) : null}
+              <ButtonLink href={outing ? '/calendari' : '/esdeveniments'} label={outing ? t('public.ctaOutings') : t('nav.events')} variant="outline" block />
+              {organizer ? <Button label={t('sortides.edit')} variant="ghost" onPress={() => router.push(`/sortides/${event.id}/edit`)} /> : null}
+            </AsideSection>
+          </Aside>
+        }
+      />
 
-      {member ? (
-        <View style={{ gap: 8 }}>
-          <Text role="heading" aria-level={2} style={styles.h2}>
-            {t('sortides.attendees')}
-          </Text>
-          {attendees?.map((a) => (
-            <Text key={a.user_id} style={styles.p}>
-              {a.full_name}
-            </Text>
-          ))}
-          {report.guests ? <Text style={styles.p}>{t('sortides.guests', { guests: report.guests })}</Text> : null}
-        </View>
-      ) : null}
-
-      {organizer ? (
-        <Button label={t('sortides.edit')} variant="outline" onPress={() => router.push(`/sortides/${event.id}/edit`)} />
+      {others.length > 0 ? (
+        <SectionContainer style={{ borderTopWidth: 1, borderTopColor: colors.ink }} innerStyle={{ paddingVertical: clamp(56, 7, 104, width), gap: 32 }}>
+          <View style={styles.moreHead}>
+            <Headline line1={t(outing ? 'sortides.moreTitle' : 'esdeveniments.moreTitle')} line2={t(outing ? 'sortides.moreTitleAccent' : 'esdeveniments.moreTitleAccent')} size="band" />
+            <BackLink href={back.href} label={t('sortides.seeAll')} tone="paper" />
+          </View>
+          <Grid gap={clamp(16, 2, 24, width)} rowGap={32}>
+            {others.map((r) => (
+              <Cell key={r.eventId} basis={300}>
+                <ReportCard report={r} aspect={4 / 3} titleSize={28} />
+              </Cell>
+            ))}
+          </Grid>
+        </SectionContainer>
       ) : null}
 
       <Modal visible={enlarged !== null} transparent animationType="fade" onRequestClose={() => setEnlarged(null)}>
@@ -117,37 +206,16 @@ export default function ReportScreen() {
   );
 }
 
-function Page({ children }: { children: React.ReactNode }) {
-  return (
-    <ScrollView style={{ backgroundColor: colors.bg }} contentContainerStyle={styles.page}>
-      <View style={styles.inner}>{children}</View>
-    </ScrollView>
-  );
-}
-
 const styles = StyleSheet.create({
-  page: { padding: space.lg, alignItems: 'center' },
-  inner: { width: '100%', maxWidth: 820, gap: 16, paddingVertical: 32 },
-  h1: { fontFamily: fonts.heading, fontSize: 36, lineHeight: 42, color: colors.body },
-  h2: { fontFamily: fonts.heading, fontSize: 22, color: colors.body, marginTop: 8 },
-  date: { fontFamily: fonts.bodyMedium, fontSize: 16, color: colors.sub },
-  p: { fontFamily: fonts.body, fontSize: 17, lineHeight: 27, color: colors.body },
-  // One style object, not an array: expo-router's Link writes web styles straight to the <a>.
-  link: { fontFamily: fonts.bodySemiBold, fontSize: 16, color: colors.primary },
-  buttons: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
-  pill: {
-    fontFamily: fonts.bodySemiBold,
-    fontSize: 16,
-    color: colors.primary,
-    borderColor: colors.primary,
-    borderWidth: 1,
-    borderRadius: radius.pill,
-    paddingHorizontal: 20,
-    paddingVertical: 12,
-  },
-  gallery: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
-  photoWrap: { width: '48%', flexGrow: 1, maxWidth: 400 },
-  photo: { width: '100%', aspectRatio: 4 / 3, borderRadius: radius.md, backgroundColor: colors.tint },
-  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.88)', alignItems: 'center', justifyContent: 'center', padding: space.md },
+  heroTop: { flexDirection: 'row', justifyContent: 'space-between', flexWrap: 'wrap', gap: 16 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  photo: { width: '100%', aspectRatio: 4 / 5, backgroundColor: colors.placeholder, overflow: 'hidden' },
+  fill: { position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' },
+  names: { borderTopWidth: 2, borderTopColor: colors.ink },
+  name: { fontFamily: fonts.body, fontSize: 18, lineHeight: 26, color: colors.ink, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: colors.hairline },
+  p: { fontFamily: fonts.body, fontSize: 17, lineHeight: 27, color: colors.ink },
+  dateLine: { fontFamily: fonts.serif, fontSize: 34, lineHeight: 36, color: colors.ink },
+  moreHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: 24 },
+  backdrop: { flex: 1, backgroundColor: 'rgba(22,41,31,0.92)', alignItems: 'center', justifyContent: 'center', padding: space.md },
   big: { width: '100%', height: '100%' },
 });

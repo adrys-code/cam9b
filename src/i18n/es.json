@@ -415,9 +415,26 @@
     "sectionLinks": "Enlaces",
     "archiveTitle": "Las salidas",
     "archiveTitleAccent": "que hemos hecho",
-    "archiveLink": "Ver el archivo →"
+    "archiveLink": "Ver el archivo →",
+    "label": "(Archivo)",
+    "totals": {
+      "outings": "Salidas",
+      "photos": "Fotos"
+    },
+    "activity": "Actividad",
+    "allActivities": "Todas",
+    "latest": "La última",
+    "done": "Salida hecha",
+    "gallery": "Galería",
+    "track": "Mapa y track",
+    "participants": "Participantes",
+    "moreTitle": "Más salidas",
+    "moreTitleAccent": "de la temporada"
   },
   "esdeveniments": {
-    "archiveLink": "Eventos pasados →"
+    "archiveLink": "Eventos pasados →",
+    "done": "Ya hecho",
+    "moreTitle": "Más eventos",
+    "moreTitleAccent": "que hemos hecho"
   }
 }

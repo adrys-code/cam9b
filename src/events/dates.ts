@@ -137,3 +137,9 @@ export function timeRange(startsAt: string, endsAt: string | null): string {
   const e = endsAt ? utcToMadridParts(endsAt) : null;
   return e && e.date === s.date ? `${s.time}–${e.time}` : s.time;
 }
+
+/** "12 des." plus the year when it is not `nowYear` (always while pre-rendering, as formatEventDate). */
+export function shortDate(iso: string, lang: 'ca' | 'es', nowYear?: number): string {
+  const p = dayParts(iso, lang);
+  return nowYear !== undefined && p.year === String(nowYear) ? `${p.day} ${p.month}` : `${p.day} ${p.month} ${p.year}`;
+}

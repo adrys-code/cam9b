@@ -1,8 +1,10 @@
+import type { TFunction } from 'i18next';
+
 import { dayParts, durationHours } from '../dates';
 import { chipKindFor, gearItems, outingStats, placesInfo } from '../presentation';
 import type { EventRow } from '../types';
 
-const t = (k: string, o?: Record<string, unknown>) => (o ? `${k}:${JSON.stringify(o)}` : k);
+const t = ((k: string, o?: Record<string, unknown>) => (o ? `${k}:${JSON.stringify(o)}` : k)) as unknown as TFunction;
 
 function event(over: Partial<EventRow>): EventRow {
   return {
@@ -83,5 +85,13 @@ describe('gearItems', () => {
   it('splits the gear text into a checklist', () => {
     expect(gearItems('Crampons, piolet\nCasc;  frontal ')).toEqual(['Crampons', 'piolet', 'Casc', 'frontal']);
     expect(gearItems('   ')).toEqual([]);
+  });
+});
+
+describe('splitTitle', () => {
+  it('splits the headline on the first ": "', () => {
+    const { splitTitle } = jest.requireActual('../presentation');
+    expect(splitTitle('Pedraforca: per la canal: nord')).toEqual(['Pedraforca', 'per la canal: nord']);
+    expect(splitTitle('Rocobloc')).toEqual(['Rocobloc', '']);
   });
 });

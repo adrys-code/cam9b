@@ -1,7 +1,6 @@
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Image, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { useAuth } from '@/auth/AuthProvider';
 import { clamp, colors, fonts } from '@/theme/tokens';
@@ -9,28 +8,11 @@ import { Button } from '@/ui/Button';
 import { ButtonLink } from '@/ui/ButtonLink';
 import { Headline } from '@/ui/Headline';
 import { MonoLabel } from '@/ui/MonoLabel';
+import { Scrim } from '@/ui/Scrim';
 import { SectionContainer } from '@/ui/Section';
 import { Logo } from './Logo';
 import { SITE_PHOTOS } from './sitePhotos';
 import { useHydrated, useViewportWidth } from './useWide';
-
-/** Dark scrim over a photo so paper text stays readable (top a little, bottom a lot). */
-export function Scrim({ stops }: { stops: [number, number][] }) {
-  // Unique per set of stops: two scrims on one web page must not share an SVG id.
-  const id = `scrim-${stops.map(([o, a]) => `${o}-${a}`).join('-').replace(/\./g, '')}`;
-  return (
-    <Svg width="100%" height="100%" style={StyleSheet.absoluteFill} pointerEvents="none" aria-hidden preserveAspectRatio="none" viewBox="0 0 1 1">
-      <Defs>
-        <LinearGradient id={id} x1="0" y1="0" x2="0" y2="1">
-          {stops.map(([offset, opacity]) => (
-            <Stop key={offset} offset={offset} stopColor={colors.ink} stopOpacity={opacity} />
-          ))}
-        </LinearGradient>
-      </Defs>
-      <Rect x="0" y="0" width="1" height="1" fill={`url(#${id})`} />
-    </Svg>
-  );
-}
 
 /** Full-bleed photo hero of the home page: H1, intro and the two CTAs. */
 export function Hero() {

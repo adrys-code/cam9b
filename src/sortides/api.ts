@@ -1,7 +1,7 @@
 import type { Database } from '@/lib/database.types';
 import { supabase } from '@/lib/supabase';
 import { coverUrl, EVENT_COLUMNS } from '@/events/api';
-import type { EventRow, EventType } from '@/events/types';
+import { OUTING_TYPES, type EventRow, type EventType } from '@/events/types';
 
 import { photoUrl } from './photos';
 
@@ -15,6 +15,10 @@ export type ReportSummary = {
   startsAt: string;
   cover: string | null;
   type: EventType;
+  discipline: string | null;
+  photoCount: number;
+  /** The start of the crònica, for the featured card. */
+  excerpt: string;
 };
 
 export type ReportInput = {
@@ -43,15 +47,29 @@ function raise(error: { code?: string; message?: string } | null): void {
   throw new ReportError('common.error');
 }
 
-type SummaryRow = Pick<EventRow, 'id' | 'title' | 'starts_at' | 'cover_path' | 'type'> & {
-  outing_reports: { photos: string[] } | { photos: string[] }[] | null;
+type SummaryRow = Pick<EventRow, 'id' | 'title' | 'starts_at' | 'cover_path' | 'type' | 'discipline'> & {
+  outing_reports: { photos: string[]; body?: string | null } | { photos: string[]; body?: string | null }[] | null;
 };
 
-/** Events that have a report, newest first. Includes past `event`s too, not only outings. */
-export async function listReports(limit?: number): Promise<ReportSummary[]> {
+function excerptOf(body: string): string {
+  const text = body.replace(/\s+/g, ' ').trim();
+  return text.length > 240 ? `${text.slice(0, 237).trimEnd()}…` : text;
+}
+
+const REPORT_KINDS: Record<'outings' | 'events', EventType[]> = {
+  outings: OUTING_TYPES,
+  events: ['event', 'meeting'],
+};
+
+/**
+ * Events that have a report, newest first. `kind` 'outings' (the /sortides archive) asks only for
+ * outing types; 'events' (the /esdeveniments archive) only for events and meetings.
+ */
+export async function listReports({ kind = 'outings', limit }: { kind?: 'outings' | 'events'; limit?: number } = {}): Promise<ReportSummary[]> {
   let query = supabase
     .from('events')
-    .select('id, title, starts_at, cover_path, type, outing_reports!inner(photos)')
+    .select('id, title, starts_at, cover_path, type, discipline, outing_reports!inner(photos, body)')
+    .in('type', REPORT_KINDS[kind])
     .order('starts_at', { ascending: false });
   if (limit) query = query.limit(limit);
   const { data, error } = await query;
@@ -66,6 +84,9 @@ export async function listReports(limit?: number): Promise<ReportSummary[]> {
       startsAt: e.starts_at,
       cover: photo ? photoUrl(photo) : coverUrl(e.cover_path),
       type: e.type,
+      discipline: e.discipline ?? null,
+      photoCount: report?.photos?.length ?? 0,
+      excerpt: excerptOf(report?.body ?? ''),
     };
   });
 }

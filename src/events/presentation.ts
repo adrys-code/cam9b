@@ -1,10 +1,12 @@
+import type { TFunction } from 'i18next';
+
 import type { ChipKind } from '@/ui/Chip';
 import type { Stat } from '@/ui/StatsStrip';
 
 import { dayParts, durationHours, timeRange } from './dates';
 import { isOuting, type EventRow, type EventType } from './types';
 
-type T = (key: string, options?: Record<string, unknown>) => string;
+type T = TFunction;
 
 /** Chip colour by type: sortida ink, esdeveniment mustard, reunió outline (docs/DESIGN.md). */
 export function chipKindFor(type: EventType): ChipKind {
@@ -48,4 +50,10 @@ export function gearItems(gear: string): string[] {
 /** Destination, else location: the "zone" line of a row. */
 export function placeOf(e: Pick<EventRow, 'destination' | 'location'>): string {
   return e.destination.trim() || e.location.trim();
+}
+
+/** "Pedraforca: per la canal" → ["Pedraforca", "per la canal"]; no colon → [title, '']. */
+export function splitTitle(title: string): [string, string] {
+  const [a, ...b] = title.split(': ');
+  return b.length ? [a, b.join(': ')] : [title, ''];
 }
