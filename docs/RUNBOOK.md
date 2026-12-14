@@ -44,7 +44,10 @@ Todas las cuentas están a nombre de **Adrià** (titular). Ningún secreto vive 
 
 - **Web + BD:** automático en cada merge a `main` (`.github/workflows/deploy.yml`): tests → `supabase db push` + deploy de funciones → export web → Cloudflare Pages.
 - **Páginas con id (`/events/<id>`, `/sortides/<id>`, y sus `/edit`):** el export estático genera una sola página por ruta (`events/[id].html`); `public/_redirects` le dice a Cloudflare que sirva esa página para cualquier id (reescritura 200). `pnpm export:web` falla si se añade una ruta dinámica nueva sin su regla. Las rutas estáticas del mismo nivel (`/events/new`) van **antes** en `_redirects`, porque Cloudflare aplica las reglas aunque exista el fichero.
-- **Edge Functions:** `notify-membership` (solicitudes de socio) y `notify-event` (avisos de eventos: inscripción, aceptación, cambios). Las dos usan los mismos secretos SMTP.
+- **Edge Functions:** todas usan los mismos secretos SMTP y `SITE_URL`.
+  - `notify-membership` (solicitudes de socio) y `notify-event` (avisos de eventos: inscripción, aceptación, cambios).
+  - `notify-gear` (fase 3, requiere JWT): la app la llama tras reservar (`kind: 'reserved'`) y tras devolver con incidencia (`kind: 'incident'`); email a todos los admins, en su idioma. Solo el dueño de la reserva puede llamarla (si no, 403) y cada aviso sale una sola vez (`notified_reserved_at` / `notified_incident_at`, marcados de forma atómica antes de enviar). Responde `{sent: n}` o `{skipped: true}`.
+  - `gear-overdue` (fase 3, **pública**, desplegada con `--no-verify-jwt`): recuerda al socio que devuelva el material con la fecha de devolución pasada (fecha de Madrid) y aún en `reserved`/`picked_up`. La llama a diario (07:00 UTC) el job `gear-overdue` de `keepalive.yml`, con la URL y la anon key que ya usa el ping. Es pública a propósito, sin secreto nuevo: aunque cualquiera la llame, solo envía a cada socio sobre **sus propias** reservas realmente vencidas y como mucho una vez cada 20 h por reserva (`last_reminded_at`, marcado de forma atómica antes de enviar), así que llamarla más veces no manda más correos. Responde `{sent: n}`.
 - **Storage (fase 2):** `event-covers` y `report-photos` son públicos (portadas y fotos de crónicas); `minutes` (actas) es privado, solo socios. Cada usuario sube solo bajo su carpeta `<user id>/`.
 - **Android:** `git tag v0.1.0 && git push origin v0.1.0` → `android-release.yml` compila el APK firmado y crea la release en GitHub con el `.apk` adjunto.
 - **Instalar el APK:** abrir el enlace de la release en el móvil → descargar `cam9b-vX.Y.Z.apk` → permitir "instalar apps desconocidas" para el navegador → instalar. Las versiones nuevas se instalan encima sin perder la sesión (misma firma).
@@ -70,3 +73,17 @@ pnpm test && pnpm db:test    # tests de app y de BD (pgTAP)
 ```
 
 Los emails locales se ven en Mailpit: http://127.0.0.1:54324
+
+### Edge Functions en local
+
+```bash
+npx supabase functions serve --no-verify-jwt   # sirve todas las funciones en http://127.0.0.1:54321/functions/v1/
+# avisos de material (necesita el access_token de un socio dueño de la reserva):
+curl -X POST http://127.0.0.1:54321/functions/v1/notify-gear \
+  -H "Authorization: Bearer <access_token>" -H "Content-Type: application/json" \
+  -d '{"reservationId":"<id>","kind":"reserved"}'
+# recordatorio de vencidas (sin token):
+curl -X POST http://127.0.0.1:54321/functions/v1/gear-overdue -d '{}'
+```
+
+En local no hay `SMTP_HOST`, así que las funciones no envían nada: escriben `SMTP not configured, would send` con destinatario y asunto en el log de `functions serve`. Mailpit (http://127.0.0.1:54324) solo recoge los emails de Auth (verificación, contraseña). Para probar un envío real en local, crea `supabase/functions/.env` (no se sube a git) con los `SMTP_*` y pasa `--env-file supabase/functions/.env`. Para repetir `gear-overdue` sobre la misma reserva, pon `last_reminded_at` a `null` en la BD local.

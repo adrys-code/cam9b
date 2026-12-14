@@ -97,6 +97,32 @@
     "alreadyMember": "Ja ets soci del club.",
     "errors": {
       "alreadyPending": "Ja tens una sol·licitud pendent."
+    },
+    "fees": {
+      "title": "Quota {{year}}",
+      "titleAmount": "Quota {{year}} ({{amount}})",
+      "paid": "pagada",
+      "paidOn": "pagada ({{date}})",
+      "pending": "pendent",
+      "markPaid": "Marcar pagada",
+      "unmark": "Desmarcar",
+      "year": "Any",
+      "onlyPending": "Només pendents",
+      "count": "{{paid}} de {{total}} pagades",
+      "noAmount": "sense import",
+      "amount": "Import (€)",
+      "editAmount": "Canvia l'import",
+      "saveAmount": "Desa l'import",
+      "openYear": "Obrir {{year}}",
+      "paidOnLabel": "Data de pagament (AAAA-MM-DD)",
+      "note": "Nota (opcional)",
+      "savePayment": "Desa el pagament",
+      "noMembers": "No hi ha socis per mostrar.",
+      "errors": {
+        "notMember": "Aquesta persona no és sòcia.",
+        "date": "Escriu una data vàlida (AAAA-MM-DD).",
+        "amount": "Escriu un import vàlid en euros."
+      }
     }
   },
   "admin": {
@@ -115,6 +141,12 @@
     "errors": {
       "lastAdmin": "No pots treure l'últim administrador.",
       "notAuthorized": "No tens permís per fer això."
+    },
+    "tabs": {
+      "label": "Seccions d’administració",
+      "members": "Socis",
+      "requests": "Sol·licituds",
+      "material": "Material"
     }
   },
   "public": {
@@ -373,5 +405,118 @@
     },
     "sectionReport": "Crònica",
     "sectionLinks": "Enllaços"
+  },
+  "material": {
+    "errors": {
+      "notAllowed": "No tens permís per fer això.",
+      "notEnough": "No hi ha prou unitats lliures per a aquestes dates.",
+      "invalidDates": "Dates no vàlides: la recollida no pot ser en el passat ni el retorn abans de la recollida.",
+      "invalidQuantity": "La quantitat ha de ser com a mínim 1.",
+      "invalidState": "Aquesta reserva ja no es pot canviar així.",
+      "archived": "Aquest article està arxivat i no es pot reservar."
+    },
+    "categories": {
+      "rope": "Cordes",
+      "hardware": "Ferralla (mosquetons, cintes…)",
+      "protection": "Protecció",
+      "snow": "Neu",
+      "camping": "Acampada",
+      "other": "Altres"
+    },
+    "admin": {
+      "title": "Material",
+      "inventory": "Inventari",
+      "newItem": "+ Nou article",
+      "noItems": "Encara no hi ha cap article.",
+      "archived": "Arxivat",
+      "units": "{{count}} u.",
+      "edit": "Editar",
+      "editLabel": "Editar {{name}}",
+      "archive": "Arxivar",
+      "archiveLabel": "Arxivar {{name}}",
+      "unarchive": "Recuperar",
+      "unarchiveLabel": "Recuperar {{name}}",
+      "form": {
+        "newTitle": "Nou article",
+        "editTitle": "Edita l’article",
+        "name": "Nom",
+        "category": "Categoria",
+        "quantity": "Quantitat",
+        "notes": "Notes",
+        "photo": "Foto",
+        "addPhoto": "Afegeix una foto",
+        "changePhoto": "Canvia la foto",
+        "removePhoto": "Treu la foto",
+        "nameRequired": "Posa un nom a l’article.",
+        "quantityInvalid": "La quantitat ha de ser un nombre enter, com a mínim 1."
+      },
+      "open": {
+        "title": "Reserves obertes",
+        "none": "No hi ha cap reserva oberta.",
+        "overdue": "Vençuda",
+        "dates": "{{from}} → {{to}}",
+        "pickUp": "Recollit",
+        "return": "Retornat",
+        "incident": "Incidència (opcional)",
+        "confirmReturn": "Confirma el retorn",
+        "cancel": "Cancel·lar",
+        "incidentShown": "Incidència: {{text}}"
+      },
+      "status": {
+        "reserved": "Reservada",
+        "picked_up": "Recollida"
+      }
+    },
+    "title": "Material del club",
+    "intro": "Consulta què hi ha a la Masia i reserva-ho per a les teves dates.",
+    "membersOnly": "El material és per als socis.",
+    "becomeMember": "Fer-me soci",
+    "login": "Entra",
+    "dates": {
+      "heading": "Dates",
+      "hint": "Indica les dates per veure què hi ha lliure i poder reservar.",
+      "pickup": "Data de recollida",
+      "return": "Data de retorn",
+      "placeholder": "AAAA-MM-DD",
+      "badFormat": "Format AAAA-MM-DD (p. ex. 2027-03-15).",
+      "returnBeforePickup": "El retorn no pot ser abans de la recollida."
+    },
+    "filterLabel": "Categoria",
+    "all": "Tot",
+    "empty": "No hi ha material en aquesta categoria.",
+    "total": "Total: {{n}}",
+    "available": "{{n}} disponibles",
+    "photo": "Foto de {{name}}",
+    "reserve": "Reservar",
+    "needDates": "Tria les dates per reservar.",
+    "noneAvailable": "No en queda cap per a aquestes dates.",
+    "form": {
+      "title": "Reservar {{name}}",
+      "range": "Del {{from}} al {{to}}",
+      "qty": "Quantitat",
+      "qtyRange": "Entre 1 i {{max}}.",
+      "confirm": "Confirmar reserva"
+    },
+    "reserved": "Reserva feta! La trobaràs a «Les meves reserves».",
+    "mine": {
+      "title": "Les meves reserves",
+      "empty": "Encara no tens cap reserva.",
+      "line": "{{qty}} × {{name}}",
+      "range": "Del {{from}} al {{to}}",
+      "status": {
+        "reserved": "Reservada",
+        "picked_up": "Recollida",
+        "returned": "Retornada",
+        "cancelled": "Cancel·lada"
+      },
+      "overdue": "Retorn endarrerit",
+      "pickUp": "Recollit",
+      "cancel": "Cancel·lar",
+      "return": "Retornat",
+      "incident": "Incidències (opcional)",
+      "incidentHint": "Explica si s'ha fet malbé o falta alguna cosa.",
+      "confirmReturn": "Confirmar retorn",
+      "incidentSaved": "Incidència: {{text}}"
+    }
   }
 }

@@ -25,11 +25,14 @@ async function notify(requestId: string, kind: NotifyKind): Promise<void> {
   }
 }
 
-function raise(error: { code?: string; message?: string } | null): void {
+export function raise(error: { code?: string; message?: string } | null): void {
   if (!error) return;
   if (error.code === '23505') throw new MembershipError('membership.errors.alreadyPending');
   if (error.message?.includes('last admin')) throw new MembershipError('admin.errors.lastAdmin');
-  if (error.message?.includes('not authorized')) throw new MembershipError('admin.errors.notAuthorized');
+  if (error.code === '42501' || error.message?.includes('not authorized') || error.message?.includes('not allowed')) {
+    throw new MembershipError('admin.errors.notAuthorized');
+  }
+  if (error.message?.includes('not a member')) throw new MembershipError('membership.fees.errors.notMember');
   throw new MembershipError('common.error');
 }
 

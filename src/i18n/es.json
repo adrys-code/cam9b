@@ -97,6 +97,32 @@
     "alreadyMember": "Ya eres socio del club.",
     "errors": {
       "alreadyPending": "Ya tienes una solicitud pendiente."
+    },
+    "fees": {
+      "title": "Cuota {{year}}",
+      "titleAmount": "Cuota {{year}} ({{amount}})",
+      "paid": "pagada",
+      "paidOn": "pagada ({{date}})",
+      "pending": "pendiente",
+      "markPaid": "Marcar pagada",
+      "unmark": "Desmarcar",
+      "year": "Año",
+      "onlyPending": "Solo pendientes",
+      "count": "{{paid}} de {{total}} pagadas",
+      "noAmount": "sin importe",
+      "amount": "Importe (€)",
+      "editAmount": "Cambiar el importe",
+      "saveAmount": "Guardar el importe",
+      "openYear": "Abrir {{year}}",
+      "paidOnLabel": "Fecha de pago (AAAA-MM-DD)",
+      "note": "Nota (opcional)",
+      "savePayment": "Guardar el pago",
+      "noMembers": "No hay socios para mostrar.",
+      "errors": {
+        "notMember": "Esta persona no es socia.",
+        "date": "Escribe una fecha válida (AAAA-MM-DD).",
+        "amount": "Escribe un importe válido en euros."
+      }
     }
   },
   "admin": {
@@ -115,6 +141,12 @@
     "errors": {
       "lastAdmin": "No puedes quitar al último administrador.",
       "notAuthorized": "No tienes permiso para hacer esto."
+    },
+    "tabs": {
+      "label": "Secciones de administración",
+      "members": "Socios",
+      "requests": "Solicitudes",
+      "material": "Material"
     }
   },
   "public": {
@@ -373,5 +405,118 @@
     },
     "sectionReport": "Crónica",
     "sectionLinks": "Enlaces"
+  },
+  "material": {
+    "errors": {
+      "notAllowed": "No tienes permiso para hacer esto.",
+      "notEnough": "No hay suficientes unidades libres para estas fechas.",
+      "invalidDates": "Fechas no válidas: la recogida no puede ser en el pasado ni la devolución antes de la recogida.",
+      "invalidQuantity": "La cantidad debe ser como mínimo 1.",
+      "invalidState": "Esta reserva ya no se puede cambiar así.",
+      "archived": "Este artículo está archivado y no se puede reservar."
+    },
+    "categories": {
+      "rope": "Cuerdas",
+      "hardware": "Ferretería (mosquetones, cintas…)",
+      "protection": "Protección",
+      "snow": "Nieve",
+      "camping": "Acampada",
+      "other": "Otros"
+    },
+    "admin": {
+      "title": "Material",
+      "inventory": "Inventario",
+      "newItem": "+ Nuevo artículo",
+      "noItems": "Aún no hay ningún artículo.",
+      "archived": "Archivado",
+      "units": "{{count}} u.",
+      "edit": "Editar",
+      "editLabel": "Editar {{name}}",
+      "archive": "Archivar",
+      "archiveLabel": "Archivar {{name}}",
+      "unarchive": "Recuperar",
+      "unarchiveLabel": "Recuperar {{name}}",
+      "form": {
+        "newTitle": "Nuevo artículo",
+        "editTitle": "Editar artículo",
+        "name": "Nombre",
+        "category": "Categoría",
+        "quantity": "Cantidad",
+        "notes": "Notas",
+        "photo": "Foto",
+        "addPhoto": "Añadir una foto",
+        "changePhoto": "Cambiar la foto",
+        "removePhoto": "Quitar la foto",
+        "nameRequired": "Pon un nombre al artículo.",
+        "quantityInvalid": "La cantidad debe ser un número entero, como mínimo 1."
+      },
+      "open": {
+        "title": "Reservas abiertas",
+        "none": "No hay ninguna reserva abierta.",
+        "overdue": "Vencida",
+        "dates": "{{from}} → {{to}}",
+        "pickUp": "Recogido",
+        "return": "Devuelto",
+        "incident": "Incidencia (opcional)",
+        "confirmReturn": "Confirmar la devolución",
+        "cancel": "Cancelar",
+        "incidentShown": "Incidencia: {{text}}"
+      },
+      "status": {
+        "reserved": "Reservada",
+        "picked_up": "Recogida"
+      }
+    },
+    "title": "Material del club",
+    "intro": "Consulta qué hay en la Masia y resérvalo para tus fechas.",
+    "membersOnly": "El material es para los socios.",
+    "becomeMember": "Hacerme socio",
+    "login": "Entra",
+    "dates": {
+      "heading": "Fechas",
+      "hint": "Indica las fechas para ver qué hay libre y poder reservar.",
+      "pickup": "Fecha de recogida",
+      "return": "Fecha de devolución",
+      "placeholder": "AAAA-MM-DD",
+      "badFormat": "Formato AAAA-MM-DD (p. ej. 2027-03-15).",
+      "returnBeforePickup": "La devolución no puede ser antes de la recogida."
+    },
+    "filterLabel": "Categoría",
+    "all": "Todo",
+    "empty": "No hay material en esta categoría.",
+    "total": "Total: {{n}}",
+    "available": "{{n}} disponibles",
+    "photo": "Foto de {{name}}",
+    "reserve": "Reservar",
+    "needDates": "Elige las fechas para reservar.",
+    "noneAvailable": "No queda ninguno para estas fechas.",
+    "form": {
+      "title": "Reservar {{name}}",
+      "range": "Del {{from}} al {{to}}",
+      "qty": "Cantidad",
+      "qtyRange": "Entre 1 y {{max}}.",
+      "confirm": "Confirmar reserva"
+    },
+    "reserved": "¡Reserva hecha! La encontrarás en «Mis reservas».",
+    "mine": {
+      "title": "Mis reservas",
+      "empty": "Todavía no tienes ninguna reserva.",
+      "line": "{{qty}} × {{name}}",
+      "range": "Del {{from}} al {{to}}",
+      "status": {
+        "reserved": "Reservada",
+        "picked_up": "Recogida",
+        "returned": "Devuelta",
+        "cancelled": "Cancelada"
+      },
+      "overdue": "Devolución atrasada",
+      "pickUp": "Recogido",
+      "cancel": "Cancelar",
+      "return": "Devuelto",
+      "incident": "Incidencias (opcional)",
+      "incidentHint": "Explica si se ha estropeado o falta algo.",
+      "confirmReturn": "Confirmar devolución",
+      "incidentSaved": "Incidencia: {{text}}"
+    }
   }
 }
