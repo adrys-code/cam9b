@@ -656,9 +656,7 @@
         "changePhoto": "Canvia la foto",
         "removePhoto": "Treu la foto",
         "nameRequired": "Posa un nom a l’article.",
-        "quantityInvalid": "La quantitat ha de ser un nombre enter, com a mínim 1.",
-        "catalogKey": "Element del catàleg",
-        "catalogKeyHint": "Si l'enllaces a un element de «Què cal portar», les sortides que el demanin diran als socis que el club en presta. Toca'l un altre cop per treure l'enllaç."
+        "quantityInvalid": "La quantitat ha de ser un nombre enter, com a mínim 1."
       },
       "open": {
         "title": "Reserves obertes",

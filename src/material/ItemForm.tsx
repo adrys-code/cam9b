@@ -5,12 +5,10 @@ import { useTranslation } from 'react-i18next';
 import { Image, StyleSheet, View } from 'react-native';
 import { z } from 'zod';
 
-import { GEAR_GROUPS, sortedGearKeys } from '@/events/gearCatalog';
 import { pickPhotos } from '@/sortides/photos';
 import { colors, radius, space } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
 import { SegmentedChoice } from '@/ui/Choice';
-import { MonoLabel } from '@/ui/MonoLabel';
 import { Body, Notice } from '@/ui/Text';
 import { TextField } from '@/ui/TextField';
 import { gearPhotoUrl, GearError, uploadGearPhoto } from './api';
@@ -26,7 +24,7 @@ const itemFormSchema = z.object({
     .refine((v) => /^\d+$/.test(v) && Number(v) >= 1, 'material.admin.form.quantityInvalid'),
   notes: z.string(),
   photoPath: z.string().nullable(),
-  // Outing gear catalog entry this item lends (e.g. "iceAxe"), or null.
+  // Outing gear catalog entry this item lends (e.g. "iceAxe"), or null. Not editable here: kept as is on save.
   catalogKey: z.string().nullable(),
 });
 
@@ -41,7 +39,7 @@ type Props = {
 };
 
 export function ItemForm({ userId, item, onSubmit, onCancel }: Props) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const { control, handleSubmit, setValue, formState } = useForm<ItemFormValues>({
@@ -147,25 +145,6 @@ export function ItemForm({ userId, item, onSubmit, onCancel }: Props) {
           />
         )}
       />
-      <Controller
-        control={control}
-        name="catalogKey"
-        render={({ field }) => (
-          <View style={styles.catalog}>
-            <MonoLabel size={11}>{t('material.admin.form.catalogKey')}</MonoLabel>
-            <Body style={styles.hint}>{t('material.admin.form.catalogKeyHint')}</Body>
-            {GEAR_GROUPS.map((g) => (
-              <SegmentedChoice<string>
-                key={g.key}
-                label={t(`events.gearCatalog.groups.${g.key}`)}
-                options={sortedGearKeys(g.items, t, i18n.language).map((k) => ({ value: k, label: t(`events.gearCatalog.items.${k}`) }))}
-                value={field.value ?? ''}
-                onChange={(k) => field.onChange(k === field.value ? null : k)}
-              />
-            ))}
-          </View>
-        )}
-      />
       <View style={styles.photoRow}>
         {photo ? (
           <Image source={{ uri: photo }} style={styles.thumb} accessibilityLabel={t('material.admin.form.photo')} />
@@ -208,8 +187,6 @@ const styles = StyleSheet.create({
   },
   heading: { fontWeight: '600' },
   notes: { minHeight: 96, paddingVertical: space.sm },
-  catalog: { gap: space.sm },
-  hint: { fontSize: 14, color: colors.sub },
   photoRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.md },
   thumb: { width: 120, height: 120, borderRadius: radius.sm, backgroundColor: colors.tint },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
