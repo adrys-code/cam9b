@@ -14,7 +14,7 @@ import { Page } from '@/ui/Screen';
 // The top strip scrolls away; the header (index 1) sticks to the top.
 export default function HomeScreen() {
   return (
-    <Page footer="full" stickyHeaderIndices={[1]}>
+    <Page stickyHeaderIndices={[1]}>
       <TopStrip />
       <PublicHeader />
       <Hero />

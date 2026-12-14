@@ -35,6 +35,8 @@ jest.mock('@/ui/map/MapView', () => {
   };
 });
 // Read-only maps are Google's keyless iframe embed: render the real web component.
+// The site footer (same on every page) repeats nav labels and the club's address; keep queries on the page.
+jest.mock('@/public/SiteFooter', () => ({ SiteFooter: () => null }));
 jest.mock('@/ui/map/GoogleMapEmbed', () => jest.requireActual('@/ui/map/GoogleMapEmbed.web'));
 jest.mock('@/events/trackApi', () => ({
   loadGpx: jest.fn().mockResolvedValue(null),
