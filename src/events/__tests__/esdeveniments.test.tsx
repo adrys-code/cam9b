@@ -65,3 +65,10 @@ it('shows past events and meetings as cards, the ones with a crònica linking to
   expect(screen.getByTestId('link:/events/j1')).toContainElement(screen.getByText('Junta de juny'));
   expect(listReports).toHaveBeenCalledWith({ kind: 'events' });
 });
+
+it('opens with the title only, without the "(Esdeveniments)" eyebrow', async () => {
+  await render(<EventsScreen />);
+  expect(await screen.findByText('Assemblea anual')).toBeTruthy();
+  expect(screen.queryByText('(Esdeveniments)')).toBeNull();
+  expect(screen.getAllByRole('header').length).toBeGreaterThan(0);
+});

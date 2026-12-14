@@ -38,8 +38,7 @@ export default function EventsScreen() {
 
   return (
     <Page>
-      <SectionContainer innerStyle={{ paddingTop: clamp(48, 7, 104, width), paddingBottom: 32, gap: 20 }}>
-        <MonoLabel em={0.16}>{t('esdeveniments.label')}</MonoLabel>
+      <SectionContainer innerStyle={{ paddingTop: clamp(48, 7, 104, width), paddingBottom: 32 }}>
         <Headline line1={t('esdeveniments.title')} line2={t('esdeveniments.titleAccent')} size="page" level={1} />
       </SectionContainer>
 
