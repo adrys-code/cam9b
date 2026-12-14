@@ -312,7 +312,21 @@
       "federated": "Federado/a",
       "accept": "Aceptar",
       "reject": "Rechazar",
-      "whoGoes": "Quién va"
+      "whoGoes": "Quién va",
+      "open": "Inscripciones abiertas",
+      "signedUpLabel": "Inscritos",
+      "freePlaces_one": "{{count}} plaza libre",
+      "freePlaces_other": "{{count}} plazas libres",
+      "aboutOuting": "La salida",
+      "gearTitle": "Qué hay que llevar",
+      "aboutEvent": "De qué va",
+      "forMembers": "Para socios",
+      "openToAll": "Abierto a todo el mundo",
+      "goingLabel": "Asistencia",
+      "directions": "Cómo llegar",
+      "alsoTitle": "También",
+      "alsoTitleAccent": "en el calendario",
+      "addToCalendar": "Añadir al calendario"
     },
     "minutes": {
       "title": "Acta",

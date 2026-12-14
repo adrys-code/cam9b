@@ -67,7 +67,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
   },
-  title: { fontFamily: fonts.heading, fontSize: 20, color: colors.primary },
+  title: { fontFamily: fonts.condensed, fontSize: 24, lineHeight: 26, textTransform: 'uppercase', color: colors.ink },
   row: { gap: space.xs, paddingVertical: space.sm, borderTopWidth: 1, borderTopColor: colors.border },
   name: { fontFamily: fonts.bodySemiBold, fontSize: 16, color: colors.body },
   badges: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.xs },

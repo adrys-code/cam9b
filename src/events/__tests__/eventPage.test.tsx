@@ -39,6 +39,7 @@ jest.mock('@/events/api', () => {
     joinOuting: jest.fn(),
     rsvp: jest.fn(),
     leaveEvent: jest.fn(),
+    listUpcoming: jest.fn().mockResolvedValue([]),
     decideParticipant: jest.fn(),
     saveMinutes: jest.fn(),
     minutesFileUrl: jest.fn(),
@@ -235,4 +236,33 @@ it('shows a rejected participant their status, with no join or leave', async () 
   expect(await screen.findByText('Rebutjat')).toBeTruthy();
   expect(screen.queryByRole('button', { name: "M'hi apunto" })).toBeNull();
   expect(screen.queryByRole('button', { name: 'Em dono de baixa' })).toBeNull();
+});
+
+it('shows only the outing stats we have, the free places and the gear checklist', async () => {
+  auth('anon');
+  mocked.getEvent.mockResolvedValue({ ...outing, gear: 'Crampons, piolet', difficulty: 'hard' });
+  await render(<EventPage />);
+  expect(await screen.findByText('7 places lliures')).toBeTruthy();
+  expect(screen.getByText('Crampons')).toBeTruthy();
+  expect(screen.getByText('piolet')).toBeTruthy();
+  expect(screen.getByText('Difícil')).toBeTruthy();
+  expect(screen.queryByText('—')).toBeNull();
+  expect(screen.queryByText(/Distància|Desnivell/)).toBeNull();
+});
+
+it('says when the outing is full (waiting list)', async () => {
+  auth('anon');
+  mocked.getCounts.mockResolvedValue({ accepted: 10, pending: 2, going: 0 });
+  await render(<EventPage />);
+  expect((await screen.findAllByText('Plaça en espera')).length).toBeGreaterThan(0);
+});
+
+it('lays out a meeting as members-only, with our RSVP buttons', async () => {
+  auth('member', 'u1');
+  mocked.getEvent.mockResolvedValue({ ...outing, type: 'meeting', title: 'Assemblea', max_places: null, location: 'Masia de la Guineueta' });
+  await render(<EventPage />);
+  expect(await screen.findByText('Assemblea')).toBeTruthy();
+  expect(screen.getByText('Per a socis')).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Hi aniré' })).toBeTruthy();
+  expect(screen.getByRole('link', { name: 'Com arribar →' })).toBeTruthy();
 });

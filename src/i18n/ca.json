@@ -312,7 +312,21 @@
       "federated": "Federat/da",
       "accept": "Acceptar",
       "reject": "Rebutjar",
-      "whoGoes": "Qui hi va"
+      "whoGoes": "Qui hi va",
+      "open": "Inscripcions obertes",
+      "signedUpLabel": "Inscrits",
+      "freePlaces_one": "{{count}} plaça lliure",
+      "freePlaces_other": "{{count}} places lliures",
+      "aboutOuting": "La sortida",
+      "gearTitle": "Què cal portar",
+      "aboutEvent": "De què va",
+      "forMembers": "Per a socis",
+      "openToAll": "Obert a tothom",
+      "goingLabel": "Assistència",
+      "directions": "Com arribar",
+      "alsoTitle": "També",
+      "alsoTitleAccent": "al calendari",
+      "addToCalendar": "Afegir al calendari"
     },
     "minutes": {
       "title": "Acta",

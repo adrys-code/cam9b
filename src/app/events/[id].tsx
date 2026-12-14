@@ -13,22 +13,24 @@ import {
   getWhatsappLink,
   joinOuting,
   leaveEvent,
+  listUpcoming,
   listParticipants,
   minutesFileUrl,
   rsvp,
 } from '@/events/api';
 import { isPast } from '@/events/dates';
-import { EventDetails } from '@/events/EventDetails';
+import { GatheringDetail, OutingDetail } from '@/events/EventLayouts';
+import { buildIcs, downloadIcs, icsFileName } from '@/events/ics';
 import { MinutesSection } from '@/events/MinutesSection';
 import { OrganizerPanel } from '@/events/OrganizerPanel';
 import { ParticipationPanel } from '@/events/ParticipationPanel';
-import { buildShareMessage, shareEvent } from '@/events/share';
+import { buildShareMessage, eventUrl, shareEvent } from '@/events/share';
 import { isOuting, type EventCounts, type EventRow, type Participant, type ParticipantStatus } from '@/events/types';
 import { env } from '@/lib/env';
 import { supabase } from '@/lib/supabase';
 import { useLoader } from '@/lib/useLoader';
 import { Button } from '@/ui/Button';
-import { Screen } from '@/ui/Screen';
+import { Page, Screen } from '@/ui/Screen';
 import { Body, Notice, Title } from '@/ui/Text';
 
 type Loaded =
@@ -41,14 +43,15 @@ type Loaded =
       counts: EventCounts;
       whatsappUrl: string | null;
       hasReport: boolean;
+      wikilocUrl: string | null;
       participants: Participant[];
       minutesUrl: string | null;
     };
 
-/** Whether the outing already has a crònica (outing_reports is readable by whoever sees the event). */
-async function reportExists(id: string): Promise<boolean> {
-  const { data } = await supabase.from('outing_reports').select('event_id').eq('event_id', id).maybeSingle();
-  return !!data;
+/** The outing's crònica, if any (outing_reports is readable by whoever sees the event): its Wikiloc link for "Mapa i track". */
+async function findReport(id: string): Promise<{ wikiloc_url: string | null } | null> {
+  const { data } = await supabase.from('outing_reports').select('event_id, wikiloc_url').eq('event_id', id).maybeSingle();
+  return data ? { wikiloc_url: (data as { wikiloc_url: string | null }).wikiloc_url ?? null } : null;
 }
 
 async function loadPage(id: string | undefined, userId: string | null, role: Role): Promise<Loaded> {
@@ -56,18 +59,20 @@ async function loadPage(id: string | undefined, userId: string | null, role: Rol
   if (!event) return { event: null };
   const canManage = !!userId && (event.created_by === userId || role === 'admin');
   const isMember = role === 'member' || role === 'admin';
-  const [myStatus, counts, whatsappUrl, hasReport, participants, minutesUrl] = await Promise.all([
+  const [myStatus, counts, whatsappUrl, report, participants, minutesUrl] = await Promise.all([
     getMyStatus(event.id),
     getCounts(event.id),
     getWhatsappLink(event.id),
-    isOuting(event.type) ? reportExists(event.id) : Promise.resolve(false),
+    isOuting(event.type) ? findReport(event.id) : Promise.resolve(null),
     // event_participant_list is not executable by anon: only call it with a session. Organizers get
     // everyone; members get only accepted/going (the database filters).
     canManage || (!!userId && isMember) ? listParticipants(event.id) : Promise.resolve([]),
     event.minutes_path && isMember ? minutesFileUrl(event.minutes_path) : Promise.resolve(null),
   ]);
-  return { event, past: isPast(event.starts_at), myStatus, counts, whatsappUrl, hasReport, participants, minutesUrl };
+  return { event, past: isPast(event.starts_at), myStatus, counts, whatsappUrl, hasReport: !!report, wikilocUrl: report?.wikiloc_url ?? null, participants, minutesUrl };
 }
+
+const fetchUpcoming = () => listUpcoming(6);
 
 export default function EventPage() {
   const { t, i18n } = useTranslation();
@@ -91,6 +96,7 @@ export default function EventPage() {
     }
   }, [id, userId, role]);
   const { data, reload } = useLoader(fetchPage);
+  const { data: upcoming } = useLoader(fetchUpcoming);
 
   // Wait for the session: fetched as anon, a private event would flash "not found" to a member.
   if (authLoading || data === undefined) {
@@ -131,7 +137,7 @@ export default function EventPage() {
     );
   }
 
-  const { event, past, counts, whatsappUrl, hasReport, participants, minutesUrl } = data;
+  const { event, past, counts, whatsappUrl, hasReport, wikilocUrl, participants, minutesUrl } = data;
   const myStatus = statusOverride && statusOverride.userId === userId ? statusOverride.status : data.myStatus;
   const actions = availableActions({
     type: event.type,
@@ -175,27 +181,34 @@ export default function EventPage() {
 
   const showMinutes = event.type === 'meeting' && isMember && (past || !!event.minutes_text || !!minutesUrl);
 
-  return (
-    <Screen maxWidth={640}>
-      <EventDetails event={event} counts={counts} lang={lang} />
+  const addToCalendar = () => {
+    downloadIcs(buildIcs(event, { url: eventUrl(env.siteUrl, event.id), now: Date.now() }), icsFileName(event.title));
+  };
+
+  const panel = (
+    <ParticipationPanel
+      eventId={event.id}
+      actions={actions}
+      status={myStatus}
+      whatsappUrl={whatsappUrl}
+      hasReport={hasReport}
+      busy={busy}
+      onJoin={() => run(() => joinOuting(event.id))}
+      onLeave={() =>
+        run(async () => {
+          await leaveEvent(event.id);
+          return null;
+        })
+      }
+      onRsvp={(going) => run(() => rsvp(event.id, going))}
+      onShare={share}
+      onAddToCalendar={past ? undefined : addToCalendar}
+    />
+  );
+
+  const extras = (
+    <>
       {errorKey ? <Notice tone="error">{t(errorKey)}</Notice> : null}
-      <ParticipationPanel
-        eventId={event.id}
-        actions={actions}
-        status={myStatus}
-        whatsappUrl={whatsappUrl}
-        hasReport={hasReport}
-        busy={busy}
-        onJoin={() => run(() => joinOuting(event.id))}
-        onLeave={() =>
-          run(async () => {
-            await leaveEvent(event.id);
-            return null;
-          })
-        }
-        onRsvp={(going) => run(() => rsvp(event.id, going))}
-        onShare={share}
-      />
       {actions.includes('manage') ? (
         <OrganizerPanel participants={participants} decidable={isOuting(event.type)} busyUser={busyUser} onDecide={decide} />
       ) : isMember && participants.length > 0 ? (
@@ -211,6 +224,14 @@ export default function EventPage() {
           onSaved={reload}
         />
       ) : null}
-    </Screen>
+    </>
+  );
+
+  const more = (upcoming ?? []).filter((e) => e.id !== event.id);
+  const common = { event, past, counts, lang, actions: panel, extras, more } as const;
+  return (
+    <Page>
+      {isOuting(event.type) ? <OutingDetail {...common} wikilocUrl={wikilocUrl} /> : <GatheringDetail {...common} />}
+    </Page>
   );
 }
