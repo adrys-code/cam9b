@@ -127,6 +127,21 @@ describe('EventForm', () => {
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
+  it('a hidden outing track never blocks a meeting submit', async () => {
+    const onSubmit = jest.fn().mockResolvedValue(undefined);
+    await render(<EventForm onSubmit={onSubmit} />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Sortida' }));
+    await fireEvent.press(screen.getByRole('radio', { name: 'Oficial' }));
+    await fireEvent.changeText(label('Enllaç de Wikiloc'), 'https://example.com');
+    await fireEvent.press(screen.getByRole('button', { name: 'Esdeveniment' }));
+    await fireEvent.press(screen.getByRole('radio', { name: 'Reunió' }));
+    await fireEvent.changeText(label('Títol'), 'Assemblea');
+    await fireEvent.changeText(label('Data (AAAA-MM-DD)'), '2027-03-14');
+    await fireEvent.changeText(label('Hora (HH:MM)'), '19:00');
+    await fireEvent.press(screen.getByRole('button', { name: 'Publicar' }));
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ type: 'meeting', trackUrl: '', trackFile: null }), null));
+  });
+
   it('?kind=sortida preselects the first step', async () => {
     await render(<EventForm initialKind="sortida" onSubmit={jest.fn()} />);
     expect(screen.getByRole('radio', { name: 'Oficial' })).toBeTruthy();

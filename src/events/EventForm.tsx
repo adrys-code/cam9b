@@ -81,6 +81,9 @@ export function EventForm({
     if (!isOuting(next)) {
       setValue('whatsappUrl', '');
       setValue('maxPlaces', undefined);
+      setValue('trackUrl', '');
+      setValue('trackFile', null);
+      setValue('trackPath', null);
     }
   };
 
