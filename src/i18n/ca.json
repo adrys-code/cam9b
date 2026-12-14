@@ -1,0 +1,141 @@
+{
+  "common": {
+    "appName": "CAM 9B",
+    "clubName": "Centre d'Activitats de Muntanya 9 Barris",
+    "save": "Desa",
+    "saved": "Desat",
+    "cancel": "Cancel·la",
+    "loading": "Carregant…",
+    "back": "Torna",
+    "error": "Alguna cosa ha fallat. Torna-ho a provar.",
+    "language": "Idioma",
+    "languages": {
+      "ca": "Català",
+      "es": "Castellano"
+    },
+    "yes": "Sí",
+    "no": "No"
+  },
+  "nav": {
+    "about": "Qui som",
+    "activities": "Activitats",
+    "calendar": "Calendari",
+    "location": "On som",
+    "instagram": "Instagram",
+    "login": "Entrar",
+    "profile": "Perfil",
+    "membership": "Fer-me soci",
+    "admin": "Administració",
+    "logout": "Tancar sessió"
+  },
+  "auth": {
+    "email": "Correu electrònic",
+    "password": "Contrasenya",
+    "confirmPassword": "Repeteix la contrasenya",
+    "fullName": "Nom i cognoms",
+    "loginTitle": "Entra al CAM 9B",
+    "loginButton": "Entrar",
+    "registerTitle": "Crea el teu compte",
+    "registerButton": "Crear compte",
+    "google": "Continua amb Google",
+    "or": "o",
+    "noAccount": "No tens compte? Registra't",
+    "haveAccount": "Ja tens compte? Entra",
+    "forgot": "Has oblidat la contrasenya?",
+    "forgotTitle": "Recupera la contrasenya",
+    "forgotButton": "Envia'm l'enllaç",
+    "forgotSent": "Si el correu existeix, t'hem enviat un enllaç per canviar la contrasenya.",
+    "resetTitle": "Nova contrasenya",
+    "resetButton": "Canvia la contrasenya",
+    "resetDone": "Contrasenya canviada.",
+    "checkEmail": "T'hem enviat un correu per confirmar el compte. Obre l'enllaç per acabar el registre.",
+    "resend": "Reenviar el correu",
+    "resent": "Correu reenviat.",
+    "callbackWorking": "Validant l'enllaç…",
+    "callbackFailed": "L'enllaç no és vàlid o ha caducat.",
+    "errors": {
+      "invalidEmail": "Escriu un correu vàlid.",
+      "passwordTooShort": "Mínim 8 caràcters.",
+      "passwordRequired": "Escriu la contrasenya.",
+      "passwordsDontMatch": "Les contrasenyes no coincideixen.",
+      "nameRequired": "Escriu el teu nom.",
+      "invalidCredentials": "Correu o contrasenya incorrectes.",
+      "emailNotConfirmed": "Encara no has confirmat el correu.",
+      "userExists": "Ja hi ha un compte amb aquest correu.",
+      "rateLimited": "Massa intents. Espera una mica i torna-ho a provar."
+    }
+  },
+  "profile": {
+    "title": "El meu perfil",
+    "phone": "Telèfon",
+    "federated": "Estic federat/da",
+    "licenceNumber": "Número de llicència",
+    "licenceExpiresOn": "Caducitat de la llicència (AAAA-MM-DD)",
+    "changeAvatar": "Canvia la foto",
+    "roles": {
+      "user": "Usuari registrat",
+      "member": "Soci/a",
+      "admin": "Administrador/a"
+    },
+    "errors": {
+      "phone": "Escriu un telèfon vàlid.",
+      "licenceDate": "Escriu una data vàlida (AAAA-MM-DD).",
+      "avatar": "No s'ha pogut pujar la foto."
+    }
+  },
+  "membership": {
+    "title": "Fer-me soci",
+    "intro": "Omple la sol·licitud i l'administració del club la revisarà.",
+    "motivation": "Per què vols fer-te soci?",
+    "submit": "Envia la sol·licitud",
+    "pending": "La teva sol·licitud està pendent de revisió.",
+    "rejected": "La teva última sol·licitud no s'ha acceptat. Pots tornar-la a enviar.",
+    "alreadyMember": "Ja ets soci del club.",
+    "errors": {
+      "alreadyPending": "Ja tens una sol·licitud pendent."
+    }
+  },
+  "admin": {
+    "requestsTitle": "Sol·licituds de soci",
+    "membersTitle": "Socis",
+    "noRequests": "No hi ha sol·licituds pendents.",
+    "approve": "Aprovar",
+    "reject": "Rebutjar",
+    "remove": "Treure de soci",
+    "makeAdmin": "Fer admin",
+    "removeAdmin": "Treure admin",
+    "confirmRemove": "Segur que vols treure {{name}} de soci?",
+    "federated": "Federat/da",
+    "notFederated": "No federat/da",
+    "requestedOn": "Sol·licitat el {{date}}",
+    "errors": {
+      "lastAdmin": "No pots treure l'últim administrador.",
+      "notAuthorized": "No tens permís per fer això."
+    }
+  },
+  "public": {
+    "eyebrow": "Centre d'Activitats de Muntanya · Nou Barris",
+    "heroTitle": "La muntanya comença a la Guineueta",
+    "heroText": "Organitzem sortides, compartim material i ens trobem a la Masia.",
+    "ctaOutings": "Properes sortides",
+    "ctaJoin": "Vull ser soci",
+    "aboutEyebrow": "Qui som",
+    "aboutTitle": "Un club de muntanya de barri",
+    "aboutText": "[Text de presentació del club: història, valors i què fem.]",
+    "aboutOpen": "Les sortides oficials són obertes a tothom: és la millor manera de conèixer-nos abans de fer-te soci.",
+    "activities": {
+      "hiking": "Senderisme",
+      "hikingText": "Rutes de dia i travesses pel Pirineu i el prelitoral.",
+      "trail": "Trail run",
+      "trailText": "Entrenaments i curses de muntanya en grup.",
+      "climbing": "Escalada",
+      "climbingText": "Roca, vies llargues i sessions per aprendre.",
+      "gear": "Material",
+      "gearText": "Els socis tenen accés al material del club per a cada sortida."
+    },
+    "calendarEmpty": "Aviat publicarem les properes sortides.",
+    "locationName": "Masia de la Guineueta",
+    "locationCity": "Nou Barris, Barcelona",
+    "openMap": "Obrir el mapa"
+  }
+}

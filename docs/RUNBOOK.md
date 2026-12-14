@@ -1,0 +1,63 @@
+# cam9b · Runbook
+
+Todas las cuentas están a nombre de **Adrià** (titular). Ningún secreto vive en el repo, que es público.
+
+## Mapa de servicios
+
+| Servicio | Para qué | Plan | Dónde se gestiona |
+|---|---|---|---|
+| GitHub `adrys-code/cam9b` | Código, CI/CD, releases del APK | Free, repo público (Actions ilimitado) | github.com → Settings → Secrets and variables → Actions |
+| Supabase | BD, login, fotos, Edge Functions | Free (se pausa tras 7 días sin uso; lo evita `keepalive.yml`) | supabase.com/dashboard |
+| Cloudflare Pages `cam9b` | Web en `https://cam9b.pages.dev` | Free | dash.cloudflare.com → Workers & Pages |
+| Google Cloud (OAuth) | "Continuar con Google" | Gratis | console.cloud.google.com → APIs & Services → Credentials |
+| Gmail (SMTP) | Emails de verificación, contraseña y altas | Gratis (~500/día) | myaccount.google.com → Seguridad → Contraseñas de aplicación |
+
+## Secretos de GitHub Actions
+
+| Secreto | De dónde sale |
+|---|---|
+| `SUPABASE_ACCESS_TOKEN` | supabase.com → Account → Access Tokens |
+| `SUPABASE_PROJECT_REF` | Dashboard del proyecto → Project Settings → General → Reference ID |
+| `SUPABASE_DB_PASSWORD` | La contraseña de BD elegida al crear el proyecto |
+| `EXPO_PUBLIC_SUPABASE_URL` | Project Settings → API → Project URL |
+| `EXPO_PUBLIC_SUPABASE_ANON_KEY` | Project Settings → API → `anon` / publishable key (es pública por diseño; la seguridad la dan las políticas RLS) |
+| `CLOUDFLARE_API_TOKEN` | Cloudflare → My Profile → API Tokens → plantilla "Edit Cloudflare Workers" (o permiso *Cloudflare Pages: Edit*) |
+| `CLOUDFLARE_ACCOUNT_ID` | Cloudflare → Workers & Pages → panel derecho "Account ID" |
+| `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD` | `scripts/create-android-keystore.sh` (una sola vez) |
+
+## Configuración de Supabase (una vez)
+
+1. **Auth → URL Configuration:** Site URL `https://cam9b.pages.dev`; Redirect URLs: `https://cam9b.pages.dev/auth/callback`, `https://cam9b.pages.dev/**`, `cam9b://auth/callback`, `cam9b://auth/callback**`, `http://localhost:8081/auth/callback`.
+2. **Auth → Providers → Email:** "Confirm email" activado.
+3. **Auth → Providers → Google:** Client ID y Secret del cliente OAuth "Web application" de Google. En Google, *Authorized redirect URI*: `https://<PROJECT_REF>.supabase.co/auth/v1/callback`.
+4. **Auth → SMTP Settings:** host `smtp.gmail.com`, puerto `465`, usuario = la cuenta de Gmail, contraseña = contraseña de aplicación, remitente "CAM 9B".
+5. **Auth → Email Templates:** pegar el contenido de `supabase/templates/confirm.html` en "Confirm signup" y el de `supabase/templates/recovery.html` en "Reset password" (asuntos: los de `supabase/config.jsonc`). Son enlaces `token_hash` que verifica `/auth/callback`: funcionan aunque el correo se abra en otro dispositivo, y desde la app Android también abren la web.
+6. **Edge Functions → Secrets:** `SITE_URL=https://cam9b.pages.dev`, `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=465`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM="CAM 9B <cuenta@gmail.com>"`. (Las Edge Functions bloquean los puertos 25 y 587: usar 465.)
+
+## Despliegue
+
+- **Web + BD:** automático en cada merge a `main` (`.github/workflows/deploy.yml`): tests → `supabase db push` + deploy de funciones → export web → Cloudflare Pages.
+- **Android:** `git tag v0.1.0 && git push origin v0.1.0` → `android-release.yml` compila el APK firmado y crea la release en GitHub con el `.apk` adjunto.
+- **Instalar el APK:** abrir el enlace de la release en el móvil → descargar `cam9b-vX.Y.Z.apk` → permitir "instalar apps desconocidas" para el navegador → instalar. Las versiones nuevas se instalan encima sin perder la sesión (misma firma).
+- **iPhone:** abrir `https://cam9b.pages.dev` en Safari → Compartir → "Añadir a pantalla de inicio".
+
+## Rotación y recuperación
+
+| Qué | Cómo |
+|---|---|
+| Contraseña de Gmail de aplicación | Revocar en Google, crear otra, actualizar en Supabase SMTP y en `SMTP_PASS`. |
+| Token de Cloudflare / Supabase | Crear uno nuevo, actualizar el secreto de GitHub, revocar el viejo. |
+| Keystore de Android | **No se puede rotar sin que todos reinstalen.** Copia en `~/.cam9b/cam9b-upload.jks` + guarda la contraseña en tu gestor de contraseñas. Haz una copia en un sitio seguro (p. ej. gestor de contraseñas con adjuntos). |
+| Proyecto Supabase pausado | Dashboard → "Restore project". Revisa que `keepalive.yml` esté en verde. |
+
+## Desarrollo local
+
+```bash
+pnpm install
+pnpm supabase start          # Docker; imprime URL y claves locales
+cp .env.example .env.local   # pega la anon key local
+pnpm web                     # http://localhost:8081
+pnpm test && pnpm db:test    # tests de app y de BD (pgTAP)
+```
+
+Los emails locales se ven en Mailpit: http://127.0.0.1:54324

@@ -64,7 +64,8 @@ Modelo: tabla de roles/permisos extensible (p. ej. `member_roles`) para añadir 
 ### 3.3 Parte pública
 - Orden de la home: portada → **Qui som** (primera sección) → actividades (**Senderisme, Trail run, Escalada, Material**; sin Esquí) → calendario → On som.
 - Qué es el club (texto ca/es), ubicación (Masia de la Guineueta, con mapa/enlace a Google Maps), enlace a Instagram, logo.
-- Calendario de eventos **públicos** y detalle de cada uno.
+- Calendario de eventos **públicos** y la página dedicada de cada uno.
+- Ubicación: La Masia de la Guineueta, 41.4376132, 2.1693254 ([Google Maps](https://www.google.com/maps/place/La+Masia+de+la+Guineueta/@41.4376132,2.1693254,17z)).
 - CTA: registrarse / pedir alta / apuntarse a salida oficial.
 - Debe ser indexable y rápida en web (es la cara del club).
 
@@ -91,6 +92,18 @@ Campos extra de salidas: destino, fecha/hora salida y vuelta, punto de encuentro
 6. El usuario puede darse de baja en cualquier estado.
 
 Calendario: vista mensual + lista de próximos; filtros por tipo.
+
+**Cada evento tiene su página dedicada** con URL propia (`/events/<id>`), que es la que se comparte por WhatsApp. Un evento público se ve sin login; uno privado pide entrar y ser socio. (Petición de Adrià, 2026-12-14.)
+
+### 3.4b Salidas hechas (crónicas)
+Sección propia **"Sortides" / "Salidas"** (página `/sortides`, con entrada en el menú) donde se ven **todas las salidas que se han ido haciendo**, de la más reciente a la más antigua, cada una **enlazada a su evento del calendario**. **Cada salida tiene su página dedicada** (`/sortides/<id>`), enlazada desde y hacia la página de su evento. La home muestra solo las 3 últimas con un enlace "Veure totes les sortides".
+- Campos: evento (obligatorio, una crónica por evento), descripción libre ("crónica"), enlace a la ruta de **Wikiloc**, **quién fue** (por defecto los aceptados del evento, editable), enlace al **álbum de fotos** (Google Photos, etc.) y unas pocas fotos subidas (máx. ~6, comprimidas).
+- La escribe el organizador del evento (o un admin); cualquier asistente podría añadir fotos *(propuesta)*.
+- Visibilidad: hereda la del evento. Las crónicas de **salidas oficiales** son públicas y salen en la sección pública Sortides (y las 3 últimas en la home) (sirven para darse a conocer); las de salidas privadas solo las ven socios. Los nombres de asistentes solo se muestran a socios *(propuesta, privacidad)*.
+- Datos iniciales (eventos pasados reales):
+  - 2026-12-12 · **CAM Vallibierna–Russell** · foto `assets/seed/20261212_vallibierna.jpg`
+  - 2026-11-07 · **CAM Pedraforca** · foto `assets/seed/20261107_pedraforca.jpg`
+- Se construye en la **fase 2**, junto con los eventos.
 
 ### 3.5 Material (inventario)
 - Todo el material está en la Masia de la Guineueta.
@@ -190,7 +203,7 @@ La API oficial de WhatsApp Business permite crear grupos, pero **máximo 8 parti
 ## 9. Fases
 
 1. **Base:** proyecto, CI/CD, auth completa, perfil, i18n, roles, solicitud de alta y aprobación, parte pública (info, mapa, Instagram).
-2. **Eventos y calendario:** 4 tipos, inscripciones con aceptación, actas, compartir a WhatsApp, enlace de grupo para aceptados, notificaciones push.
+2. **Eventos y calendario:** 4 tipos, inscripciones con aceptación, actas, compartir a WhatsApp, enlace de grupo para aceptados, notificaciones push, **crónicas de salidas** (§3.4b) con los 2 eventos pasados reales.
 3. **Material:** inventario, reservas por fechas, recogido/devuelto, incidencias, avisos de retraso.
 4. **Resto:** encuestas, lista de miembros, cuotas, federación y avisos de caducidad.
 
