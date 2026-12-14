@@ -140,8 +140,9 @@ Type scale:
 - `ItemCard` (`src/material/ItemCard.tsx`) — gear item in the member catalogue `/material`, the
   same small-card language: photo on top (`gearPhotoUrl`, full width, 4:3, cover, rounded by the
   card; no photo → `colors.placeholder` box with the name's initial), centred name (semibold 16),
-  muted category and up to two lines of notes, availability rows — a muted label and a short
-  `Chip`: "Ara [1 de 3]" and, once dates are chosen, "19–21/12 [2 de 3]"; `success` above 0,
+  muted category and up to two lines of notes, then availability: a centred "Stock" line
+  (`bodySemiBold` 13, ink), today's short `Chip` ("1 de 3") on the next line and, once dates are
+  chosen, a row with a muted range label and its chip ("19–21/12 [2 de 3]"); `success` above 0,
   `mustard` at 0, the full wording ("Disponibles ara: 1 de 3", "Del … al …: 2 de 3 disponibles")
   as the chip's `accessibilityLabel` — and a `pill` "Reservar" at the bottom (outline; ink while its form is
   open; disabled with the reason as hint until there are dates and free units). Cards are

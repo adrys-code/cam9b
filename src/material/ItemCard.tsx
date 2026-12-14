@@ -28,8 +28,8 @@ type Props = {
 
 /**
  * One item in the member catalogue, in the small-card language of `MemberCard`: photo on top
- * (rounded by the card), centred name, muted category and notes, availability rows ("Ara [1 de 3]",
- * and "19–21/12 [2 de 3]" once dates are chosen) and a pill "Reservar" at the bottom. The reserve form is drawn by the page
+ * (rounded by the card), centred name, muted category and notes, a bold "Stock" line over today's
+ * chip ("1 de 3") and, once dates are chosen, a "19–21/12 [2 de 3]" row, then a pill "Reservar" at the bottom. The reserve form is drawn by the page
  * under the card's row, since a ~165 px card has no room for it.
  */
 export function ItemCard({ item, availableNow, available, range, blockedKey, open, onReserve }: Props) {
@@ -64,15 +64,13 @@ export function ItemCard({ item, availableNow, available, range, blockedKey, ope
           </Text>
         ) : null}
         <View style={styles.chips}>
+          <Text style={styles.stockTitle}>{t('material.stockLabel')}</Text>
           {availableNow !== undefined ? (
-            <View style={styles.stockRow}>
-              <Text style={styles.stockLabel}>{t('material.nowLabel')}</Text>
-              <Chip
-                label={t('material.stockChip', { n: availableNow, total: item.total_qty })}
-                accessibilityLabel={t('material.availableNow', { n: availableNow, total: item.total_qty })}
-                kind={availableNow > 0 ? 'success' : 'mustard'}
-              />
-            </View>
+            <Chip
+              label={t('material.stockChip', { n: availableNow, total: item.total_qty })}
+              accessibilityLabel={t('material.availableNow', { n: availableNow, total: item.total_qty })}
+              kind={availableNow > 0 ? 'success' : 'mustard'}
+            />
           ) : (
             <Chip label={t('material.total', { n: item.total_qty })} />
           )}
@@ -116,7 +114,8 @@ const styles = StyleSheet.create({
   muted: { fontFamily: fonts.body, fontSize: 13, lineHeight: 18, color: colors.muted, textAlign: 'center' },
   notes: { fontFamily: fonts.body, fontSize: 12, lineHeight: 16, color: colors.muted, textAlign: 'center' },
   chips: { marginTop: space.xs, alignItems: 'center', gap: space.xs },
-  // "Ara [1 de 3]" / "19–21/12 [2 de 3]": the label stays outside the chip so it fits ~165 px cards.
+  stockTitle: { fontFamily: fonts.bodySemiBold, fontSize: 13, lineHeight: 18, color: colors.ink, textAlign: 'center' },
+  // "19–21/12 [2 de 3]": the label stays outside the chip so it fits ~165 px cards.
   stockRow: { flexDirection: 'row', alignItems: 'center', gap: space.xs + 2 },
   stockLabel: { fontFamily: fonts.body, fontSize: 12, lineHeight: 16, color: colors.muted },
 });
