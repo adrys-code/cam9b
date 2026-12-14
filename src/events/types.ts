@@ -1,0 +1,15 @@
+import type { Database } from '@/lib/database.types';
+
+type PublicSchema = Database['public'];
+
+export type EventType = PublicSchema['Enums']['event_type'];
+export type ParticipantStatus = PublicSchema['Enums']['participant_status'];
+export type EventRow = PublicSchema['Tables']['events']['Row'];
+export type Participant = PublicSchema['Functions']['event_participant_list']['Returns'][number];
+export type EventCounts = { accepted: number; pending: number; going: number };
+
+export const OUTING_TYPES: EventType[] = ['official_outing', 'private_outing'];
+
+export function isOuting(t: EventType): boolean {
+  return OUTING_TYPES.includes(t);
+}

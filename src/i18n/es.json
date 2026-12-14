@@ -168,5 +168,23 @@
         "p": "Puedes ver y cambiar tus datos desde el perfil. Para borrar la cuenta o cualquier consulta, escríbenos por Instagram (@cam9barris)."
       }
     ]
+  },
+  "events": {
+    "errors": {
+      "notAllowed": "No puedes apuntarte a este evento.",
+      "closed": "Las inscripciones están cerradas.",
+      "titleRequired": "Hace falta un título.",
+      "date": "Fecha no válida (AAAA-MM-DD).",
+      "time": "Hora no válida (HH:MM).",
+      "endTime": "Indica la hora de finalización.",
+      "endBeforeStart": "El final no puede ser antes del inicio.",
+      "maxPlaces": "Las plazas deben ser un número mayor que 0.",
+      "whatsappUrl": "Debe ser un enlace de grupo de WhatsApp (https://chat.whatsapp.com/…)."
+    },
+    "share": {
+      "destination": "Destino",
+      "meetingPoint": "Punto de encuentro",
+      "more": "Más información e inscripciones"
+    }
   }
 }

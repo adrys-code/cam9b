@@ -168,5 +168,23 @@
         "p": "Pots veure i canviar les teves dades des del perfil. Per esborrar el compte o qualsevol consulta, escriu-nos per Instagram (@cam9barris)."
       }
     ]
+  },
+  "events": {
+    "errors": {
+      "notAllowed": "No pots apuntar-te a aquest esdeveniment.",
+      "closed": "Les inscripcions estan tancades.",
+      "titleRequired": "Cal un títol.",
+      "date": "Data no vàlida (AAAA-MM-DD).",
+      "time": "Hora no vàlida (HH:MM).",
+      "endTime": "Indica l'hora de finalització.",
+      "endBeforeStart": "El final no pot ser abans de l'inici.",
+      "maxPlaces": "Les places han de ser un nombre més gran que 0.",
+      "whatsappUrl": "Ha de ser un enllaç de grup de WhatsApp (https://chat.whatsapp.com/…)."
+    },
+    "share": {
+      "destination": "Destinació",
+      "meetingPoint": "Punt de trobada",
+      "more": "Més informació i inscripcions"
+    }
   }
 }
