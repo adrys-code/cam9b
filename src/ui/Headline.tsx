@@ -5,7 +5,7 @@ import { clamp, colors, fonts } from '@/theme/tokens';
 
 /** [min, vw, max] for each line, from the design's clamp() values. */
 const SIZES = {
-  hero: [[64, 12.5, 210], [52, 9, 150]],
+  hero: [[56, 8, 120], [46, 6.6, 100]],
   page: [[60, 10, 168], [50, 8, 136]],
   section: [[52, 7.5, 124], [48, 6.5, 108]],
   band: [[44, 6, 96], [40, 5.4, 88]],
