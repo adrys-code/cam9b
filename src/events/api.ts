@@ -230,43 +230,8 @@ export function coverUrl(path: string | null): string | null {
   return supabase.storage.from('event-covers').getPublicUrl(path).data.publicUrl;
 }
 
-const MIME_EXT: Record<string, string> = {
-  'application/pdf': 'pdf',
-  'image/jpeg': 'jpg',
-  'image/png': 'png',
-  'text/plain': 'txt',
-  'application/msword': 'doc',
-  'application/vnd.openxmlformats-officedocument.wordprocessingml.document': 'docx',
-};
-
-function extensionOf(uri: string, mime: string): string {
-  const fromUri = /\.([a-z0-9]{1,5})(?:[?#].*)?$/i.exec(uri)?.[1];
-  if (fromUri && !uri.startsWith('data:') && !uri.startsWith('blob:')) return fromUri.toLowerCase();
-  return MIME_EXT[mime] ?? 'bin';
-}
-
-/** Saves the minutes text and/or a file (uploaded under <userId>/ in the private minutes bucket). */
-export async function saveMinutes(id: string, input: { text?: string; fileUri?: string; userId: string }): Promise<void> {
-  const patch: { minutes_text?: string | null; minutes_path?: string } = {};
-  if (input.text !== undefined) patch.minutes_text = input.text.trim() || null;
-  if (input.fileUri) {
-    // Response.arrayBuffer (as in avatar.ts): Blob.arrayBuffer is unreliable on React Native.
-    const res = await fetch(input.fileUri);
-    const contentType = res.headers.get('content-type')?.split(';')[0] || 'application/octet-stream';
-    const body = await res.arrayBuffer();
-    const path = `${input.userId}/${id}-${Date.now()}.${extensionOf(input.fileUri, contentType)}`;
-    const { error } = await supabase.storage.from('minutes').upload(path, body, { contentType });
-    raise(error);
-    patch.minutes_path = path;
-  }
-  if (Object.keys(patch).length === 0) return;
-  const { error } = await supabase.from('events').update(patch).eq('id', id);
+/** Saves the minutes text (the file goes through ./minutes.ts). Blank clears it. */
+export async function saveMinutes(id: string, input: { text: string }): Promise<void> {
+  const { error } = await supabase.from('events').update({ minutes_text: input.text.trim() || null }).eq('id', id);
   raise(error);
-}
-
-/** Signed URL (1 hour) for a minutes file; members only. */
-export async function minutesFileUrl(path: string): Promise<string | null> {
-  const { data, error } = await supabase.storage.from('minutes').createSignedUrl(path, 60 * 60);
-  if (error) return null;
-  return data?.signedUrl ?? null;
 }

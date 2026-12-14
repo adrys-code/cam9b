@@ -349,6 +349,9 @@ isOneToOne: false
 "assert_not_last_admin":
 { Args: { "target": string }; Returns: undefined
                            },
+"can_manage_minutes":
+{ Args: { "p_name": string }; Returns: boolean
+                           },
 "can_see_event":
 { Args: { "p_event": string }; Returns: boolean
                            },
@@ -467,6 +470,9 @@ isOneToOne: false
                            },
 "set_fee_year":
 { Args: { "p_amount_cents": number,"p_year": number }; Returns: undefined
+                           },
+"set_minutes_path":
+{ Args: { "p_event": string,"p_path": string }; Returns: string
                            },
 "track_event_id":
 { Args: { "p_name": string }; Returns: string
