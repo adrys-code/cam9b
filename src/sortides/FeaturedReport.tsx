@@ -29,7 +29,7 @@ export function FeaturedReport({ report }: { report: ReportSummary }) {
         </View>
         <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 420, padding: pad, gap: 32, justifyContent: 'space-between', borderLeftWidth: 1, borderColor: colors.ink }}>
           <View style={{ gap: 16 }}>
-            <MonoLabel size={11} tone="mustard">{`${t('sortides.latest')} · ${shortDate(report.startsAt, lang)}`}</MonoLabel>
+            <MonoLabel size={11} tone="mustard">{`${t('sortides.latest')} · ${shortDate(report.startsAt, lang, nowYear)}`}</MonoLabel>
             <Text style={{ fontFamily: fonts.serif, fontSize: titleSize, lineHeight: Math.round(titleSize * 1.02), color: colors.ink }}>{report.title}</Text>
             {report.excerpt ? <Text style={{ fontFamily: fonts.body, fontSize: 17, lineHeight: 26, color: colors.ink }}>{report.excerpt}</Text> : null}
           </View>

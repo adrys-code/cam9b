@@ -435,6 +435,12 @@
     "archiveLink": "Esdeveniments passats →",
     "done": "Ja fet",
     "moreTitle": "Més esdeveniments",
-    "moreTitleAccent": "que hem fet"
+    "moreTitleAccent": "que hem fet",
+    "label": "(Esdeveniments)",
+    "title": "Esdeveniments",
+    "titleAccent": "trobades, reunions i festes",
+    "empty": "Encara no hi ha esdeveniments programats.",
+    "calendarTitle": "Tot el",
+    "calendarTitleAccent": "calendari"
   }
 }
