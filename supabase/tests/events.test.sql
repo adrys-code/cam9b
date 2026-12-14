@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(57);
+select plan(58);
 
 -- Fixtures: admin, member A (organizer), member B, plain user C.
 insert into auth.users (id, email, raw_user_meta_data, email_confirmed_at) values
@@ -172,6 +172,11 @@ select throws_ok(
 select throws_ok(
   $$insert into public.outing_reports (event_id, body) values ('00000000-0000-0000-0000-0000000000e5', 'x')$$,
   '42501', null, 'reports cannot be written directly');
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-000000000011","role":"authenticated"}';
+select throws_ok(
+  $$select public.save_report('00000000-0000-0000-0000-0000000000e4', 'x', 'javascript:alert(1)', null, '{}', '{}', '')$$,
+  '23514', null, 'report links must be http(s)');
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-000000000012","role":"authenticated"}';
 
 -- 16. Attendees: members only.
 select is((select count(*)::int from public.report_attendees('00000000-0000-0000-0000-0000000000e4')),

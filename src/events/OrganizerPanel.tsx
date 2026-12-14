@@ -14,9 +14,11 @@ type Props = {
   decidable: boolean;
   busyUser: string | null;
   onDecide: (userId: string, accept: boolean) => void;
+  /** Heading; defaults to "Participants" (the organizer's view). */
+  title?: string;
 };
 
-export function OrganizerPanel({ participants, decidable, busyUser, onDecide }: Props) {
+export function OrganizerPanel({ participants, decidable, busyUser, onDecide, title }: Props) {
   const { t } = useTranslation();
   // Arrival order: the first to sign up is the first in line.
   const rows = [...participants].sort((a, b) => a.created_at.localeCompare(b.created_at));
@@ -24,7 +26,7 @@ export function OrganizerPanel({ participants, decidable, busyUser, onDecide }: 
   return (
     <View style={styles.wrap}>
       <Text accessibilityRole="header" style={styles.title}>
-        {t('events.page.participants')}
+        {title ?? t('events.page.participants')}
       </Text>
       {rows.length === 0 ? <Body>{t('events.page.noParticipants')}</Body> : null}
       {rows.map((p) => {

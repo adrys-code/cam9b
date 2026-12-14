@@ -176,3 +176,31 @@ it('shows the error and a retry button when loading fails', async () => {
   await fireEvent.press(screen.getByRole('button', { name: 'Torna-ho a provar' }));
   expect(await screen.findByText('Pica d’Estats')).toBeTruthy();
 });
+
+it('shows members (not organizers) who is going, read-only', async () => {
+  auth('member', 'u1');
+  mocked.listParticipants.mockResolvedValue([
+    {
+      user_id: 'u2',
+      full_name: 'Berta Serra',
+      avatar_path: '',
+      created_at: '2026-12-02T00:00:00Z',
+      is_member: true,
+      is_federated: true,
+      status: 'accepted',
+    },
+  ]);
+  await render(<EventPage />);
+  expect(await screen.findByText('Berta Serra')).toBeTruthy();
+  expect(mocked.listParticipants).toHaveBeenCalledWith('e1');
+  expect(screen.getByText('Qui hi va')).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Acceptar' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Rebutjar' })).toBeNull();
+});
+
+it('does not list participants to signed-in non-members', async () => {
+  auth('user', 'u1');
+  await render(<EventPage />);
+  await screen.findByText('Pica d’Estats');
+  expect(mocked.listParticipants).not.toHaveBeenCalled();
+});

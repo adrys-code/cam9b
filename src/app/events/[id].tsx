@@ -61,8 +61,9 @@ async function loadPage(id: string | undefined, userId: string | null, role: Rol
     getCounts(event.id),
     getWhatsappLink(event.id),
     isOuting(event.type) ? reportExists(event.id) : Promise.resolve(false),
-    // event_participant_list is not executable by anon: only call it with a session.
-    canManage ? listParticipants(event.id) : Promise.resolve([]),
+    // event_participant_list is not executable by anon: only call it with a session. Organizers get
+    // everyone; members get only accepted/going (the database filters).
+    canManage || (!!userId && isMember) ? listParticipants(event.id) : Promise.resolve([]),
     event.minutes_path && isMember ? minutesFileUrl(event.minutes_path) : Promise.resolve(null),
   ]);
   return { event, past: isPast(event.starts_at), myStatus, counts, whatsappUrl, hasReport, participants, minutesUrl };
@@ -197,6 +198,8 @@ export default function EventPage() {
       />
       {actions.includes('manage') ? (
         <OrganizerPanel participants={participants} decidable={isOuting(event.type)} busyUser={busyUser} onDecide={decide} />
+      ) : isMember && participants.length > 0 ? (
+        <OrganizerPanel participants={participants} decidable={false} busyUser={null} onDecide={() => {}} title={t('events.page.whoGoes')} />
       ) : null}
       {showMinutes ? (
         <MinutesSection

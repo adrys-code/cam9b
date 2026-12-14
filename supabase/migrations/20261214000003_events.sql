@@ -66,8 +66,9 @@ create index event_participants_user on public.event_participants (user_id);
 create table public.outing_reports (
   event_id uuid primary key references public.events (id) on delete cascade,
   body text not null default '',
-  wikiloc_url text,
-  album_url text,
+  -- Shown as links on a public page: only http(s), never javascript: or other schemes.
+  wikiloc_url text check (wikiloc_url ~* '^https?://'),
+  album_url text check (album_url ~* '^https?://'),
   photos text[] not null default '{}' check (cardinality(photos) <= 6),
   attendee_ids uuid[] not null default '{}',
   guests text not null default '',

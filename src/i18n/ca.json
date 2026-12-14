@@ -279,7 +279,8 @@
       "nonMember": "No soci",
       "federated": "Federat/da",
       "accept": "Acceptar",
-      "reject": "Rebutjar"
+      "reject": "Rebutjar",
+      "whoGoes": "Qui hi va"
     },
     "minutes": {
       "title": "Acta",
