@@ -97,13 +97,24 @@ function MemberMaterial() {
     return { range, result: await settle(() => getAvailability(f, tt)) };
   }, [range]);
   const { data: availability, reload: reloadAvailability } = useLoader(fetchAvailability);
+  // Current stock: free units today. Only once hydrated, so the pre-rendered HTML never depends on the build date.
+  const fetchToday = useCallback(async () => {
+    if (!today) return null;
+    return { today, result: await settle(() => getAvailability(today, today)) };
+  }, [today]);
+  const { data: todayAvailability, reload: reloadToday } = useLoader(fetchToday);
 
   // Ignore availability loaded for a previous range until the new one lands.
   const current = availability && availability.range === range ? availability.result : null;
   const free = current && 'value' in current ? current.value : null;
+  const freeNow =
+    todayAvailability && todayAvailability.today === today && 'value' in todayAvailability.result
+      ? todayAvailability.result.value
+      : null;
 
   const reloadAll = () => {
     reloadAvailability();
+    reloadToday();
     reloadMine();
   };
 
@@ -202,7 +213,9 @@ function MemberMaterial() {
               <ItemCard
                 key={item.id}
                 item={item}
+                availableNow={freeNow ? (freeNow[item.id] ?? 0) : undefined}
                 available={available}
+                range={range ? { from, to } : null}
                 blockedKey={blockedKey(item)}
                 open={openItem === item.id && !!range && !!available}
                 onReserve={() => openForm(item.id)}

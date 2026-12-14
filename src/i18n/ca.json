@@ -675,6 +675,15 @@
       "status": {
         "reserved": "Reservada",
         "picked_up": "Recollida"
+      },
+      "holders": {
+        "holding": "Ara el tenen",
+        "reserved": "Reservat",
+        "holdingLine": "{{name}} ×{{qty}} (fins al {{to}})",
+        "reservedLine": "{{name}} ×{{qty}} ({{from}} – {{to}})",
+        "overdue": "Retorn endarrerit",
+        "count": "Fora ara: {{out}} u. · A la Masia: {{home}} u.",
+        "none": "Ningú el té ara i no hi ha reserves."
       }
     },
     "title": "Material del club",
@@ -695,7 +704,8 @@
     "all": "Tot",
     "empty": "No hi ha material en aquesta categoria.",
     "total": "Total: {{n}}",
-    "available": "{{n}} disponibles",
+    "availableNow": "Disponibles ara: {{n}} de {{total}}",
+    "availableForDates": "Del {{from}} al {{to}}: {{n}} de {{total}} disponibles",
     "photo": "Foto de {{name}}",
     "reserve": "Reservar",
     "needDates": "Tria les dates per reservar.",

@@ -9,6 +9,7 @@ import { useLoader } from '@/lib/useLoader';
 import { useNow } from '@/lib/useNow';
 import { archiveItem, createItem, gearPhotoUrl, GearError, listItems, listOpenReservations, updateItem } from '@/material/api';
 import { ItemForm } from '@/material/ItemForm';
+import { groupByItem, ItemHolders } from '@/material/ItemHolders';
 import { OpenReservations } from '@/material/OpenReservations';
 import type { GearItem, GearItemInput } from '@/material/types';
 import { colors, radius, space } from '@/theme/tokens';
@@ -30,6 +31,7 @@ export default function AdminMaterialScreen() {
   const [errorKey, setErrorKey] = useState<string | null>(null);
   // "Today" is read only once hydrated: the pre-rendered HTML must not depend on the build date.
   const nowMs = useNow();
+  const byItem = useMemo(() => groupByItem(reservations ?? []), [reservations]);
   const today = useMemo(() => (nowMs === null ? null : utcToMadridParts(new Date(nowMs).toISOString()).date), [nowMs]);
 
   const save = async (input: GearItemInput) => {
@@ -94,6 +96,14 @@ export default function AdminMaterialScreen() {
                 {item.notes ? <Body style={styles.sub}>{item.notes}</Body> : null}
               </View>
             </View>
+            {reservations ? (
+              <ItemHolders
+                itemId={item.id}
+                totalQty={item.total_qty}
+                reservations={byItem.get(item.id) ?? []}
+                today={today}
+              />
+            ) : null}
             <View style={styles.actions}>
               <Button
                 label={t('material.admin.edit')}

@@ -107,7 +107,8 @@ beforeAll(() => initI18n('ca'));
 beforeEach(() => {
   jest.clearAllMocks();
   mocked.listItems.mockResolvedValue([rope]);
-  mocked.getAvailability.mockResolvedValue({ i1: 2 });
+  // Today (14 Dec) one unit is free; for any chosen dates, two.
+  mocked.getAvailability.mockImplementation(async (from: string) => (from === '2026-12-14' ? { i1: 1 } : { i1: 2 }));
   mocked.listMyReservations.mockResolvedValue([]);
   mocked.reserveGear.mockResolvedValue('r9');
   mocked.returnGear.mockResolvedValue();
@@ -138,8 +139,10 @@ it('shows the inventory to a member', async () => {
   expect(await screen.findByText('Corda 60 m')).toBeTruthy();
   expect(screen.getByText('Dinàmica, 9,8 mm')).toBeTruthy();
   expect(screen.getAllByText('Cordes').length).toBeGreaterThan(0);
-  expect(screen.getByText('Total: 3')).toBeTruthy();
-  expect(mocked.getAvailability).not.toHaveBeenCalled();
+  expect(await screen.findByText('Disponibles ara: 1 de 3')).toBeTruthy();
+  expect(screen.queryByText('Total: 3')).toBeNull();
+  expect(mocked.getAvailability).toHaveBeenCalledTimes(1);
+  expect(mocked.getAvailability).toHaveBeenCalledWith('2026-12-14', '2026-12-14');
 });
 
 it('shows availability once both dates are valid', async () => {
@@ -147,8 +150,17 @@ it('shows availability once both dates are valid', async () => {
   await render(<MaterialPage />);
   await screen.findByText('Corda 60 m');
   await setDates(SAT, MON);
-  expect(await screen.findByText('2 disponibles')).toBeTruthy();
+  expect(await screen.findByText('Del 19/12/2026 al 21/12/2026: 2 de 3 disponibles')).toBeTruthy();
   expect(mocked.getAvailability).toHaveBeenCalledWith('2026-12-19', '2026-12-21');
+  // The current stock stays visible next to the stock for the chosen dates.
+  expect(screen.getByText('Disponibles ara: 1 de 3')).toBeTruthy();
+});
+
+it('shows none available now when every unit is out today', async () => {
+  auth('member');
+  mocked.getAvailability.mockResolvedValue({});
+  await render(<MaterialPage />);
+  expect(await screen.findByText('Disponibles ara: 0 de 3')).toBeTruthy();
 });
 
 it('return calendar starts at the pickup day; a later pickup clears the return', async () => {
@@ -176,7 +188,7 @@ it('opens with the dates and item from an outing link (/material?item=…&from=�
   mockParams = { item: 'i1', from: '2099-07-01', to: '2099-07-03' };
   try {
     await render(<MaterialPage />);
-    expect(await screen.findByText('2 disponibles')).toBeTruthy();
+    expect(await screen.findByText('Del 01/07/2099 al 03/07/2099: 2 de 3 disponibles')).toBeTruthy();
     expect(mocked.getAvailability).toHaveBeenCalledWith('2099-07-01', '2099-07-03');
     expect(screen.getByText('dc., 1 de jul. 2099')).toBeTruthy();
     expect(screen.getByText('dv., 3 de jul. 2099')).toBeTruthy();
@@ -191,13 +203,17 @@ it('reserves with the chosen quantity and dates', async () => {
   await render(<MaterialPage />);
   await screen.findByText('Corda 60 m');
   await setDates(SAT, MON);
-  await screen.findByText('2 disponibles');
+  await screen.findByText('Del 19/12/2026 al 21/12/2026: 2 de 3 disponibles');
   await fireEvent.press(screen.getByRole('button', { name: 'Reservar' }));
   await fireEvent.changeText(screen.getByLabelText('Quantitat'), '2');
   await fireEvent.press(screen.getByRole('button', { name: 'Confirmar reserva' }));
   await waitFor(() => expect(mocked.reserveGear).toHaveBeenCalledWith('i1', 2, '2026-12-19', '2026-12-21'));
   expect(await screen.findByText(/Reserva feta/)).toBeTruthy();
   expect(mocked.listMyReservations).toHaveBeenCalledTimes(2);
+  // Today's stock is fetched again after reserving.
+  await waitFor(() =>
+    expect(mocked.getAvailability.mock.calls.filter(([f, t]) => f === '2026-12-14' && t === '2026-12-14')).toHaveLength(2),
+  );
 });
 
 it('shows the translated error when there are not enough units', async () => {
@@ -206,7 +222,7 @@ it('shows the translated error when there are not enough units', async () => {
   await render(<MaterialPage />);
   await screen.findByText('Corda 60 m');
   await setDates(SAT, MON);
-  await screen.findByText('2 disponibles');
+  await screen.findByText('Del 19/12/2026 al 21/12/2026: 2 de 3 disponibles');
   await fireEvent.press(screen.getByRole('button', { name: 'Reservar' }));
   await fireEvent.press(screen.getByRole('button', { name: 'Confirmar reserva' }));
   expect(await screen.findByText('No hi ha prou unitats lliures per a aquestes dates.')).toBeTruthy();

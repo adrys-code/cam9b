@@ -675,6 +675,15 @@
       "status": {
         "reserved": "Reservada",
         "picked_up": "Recogida"
+      },
+      "holders": {
+        "holding": "Ahora lo tienen",
+        "reserved": "Reservado",
+        "holdingLine": "{{name}} ×{{qty}} (hasta el {{to}})",
+        "reservedLine": "{{name}} ×{{qty}} ({{from}} – {{to}})",
+        "overdue": "Devolución atrasada",
+        "count": "Fuera ahora: {{out}} u. · En la Masia: {{home}} u.",
+        "none": "Nadie lo tiene ahora y no hay reservas."
       }
     },
     "title": "Material del club",
@@ -695,7 +704,8 @@
     "all": "Todo",
     "empty": "No hay material en esta categoría.",
     "total": "Total: {{n}}",
-    "available": "{{n}} disponibles",
+    "availableNow": "Disponibles ahora: {{n}} de {{total}}",
+    "availableForDates": "Del {{from}} al {{to}}: {{n}} de {{total}} disponibles",
     "photo": "Foto de {{name}}",
     "reserve": "Reservar",
     "needDates": "Elige las fechas para reservar.",

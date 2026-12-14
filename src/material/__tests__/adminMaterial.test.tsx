@@ -192,6 +192,38 @@ describe('/admin/material inventory', () => {
   });
 });
 
+describe('/admin/material who has each item', () => {
+  it('lists who has the item now (overdue marked) and who has it reserved', async () => {
+    (listOpenReservations as jest.Mock).mockResolvedValue([
+      reservation({ id: 'r1', member_name: 'Anna Sòcia', qty: 2, status: 'picked_up', return_date: '2026-12-20' }),
+      reservation({ id: 'r2', member_name: 'Joan Vila', status: 'picked_up', pickup_date: '2026-12-05', return_date: '2026-12-12' }),
+      reservation({ id: 'r3', member_name: 'Bernat', pickup_date: '2026-12-22', return_date: '2026-12-24' }),
+      reservation({ id: 'r4', item_id: 'other', item_name: 'Piolet', member_name: 'Pere' }),
+    ]);
+    (listItems as jest.Mock).mockResolvedValue([{ ...rope, total_qty: 5 }]);
+    await render(<AdminMaterialScreen />);
+    const card = await screen.findByTestId('holders-i1');
+    expect(within(card).getByText('Ara el tenen')).toBeTruthy();
+    expect(within(card).getByText('Anna Sòcia ×2 (fins al 20 de des.)')).toBeTruthy();
+    expect(within(card).getByText('Joan Vila ×1 (fins al 12 de des.)')).toBeTruthy();
+    expect(within(card).getByText('Reservat')).toBeTruthy();
+    expect(within(card).getByText('Bernat ×1 (22 de des. – 24 de des.)')).toBeTruthy();
+    expect(within(card).queryByText(/Pere/)).toBeNull();
+    // Only Joan's return date has passed.
+    const late = within(card).getAllByText('Retorn endarrerit');
+    expect(late).toHaveLength(1);
+    expect(within(within(card).getByTestId('holder-r2')).getByText('Retorn endarrerit')).toBeTruthy();
+    // Units out right now: 2 + 1 of 5.
+    expect(within(card).getByText('Fora ara: 3 u. · A la Masia: 2 u.')).toBeTruthy();
+  });
+
+  it('says nobody has an item that is not out', async () => {
+    await render(<AdminMaterialScreen />);
+    const card = await screen.findByTestId('holders-i1');
+    expect(within(card).getByText('Ningú el té ara i no hi ha reserves.')).toBeTruthy();
+  });
+});
+
 describe('/admin/material open reservations', () => {
   it('lists overdue reservations first and marks them', async () => {
     (listOpenReservations as jest.Mock).mockResolvedValue([
@@ -199,7 +231,8 @@ describe('/admin/material open reservations', () => {
       reservation({ id: 'r2', member_name: 'Joan Vila', status: 'picked_up', pickup_date: '2026-12-05', return_date: '2026-12-12' }),
     ]);
     await render(<AdminMaterialScreen />);
-    await screen.findByText(/Joan Vila/);
+    // The name also shows in the inventory card ("Ara el tenen").
+    await screen.findAllByText(/Joan Vila/);
     const members = screen.getAllByText(/Bet Soler|Joan Vila/).map((n) => String(n.props.children));
     expect(members[0]).toMatch(/Joan Vila/);
     expect(members[1]).toMatch(/Bet Soler/);
@@ -216,7 +249,7 @@ describe('/admin/material open reservations', () => {
       reservation({ id: 'r2', member_name: 'Joan Vila', status: 'picked_up' }),
     ]);
     await render(<AdminMaterialScreen />);
-    await screen.findByText(/Bet Soler/);
+    await screen.findAllByText(/Bet Soler/);
     const [bet, joan] = screen.getAllByTestId('open-reservation');
     // Only reserved can be picked up or cancelled.
     expect(within(joan).queryByRole('button', { name: 'Recollit' })).toBeNull();
