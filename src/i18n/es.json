@@ -654,6 +654,10 @@
       "catalogKeyTaken": "Este elemento del catálogo ya está enlazado a otro artículo."
     },
     "categories": {
+      "climbing": "Escalada",
+      "hiking": "Excursionismo",
+      "tshirts": "Camisetas",
+      "bolting": "Material para equipar",
       "rope": "Cuerdas",
       "hardware": "Ferretería (mosquetones, cintas…)",
       "protection": "Protección",

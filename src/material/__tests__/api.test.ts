@@ -15,7 +15,8 @@ import {
   returnGear,
   updateItem,
 } from '../api';
-import { CATEGORIES } from '../types';
+import { ALL_CATEGORIES, CATEGORIES, LEGACY_CATEGORIES } from '../types';
+import { Constants } from '@/lib/database.types';
 import { supabase } from '@/lib/supabase';
 
 jest.mock('@/lib/supabase', () => ({
@@ -257,7 +258,10 @@ describe('isOverdue', () => {
 });
 
 describe('CATEGORIES', () => {
-  it('lists every category once', () => {
-    expect(CATEGORIES).toEqual(['rope', 'hardware', 'protection', 'snow', 'camping', 'other']);
+  it('lists the club categories in display order, with the old ones kept apart', () => {
+    expect(CATEGORIES).toEqual(['climbing', 'hiking', 'snow', 'tshirts', 'bolting', 'other']);
+    expect(LEGACY_CATEGORIES).toEqual(['rope', 'hardware', 'protection', 'camping']);
+    expect(new Set(ALL_CATEGORIES).size).toBe(10);
+    expect([...ALL_CATEGORIES].sort()).toEqual([...Constants.public.Enums.gear_category].sort());
   });
 });

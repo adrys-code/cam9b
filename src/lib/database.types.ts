@@ -490,7 +490,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "app_role": "user"|"member"|"admin","event_type": "meeting"|"official_outing"|"private_outing"|"event","gear_category": "rope"|"hardware"|"protection"|"snow"|"camping"|"other","gear_status": "reserved"|"picked_up"|"returned"|"cancelled","participant_status": "pending"|"accepted"|"rejected"|"going"|"not_going","request_status": "pending"|"approved"|"rejected"
+            "app_role": "user"|"member"|"admin","event_type": "meeting"|"official_outing"|"private_outing"|"event","gear_category": "rope"|"hardware"|"protection"|"climbing"|"hiking"|"snow"|"camping"|"tshirts"|"bolting"|"other","gear_status": "reserved"|"picked_up"|"returned"|"cancelled","participant_status": "pending"|"accepted"|"rejected"|"going"|"not_going","request_status": "pending"|"approved"|"rejected"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -610,7 +610,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "app_role": ["user", "member", "admin"],"event_type": ["meeting", "official_outing", "private_outing", "event"],"gear_category": ["rope", "hardware", "protection", "snow", "camping", "other"],"gear_status": ["reserved", "picked_up", "returned", "cancelled"],"participant_status": ["pending", "accepted", "rejected", "going", "not_going"],"request_status": ["pending", "approved", "rejected"]
+            "app_role": ["user", "member", "admin"],"event_type": ["meeting", "official_outing", "private_outing", "event"],"gear_category": ["rope", "hardware", "protection", "climbing", "hiking", "snow", "camping", "tshirts", "bolting", "other"],"gear_status": ["reserved", "picked_up", "returned", "cancelled"],"participant_status": ["pending", "accepted", "rejected", "going", "not_going"],"request_status": ["pending", "approved", "rejected"]
           }
         }
 } as const

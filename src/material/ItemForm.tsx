@@ -12,11 +12,11 @@ import { SegmentedChoice } from '@/ui/Choice';
 import { Body, Notice } from '@/ui/Text';
 import { TextField } from '@/ui/TextField';
 import { gearPhotoUrl, GearError, uploadGearPhoto } from './api';
-import { CATEGORIES, type GearCategory, type GearItem, type GearItemInput } from './types';
+import { ALL_CATEGORIES, CATEGORIES, type GearCategory, type GearItem, type GearItemInput } from './types';
 
 const itemFormSchema = z.object({
   name: z.string().trim().min(1, 'material.admin.form.nameRequired'),
-  category: z.enum(CATEGORIES as [GearCategory, ...GearCategory[]]),
+  category: z.enum(ALL_CATEGORIES as [GearCategory, ...GearCategory[]]),
   // Typed as text: an integer of at least 1.
   quantity: z
     .string()
@@ -54,6 +54,8 @@ export function ItemForm({ userId, item, onSubmit, onCancel }: Props) {
     },
   });
   const photoPath = useWatch({ control, name: 'photoPath' });
+  // An item still in a legacy category keeps it as an extra choice, so it stays selected and saves as is.
+  const categoryOptions = item && !CATEGORIES.includes(item.category) ? [...CATEGORIES, item.category] : CATEGORIES;
   const photo = gearPhotoUrl(photoPath);
 
   const choosePhoto = async () => {
@@ -111,7 +113,7 @@ export function ItemForm({ userId, item, onSubmit, onCancel }: Props) {
         render={({ field }) => (
           <SegmentedChoice
             label={t('material.admin.form.category')}
-            options={CATEGORIES.map((c) => ({ value: c, label: t(`material.categories.${c}`) }))}
+            options={categoryOptions.map((c) => ({ value: c, label: t(`material.categories.${c}`) }))}
             value={field.value}
             onChange={field.onChange}
           />

@@ -132,6 +132,34 @@ describe('/admin/material inventory', () => {
     expect(listItems).toHaveBeenCalledTimes(2);
   });
 
+  it('offers only the club categories when creating an item', async () => {
+    await render(<AdminMaterialScreen />);
+    await screen.findByRole('button', { name: 'Editar Corda 60 m' });
+    await fireEvent.press(screen.getByRole('button', { name: '+ Nou article' }));
+    const group = screen.getByLabelText('Categoria');
+    expect(within(group).getAllByRole('radio').map((r) => r.props.accessibilityLabel)).toEqual([
+      'Escalada',
+      'Excursionisme',
+      'Neu',
+      'Samarretes',
+      'Material per equipar',
+      'Altres',
+    ]);
+  });
+
+  it('keeps a legacy category selectable (with its old label) when editing an item that has it', async () => {
+    await render(<AdminMaterialScreen />);
+    await screen.findByRole('button', { name: 'Editar Corda 60 m' });
+    await fireEvent.press(screen.getByRole('button', { name: 'Editar Corda 60 m' }));
+    const group = screen.getByLabelText('Categoria');
+    expect(within(group).getAllByRole('radio')).toHaveLength(7);
+    expect(within(group).getByRole('radio', { name: 'Cordes' })).toBeChecked();
+    expect(within(group).queryByRole('radio', { name: 'Acampada' })).toBeNull();
+    await fireEvent.press(within(group).getByRole('radio', { name: 'Escalada' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Desa' }));
+    await waitFor(() => expect(updateItem).toHaveBeenCalledWith('i1', expect.objectContaining({ category: 'climbing' })));
+  });
+
   it('blocks submit with messages for an empty name and a zero quantity', async () => {
     await render(<AdminMaterialScreen />);
     await screen.findByRole('button', { name: 'Editar Corda 60 m' });
