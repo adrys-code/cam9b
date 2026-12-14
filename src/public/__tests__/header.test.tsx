@@ -1,4 +1,5 @@
-import { fireEvent, render, screen, within } from '@testing-library/react-native';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
+import { router } from 'expo-router';
 
 import { PublicHeader } from '@/public/PublicHeader';
 import { initI18n } from '@/i18n';
@@ -101,7 +102,7 @@ describe('PublicHeader', () => {
     expect(screen.getByTestId('site-nav').props.style.width).not.toBe('100%');
   });
 
-  it('shows a round avatar with the initials linking to the profile when signed in, instead of the Perfil text', async () => {
+  it('shows a round avatar with the initials instead of the Perfil text when signed in', async () => {
     (useAuth as jest.Mock).mockReturnValue({
       role: 'member',
       profile: { full_name: 'Ada Lovelace', avatar_path: null },
@@ -109,18 +110,48 @@ describe('PublicHeader', () => {
       changeLanguage: mockChangeLanguage,
     });
     await render(<PublicHeader />);
-    const avatar = screen.getByRole('link', { name: 'Perfil · Ada Lovelace' });
-    expect(screen.getByTestId('link:/profile')).toContainElement(avatar);
+    const avatar = screen.getByRole('button', { name: 'Perfil · Ada Lovelace' });
     expect(avatar).toContainElement(screen.getByText('AL'));
+    expect(avatar.props.accessibilityState).toMatchObject({ expanded: false });
     expect(screen.queryByText('Perfil')).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Perfil' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Entrar' })).toBeNull();
+  });
+
+  it('opens a menu with Perfil and Tancar sessió from the avatar', async () => {
+    const signOut = jest.fn(() => Promise.resolve());
+    (useAuth as jest.Mock).mockReturnValue({
+      role: 'member',
+      profile: { full_name: 'Ada Lovelace', avatar_path: null },
+      session: { user: { email: 'ada@example.com' } },
+      changeLanguage: mockChangeLanguage,
+      signOut,
+    });
+    await render(<PublicHeader />);
+    expect(screen.queryByTestId('header-menu')).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Perfil · Ada Lovelace' }));
+    const menu = screen.getByTestId('header-menu');
+    expect(screen.getByRole('button', { name: 'Perfil · Ada Lovelace' }).props.accessibilityState).toMatchObject({ expanded: true });
+    expect(screen.getByTestId('link:/profile')).toContainElement(screen.getByRole('menuitem', { name: 'Perfil' }));
+    expect(menu).toContainElement(screen.getByRole('menuitem', { name: 'Tancar sessió' }));
+    await fireEvent.press(screen.getByRole('menuitem', { name: 'Tancar sessió' }));
+    await waitFor(() => expect(signOut).toHaveBeenCalled());
+    expect(router.replace).toHaveBeenCalledWith('/');
+  });
+
+  it('opens the menu on mouse hover and closes it when the pointer leaves', async () => {
+    (useAuth as jest.Mock).mockReturnValue({ role: 'member', profile: { full_name: 'Ada', avatar_path: null }, session: { user: {} }, changeLanguage: mockChangeLanguage });
+    await render(<PublicHeader />);
+    const wrap = screen.getByTestId('header-account');
+    await fireEvent(wrap, 'pointerEnter');
+    expect(screen.getByTestId('header-menu')).toBeTruthy();
+    await fireEvent(wrap, 'pointerLeave');
+    await waitFor(() => expect(screen.queryByTestId('header-menu')).toBeNull());
   });
 
   it("falls back to the email's first letter before the profile has a name", async () => {
     (useAuth as jest.Mock).mockReturnValue({ role: 'user', profile: null, session: { user: { email: 'bea@example.com' } }, changeLanguage: mockChangeLanguage });
     await render(<PublicHeader />);
-    expect(screen.getByTestId('link:/profile')).toContainElement(screen.getByText('B'));
+    expect(screen.getByRole('button', { name: 'Perfil · bea@example.com' })).toContainElement(screen.getByText('B'));
   });
 
   it('shows the profile photo when there is one', async () => {
@@ -139,14 +170,14 @@ describe('PublicHeader', () => {
   it('keeps Entrar and no avatar when signed out', async () => {
     await render(<PublicHeader />);
     expect(screen.getByRole('button', { name: 'Entrar' })).toBeTruthy();
-    expect(screen.queryByTestId('link:/profile')).toBeNull();
+    expect(screen.queryByTestId('header-account')).toBeNull();
   });
 
   it('shows the avatar in the phone header too', async () => {
     mockWidth = 390;
     (useAuth as jest.Mock).mockReturnValue({ role: 'member', profile: { full_name: 'Ada', avatar_path: null }, session: { user: {} }, changeLanguage: mockChangeLanguage });
     await render(<PublicHeader />);
-    expect(screen.getByTestId('header-top')).toContainElement(screen.getByRole('link', { name: 'Perfil · Ada' }));
+    expect(screen.getByTestId('header-top')).toContainElement(screen.getByRole('button', { name: 'Perfil · Ada' }));
   });
 
   it('puts the links on their own full-width row on a phone, after the brand and the language switch', async () => {

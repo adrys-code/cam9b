@@ -196,7 +196,6 @@ export function OutingDetail({
             <PlaceFact label={t('events.page.destination')} place={placeOfRow(event, 'destination')} />
             <AsideSection last>
               {actions}
-              {!past && event.type === 'official_outing' ? <Text style={styles.note}>{t('public.aboutOpen')}</Text> : null}
             </AsideSection>
           </Aside>
         }
@@ -334,7 +333,6 @@ const styles = StyleSheet.create({
   placesCount: { fontFamily: fonts.display, fontSize: 30, lineHeight: 32, color: colors.ink },
   track: { height: 8, backgroundColor: colors.placeholder },
   bar: { height: 8, backgroundColor: colors.ink },
-  note: { fontFamily: fonts.body, fontSize: 14, lineHeight: 21, color: colors.muted, marginTop: 6 },
   moreBand: { borderTopWidth: 1, borderTopColor: colors.ink },
   moreHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: 24 },
   coverBox: { width: '100%', aspectRatio: 4 / 3, backgroundColor: colors.ink2, borderRadius: radius.media, overflow: 'hidden' },

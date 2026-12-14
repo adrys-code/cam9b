@@ -15,7 +15,6 @@ import { GoogleMapEmbed } from '@/ui/map/GoogleMapEmbed';
 import { Headline } from '@/ui/Headline';
 import { MonoLabel } from '@/ui/MonoLabel';
 import { Cell, Grid, SectionContainer } from '@/ui/Section';
-import { Lead } from '@/ui/Text';
 import { INSTAGRAM_URL, MAPS_URL } from './links';
 import { Logo } from './Logo';
 import { SITE_PHOTOS } from './sitePhotos';
@@ -87,11 +86,6 @@ export function AboutSection() {
               <Text style={styles.p}>{t('public.aboutText1')}</Text>
               <Text style={styles.p}>{t('public.aboutText2')}</Text>
             </Cell>
-            <Cell basis={260}>
-              <Lead size={28} style={styles.quote}>
-                {t('public.aboutOpen')}
-              </Lead>
-            </Cell>
           </Grid>
         </Cell>
       </Grid>
@@ -144,7 +138,6 @@ export function JoinBand() {
         </Cell>
         <Cell basis={380} style={{ gap: 24, maxWidth: 400, alignItems: 'flex-start' }}>
           <Logo size={110} style={{ transform: [{ rotate: '10deg' }] }} />
-          <Text style={styles.p}>{t('public.aboutOpen')}</Text>
           <View style={styles.ctas}>
             {member ? null : <Button label={t('public.ctaJoin')} variant="primary" onPress={() => router.push(role === 'anon' ? '/register' : '/membership')} />}
             <ButtonLink href="/calendari" label={t('public.ctaOutings')} variant="outline" />
@@ -219,7 +212,6 @@ const styles = StyleSheet.create({
   aboutPhoto: { width: '100%', maxWidth: 340, aspectRatio: 4 / 5, borderRadius: radius.media, overflow: 'hidden', backgroundColor: colors.placeholder },
   fill: { position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' },
   p: { fontFamily: fonts.body, fontSize: 18, lineHeight: 29, color: colors.ink },
-  quote: { borderTopWidth: 1, borderTopColor: colors.ink, paddingTop: 16 },
   listTop: { borderTopWidth: 2, borderTopColor: colors.ink },
   empty: { borderBottomWidth: 1, borderBottomColor: colors.ink, paddingVertical: 56 },
   emptyText: { fontFamily: fonts.serifItalic, fontSize: 36, lineHeight: 42, color: colors.ink },
