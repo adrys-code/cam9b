@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
@@ -6,8 +6,9 @@ import { listEvents, listPast, listUpcoming } from '@/events/api';
 import { madridToUtc, utcToMadridParts } from '@/events/dates';
 import { EventCard } from '@/events/EventCard';
 import { buildMonthGrid, monthStart, shiftMonth } from '@/events/monthGrid';
-import { isOuting, type EventRow } from '@/events/types';
+import { isOuting, type EventRow, type EventType } from '@/events/types';
 import { useLoader } from '@/lib/useLoader';
+import { useNow } from '@/lib/useNow';
 import { Section } from '@/public/Section';
 import { colors, fonts, radius, space } from '@/theme/tokens';
 import { SegmentedChoice } from '@/ui/Choice';
@@ -19,6 +20,14 @@ type Month = { year: number; month0: number };
 const UPCOMING_LIMIT = 50;
 const fetchUpcoming = () => listUpcoming(UPCOMING_LIMIT);
 const PAST_LIMIT = 20;
+const MAX_CHIPS = 2;
+
+// Same colours as the EventCard badges: outings orange, meetings green, events light.
+function chipColors(type: EventType): { backgroundColor: string; color: string } {
+  if (isOuting(type)) return { backgroundColor: colors.accent, color: colors.onAccent };
+  if (type === 'meeting') return { backgroundColor: colors.primary, color: colors.onPrimary };
+  return { backgroundColor: colors.tint, color: colors.primary };
+}
 const fetchPast = () => listPast(PAST_LIMIT);
 
 function matches(filter: Filter, e: EventRow): boolean {
@@ -48,10 +57,18 @@ export default function CalendarScreen() {
   const { t, i18n } = useTranslation();
   const lang = i18n.language === 'es' ? 'es' : 'ca';
   const [filter, setFilter] = useState<Filter>('all');
-  const [view, setView] = useState<View_>('list');
-  // Set on the first switch to the month view: "now" must not be read while pre-rendering.
-  const [month, setMonth] = useState<Month | null>(null);
-  const [now, setNow] = useState<{ ms: number; today: string } | null>(null);
+  const [view, setView] = useState<View_>('month');
+  // "Now" is read only once hydrated: the pre-rendered HTML must not depend on the build date.
+  const nowMs = useNow();
+  const now = useMemo(() => {
+    if (nowMs === null) return null;
+    const ms = nowMs;
+    const today = utcToMadridParts(new Date(ms).toISOString()).date;
+    const [y, m] = today.split('-').map(Number);
+    return { ms, today, month: { year: y, month0: m - 1 } as Month };
+  }, [nowMs]);
+  const [pickedMonth, setPickedMonth] = useState<Month | null>(null);
+  const month = pickedMonth ?? now?.month ?? null;
   const [selected, setSelected] = useState<string | null>(null);
 
   const { data: upcoming } = useLoader(fetchUpcoming);
@@ -64,19 +81,10 @@ export default function CalendarScreen() {
   }, [monthKey]);
   const { data: monthEvents } = useLoader(fetchMonthEvents);
 
-  const changeView = (v: View_) => {
-    setView(v);
-    if (v === 'month' && !month) {
-      const ms = Date.now();
-      const today = utcToMadridParts(new Date(ms).toISOString()).date;
-      const [y, m] = today.split('-').map(Number);
-      setNow({ ms, today });
-      setMonth({ year: y, month0: m - 1 });
-    }
-  };
+  const changeView = (v: View_) => setView(v);
   const goMonth = (delta: number) => {
     if (!month) return;
-    setMonth(shiftMonth(month.year, month.month0, delta));
+    setPickedMonth(shiftMonth(month.year, month.month0, delta));
     setSelected(null);
   };
 
@@ -178,7 +186,14 @@ export default function CalendarScreen() {
                         <Text style={[styles.dayText, !!now && day < now.today && styles.dayPast, day === selected && styles.daySelectedText]}>
                           {Number(day.slice(8))}
                         </Text>
-                        <View style={[styles.dot, { backgroundColor: byDay.has(day) ? (day === selected ? colors.onPrimary : colors.accent) : 'transparent' }]} />
+                        {(byDay.get(day) ?? []).slice(0, MAX_CHIPS).map((e) => (
+                          <Text key={e.id} numberOfLines={1} style={{ ...styles.chip, ...chipColors(e.type) }}>
+                            {e.title}
+                          </Text>
+                        ))}
+                        {(byDay.get(day)?.length ?? 0) > MAX_CHIPS ? (
+                          <Text style={styles.more}>{`+${(byDay.get(day)?.length ?? 0) - MAX_CHIPS}`}</Text>
+                        ) : null}
                       </Pressable>
                     ) : (
                       <View key={`pad-${di}`} style={styles.day} />
@@ -222,11 +237,12 @@ const styles = StyleSheet.create({
   grid: { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1, borderRadius: radius.md, padding: space.sm, gap: 2 },
   week: { flexDirection: 'row' },
   weekday: { flex: 1, textAlign: 'center', fontFamily: fonts.bodyMedium, fontSize: 13, color: colors.sub, paddingVertical: space.xs },
-  day: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: radius.sm, gap: 2 },
+  day: { flex: 1, minHeight: 84, alignItems: 'stretch', justifyContent: 'flex-start', borderRadius: radius.sm, gap: 3, padding: 4, overflow: 'hidden' },
   today: { borderWidth: 1, borderColor: colors.accent },
   daySelected: { backgroundColor: colors.primary },
-  dayText: { fontFamily: fonts.bodyMedium, fontSize: 15, color: colors.body },
+  dayText: { fontFamily: fonts.bodyMedium, fontSize: 15, color: colors.body, textAlign: 'center' },
   dayPast: { color: colors.sub, opacity: 0.6 },
   daySelectedText: { color: colors.onPrimary, opacity: 1 },
-  dot: { width: 6, height: 6, borderRadius: 3 },
+  chip: { fontFamily: fonts.bodyMedium, fontSize: 11, lineHeight: 15, borderRadius: 4, paddingHorizontal: 4, overflow: 'hidden' },
+  more: { fontFamily: fonts.bodyMedium, fontSize: 11, color: colors.sub },
 });

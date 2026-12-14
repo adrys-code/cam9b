@@ -66,6 +66,7 @@ describe('calendar page', () => {
   it('lists the upcoming events', async () => {
     mockedUpcoming.mockResolvedValue([outing, meeting]);
     await render(<CalendarScreen />);
+    await fireEvent.press(screen.getByRole('radio', { name: 'Llista' }));
     expect(await screen.findByText('Pica d’Estats')).toBeTruthy();
     expect(screen.getByText('Assemblea anual')).toBeTruthy();
   });
@@ -73,6 +74,7 @@ describe('calendar page', () => {
   it('hides meetings when filtering by outings', async () => {
     mockedUpcoming.mockResolvedValue([outing, meeting]);
     await render(<CalendarScreen />);
+    await fireEvent.press(screen.getByRole('radio', { name: 'Llista' }));
     await screen.findByText('Assemblea anual');
     await fireEvent.press(screen.getByRole('radio', { name: 'Sortides' }));
     expect(screen.queryByText('Assemblea anual')).toBeNull();
@@ -82,6 +84,7 @@ describe('calendar page', () => {
   it('shows the empty state when there are no events', async () => {
     mockedUpcoming.mockResolvedValue([]);
     await render(<CalendarScreen />);
+    await fireEvent.press(screen.getByRole('radio', { name: 'Llista' }));
     expect(await screen.findByText('Encara no hi ha esdeveniments programats.')).toBeTruthy();
   });
 
@@ -89,6 +92,7 @@ describe('calendar page', () => {
     mockedUpcoming.mockResolvedValue([]);
     mockedUseAuth.mockReturnValue({ role: 'member' });
     await render(<CalendarScreen />);
+    await fireEvent.press(screen.getByRole('radio', { name: 'Llista' }));
     await screen.findByText('Encara no hi ha esdeveniments programats.');
     expect(screen.queryByText('+ Crear')).toBeNull();
   });
@@ -96,6 +100,7 @@ describe('calendar page', () => {
   it('does not offer the create button to anonymous visitors', async () => {
     mockedUpcoming.mockResolvedValue([]);
     await render(<CalendarScreen />);
+    await fireEvent.press(screen.getByRole('radio', { name: 'Llista' }));
     await screen.findByText('Encara no hi ha esdeveniments programats.');
     expect(screen.queryByText('+ Crear')).toBeNull();
   });
@@ -110,14 +115,33 @@ describe('calendar page', () => {
     await fireEvent.press(screen.getByRole('radio', { name: 'Mes' }));
     expect(mockedListEvents).toHaveBeenCalled();
     await fireEvent.press(await screen.findByLabelText(`${y}-${m}-15`));
-    expect(await screen.findByText('Escalada a Montserrat')).toBeTruthy();
+    // Once in the day cell, once as the card below the grid.
+    expect(await screen.findAllByText('Escalada a Montserrat')).toHaveLength(2);
   });
+});
+
+it('opens on the month view, with every kind of event titled in its day', async () => {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  mockedUpcoming.mockResolvedValue([]);
+  mockedListEvents.mockResolvedValue([
+    event({ id: 'a', title: 'Pica d’Estats', type: 'official_outing', starts_at: `${y}-${m}-10T07:00:00Z` }),
+    event({ id: 'b', title: 'Junta', type: 'meeting', starts_at: `${y}-${m}-12T17:00:00Z` }),
+    event({ id: 'c', title: 'Rocobloc', type: 'event', starts_at: `${y}-${m}-20T14:00:00Z` }),
+  ]);
+  await render(<CalendarScreen />);
+  expect(await screen.findByText('Pica d’Estats')).toBeTruthy();
+  expect(screen.getByText('Junta')).toBeTruthy();
+  expect(screen.getByText('Rocobloc')).toBeTruthy();
+  expect(screen.getByRole('radio', { name: 'Mes' }).props.accessibilityState).toMatchObject({ checked: true });
 });
 
 it('lists past events under "Anteriors" so the club history shows', async () => {
   mockedUpcoming.mockResolvedValue([]);
   mockedPast.mockResolvedValue([event({ id: 'r1', title: '8è Rocobloc', starts_at: '2026-06-13T14:00:00Z' })]);
   await render(<CalendarScreen />);
+  await fireEvent.press(screen.getByRole('radio', { name: 'Llista' }));
   expect(await screen.findByText('8è Rocobloc')).toBeTruthy();
   expect(screen.getByText('Anteriors')).toBeTruthy();
   expect(screen.getByText('Encara no hi ha esdeveniments programats.')).toBeTruthy();
