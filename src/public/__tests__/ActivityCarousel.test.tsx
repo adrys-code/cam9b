@@ -1,3 +1,5 @@
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
 import { ActivityCarousel } from '@/public/ActivityCarousel';
@@ -41,10 +43,10 @@ describe('ActivityCarousel', () => {
     expect(dots()).toEqual([true, false]);
   });
 
-  it('has photos for hiking and climbing only (for now)', () => {
-    expect(ACTIVITY_PHOTOS.hiking).toHaveLength(2);
-    expect(ACTIVITY_PHOTOS.climbing).toHaveLength(2);
-    expect(ACTIVITY_PHOTOS.trail).toEqual([]);
-    expect(ACTIVITY_PHOTOS.gear).toEqual([]);
+  it('has at least one photo for every activity, each served from public/', () => {
+    for (const photos of Object.values(ACTIVITY_PHOTOS)) {
+      expect(photos.length).toBeGreaterThan(0);
+      for (const url of photos) expect(existsSync(join(__dirname, '..', '..', '..', 'public', url))).toBe(true);
+    }
   });
 });
