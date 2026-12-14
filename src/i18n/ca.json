@@ -108,7 +108,8 @@
       "phone": "Escriu un telèfon vàlid.",
       "licenceDate": "Tria una data vàlida.",
       "avatar": "No s'ha pogut pujar la foto."
-    }
+    },
+    "removeAvatar": "Treure la foto"
   },
   "membership": {
     "title": "Fer-me soci",
@@ -148,7 +149,8 @@
         "notMember": "Aquesta persona no és sòcia.",
         "date": "Tria una data vàlida.",
         "amount": "Escriu un import vàlid en euros."
-      }
+      },
+      "paidOnDate": "Pagada el {{date}}"
     }
   },
   "admin": {
@@ -176,13 +178,22 @@
     "requestedOn": "Sol·licitat el {{date}}",
     "errors": {
       "lastAdmin": "No pots treure l'últim administrador.",
-      "notAuthorized": "No tens permís per fer això."
+      "notAuthorized": "No tens permís per fer això.",
+      "invalidProfile": "Revisa les dades: n'hi ha alguna que no és vàlida.",
+      "memberNotFound": "No hem trobat aquest soci."
     },
     "tabs": {
       "label": "Seccions d’administració",
       "members": "Socis",
       "requests": "Sol·licituds",
       "material": "Material"
+    },
+    "member": {
+      "role": "Rol",
+      "emailReadOnly": "El correu d'accés no es pot canviar des d'aquí.",
+      "licence": "Llicència",
+      "editTitle": "Editar les dades",
+      "licenceUntil": "llicència fins {{date}}"
     }
   },
   "public": {

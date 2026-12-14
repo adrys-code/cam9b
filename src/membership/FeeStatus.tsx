@@ -9,7 +9,7 @@ import { Body } from '@/ui/Text';
 import { FeeForm } from './FeeForm';
 import { madridDate } from './fees';
 
-/** One member's fee for a year in the admin list, with mark / unmark. */
+/** One member's fee for a year on the admin's member page, with mark (date + note) / unmark. */
 export function FeeStatus({
   year,
   paidOn,
@@ -26,14 +26,16 @@ export function FeeStatus({
   const { t } = useTranslation();
   // The default date is taken when the form opens (an event), never during render.
   const [formDate, setFormDate] = useState<string | null>(null);
-  const status = paidOn ? t('membership.fees.paidOn', { date: paidOn }) : t('membership.fees.pending');
+  const status = t(paidOn ? 'membership.fees.paid' : 'membership.fees.pending');
 
   return (
     <View style={styles.wrap}>
       <Body style={{ color: paidOn ? colors.success : colors.accentText }}>
         {`${t('membership.fees.title', { year })}: ${status}`}
       </Body>
-      {paidOn && note ? <Body style={{ color: colors.sub }}>{note}</Body> : null}
+      {paidOn ? (
+        <Body style={{ color: colors.sub }}>{[t('membership.fees.paidOnDate', { date: paidOn }), note].filter(Boolean).join(' · ')}</Body>
+      ) : null}
       {formDate !== null ? (
         <FeeForm
           initialDate={formDate}
