@@ -296,7 +296,9 @@ export function EventForm({
               {text('whatsappUrl', 'events.form.whatsapp', { placeholder: 'https://chat.whatsapp.com/…', autoCapitalize: 'none', keyboardType: 'url' })}
               <Body style={styles.help}>{t('events.form.whatsappHelp')}</Body>
             </>
-          ) : (
+          ) : null}
+          {/* Every new event starts private; a private outing is always members-only. */}
+          {type !== 'private_outing' ? (
             <Controller
               control={control}
               name="isPublic"
@@ -307,7 +309,7 @@ export function EventForm({
                 </View>
               )}
             />
-          )}
+          ) : null}
           {errorKey ? <Notice tone="error">{t(errorKey)}</Notice> : null}
           <Button
             label={t(editing ? 'events.form.save' : 'events.form.publish')}

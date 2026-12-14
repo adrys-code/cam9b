@@ -29,7 +29,7 @@ Notificaciones push (Firebase + web push), material, encuestas, cuotas.
 3. Contenido de Sortides como archivos en el repo (markdown): gratis y simple para las 2 seed, pero obliga a hacer PR para cada crónica. Descartado; solo las fotos seed van como archivos estáticos.
 
 ## Decisiones del builder
-- `events.is_public` se fuerza por tipo: oficial → pública, privada → privada; reunión por defecto privada; evento configurable.
+- `events.is_public`: privada → siempre privada; el resto (oficial, reunión, evento) configurable y **por defecto privado** (decisión 2026-12-14, migración `20261214000024`).
 - Enlace de WhatsApp en tabla aparte (`event_links`) para que RLS lo oculte por fila.
 - Inscripción en una tabla `event_participants` con estado `pending|accepted|rejected` (salidas) o `going|not_going` (reunión/evento). Transiciones solo mediante funciones `security definer`.
 - Quién ve participantes: organizador y admin, todos con estado; socios, solo aceptados/van; el propio usuario, su fila.

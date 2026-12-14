@@ -80,7 +80,23 @@ describe('EventForm', () => {
     await fireEvent.press(screen.getByRole('radio', { name: 'Oficial' }));
     expect(label('Destinació (zona, cim o ruta)')).toBeTruthy();
     expect(label("Enllaç del grup de WhatsApp")).toBeTruthy();
+    expect(label('Públic')).toBeTruthy();
+  });
+
+  it('Sortida → Privada hides "Públic": a private outing is always members-only', async () => {
+    await render(<EventForm initialKind="sortida" onSubmit={jest.fn()} />);
+    await fireEvent.press(screen.getByRole('radio', { name: 'Privada' }));
     expect(screen.queryByLabelText('Públic')).toBeNull();
+  });
+
+  it.each([
+    ['sortida', 'Oficial'],
+    ['esdeveniment', 'Altres'],
+    ['esdeveniment', 'Reunió'],
+  ] as const)('a new %s → %s starts private ("Públic" off)', async (kind, choice) => {
+    await render(<EventForm initialKind={kind} onSubmit={jest.fn()} />);
+    await fireEvent.press(screen.getByRole('radio', { name: choice }));
+    expect(label('Públic').props.value).toBe(false);
   });
 
   it('Esdeveniment → Reunió shows "Públic" and hides destination', async () => {
@@ -357,6 +373,15 @@ describe('edit event screen', () => {
     await waitFor(() => expect(updateEvent).toHaveBeenCalledWith('e1', expect.objectContaining({ title: 'Vallibierna' })));
     expect(updateEvent).toHaveBeenCalledWith('e1', expect.not.objectContaining({ cover_path: expect.anything() }));
     expect(router.replace).toHaveBeenCalledWith('/events/e1');
+  });
+
+  it.each([true, false])('editing an official outing keeps its stored visibility (is_public %s)', async (isPublic) => {
+    (getEvent as jest.Mock).mockResolvedValue({ ...seeded, is_public: isPublic });
+    await render(<EditEventScreen />);
+    expect(await screen.findByDisplayValue('Vallibierna')).toBeTruthy();
+    expect(label('Públic').props.value).toBe(isPublic);
+    await fireEvent.press(screen.getByRole('button', { name: 'Desar' }));
+    await waitFor(() => expect(updateEvent).toHaveBeenCalledWith('e1', expect.objectContaining({ is_public: isPublic })));
   });
 
   it('loads the saved pins and the GPX, and saves them back (or clears them)', async () => {

@@ -26,6 +26,12 @@ describe('availableActions', () => {
   it('does not let a rejected participant join again', () => {
     expect(actions({ role: 'user', myStatus: 'rejected' })).not.toContain('join');
   });
+  it('asks a non-member to become a member on an official outing that is not public', () => {
+    expect(actions({ type: 'official_outing', isPublic: false, role: 'user' })).toEqual(['becomeMember']);
+  });
+  it('lets a member join an official outing that is not public', () => {
+    expect(actions({ type: 'official_outing', isPublic: false, role: 'member' })).toContain('join');
+  });
   it('asks a non-member to become a member on a private outing', () => {
     expect(actions({ type: 'private_outing', isPublic: false, role: 'user' })).toEqual(['becomeMember']);
   });
