@@ -41,12 +41,12 @@ function Anchor({ to, label }: { to: string; label: string }) {
 
 /**
  * Signed-in account control: a round avatar (photo, or initials on ink) that opens a small menu with
- * Perfil and Tancar sessió — on mouse hover (web) or on tap/click/keyboard (everywhere).
+ * Perfil, Admin (admins only) and Tancar sessió — on mouse hover (web) or on tap/click/keyboard (everywhere).
  * Only rendered once auth has hydrated (role !== 'anon'), so the static HTML still shows Entrar.
  */
 function HeaderAvatar() {
   const { t } = useTranslation();
-  const { profile, session, signOut } = useAuth();
+  const { role, profile, session, signOut } = useAuth();
   const [open, setOpen] = useState(false);
   const email = session?.user?.email ?? null;
   const name = profile?.full_name?.trim() || email || '';
@@ -79,6 +79,13 @@ function HeaderAvatar() {
               <Text style={styles.menuText}>{t('nav.profile')}</Text>
             </Pressable>
           </Link>
+          {role === 'admin' ? (
+            <Link href="/admin" asChild>
+              <Pressable accessibilityRole="menuitem" onPress={() => setOpen(false)} style={styles.menuItem}>
+                <Text style={styles.menuText}>{t('nav.admin')}</Text>
+              </Pressable>
+            </Link>
+          ) : null}
           <Pressable
             accessibilityRole="menuitem"
             onPress={async () => {
@@ -107,7 +114,6 @@ export function navItems(role: string, t: (k: string) => string, withAnchors: bo
     { key: 'events', label: t('nav.events'), href: '/esdeveniments' },
   );
   if (role === 'member' || role === 'admin') items.push({ key: 'material', label: t('nav.material'), href: '/material' });
-  if (role === 'admin') items.push({ key: 'admin', label: t('nav.admin'), href: '/admin' });
   if (withAnchors) items.push({ key: 'location', label: t('nav.location'), anchor: 'on-som' });
   return items;
 }
