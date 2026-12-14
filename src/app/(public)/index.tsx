@@ -2,7 +2,6 @@ import { PublicHeader } from '@/public/PublicHeader';
 import { Hero } from '@/public/Hero';
 import {
   AboutSection,
-  ActivitiesBand,
   ActivityTicker,
   CalendarPreview,
   InstagramGrid,
@@ -21,7 +20,6 @@ export default function HomeScreen() {
       <Hero />
       <ActivityTicker />
       <AboutSection />
-      <ActivitiesBand />
       <CalendarPreview />
       <JoinBand />
       <InstagramGrid />

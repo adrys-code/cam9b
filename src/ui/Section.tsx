@@ -14,15 +14,16 @@ type Props = {
   innerStyle?: ViewStyle;
   /** Vertical padding: 'section' = clamp(80px,10vw,140px); 'none' leaves it to innerStyle. */
   padded?: 'section' | 'none';
+  testID?: string;
 };
 
 /** Full-width band with a centred 1480px column and the design's fluid side padding. */
-export function SectionContainer({ id, children, style, innerStyle, padded = 'none' }: Props) {
+export function SectionContainer({ id, children, style, innerStyle, padded = 'none', testID }: Props) {
   const width = useViewportWidth();
   const gutter = clamp(layout.gutter[0], layout.gutter[1], layout.gutter[2], width);
   const v = padded === 'section' ? clamp(layout.section[0], layout.section[1], layout.section[2], width) : 0;
   return (
-    <View nativeID={id} style={style}>
+    <View nativeID={id} testID={testID} style={style}>
       <View style={{ width: '100%', maxWidth: layout.maxWidth, alignSelf: 'center', paddingHorizontal: gutter, paddingVertical: v, ...innerStyle }}>
         {children}
       </View>

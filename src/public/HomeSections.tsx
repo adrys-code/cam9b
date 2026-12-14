@@ -14,8 +14,6 @@ import { Headline } from '@/ui/Headline';
 import { MonoLabel } from '@/ui/MonoLabel';
 import { Cell, Grid, SectionContainer } from '@/ui/Section';
 import { Lead } from '@/ui/Text';
-import { ActivityPhoto } from './ActivityPhoto';
-import { ACTIVITY_PHOTOS } from './activityPhotos';
 import { INSTAGRAM_URL, MAPS_URL } from './links';
 import { Logo } from './Logo';
 import { SITE_PHOTOS } from './sitePhotos';
@@ -34,8 +32,6 @@ const monoLink = {
   paddingBottom: 4,
   alignSelf: 'flex-start',
 } as const;
-// One style object (not an array) for every Link: expo-router writes web styles straight to the <a>.
-const monoLinkOnInk = { ...monoLink, color: colors.mustardLight, borderBottomColor: colors.mustardLight } as const;
 
 /** Ink strip above the header (home only). */
 export function TopStrip() {
@@ -52,15 +48,15 @@ export function TopStrip() {
   );
 }
 
-/** Senderisme ✕ Trail run ✕ Escalada ✕ Material ✕ La Masia */
+/** Senderisme ✕ Trail run ✕ Escalada ✕ Alpinisme ✕ Esquí */
 export function ActivityTicker() {
   const { t } = useTranslation();
   const width = useViewportWidth();
-  const words = [t('public.activities.hiking'), t('public.activities.trail'), t('public.activities.climbing'), t('public.activities.gear'), t('public.tickerMasia')];
+  const words = (['hiking', 'trail', 'climbing', 'mountaineering', 'ski'] as const).map((k) => t(`public.ticker.${k}`));
   const size = clamp(18, 2, 26, width);
   const word = { fontFamily: fonts.condensedBold, fontSize: size, lineHeight: Math.round(size * 1.15), textTransform: 'uppercase', color: colors.ink, letterSpacing: size * 0.02 } as const;
   return (
-    <SectionContainer style={{ borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.ink }} innerStyle={styles.ticker}>
+    <SectionContainer testID="activity-ticker" style={{ borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.ink }} innerStyle={styles.ticker}>
       {words.flatMap((w, i) => [
         ...(i > 0 ? [<Text key={`x${i}`} style={{ ...word, color: colors.mustardText }} aria-hidden>✕</Text>] : []),
         <Text key={w} style={word}>
@@ -95,49 +91,6 @@ export function AboutSection() {
               </Lead>
             </Cell>
           </Grid>
-        </Cell>
-      </Grid>
-    </SectionContainer>
-  );
-}
-
-export function ActivitiesBand() {
-  const { t } = useTranslation();
-  const width = useViewportWidth();
-  const items = ['hiking', 'trail', 'climbing'] as const;
-  return (
-    <SectionContainer id="activitats" padded="section" style={{ backgroundColor: colors.ink }}>
-      <View style={[styles.headRow, { marginBottom: clamp(40, 5, 72, width) }]}>
-        <Headline line1={t('public.activitiesTitle')} line2={t('public.activitiesTitleAccent')} tone="ink" />
-        <MonoLabel tone="paper" em={0.16}>
-          {t('public.activitiesLabel')}
-        </MonoLabel>
-      </View>
-      <Grid gap={clamp(16, 2, 24, width)} rowGap={40}>
-        {items.map((k, i) => (
-          <Cell key={k} basis={300} style={{ gap: 18 }}>
-            <ActivityPhoto photo={ACTIVITY_PHOTOS[k]} label={t(`public.activities.${k}`)} number={`0${i + 1}`} />
-            <Text accessibilityRole="header" aria-level={3} style={[styles.cardTitle, { fontSize: clamp(30, 2.8, 40, width) }]}>
-              {t(`public.activities.${k}`)}
-            </Text>
-            <Text style={styles.pOnInk}>{t(`public.activities.${k}Text`)}</Text>
-          </Cell>
-        ))}
-      </Grid>
-      <Grid gap={0} style={{ marginTop: clamp(56, 7, 100, width), borderWidth: 1, borderColor: colors.paper }}>
-        <Cell basis={320} style={{ padding: clamp(24, 3, 44, width), gap: 32, justifyContent: 'space-between' }}>
-          <Text accessibilityRole="header" aria-level={3} style={styles.gearLabel}>
-            {t('public.activities.gear')}
-          </Text>
-          <Lead size={clamp(30, 3, 46, width)} style={{ color: colors.paper, lineHeight: Math.round(clamp(30, 3, 46, width) * 1.1) }}>
-            {t('public.activities.gearText')}
-          </Lead>
-          <Link href={'/material' as never} style={monoLinkOnInk}>
-            {t('public.gearLink')}
-          </Link>
-        </Cell>
-        <Cell basis={320} style={{ minHeight: 260 }}>
-          <Image source={{ uri: SITE_PHOTOS.gear }} style={styles.fill} resizeMode="cover" accessibilityIgnoresInvertColors />
         </Cell>
       </Grid>
     </SectionContainer>
@@ -263,10 +216,7 @@ const styles = StyleSheet.create({
   aboutPhoto: { width: '100%', maxWidth: 340, aspectRatio: 4 / 5, overflow: 'hidden', backgroundColor: colors.placeholder },
   fill: { position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' },
   p: { fontFamily: fonts.body, fontSize: 18, lineHeight: 29, color: colors.ink },
-  pOnInk: { fontFamily: fonts.body, fontSize: 16, lineHeight: 25, color: colors.paper, maxWidth: 340 },
   quote: { borderTopWidth: 1, borderTopColor: colors.ink, paddingTop: 16 },
-  cardTitle: { fontFamily: fonts.condensed, textTransform: 'uppercase', color: colors.paper, borderTopWidth: 1, borderTopColor: colors.paper, paddingTop: 16 },
-  gearLabel: { fontFamily: fonts.mono, fontSize: 12, letterSpacing: tracking(12, 0.16), textTransform: 'uppercase', color: colors.mustardLight },
   listTop: { borderTopWidth: 2, borderTopColor: colors.ink },
   empty: { borderBottomWidth: 1, borderBottomColor: colors.ink, paddingVertical: 56 },
   emptyText: { fontFamily: fonts.serifItalic, fontSize: 36, lineHeight: 42, color: colors.ink },

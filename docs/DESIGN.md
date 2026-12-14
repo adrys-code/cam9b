@@ -142,7 +142,7 @@ Type scale:
 - `SiteFooter` — ink footer (`full` on home, `compact` elsewhere).
 - `Logo` — `assets/logo.png`; `onDark` tints it paper.
 - Photos: only `public/seed/*`, `public/activities/*` and uploaded covers/report photos.
-  Named photos live in `src/public/sitePhotos.ts` and `activityPhotos.ts`. No stock images.
+  Named photos live in `src/public/sitePhotos.ts`. No stock images.
 
 ## Page patterns
 

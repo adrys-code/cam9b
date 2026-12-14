@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen, within } from '@testing-library/react-native';
 import { Linking } from 'react-native';
 
 import HomeScreen from '@/app/(public)/index';
@@ -37,13 +37,8 @@ describe('public home (ca)', () => {
   it('shows the sections in the agreed order, with our copy', async () => {
     await render(<HomeScreen />);
     const order = [
-      'La muntanya comença a la Guineueta',
+      'La muntanya comença a Nou Barris',
       'Un club de muntanya de barri',
-      'Tres maneres de pujar',
-      'Senderisme',
-      'Trail run',
-      'Escalada',
-      'Material',
       'Properes sortides',
       "Vine a una sortida. Queda't al club.",
       'Des de la muntanya',
@@ -69,14 +64,29 @@ describe('public home (ca)', () => {
     expect(listUpcoming).toHaveBeenCalledWith(4);
   });
 
-  it('links the Material band to the material page', async () => {
+  it('no longer has the activities section with its photo cards and the Material band', async () => {
     await render(<HomeScreen />);
-    expect(screen.getByTestId('link:/material')).toContainElement(screen.getByText('Veure el material →'));
+    expect(screen.queryByText('(02) Activitats')).toBeNull();
+    expect(screen.queryByText('Veure el material →')).toBeNull();
+    expect(screen.queryByTestId('link:/material')).toBeNull();
+    expect(headings()).not.toContain('Tres maneres de pujar');
   });
 
-  it('does not list skiing as an activity', async () => {
+  it('numbers the home section labels consecutively', async () => {
     await render(<HomeScreen />);
-    expect(screen.queryByText('Esquí')).toBeNull();
+    expect(screen.getByText('(01) Qui som')).toBeTruthy();
+    expect(screen.getByText('(03) On som')).toBeTruthy();
+    expect(screen.queryByText('(04) On som')).toBeNull();
+  });
+
+  it('lists the activities in the ticker', async () => {
+    await render(<HomeScreen />);
+    const ticker = screen.getByTestId('activity-ticker');
+    const words = within(ticker)
+      .getAllByText(/./)
+      .map((n) => n.props.children as string)
+      .filter((w) => w !== '✕');
+    expect(words).toEqual(['Senderisme', 'Trail run', 'Escalada', 'Alpinisme', 'Esquí']);
   });
 
   it('links to the club Instagram, also from every photo tile', async () => {
@@ -113,5 +123,15 @@ describe('public home (es)', () => {
   it('is translated to Spanish', async () => {
     await render(<HomeScreen />);
     expect(headings()).toContain('Un club de montaña de barrio');
+    expect(headings()).toContain('La montaña empieza en Nou Barris');
+  });
+
+  it('lists the activities in the ticker in Spanish', async () => {
+    await render(<HomeScreen />);
+    const words = within(screen.getByTestId('activity-ticker'))
+      .getAllByText(/./)
+      .map((n) => n.props.children as string)
+      .filter((w) => w !== '✕');
+    expect(words).toEqual(['Senderismo', 'Trail run', 'Escalada', 'Alpinismo', 'Esquí']);
   });
 });
