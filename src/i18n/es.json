@@ -1,1 +1,65 @@
-{ "common": { "appName": "CAM 9B" } }
+{
+  "common": {
+    "appName": "CAM 9B",
+    "clubName": "Centre d'Activitats de Muntanya 9 Barris",
+    "save": "Guardar",
+    "saved": "Guardado",
+    "cancel": "Cancelar",
+    "loading": "Cargando…",
+    "back": "Volver",
+    "error": "Algo ha fallado. Vuelve a intentarlo.",
+    "language": "Idioma",
+    "languages": { "ca": "Català", "es": "Castellano" },
+    "yes": "Sí",
+    "no": "No"
+  },
+  "nav": {
+    "about": "Quiénes somos",
+    "activities": "Actividades",
+    "calendar": "Calendario",
+    "location": "Dónde estamos",
+    "instagram": "Instagram",
+    "login": "Entrar",
+    "profile": "Perfil",
+    "membership": "Hacerme socio",
+    "admin": "Administración",
+    "logout": "Cerrar sesión"
+  },
+  "auth": {
+    "email": "Correo electrónico",
+    "password": "Contraseña",
+    "confirmPassword": "Repite la contraseña",
+    "fullName": "Nombre y apellidos",
+    "loginTitle": "Entra en el CAM 9B",
+    "loginButton": "Entrar",
+    "registerTitle": "Crea tu cuenta",
+    "registerButton": "Crear cuenta",
+    "google": "Continuar con Google",
+    "or": "o",
+    "noAccount": "¿No tienes cuenta? Regístrate",
+    "haveAccount": "¿Ya tienes cuenta? Entra",
+    "forgot": "¿Has olvidado la contraseña?",
+    "forgotTitle": "Recupera la contraseña",
+    "forgotButton": "Envíame el enlace",
+    "forgotSent": "Si el correo existe, te hemos enviado un enlace para cambiar la contraseña.",
+    "resetTitle": "Nueva contraseña",
+    "resetButton": "Cambiar la contraseña",
+    "resetDone": "Contraseña cambiada.",
+    "checkEmail": "Te hemos enviado un correo para confirmar la cuenta. Abre el enlace para terminar el registro.",
+    "resend": "Reenviar el correo",
+    "resent": "Correo reenviado.",
+    "callbackWorking": "Validando el enlace…",
+    "callbackFailed": "El enlace no es válido o ha caducado.",
+    "errors": {
+      "invalidEmail": "Escribe un correo válido.",
+      "passwordTooShort": "Mínimo 8 caracteres.",
+      "passwordRequired": "Escribe la contraseña.",
+      "passwordsDontMatch": "Las contraseñas no coinciden.",
+      "nameRequired": "Escribe tu nombre.",
+      "invalidCredentials": "Correo o contraseña incorrectos.",
+      "emailNotConfirmed": "Todavía no has confirmado el correo.",
+      "userExists": "Ya existe una cuenta con este correo.",
+      "rateLimited": "Demasiados intentos. Espera un poco y vuelve a intentarlo."
+    }
+  }
+}

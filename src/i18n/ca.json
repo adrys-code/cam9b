@@ -1,1 +1,65 @@
-{ "common": { "appName": "CAM 9B" } }
+{
+  "common": {
+    "appName": "CAM 9B",
+    "clubName": "Centre d'Activitats de Muntanya 9 Barris",
+    "save": "Desa",
+    "saved": "Desat",
+    "cancel": "Cancel·la",
+    "loading": "Carregant…",
+    "back": "Torna",
+    "error": "Alguna cosa ha fallat. Torna-ho a provar.",
+    "language": "Idioma",
+    "languages": { "ca": "Català", "es": "Castellano" },
+    "yes": "Sí",
+    "no": "No"
+  },
+  "nav": {
+    "about": "Qui som",
+    "activities": "Activitats",
+    "calendar": "Calendari",
+    "location": "On som",
+    "instagram": "Instagram",
+    "login": "Entrar",
+    "profile": "Perfil",
+    "membership": "Fer-me soci",
+    "admin": "Administració",
+    "logout": "Tancar sessió"
+  },
+  "auth": {
+    "email": "Correu electrònic",
+    "password": "Contrasenya",
+    "confirmPassword": "Repeteix la contrasenya",
+    "fullName": "Nom i cognoms",
+    "loginTitle": "Entra al CAM 9B",
+    "loginButton": "Entrar",
+    "registerTitle": "Crea el teu compte",
+    "registerButton": "Crear compte",
+    "google": "Continua amb Google",
+    "or": "o",
+    "noAccount": "No tens compte? Registra't",
+    "haveAccount": "Ja tens compte? Entra",
+    "forgot": "Has oblidat la contrasenya?",
+    "forgotTitle": "Recupera la contrasenya",
+    "forgotButton": "Envia'm l'enllaç",
+    "forgotSent": "Si el correu existeix, t'hem enviat un enllaç per canviar la contrasenya.",
+    "resetTitle": "Nova contrasenya",
+    "resetButton": "Canvia la contrasenya",
+    "resetDone": "Contrasenya canviada.",
+    "checkEmail": "T'hem enviat un correu per confirmar el compte. Obre l'enllaç per acabar el registre.",
+    "resend": "Reenviar el correu",
+    "resent": "Correu reenviat.",
+    "callbackWorking": "Validant l'enllaç…",
+    "callbackFailed": "L'enllaç no és vàlid o ha caducat.",
+    "errors": {
+      "invalidEmail": "Escriu un correu vàlid.",
+      "passwordTooShort": "Mínim 8 caràcters.",
+      "passwordRequired": "Escriu la contrasenya.",
+      "passwordsDontMatch": "Les contrasenyes no coincideixen.",
+      "nameRequired": "Escriu el teu nom.",
+      "invalidCredentials": "Correu o contrasenya incorrectes.",
+      "emailNotConfirmed": "Encara no has confirmat el correu.",
+      "userExists": "Ja hi ha un compte amb aquest correu.",
+      "rateLimited": "Massa intents. Espera una mica i torna-ho a provar."
+    }
+  }
+}
