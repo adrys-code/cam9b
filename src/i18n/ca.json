@@ -140,7 +140,10 @@
     "locationCity": "Nou Barris, Barcelona",
     "openMap": "Obrir el mapa",
     "privacyLink": "Privacitat",
-    "seeCalendar": "Veure tots els esdeveniments"
+    "seeCalendar": "Veure tots els esdeveniments",
+    "wordmark": "CAM 9 Barris",
+    "photoOf": "{{label}} · {{n}} de {{total}}",
+    "showPhoto": "Mostra la foto {{n}}"
   },
   "privacy": {
     "title": "Política de privacitat",
