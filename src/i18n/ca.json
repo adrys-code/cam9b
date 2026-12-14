@@ -16,7 +16,18 @@
     "yes": "Sí",
     "no": "No",
     "unexpectedError": "Alguna cosa ha fallat. Torna-ho a provar.",
-    "retry": "Torna-ho a provar"
+    "retry": "Torna-ho a provar",
+    "picker": {
+      "chooseDate": "Tria una data",
+      "chooseTime": "Tria l'hora",
+      "prevMonth": "Mes anterior",
+      "nextMonth": "Mes següent",
+      "today": "Avui",
+      "clear": "Esborrar",
+      "close": "Tancar",
+      "hours": "Hora",
+      "minutes": "Minuts"
+    }
   },
   "nav": {
     "about": "Qui som",

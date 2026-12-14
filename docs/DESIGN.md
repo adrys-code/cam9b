@@ -27,6 +27,7 @@ tokens) and document it here, then use it.
 | `colors.onPrimary` / `mutedOnPrimary` | paper / paper 75 % | Text on ink |
 | `colors.hairline` / `hairlineOnInk` | ink 20 % / paper 25 % | Thin rules inside lists |
 | `colors.danger` / `success` | `#A3261B` / `#2E6B3F` | Errors, confirmations only |
+| `colors.scrim` | ink 45 % | Backdrop behind bottom sheets (date/time pickers) |
 
 The legacy role names (`primary`, `bg`, `surface`, `accent`...) map onto the palette so older
 screens pick it up. New code may use either, never a hex literal.
@@ -129,6 +130,27 @@ Type scale:
 - `SegmentedChoice` (`src/ui/Choice.tsx`) — pill radio group for filters and choices;
   `inline` puts the label on the same row; options may show a `count`.
 - `Toggle` — boolean switch.
+- `DateField` (`src/ui/DateField.tsx`) — every date input. Never a text box for dates.
+  `value`/`onChange` are a `'YYYY-MM-DD'` string (`''` = empty), so schemas and APIs keep
+  their format. Props: `label`, `error`, `min`/`max` (days outside are disabled),
+  `placeholder` (default "Tria una data"), `clearable` (adds "Esborrar" for optional fields).
+  The field shows the day via Intl in the current language ("dg., 20 de des. 2026"), always
+  built and formatted in UTC so it never shifts. Pressing it opens `Calendar`.
+- `Calendar` (`src/ui/Calendar.tsx`) — month view: serif italic month title, round ← → buttons,
+  Monday-first grid with `events.calendar.weekdays`, today on `paperRaised` with a
+  `mustardText` numeral, selected day ink fill / paper text, disabled days at 30 % opacity.
+  Opens on the selected month (else today's, via `useNow`, else `min`). Keyboard on web:
+  arrows, Home/End, PageUp/PageDown move the focus (roving tab stop), Enter/space select,
+  Escape closes. Each day has the full date as its accessibility label.
+- `TimeField` (`src/ui/TimeField.tsx`) — `'HH:MM'` (24 h). Quick picker: hour grid 00–23, then
+  minutes in 5-minute steps (picking the minute closes it; an off-step minute like 08:07 is
+  kept when only the hour changes).
+- Pickers open in `PickerPopover` (`src/ui/PickerPopover.tsx`): a popover anchored under the
+  field on wide web (measured on open, flips above when there is no room), a bottom sheet over
+  `colors.scrim` on phones and native. Backdrop, Escape and "Tancar" close it; focus returns
+  to the field.
+- Ranges (pickup/return, start/end): the end field gets `min` = start, and choosing a start
+  after the current end clears the end.
 
 ### Site chrome (`src/public/`)
 

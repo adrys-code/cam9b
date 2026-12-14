@@ -16,7 +16,18 @@
     "yes": "Sí",
     "no": "No",
     "unexpectedError": "Algo ha fallado. Vuelve a intentarlo.",
-    "retry": "Vuelve a intentarlo"
+    "retry": "Vuelve a intentarlo",
+    "picker": {
+      "chooseDate": "Elige una fecha",
+      "chooseTime": "Elige la hora",
+      "prevMonth": "Mes anterior",
+      "nextMonth": "Mes siguiente",
+      "today": "Hoy",
+      "clear": "Borrar",
+      "close": "Cerrar",
+      "hours": "Hora",
+      "minutes": "Minutos"
+    }
   },
   "nav": {
     "about": "Quiénes somos",
