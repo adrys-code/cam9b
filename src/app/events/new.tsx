@@ -1,0 +1,33 @@
+import { router, useLocalSearchParams, type Href } from 'expo-router';
+import { useTranslation } from 'react-i18next';
+
+import { useAuth } from '@/auth/AuthProvider';
+import { useRequireRole } from '@/auth/useRequireRole';
+import { createEvent, uploadEventCover } from '@/events/api';
+import { EventForm } from '@/events/EventForm';
+import { parseKind } from '@/events/KindChooser';
+import { toEventInsert, type EventFormValues } from '@/events/schema';
+import { Screen } from '@/ui/Screen';
+import { Title } from '@/ui/Text';
+
+export default function NewEventScreen() {
+  const { t } = useTranslation();
+  const { allowed } = useRequireRole('member');
+  const { session } = useAuth();
+  const { kind } = useLocalSearchParams<{ kind?: string }>();
+  if (!allowed || !session) return null;
+  const userId = session.user.id;
+
+  const onSubmit = async (values: EventFormValues, coverUri: string | null) => {
+    const cover_path = coverUri ? await uploadEventCover(userId, coverUri) : null;
+    const id = await createEvent({ ...toEventInsert(values), cover_path });
+    router.replace(`/events/${id}` as Href);
+  };
+
+  return (
+    <Screen maxWidth={640}>
+      <Title>{t('events.form.newTitle')}</Title>
+      <EventForm initialKind={parseKind(kind)} onSubmit={onSubmit} />
+    </Screen>
+  );
+}

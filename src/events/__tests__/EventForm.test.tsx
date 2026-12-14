@@ -1,0 +1,162 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { router } from 'expo-router';
+import { Alert, type AlertButton } from 'react-native';
+
+import { initI18n } from '@/i18n';
+import EditEventScreen from '@/app/events/[id]/edit';
+import { deleteEvent, getEvent, getWhatsappLink, updateEvent } from '../api';
+import { EventForm } from '../EventForm';
+import type { EventRow } from '../types';
+
+jest.mock('@/lib/supabase', () => ({ supabase: {} }));
+jest.mock('@/profile/avatar', () => ({ pickImage: jest.fn() }));
+jest.mock('../api', () => ({
+  EventError: class EventError extends Error {
+    key = 'common.error';
+  },
+  getEvent: jest.fn(),
+  getWhatsappLink: jest.fn(),
+  updateEvent: jest.fn(),
+  deleteEvent: jest.fn(),
+  uploadEventCover: jest.fn(),
+  coverUrl: (p: string | null) => p,
+}));
+jest.mock('expo-router', () => ({
+  router: { replace: jest.fn(), push: jest.fn() },
+  useLocalSearchParams: () => ({ id: 'e1' }),
+}));
+const mockAuth = { role: 'admin', session: { user: { id: 'admin-1' } }, loading: false };
+jest.mock('@/auth/AuthProvider', () => ({
+  useAuth: () => mockAuth,
+  hasRole: () => true,
+}));
+
+beforeAll(() => initI18n('ca'));
+beforeEach(() => jest.clearAllMocks());
+
+const label = (name: string) => screen.getByLabelText(name);
+
+describe('EventForm', () => {
+  it('Sortida → Oficial shows the outing fields (destination, WhatsApp)', async () => {
+    await render(<EventForm onSubmit={jest.fn()} />);
+    expect(screen.queryByLabelText('Títol')).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Sortida' }));
+    await fireEvent.press(screen.getByRole('radio', { name: 'Oficial' }));
+    expect(label('Destinació')).toBeTruthy();
+    expect(label("Enllaç del grup de WhatsApp")).toBeTruthy();
+    expect(screen.queryByLabelText('Públic')).toBeNull();
+  });
+
+  it('Esdeveniment → Reunió shows "Públic" and hides destination', async () => {
+    await render(<EventForm onSubmit={jest.fn()} />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Esdeveniment' }));
+    await fireEvent.press(screen.getByRole('radio', { name: 'Reunió' }));
+    expect(label('Públic')).toBeTruthy();
+    expect(screen.queryByLabelText('Destinació')).toBeNull();
+    expect(screen.queryByLabelText("Enllaç del grup de WhatsApp")).toBeNull();
+  });
+
+  it('?kind=sortida preselects the first step', async () => {
+    await render(<EventForm initialKind="sortida" onSubmit={jest.fn()} />);
+    expect(screen.getByRole('radio', { name: 'Oficial' })).toBeTruthy();
+    expect(screen.getByRole('radio', { name: 'Privada' })).toBeTruthy();
+  });
+
+  it('submits a valid outing with title, date and time', async () => {
+    const onSubmit = jest.fn().mockResolvedValue(undefined);
+    await render(<EventForm initialKind="sortida" onSubmit={onSubmit} />);
+    await fireEvent.press(screen.getByRole('radio', { name: 'Oficial' }));
+    await fireEvent.changeText(label('Títol'), 'Pedraforca');
+    await fireEvent.changeText(label('Data (AAAA-MM-DD)'), '2027-03-14');
+    await fireEvent.changeText(label('Hora (HH:MM)'), '08:00');
+    await fireEvent.changeText(label('Places màximes'), '12');
+    await fireEvent.press(screen.getByRole('button', { name: 'Publicar' }));
+    await waitFor(() =>
+      expect(onSubmit).toHaveBeenCalledWith(
+        expect.objectContaining({ type: 'official_outing', title: 'Pedraforca', date: '2027-03-14', time: '08:00', maxPlaces: 12 }),
+        null,
+      ),
+    );
+  });
+
+  it('shows the translated error for a blank title', async () => {
+    const onSubmit = jest.fn();
+    await render(<EventForm initialKind="esdeveniment" onSubmit={onSubmit} />);
+    await fireEvent.press(screen.getByRole('radio', { name: 'Reunió' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Publicar' }));
+    expect(await screen.findByText('Cal un títol.')).toBeTruthy();
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it('shows the translated error for an invalid WhatsApp link', async () => {
+    const onSubmit = jest.fn();
+    await render(<EventForm initialKind="sortida" onSubmit={onSubmit} />);
+    await fireEvent.press(screen.getByRole('radio', { name: 'Oficial' }));
+    await fireEvent.changeText(label("Enllaç del grup de WhatsApp"), 'https://example.com');
+    await fireEvent.press(screen.getByRole('button', { name: 'Publicar' }));
+    expect(await screen.findByText('Ha de ser un enllaç de grup de WhatsApp (https://chat.whatsapp.com/…).')).toBeTruthy();
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+});
+
+const seeded: EventRow = {
+  id: 'e1',
+  type: 'official_outing',
+  title: 'Vallibierna',
+  description: '',
+  starts_at: '2026-12-12T07:00:00.000Z',
+  ends_at: null,
+  location: '',
+  destination: 'Vall de Vallibierna',
+  meeting_point: '',
+  gear: '',
+  difficulty: '',
+  max_places: null,
+  discipline: 'hiking',
+  is_public: true,
+  cover_path: '/seed/20261212_vallibierna.jpg',
+  created_by: null,
+  created_at: '2026-12-01T00:00:00Z',
+  updated_at: '2026-12-01T00:00:00Z',
+  minutes_path: null,
+  minutes_text: null,
+};
+
+describe('edit event screen', () => {
+  beforeEach(() => {
+    (getEvent as jest.Mock).mockResolvedValue(seeded);
+    (getWhatsappLink as jest.Mock).mockResolvedValue(null);
+  });
+
+  it('lets an admin edit a seeded event with created_by null', async () => {
+    await render(<EditEventScreen />);
+    expect(await screen.findByDisplayValue('Vallibierna')).toBeTruthy();
+    expect(screen.getByDisplayValue('2026-12-12')).toBeTruthy();
+    expect(screen.getByDisplayValue('08:00')).toBeTruthy();
+    expect(screen.queryByText("No pots editar aquest esdeveniment.")).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Desar' }));
+    await waitFor(() => expect(updateEvent).toHaveBeenCalledWith('e1', expect.objectContaining({ title: 'Vallibierna' })));
+    expect(updateEvent).toHaveBeenCalledWith('e1', expect.not.objectContaining({ cover_path: expect.anything() }));
+    expect(router.replace).toHaveBeenCalledWith('/events/e1');
+  });
+
+  it('deletes the event after confirming and goes to the calendar', async () => {
+    jest.spyOn(Alert, 'alert').mockImplementation((_t, _m, buttons?: AlertButton[]) => buttons?.[1]?.onPress?.());
+    (deleteEvent as jest.Mock).mockResolvedValue(undefined);
+    await render(<EditEventScreen />);
+    await fireEvent.press(await screen.findByRole('button', { name: "Eliminar l'esdeveniment" }));
+    await waitFor(() => expect(deleteEvent).toHaveBeenCalledWith('e1'));
+    expect(router.replace).toHaveBeenCalledWith('/calendari');
+  });
+
+  it('refuses a member who did not create the event', async () => {
+    mockAuth.role = 'member';
+    try {
+      await render(<EditEventScreen />);
+      expect(await screen.findByText('No pots editar aquest esdeveniment.')).toBeTruthy();
+      expect(screen.queryByRole('button', { name: 'Desar' })).toBeNull();
+    } finally {
+      mockAuth.role = 'admin';
+    }
+  });
+});
