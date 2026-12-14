@@ -21,7 +21,7 @@ export function EventDetails({ event, counts, lang }: Props) {
     { label: t('events.page.destination'), value: event.destination },
     { label: t('events.page.meetingPoint'), value: event.meeting_point },
     { label: t('events.page.gear'), value: event.gear },
-    { label: t('events.page.difficulty'), value: event.difficulty },
+    { label: t('events.page.difficulty'), value: event.difficulty ? t(`events.difficulty.${event.difficulty}`, { defaultValue: event.difficulty }) : '' },
     {
       label: t('events.page.discipline'),
       value: event.discipline ? t(`events.page.disciplines.${event.discipline}`, { defaultValue: event.discipline }) : '',

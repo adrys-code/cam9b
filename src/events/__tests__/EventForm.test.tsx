@@ -79,6 +79,20 @@ describe('EventForm', () => {
     );
   });
 
+  it('picks the difficulty from Fàcil / Moderada / Difícil', async () => {
+    const onSubmit = jest.fn().mockResolvedValue(undefined);
+    await render(<EventForm initialKind="sortida" onSubmit={onSubmit} />);
+    await fireEvent.press(screen.getByRole('radio', { name: 'Oficial' }));
+    await fireEvent.changeText(label('Títol'), 'Pedraforca');
+    await fireEvent.changeText(label('Data (AAAA-MM-DD)'), '2027-03-14');
+    await fireEvent.changeText(label('Hora (HH:MM)'), '08:00');
+    expect(screen.getByRole('radio', { name: 'Fàcil' })).toBeTruthy();
+    expect(screen.getByRole('radio', { name: 'Difícil' })).toBeTruthy();
+    await fireEvent.press(screen.getByRole('radio', { name: 'Moderada' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Publicar' }));
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ difficulty: 'moderate' }), null));
+  });
+
   it('shows the translated error for a blank title', async () => {
     const onSubmit = jest.fn();
     await render(<EventForm initialKind="esdeveniment" onSubmit={onSubmit} />);

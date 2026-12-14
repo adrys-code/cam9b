@@ -143,9 +143,7 @@
     "openMap": "Abrir el mapa",
     "privacyLink": "Privacidad",
     "seeCalendar": "Ver todos los eventos",
-    "wordmark": "CAM 9 Barris",
-    "photoOf": "{{label}} · {{n}} de {{total}}",
-    "showPhoto": "Mostrar la foto {{n}}"
+    "wordmark": "CAM 9 Barris"
   },
   "privacy": {
     "title": "Política de privacidad",
@@ -222,7 +220,8 @@
         "V",
         "S",
         "D"
-      ]
+      ],
+      "past": "Anteriores"
     },
     "types": {
       "meeting": "Reunión",
@@ -337,6 +336,11 @@
       "notAllowed": "No puedes editar este evento.",
       "delete": "Eliminar el evento",
       "confirmDelete": "¿Seguro que quieres eliminar este evento? No se puede deshacer."
+    },
+    "difficulty": {
+      "easy": "Fácil",
+      "moderate": "Moderada",
+      "hard": "Difícil"
     }
   },
   "sortides": {
@@ -344,7 +348,6 @@
     "intro": "Las salidas que hemos hecho",
     "empty": "Todavía no hay ninguna salida publicada.",
     "seeAll": "Ver todas las salidas",
-    "seeEvent": "Ver el evento",
     "wikiloc": "Ruta en Wikiloc",
     "album": "Álbum de fotos",
     "photos": "Fotos",
@@ -367,6 +370,8 @@
     "close": "Cerrar",
     "errors": {
       "url": "Debe ser un enlace (https://…)."
-    }
+    },
+    "sectionReport": "Crónica",
+    "sectionLinks": "Enlaces"
   }
 }

@@ -54,7 +54,6 @@ export default function ReportScreen() {
         {event.title}
       </Text>
       <Text style={styles.date}>{formatEventDate(event.starts_at, event.ends_at, lang)}</Text>
-      <Link href={`/events/${event.id}`} style={styles.link}>{`${t('sortides.seeEvent')} →`}</Link>
 
       {report.body ? <Text style={styles.p}>{report.body}</Text> : null}
 

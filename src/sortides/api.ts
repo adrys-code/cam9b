@@ -18,6 +18,8 @@ export type ReportSummary = {
 };
 
 export type ReportInput = {
+  /** The outing's title (events.title), editable from the report editor. */
+  title: string;
   body: string;
   wikilocUrl: string | null;
   albumUrl: string | null;
@@ -106,4 +108,10 @@ export async function listAttendees(eventId: string): Promise<Attendee[]> {
   const { data, error } = await supabase.rpc('report_attendees', { p_event: eventId });
   raise(error);
   return (data ?? []) as Attendee[];
+}
+
+/** Renames the outing (organizer or admin only; RLS on events). */
+export async function renameEvent(eventId: string, title: string): Promise<void> {
+  const { error } = await supabase.from('events').update({ title: title.trim() }).eq('id', eventId);
+  raise(error);
 }

@@ -7,6 +7,9 @@ import { madridToUtc } from './dates';
 
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 const WHATSAPP_PREFIX = 'https://chat.whatsapp.com/';
+export const DIFFICULTIES = ['easy', 'moderate', 'hard'] as const;
+export type Difficulty = (typeof DIFFICULTIES)[number];
+
 export const DISCIPLINES = ['hiking', 'trail', 'climbing', 'ski', 'other'] as const;
 
 // Input and output types are identical on purpose (no coerce/transform) so the form's

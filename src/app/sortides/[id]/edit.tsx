@@ -6,7 +6,7 @@ import { useAuth } from '@/auth/AuthProvider';
 import { getEvent, listParticipants } from '@/events/api';
 import type { EventRow } from '@/events/types';
 import { useLoader } from '@/lib/useLoader';
-import { getReport, listAttendees, saveReport, type ReportInput } from '@/sortides/api';
+import { getReport, listAttendees, renameEvent, saveReport, type ReportInput } from '@/sortides/api';
 import { ReportForm, type AttendeeCandidate } from '@/sortides/ReportForm';
 import { Screen } from '@/ui/Screen';
 import { Body, Notice, Title } from '@/ui/Text';
@@ -38,6 +38,7 @@ async function load(id: string, userId: string, isAdmin: boolean): Promise<Loade
     event,
     candidates,
     initial: {
+      title: event.title,
       body: report?.body ?? '',
       wikilocUrl: report?.wikiloc_url ?? null,
       albumUrl: report?.album_url ?? null,
@@ -84,14 +85,14 @@ export default function EditReportScreen() {
   }
 
   return (
-    <Screen maxWidth={640}>
+    <Screen maxWidth={760}>
       <Title>{t('sortides.editTitle')}</Title>
-      <Body>{data.event.title}</Body>
       <ReportForm
         userId={userId}
         initial={data.initial}
         candidates={data.candidates}
         onSubmit={async (input) => {
+          if (input.title.trim() !== data.event.title) await renameEvent(data.event.id, input.title);
           await saveReport(data.event.id, input);
           router.replace(`/sortides/${data.event.id}`);
         }}

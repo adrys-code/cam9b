@@ -88,6 +88,12 @@ describe('/sortides/<id>', () => {
     expect(screen.getByRole('link', { name: "Àlbum de fotos" })).toBeTruthy();
   });
 
+  it('is the page of the outing: no second link to the same outing', async () => {
+    await render(<ReportScreen />);
+    await screen.findByText('Una gran sortida.');
+    expect(screen.queryByText(/Veure l'esdeveniment/)).toBeNull();
+  });
+
   it.each(['anon', 'user'])('hides who went from %s', async (role) => {
     mockedUseAuth.mockReturnValue({ role, session: role === 'anon' ? null : { user: { id: 'x' } }, profile: null, loading: false });
     await render(<ReportScreen />);
@@ -121,7 +127,7 @@ describe('ReportForm', () => {
     await render(
       <ReportForm
         userId="org"
-        initial={{ body: '', wikilocUrl: null, albumUrl: null, photos, attendeeIds: [], guests: '' }}
+        initial={{ title: 'Pedraforca', body: '', wikilocUrl: null, albumUrl: null, photos, attendeeIds: [], guests: '' }}
         candidates={[]}
         onSubmit={jest.fn()}
       />,
@@ -136,7 +142,7 @@ describe('ReportForm', () => {
     await render(
       <ReportForm
         userId="org"
-        initial={{ body: 'Hola', wikilocUrl: null, albumUrl: null, photos: [], attendeeIds: ['u1'], guests: '' }}
+        initial={{ title: 'Pedraforca', body: 'Hola', wikilocUrl: null, albumUrl: null, photos: [], attendeeIds: ['u1'], guests: '' }}
         candidates={[
           { user_id: 'u1', full_name: 'Ada' },
           { user_id: 'u2', full_name: 'Bet' },
@@ -152,5 +158,38 @@ describe('ReportForm', () => {
         expect.objectContaining({ body: 'Hola', wikilocUrl: 'https://www.wikiloc.com/r', albumUrl: null, attendeeIds: ['u1', 'u2'] }),
       ),
     );
+  });
+
+  it('lets the organizer rename the outing from the report editor', async () => {
+    const onSubmit = jest.fn().mockResolvedValue(undefined);
+    await render(
+      <ReportForm
+        userId="org"
+        initial={{ title: 'Pedraforca', body: '', wikilocUrl: null, albumUrl: null, photos: [], attendeeIds: [], guests: '' }}
+        candidates={[]}
+        onSubmit={onSubmit}
+      />,
+    );
+    const title = screen.getByLabelText('Títol');
+    expect(title.props.value).toBe('Pedraforca');
+    await fireEvent.changeText(title, 'Pedraforca per la canal');
+    await fireEvent.press(screen.getByRole('button', { name: 'Desa' }));
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ title: 'Pedraforca per la canal' })));
+  });
+
+  it('requires a title', async () => {
+    const onSubmit = jest.fn();
+    await render(
+      <ReportForm
+        userId="org"
+        initial={{ title: 'Pedraforca', body: '', wikilocUrl: null, albumUrl: null, photos: [], attendeeIds: [], guests: '' }}
+        candidates={[]}
+        onSubmit={onSubmit}
+      />,
+    );
+    await fireEvent.changeText(screen.getByLabelText('Títol'), '  ');
+    await fireEvent.press(screen.getByRole('button', { name: 'Desa' }));
+    expect(await screen.findByText('Cal un títol.')).toBeTruthy();
+    expect(onSubmit).not.toHaveBeenCalled();
   });
 });
