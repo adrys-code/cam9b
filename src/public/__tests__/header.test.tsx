@@ -71,7 +71,7 @@ describe('PublicHeader', () => {
     expect(screen.getByTestId('link:/calendari').props.style.borderBottomColor).toBe('transparent');
   });
 
-  it('shows Material to members and Admin to admins only', async () => {
+  it('shows Material to members and keeps Admin out of the main menu', async () => {
     await render(<PublicHeader />);
     expect(screen.queryByText('Material')).toBeNull();
     expect(screen.queryByText('Admin')).toBeNull();
@@ -84,7 +84,20 @@ describe('PublicHeader', () => {
     asRole('admin');
     await render(<PublicHeader />);
     expect(screen.getByText('Material')).toBeTruthy();
-    expect(screen.getByTestId('link:/admin')).toContainElement(screen.getByText('Admin'));
+    expect(screen.queryByText('Admin')).toBeNull();
+  });
+
+  it('puts Admin in the avatar menu for admins only', async () => {
+    (useAuth as jest.Mock).mockReturnValue({ role: 'admin', profile: { full_name: 'Ada', avatar_path: null }, session: { user: {} }, changeLanguage: mockChangeLanguage });
+    await render(<PublicHeader />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Perfil · Ada' }));
+    expect(screen.getByTestId('link:/admin')).toContainElement(screen.getByRole('menuitem', { name: 'Admin' }));
+
+    (useAuth as jest.Mock).mockReturnValue({ role: 'member', profile: { full_name: 'Ada', avatar_path: null }, session: { user: {} }, changeLanguage: mockChangeLanguage });
+    await render(<PublicHeader />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Perfil · Ada' }));
+    expect(screen.getByTestId('header-menu')).toBeTruthy();
+    expect(screen.queryByRole('menuitem', { name: 'Admin' })).toBeNull();
   });
 
   it('shows "+ Crear" only to members, and "Vull ser soci" only to non-members', async () => {
