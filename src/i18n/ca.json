@@ -227,6 +227,65 @@
       "official_outing": "Sortida oficial",
       "private_outing": "Sortida privada",
       "event": "Esdeveniment"
+    },
+    "notFound": "No hem trobat aquest esdeveniment.",
+    "status": {
+      "label": "El teu estat",
+      "pending": "Pendent",
+      "accepted": "Acceptat",
+      "rejected": "Rebutjat",
+      "going": "Hi vas",
+      "not_going": "No hi vas"
+    },
+    "page": {
+      "login": "Entra per apuntar-t'hi",
+      "loginShort": "Entra",
+      "becomeMember": "Fes-te soci per apuntar-t'hi",
+      "join": "M'hi apunto",
+      "leave": "Em dono de baixa",
+      "going": "Hi aniré",
+      "notGoing": "No hi aniré",
+      "edit": "Edita",
+      "writeReport": "Escriure la crònica",
+      "readReport": "Llegeix la crònica",
+      "editReport": "Edita la crònica",
+      "share": "Compartir a WhatsApp",
+      "whatsappGroup": "Grup de WhatsApp de la sortida",
+      "whatsappOpen": "Obre el grup de WhatsApp",
+      "places": "{{accepted}}/{{max}} places",
+      "signedUp": "{{count}} apuntats",
+      "goingCount": "{{count}} hi van",
+      "waitlist": "Plaça en espera",
+      "location": "Lloc",
+      "destination": "Destinació",
+      "meetingPoint": "Punt de trobada",
+      "gear": "Material",
+      "difficulty": "Dificultat",
+      "discipline": "Disciplina",
+      "disciplines": {
+        "hiking": "Senderisme",
+        "trail": "Trail",
+        "climbing": "Escalada",
+        "ski": "Esquí",
+        "other": "Altres"
+      },
+      "privateHint": "Si és un esdeveniment només per a socis, entra per veure'l.",
+      "membersOnly": "Només per a socis.",
+      "participants": "Participants",
+      "noParticipants": "Encara no s'hi ha apuntat ningú.",
+      "member": "Soci",
+      "nonMember": "No soci",
+      "federated": "Federat/da",
+      "accept": "Acceptar",
+      "reject": "Rebutjar"
+    },
+    "minutes": {
+      "title": "Acta",
+      "text": "Text de l'acta",
+      "save": "Desa l'acta",
+      "saved": "Acta desada",
+      "file": "Obre el fitxer de l'acta",
+      "empty": "Encara no hi ha acta."
     }
   }
 }

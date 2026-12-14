@@ -227,6 +227,65 @@
       "official_outing": "Salida oficial",
       "private_outing": "Salida privada",
       "event": "Evento"
+    },
+    "notFound": "No hemos encontrado este evento.",
+    "status": {
+      "label": "Tu estado",
+      "pending": "Pendiente",
+      "accepted": "Aceptado",
+      "rejected": "Rechazado",
+      "going": "Vas",
+      "not_going": "No vas"
+    },
+    "page": {
+      "login": "Entra para apuntarte",
+      "loginShort": "Entrar",
+      "becomeMember": "Hazte socio para apuntarte",
+      "join": "Me apunto",
+      "leave": "Me doy de baja",
+      "going": "Iré",
+      "notGoing": "No iré",
+      "edit": "Editar",
+      "writeReport": "Escribir la crónica",
+      "readReport": "Leer la crónica",
+      "editReport": "Editar la crónica",
+      "share": "Compartir en WhatsApp",
+      "whatsappGroup": "Grupo de WhatsApp de la salida",
+      "whatsappOpen": "Abrir el grupo de WhatsApp",
+      "places": "{{accepted}}/{{max}} plazas",
+      "signedUp": "{{count}} apuntados",
+      "goingCount": "{{count}} van",
+      "waitlist": "Plaza en espera",
+      "location": "Lugar",
+      "destination": "Destino",
+      "meetingPoint": "Punto de encuentro",
+      "gear": "Material",
+      "difficulty": "Dificultad",
+      "discipline": "Disciplina",
+      "disciplines": {
+        "hiking": "Senderismo",
+        "trail": "Trail",
+        "climbing": "Escalada",
+        "ski": "Esquí",
+        "other": "Otras"
+      },
+      "privateHint": "Si es un evento solo para socios, entra para verlo.",
+      "membersOnly": "Solo para socios.",
+      "participants": "Participantes",
+      "noParticipants": "Todavía no se ha apuntado nadie.",
+      "member": "Socio",
+      "nonMember": "No socio",
+      "federated": "Federado/a",
+      "accept": "Aceptar",
+      "reject": "Rechazar"
+    },
+    "minutes": {
+      "title": "Acta",
+      "text": "Texto del acta",
+      "save": "Guardar el acta",
+      "saved": "Acta guardada",
+      "file": "Abrir el archivo del acta",
+      "empty": "Todavía no hay acta."
     }
   }
 }
