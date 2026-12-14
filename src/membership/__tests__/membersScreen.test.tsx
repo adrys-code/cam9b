@@ -69,8 +69,9 @@ it('shows each member as a small profile card with role, licence and the fee of 
   expect(await screen.findByText('Anna Sòcia')).toBeTruthy();
   expect(screen.getByTestId('member-subtitle-u1').props.children).toBe('Soci · Federat/da');
   expect(screen.getByTestId('member-subtitle-u2').props.children).toBe('Soci');
-  expect(screen.getByTestId('fee-chip-u1').props.children).toBe('Quota 2026 ✓ pagada');
-  expect(screen.getByTestId('fee-chip-u2').props.children).toBe('Quota 2026 · pendent');
+  // Four ~170 px cards per row in the 720 px admin column: the short chip.
+  expect(screen.getByTestId('fee-chip-u1').props.children).toBe('2026 ✓ pagada');
+  expect(screen.getByTestId('fee-chip-u2').props.children).toBe('2026 · pendent');
   // Contact details and the actions live on the member page, not on the card.
   expect(screen.queryByText('anna@test.cat')).toBeNull();
   expect(screen.queryByRole('button', { name: 'Marcar pagada' })).toBeNull();
@@ -169,7 +170,9 @@ it("shows each member's profile photo, or their initials without one", async () 
   expect(screen.getByText('BS', { includeHiddenElements: true })).toBeTruthy();
 });
 
-it('shortens the fee chip on narrow cards (two columns on phones)', async () => {
+it('shows the full fee chip on wider cards and the short one on narrow cards', async () => {
+  await render(<MemberCard member={bernat} year={2026} />);
+  expect(screen.getByTestId('fee-chip-u2').props.children).toBe('Quota 2026 · pendent');
   await render(<MemberCard member={anna} year={2026} narrow />);
   expect(screen.getByTestId('fee-chip-u1').props.children).toBe('2026 ✓ pagada');
 });
