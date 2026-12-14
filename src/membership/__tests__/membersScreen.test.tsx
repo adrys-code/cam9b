@@ -115,6 +115,14 @@ it('filters to pending members only', async () => {
   expect(screen.getByText('1 de 2 pagades')).toBeTruthy();
 });
 
+it('says so when nobody is pending', async () => {
+  mockedList.mockResolvedValue([anna]);
+  await render(<MembersScreen />);
+  await screen.findByText('Anna Sòcia');
+  await fireEvent(screen.getByLabelText('Només pendents'), 'valueChange', true);
+  expect(screen.getByText('No hi ha socis per mostrar.')).toBeTruthy();
+});
+
 it('marks a fee as paid with date and note', async () => {
   await render(<MembersScreen />);
   await screen.findByText('Bernat Soci');

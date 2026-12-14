@@ -75,6 +75,7 @@ export default function MembersScreen() {
       ) : null}
       <Toggle label={t('membership.fees.onlyPending')} value={onlyPending} onChange={setOnlyPending} />
       {members ? <Body>{t('membership.fees.count', { paid: paidCount, total: members.length })}</Body> : null}
+      {shown?.length === 0 ? <Notice>{t('membership.fees.noMembers')}</Notice> : null}
       {shown?.map((m) => (
         <View key={m.id} style={styles.card}>
           <Body style={{ fontWeight: '600' }}>
