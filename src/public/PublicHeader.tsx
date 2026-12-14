@@ -149,7 +149,7 @@ export function PublicHeader() {
   const cta = member ? (
     <Button label={t('nav.create')} variant="outline" compact onPress={() => router.push('/events/new')} />
   ) : (
-    <Button label={t('public.ctaJoin')} variant="accent" compact onPress={() => router.push(role === 'anon' ? '/register' : '/membership')} />
+    <Button label={t('public.ctaJoin')} variant="accent" compact onPress={() => router.push(role === 'anon' ? '/register?join=1' : '/membership')} />
   );
 
   return (

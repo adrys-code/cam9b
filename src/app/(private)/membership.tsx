@@ -1,22 +1,35 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useAuth } from '@/auth/AuthProvider';
-import { getMyLatestRequest, MembershipError, submitMembershipRequest, type MembershipRequest } from '@/membership/api';
+import {
+  getMyLatestRequest,
+  MembershipError,
+  notifyPendingRequest,
+  submitMembershipRequest,
+  type MembershipRequest,
+} from '@/membership/api';
+import { clearRequestDraft, readRequestDraft } from '@/membership/requestDraft';
+import { RequestFields } from '@/membership/RequestFields';
+import { requestFieldsSchema, type RequestFieldsInput } from '@/membership/requestSchema';
 import { useLoader } from '@/lib/useLoader';
 import { Button } from '@/ui/Button';
 import { Screen } from '@/ui/Screen';
 import { Body, Notice, Title } from '@/ui/Text';
 import { TextField } from '@/ui/TextField';
-import { Toggle } from '@/ui/Toggle';
 
 export default function MembershipScreen() {
   const { t } = useTranslation();
   const { profile, role } = useAuth();
   const [fullName, setFullName] = useState(profile?.full_name ?? '');
-  const [phone, setPhone] = useState(profile?.phone ?? '');
-  const [isFederated, setIsFederated] = useState(profile?.is_federated ?? false);
-  const [motivation, setMotivation] = useState('');
+  // Prefilled from the profile, and from the join form when it came back from Google.
+  const [fields, setFields] = useState<RequestFieldsInput>(() => ({
+    phone: profile?.phone ?? '',
+    isFederated: profile?.is_federated ?? false,
+    motivation: '',
+    ...readRequestDraft(),
+  }));
+  useEffect(() => clearRequestDraft(), []);
   const [errorKey, setErrorKey] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -25,6 +38,11 @@ export default function MembershipScreen() {
     [profile],
   );
   const { data: latest, reload } = useLoader(fetchLatest);
+  // A request created at sign-up (join form, confirmations off) is announced here.
+  const unannounced = latest?.status === 'pending' && !latest.notified_at;
+  useEffect(() => {
+    if (unannounced && profile) void notifyPendingRequest(profile.id);
+  }, [unannounced, profile]);
 
   if (role === 'member' || role === 'admin') {
     return (
@@ -44,12 +62,14 @@ export default function MembershipScreen() {
     );
   }
 
-  const canSubmit = fullName.trim().length > 0 && /^\+?[\d\s]{9,15}$/.test(phone.trim());
+  const parsed = requestFieldsSchema.safeParse(fields);
+  const canSubmit = fullName.trim().length > 0 && parsed.success;
   const submit = async () => {
+    if (!parsed.success) return;
     setBusy(true);
     setErrorKey(null);
     try {
-      await submitMembershipRequest({ fullName: fullName.trim(), phone: phone.trim(), isFederated, motivation: motivation.trim() });
+      await submitMembershipRequest({ fullName: fullName.trim(), ...parsed.data });
       reload();
     } catch (e) {
       setErrorKey(e instanceof MembershipError ? e.key : 'common.error');
@@ -64,9 +84,7 @@ export default function MembershipScreen() {
       {latest?.status === 'rejected' ? <Notice tone="error">{t('membership.rejected')}</Notice> : null}
       <Body>{t('membership.intro')}</Body>
       <TextField label={t('auth.fullName')} value={fullName} onChangeText={setFullName} />
-      <TextField label={t('profile.phone')} value={phone} onChangeText={setPhone} keyboardType="phone-pad" />
-      <Toggle label={t('profile.federated')} value={isFederated} onChange={setIsFederated} />
-      <TextField label={t('membership.motivation')} value={motivation} onChangeText={setMotivation} multiline style={{ minHeight: 96, paddingTop: 12 }} />
+      <RequestFields value={fields} onChange={(patch) => setFields((f) => ({ ...f, ...patch }))} />
       {errorKey ? <Notice tone="error">{t(errorKey)}</Notice> : null}
       <Button label={t('membership.submit')} variant="accent" onPress={submit} loading={busy} disabled={!canSubmit} />
     </Screen>

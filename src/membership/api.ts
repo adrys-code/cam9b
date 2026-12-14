@@ -59,6 +59,25 @@ export async function submitMembershipRequest(input: {
   if (data) await notify(data.id, 'new_request');
 }
 
+// Requests from the one-step join form are created by the database at sign-up, when there is
+// no session to call the function with. Announce the pending one once a session exists; the
+// function claims notified_at atomically, so calling this more than once sends one email.
+export async function notifyPendingRequest(userId: string): Promise<void> {
+  try {
+    const { data } = await supabase
+      .from('membership_requests')
+      .select('id')
+      .eq('user_id', userId)
+      .eq('status', 'pending')
+      .is('notified_at', null)
+      .limit(1)
+      .maybeSingle();
+    if (data) await notify(data.id, 'new_request');
+  } catch {
+    // best-effort
+  }
+}
+
 export async function getMyLatestRequest(userId: string): Promise<MembershipRequest | null> {
   const { data } = await supabase
     .from('membership_requests')

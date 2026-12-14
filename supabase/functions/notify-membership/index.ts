@@ -1,5 +1,7 @@
 // Sends membership emails. Invoked by the app after a request is created / decided.
 // Callers are verified: new_request must come from the requester, decisions from an admin.
+// new_request is sent once per request: notified_at is claimed atomically before sending, so the
+// app may ask again (e.g. after confirming a one-step join sign-up) without spamming the admins.
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 
 import { send as sendMail } from '../_shared/mailer.ts';
@@ -38,6 +40,13 @@ Deno.serve(async (req) => {
 
     if (kind === 'new_request') {
       if (request.user_id !== caller.user.id || request.status !== 'pending') return json({ error: 'forbidden' }, 403);
+      const { data: claimed } = await admin
+        .from('membership_requests')
+        .update({ notified_at: new Date().toISOString() })
+        .eq('id', requestId)
+        .is('notified_at', null)
+        .select('id');
+      if (!claimed?.length) return json({ skipped: true });
       const { data: admins } = await admin.from('profiles').select('id, language').eq('role', 'admin');
       for (const a of admins ?? []) {
         const { data: u } = await admin.auth.admin.getUserById(a.id);

@@ -233,14 +233,14 @@ isOneToOne: false
                   ]
                 },"membership_requests": {
                   Row: {
-                    "created_at": string,"decided_at": string | null,"decided_by": string | null,"full_name": string,"id": string,"is_federated": boolean,"motivation": string,"phone": string,"status": Database["public"]['Enums']["request_status"],"user_id": string
+                    "created_at": string,"decided_at": string | null,"decided_by": string | null,"full_name": string,"id": string,"is_federated": boolean,"motivation": string,"notified_at": string | null,"phone": string,"status": Database["public"]['Enums']["request_status"],"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"full_name": string,"id"?: string,"is_federated"?: boolean,"motivation"?: string,"phone": string,"status"?: Database["public"]['Enums']["request_status"],"user_id": string
+                    "created_at"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"full_name": string,"id"?: string,"is_federated"?: boolean,"motivation"?: string,"notified_at"?: string | null,"phone": string,"status"?: Database["public"]['Enums']["request_status"],"user_id": string
                   }
                   Update: {
-                    "created_at"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"full_name"?: string,"id"?: string,"is_federated"?: boolean,"motivation"?: string,"phone"?: string,"status"?: Database["public"]['Enums']["request_status"],"user_id"?: string
+                    "created_at"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"full_name"?: string,"id"?: string,"is_federated"?: boolean,"motivation"?: string,"notified_at"?: string | null,"phone"?: string,"status"?: Database["public"]['Enums']["request_status"],"user_id"?: string
                   }
                   Relationships: [
                     {

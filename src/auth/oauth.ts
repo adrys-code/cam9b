@@ -1,13 +1,18 @@
 import * as WebBrowser from 'expo-web-browser';
 import { Platform } from 'react-native';
 
+import { safeNext } from '@/auth/callback';
 import { env } from '@/lib/env';
 import { supabase } from '@/lib/supabase';
 
 WebBrowser.maybeCompleteAuthSession();
 
-export function authRedirectUrl(): string {
-  return Platform.OS === 'web' ? `${env.siteUrl}/auth/callback` : 'cam9b://auth/callback';
+// `next` rides on the OAuth return as a query param. The allow-list accepts it: prod has
+// `https://cam9b.pages.dev/**` and `cam9b://auth/callback**` (docs/RUNBOOK.md).
+export function authRedirectUrl(next?: string): string {
+  const base = Platform.OS === 'web' ? `${env.siteUrl}/auth/callback` : 'cam9b://auth/callback';
+  const safe = safeNext(next);
+  return safe === '/' ? base : `${base}?next=${encodeURIComponent(safe)}`;
 }
 
 // Email links (confirm, reset) always open the web callback: it verifies a token_hash,
@@ -16,8 +21,10 @@ export function emailRedirectUrl(): string {
   return `${env.siteUrl}/auth/callback`;
 }
 
-export async function signInWithGoogle(): Promise<{ error: unknown | null }> {
-  const redirectTo = authRedirectUrl();
+// signedIn: true only when the native in-app flow finished with a session (the web flow
+// leaves the page and comes back through /auth/callback).
+export async function signInWithGoogle(next?: string): Promise<{ error: unknown | null; signedIn?: boolean }> {
+  const redirectTo = authRedirectUrl(next);
   if (Platform.OS === 'web') {
     const { error } = await supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo } });
     return { error };
@@ -32,5 +39,5 @@ export async function signInWithGoogle(): Promise<{ error: unknown | null }> {
   const code = new URL(result.url).searchParams.get('code');
   if (!code) return { error: new Error('missing code') };
   const { error: exchangeError } = await supabase.auth.exchangeCodeForSession(code);
-  return { error: exchangeError };
+  return { error: exchangeError, signedIn: !exchangeError };
 }
