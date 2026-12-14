@@ -21,6 +21,7 @@ Todas las cuentas están a nombre de **Adrià** (titular). Ningún secreto vive 
 | `SUPABASE_DB_PASSWORD` | La contraseña de BD elegida al crear el proyecto |
 | `EXPO_PUBLIC_SUPABASE_URL` | Project Settings → API → Project URL |
 | `EXPO_PUBLIC_SUPABASE_ANON_KEY` | Project Settings → API → `anon` / publishable key (es pública por diseño; la seguridad la dan las políticas RLS) |
+| `EXPO_PUBLIC_GOOGLE_MAPS_KEY` | Opcional. Google Cloud → APIs & Services → Credentials → API key con solo *Maps JavaScript API* habilitada y restringida por *HTTP referrer* a `https://cam9b.pages.dev/*` y `http://localhost:*/*` (va en el bundle, es pública por diseño). Sin ella los mapas interactivos (selector de punto, track GPX) usan Leaflet + OpenStreetMap |
 | `CLOUDFLARE_API_TOKEN` | Cloudflare → My Profile → API Tokens → plantilla "Edit Cloudflare Workers" (o permiso *Cloudflare Pages: Edit*) |
 | `CLOUDFLARE_ACCOUNT_ID` | Cloudflare → Workers & Pages → panel derecho "Account ID" |
 | `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD` | `scripts/create-android-keystore.sh` (una sola vez) |

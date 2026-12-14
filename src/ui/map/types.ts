@@ -6,6 +6,9 @@ export type LatLng = { lat: number; lng: number };
 export const DEFAULT_CENTER: LatLng = { lat: 41.441, lng: 2.17 };
 export const DEFAULT_ZOOM = 13;
 
+/** Picked coordinates keep 6 decimals (~10 cm). */
+export const roundCoord = (n: number) => Math.round(n * 1e6) / 1e6;
+
 export type MapViewProps = {
   /** One draggable-by-tap pin (picker) or a fixed pin (detail). */
   pin?: LatLng | null;

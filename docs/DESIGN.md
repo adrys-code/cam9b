@@ -187,18 +187,27 @@ Type scale:
   meeting point and the destination (`saddr`/`daddr`). `hl` follows the UI language. The iframe
   is created only after hydration (placeholder box before), `loading="lazy"`, with a `title`.
   Native (`GoogleMapEmbed.tsx`): renders nothing, `EMBED_SUPPORTED` is false.
-- `MapView` — Leaflet + OpenStreetMap, kept only where the free embed can't do the job: the
-  interactive pin picker (`PlacePicker`/`PlaceField`) and drawing a GPX track line
-  (`TrackSection`). Web (`MapView.web.tsx`): JS loaded lazily in an effect (Leaflet touches
-  `window`: never at module top or during the pre-render), the CSS bundled statically. Native
-  (`MapView.tsx`): renders nothing and `MAP_SUPPORTED` is false. Props: `pin`, `pins`, `line`,
-  `center`, `zoom`, `onPress`, `style`. Tests mock this module; nothing else imports `leaflet`.
+- `MapView` — the interactive map, used where the free embed can't do the job: the pin picker
+  (`PlacePicker`/`PlaceField`) and drawing a GPX track line (`TrackSection`). Web
+  (`MapView.web.tsx`) picks the provider: the official Google Maps JavaScript API
+  (`GoogleMapView.web.tsx`, `@googlemaps/js-api-loader`, helpers in `googleMap.ts`) when
+  `EXPO_PUBLIC_GOOGLE_MAPS_KEY` is set (`env.googleMapsKey`); Leaflet + OpenStreetMap
+  (`LeafletMapView.web.tsx`) when there is no key, or as soon as the Google script fails to load
+  or Google rejects the key (`gm_authFailure`), for that map and every later one on the page.
+  Both load their JS lazily in an effect (never during the pre-render) and render the same
+  placeholder box first. Google loads once per page in the UI language of the first map. In the
+  picker a click drops the pin and the Google pin can also be dragged. Native (`MapView.tsx`):
+  renders nothing and `MAP_SUPPORTED` is false. Props: `pin`, `pins`, `line`, `center`, `zoom`,
+  `onPress`, `style`. Tests mock this module (or the Google loader); only `LeafletMapView`
+  imports `leaflet`.
 - Look: rounded `radius.media` box on the placeholder tint, `overflow: 'hidden'`; aside and
-  track maps add a 1 px ink border. Leaflet pins are mustard dots with an ink ring, routes an
-  ink line; keep the OSM attribution visible. Default view: Masia de la Guineueta (41.441,
-  2.170), zoom 13. Scroll-wheel zoom is off so pages scroll past maps.
-- Free services only, within their policies: Google's keyless embed and Maps links (no API
-  key), OSM tiles, Nominatim (≤ 1 request/s, explicit search, UI language, no personal data).
+  track maps add a 1 px ink border. Pins (Google and Leaflet) are mustard dots with an ink ring,
+  routes an ink line; keep the provider attribution visible. Default view: Masia de la Guineueta
+  (41.441, 2.170), zoom 13. Pages scroll past maps (Leaflet scroll-wheel zoom off, Google
+  `gestureHandling: 'cooperative'`); the Google picker (in its modal) is `'greedy'`.
+- Services, within their policies: Google's keyless embed and Maps links, the Google Maps
+  JavaScript API with a referrer-restricted key (optional), OSM tiles, Nominatim (≤ 1 request/s,
+  explicit search, UI language, no personal data).
 
 ### Site chrome (`src/public/`)
 
