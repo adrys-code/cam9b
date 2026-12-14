@@ -25,7 +25,7 @@
 
 ### Task 1: Base de datos + librería `src/material`
 
-**Files:** `supabase/migrations/20261214000006_material.sql`, `supabase/tests/material.test.sql`, `src/lib/database.types.ts` (regenerado), `src/material/{types,api}.ts`, `src/material/__tests__/api.test.ts`, i18n `material.errors.*`, `material.categories.*`.
+**Files:** `supabase/migrations/20261214000009_material.sql`, `supabase/tests/material.test.sql`, `src/lib/database.types.ts` (regenerado), `src/material/{types,api}.ts`, `src/material/__tests__/api.test.ts`, i18n `material.errors.*`, `material.categories.*`.
 
 **Produces:**
 - enums `public.gear_category` = `rope | hardware | protection | snow | camping | other`; `public.gear_status` = `reserved | picked_up | returned | cancelled`.
