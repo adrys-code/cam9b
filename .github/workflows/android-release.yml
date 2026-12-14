@@ -1,0 +1,46 @@
+name: Android release
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+permissions:
+  contents: write
+env:
+  EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.EXPO_PUBLIC_SUPABASE_URL }}
+  EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.EXPO_PUBLIC_SUPABASE_ANON_KEY }}
+  EXPO_PUBLIC_SITE_URL: https://cam9b.pages.dev
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - run: pnpm install --frozen-lockfile
+      - run: CI=1 npx expo prebuild -p android --no-install
+      - name: Restore upload keystore
+        run: echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 -d > android/app/cam9b-upload.jks
+      - name: Build release APK
+        working-directory: android
+        run: |
+          ./gradlew assembleRelease --no-daemon \
+            -PCAM9B_UPLOAD_STORE_FILE=cam9b-upload.jks \
+            -PCAM9B_UPLOAD_STORE_PASSWORD='${{ secrets.ANDROID_KEYSTORE_PASSWORD }}' \
+            -PCAM9B_UPLOAD_KEY_ALIAS=cam9b \
+            -PCAM9B_UPLOAD_KEY_PASSWORD='${{ secrets.ANDROID_KEYSTORE_PASSWORD }}'
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          cp android/app/build/outputs/apk/release/app-release.apk "cam9b-${TAG}.apk"
+          gh release create "$TAG" "cam9b-${TAG}.apk" --title "CAM 9B ${TAG}" --generate-notes

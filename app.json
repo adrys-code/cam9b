@@ -34,7 +34,8 @@
         }
       ],
       "expo-localization",
-      "expo-secure-store"
+      "expo-secure-store",
+      "./plugins/withReleaseSigning"
     ],
     "experiments": {
       "typedRoutes": true,
