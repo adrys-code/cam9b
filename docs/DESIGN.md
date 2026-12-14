@@ -79,10 +79,11 @@ Type scale:
 
 ### Layout (`src/ui/Screen.tsx`, `src/ui/Section.tsx`)
 
-- `Page` — full-width scrolling page with the site footer (`footer="full" | "compact" | "none"`).
+- `Page` — full-width scrolling page with the site footer (`footer={false}` to drop it).
   Use for public and content pages. Supports `stickyHeaderIndices` (filter bars).
 - `Screen` — narrow centred column (`maxWidth`, default 480) for forms and account pages.
-  `card` draws the bordered login-style box with the logo.
+  `card` draws the bordered login-style box with the logo. Same site footer as `Page`
+  (`footer={false}` to drop it); it is a full-width band below the column.
 - `SectionContainer` (also exported as `Section` from `src/public/Section.tsx`) — max-width,
   gutters and optional section padding (`padded`). One per band.
 - `Grid` / `Cell` — wrapping grid; `basis` is the minimum column width, `span` widens a cell.
@@ -281,7 +282,9 @@ Type scale:
   profile once signed in: photo, or initials in paper on ink) and CTA. Below `HEADER_ONE_ROW` the nav gets
   its own full-width row. Routes get it via `headerOptionsFor` in `src/app/_layout.tsx`.
   Nav items come from `navItems(role, t, withAnchors)`: add new sections there.
-- `SiteFooter` — ink footer (`full` on home, `compact` elsewhere).
+- `SiteFooter` — ink footer, identical on every page (home included): logo + club name, Club
+  links (home anchors are `/#id`, so they work from any page), location + map + Instagram, and a
+  bottom bar with the club name and Privacitat. Below 640 px: tighter spacing and the two link columns side by side. No variants.
 - `Logo` — `assets/logo.png`; `onDark` tints it paper.
 - Photos: only `public/seed/*`, `public/activities/*` and uploaded covers/report photos.
   Named photos live in `src/public/sitePhotos.ts`. No stock images.

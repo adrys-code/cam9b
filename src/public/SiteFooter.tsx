@@ -9,6 +9,7 @@ import { MonoLabel } from '@/ui/MonoLabel';
 import { Cell, Grid, SectionContainer } from '@/ui/Section';
 import { INSTAGRAM_URL, MAPS_URL } from './links';
 import { Logo } from './Logo';
+import { useViewportWidth } from './useWide';
 
 const mono = {
   fontFamily: fonts.mono,
@@ -43,36 +44,21 @@ function ClubName() {
   );
 }
 
-/** Ink footer: `full` on the home page, `compact` (one row) everywhere else. */
-export function SiteFooter({ variant = 'compact' }: { variant?: 'full' | 'compact' }) {
+/** Ink site footer, the same on every page: logo + club name, link columns, location, privacy. */
+export function SiteFooter() {
   const { t } = useTranslation();
   const bottom = `CAM 9B · ${t('common.clubName')}`;
-
-  if (variant === 'compact') {
-    return (
-      <SectionContainer style={{ backgroundColor: colors.ink }} innerStyle={{ paddingVertical: 28, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 16 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, flexShrink: 1 }}>
-          <Logo size={44} onDark />
-          <Text style={{ ...mono, flexShrink: 1 }}>{bottom}</Text>
-        </View>
-        <View style={{ flexDirection: 'row', gap: 24 }}>
-          <Link href="/privacitat" style={mono}>
-            {t('public.privacyLink')}
-          </Link>
-          <InstagramLink url={INSTAGRAM_URL} handle="cam9barris" size={20} color={colors.paper} />
-        </View>
-      </SectionContainer>
-    );
-  }
+  // Phones: less air, and Club / On som side by side, so the band isn't a whole screen tall.
+  const narrow = useViewportWidth() < 640;
 
   return (
-    <SectionContainer style={{ backgroundColor: colors.ink }} innerStyle={{ paddingTop: 64, paddingBottom: 28, gap: 56 }}>
-      <Grid gap={40}>
+    <SectionContainer style={{ backgroundColor: colors.ink }} innerStyle={{ paddingTop: narrow ? 44 : 64, paddingBottom: 28, gap: narrow ? 36 : 56 }}>
+      <Grid gap={narrow ? 24 : 40} rowGap={narrow ? 32 : 40}>
         <Cell basis={200} span={2} style={{ gap: 18, maxWidth: 380 }}>
-          <Logo size={84} onDark label="CAM 9B" />
+          <Logo size={narrow ? 64 : 84} onDark label="CAM 9B" />
           <ClubName />
         </Cell>
-        <Cell basis={200} style={{ gap: 12 }}>
+        <Cell basis={narrow ? 140 : 200} style={{ gap: 12 }}>
           <MonoLabel tone="mustardLight" size={11} style={{ marginBottom: 4 }}>
             {t('public.footerClub')}
           </MonoLabel>
@@ -88,7 +74,7 @@ export function SiteFooter({ variant = 'compact' }: { variant?: 'full' | 'compac
           </Link>
           <Anchor to="soci" label={t('public.ctaJoin')} />
         </Cell>
-        <Cell basis={200} style={{ gap: 12 }}>
+        <Cell basis={narrow ? 140 : 200} style={{ gap: 12 }}>
           <MonoLabel tone="mustardLight" size={11} style={{ marginBottom: 4 }}>
             {t('nav.location')}
           </MonoLabel>

@@ -8,7 +8,7 @@ import { colors, space } from '@/theme/tokens';
 
 /**
  * Page shell for forms and utility pages: paper background, a centred column (`maxWidth`) and the
- * compact ink footer at the bottom. The site header comes from the Stack (src/public/SiteHeader).
+ * site footer at the bottom (the same one on every page). The site header comes from the Stack (src/public/SiteHeader).
  * `card` frames the column like the design's login box (auth pages).
  * Designed pages with full-width bands use <Page> instead.
  */
@@ -31,11 +31,11 @@ export function Screen({ children, maxWidth = 480, footer = true, card = false }
 }
 
 /** Full-width page: bands (SectionContainer) stacked edge to edge, then the footer. */
-export function Page({ children, footer = 'compact', stickyHeaderIndices }: { children: ReactNode; footer?: 'compact' | 'full' | 'none'; stickyHeaderIndices?: number[] }) {
+export function Page({ children, footer = true, stickyHeaderIndices }: { children: ReactNode; footer?: boolean; stickyHeaderIndices?: number[] }) {
   return (
     <ScrollView style={styles.safe} contentContainerStyle={styles.pageScroll} stickyHeaderIndices={stickyHeaderIndices}>
       {children}
-      {footer === 'none' ? null : <SiteFooter variant={footer} />}
+      {footer ? <SiteFooter /> : null}
     </ScrollView>
   );
 }

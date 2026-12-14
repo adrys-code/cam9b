@@ -23,6 +23,8 @@ jest.mock('@/sortides/photos', () => ({
   pickPhotos: jest.fn().mockResolvedValue([]),
   compressAndUpload: jest.fn(),
 }));
+// The site footer (same on every page) repeats nav labels and the club's address; keep queries on the page.
+jest.mock('@/public/SiteFooter', () => ({ SiteFooter: () => null }));
 jest.mock('@/ui/map/GoogleMapEmbed', () => jest.requireActual('@/ui/map/GoogleMapEmbed.web'));
 jest.mock('@/lib/supabase', () => ({ supabase: { storage: { from: () => ({ getPublicUrl: () => ({ data: { publicUrl: '' } }) }) } } }));
 jest.mock('expo-router', () => ({
