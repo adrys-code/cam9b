@@ -39,7 +39,7 @@ export default function SortidesScreen() {
   return (
     <Page>
       <SectionContainer innerStyle={{ paddingTop: clamp(48, 7, 104, width), paddingBottom: 40, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: 32 }}>
-        <Cell basis={320} style={{ gap: 20, flexGrow: 0 }}>
+        <Cell basis={320} testID="sortides-title" style={{ gap: 20 }}>
           <MonoLabel em={0.16}>{t('sortides.label')}</MonoLabel>
           <Headline line1={t('sortides.archiveTitle')} line2={t('sortides.archiveTitleAccent')} size="page" level={1} />
         </Cell>
