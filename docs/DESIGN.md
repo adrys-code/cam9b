@@ -220,11 +220,3 @@ Type scale:
 
 All UI strings go through i18next with keys in **both** `src/i18n/ca.json` and
 `src/i18n/es.json`. Hide sections whose data we don't have rather than showing filler.
-
-## Link previews (Open Graph)
-
-`src/app/+html.tsx` sets the page `<title>`, description and Open Graph / Twitter tags for every
-exported page, from `src/public/share.ts`. The preview image is `public/og.png` (1200×630:
-ink background, logo on a paper disc, "La muntanya comença / a Nou Barris" in condensed + serif
-italic mustard, activities in mono). Regenerate it from the design tokens if the brand changes;
-`check-web-export` fails if a page loses its `<title>` or `og:image`.
