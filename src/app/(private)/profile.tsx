@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 
 import { useAuth } from '@/auth/AuthProvider';
+import { MyFeeStatus } from '@/membership/MyFeeStatus';
 import { AvatarPicker } from '@/profile/AvatarPicker';
 import { ProfileForm } from '@/profile/ProfileForm';
 import { Button } from '@/ui/Button';
@@ -16,6 +17,7 @@ export default function ProfileScreen() {
     <Screen>
       <Title>{t('profile.title')}</Title>
       <Body>{t(`profile.roles.${role === 'anon' ? 'user' : role}`)}</Body>
+      {role === 'member' || role === 'admin' ? <MyFeeStatus userId={profile.id} /> : null}
       <AvatarPicker profile={profile} onChanged={refreshProfile} />
       <ProfileForm profile={profile} onSaved={refreshProfile} />
       {role === 'user' ? <Button label={t('nav.membership')} variant="accent" onPress={() => router.push('/membership')} /> : null}
