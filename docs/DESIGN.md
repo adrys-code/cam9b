@@ -159,6 +159,12 @@ Type scale:
   Opens on the selected month (else today's, via `useNow`, else `min`). Keyboard on web:
   arrows, Home/End, PageUp/PageDown move the focus (roving tab stop), Enter/space select,
   Escape closes. Each day has the full date as its accessibility label.
+- `MaterialCalendar` (`src/material/MaterialCalendar.tsx`, admin `/admin/material`) — a display month
+  view (not a field) with the `Calendar` look: under each numeral a 10 px mono units line ("3 u.")
+  for the material out or reserved that day, on a `danger` pill with paper text when some units are
+  overdue. Default selected day = today; the day's reservations are listed below
+  ("Anna Sòcia · Piolet ×2 · recollit (fins al 20 de des.)", overdue ones marked). Logic in
+  `src/material/calendar.ts`.
 - `TimeField` (`src/ui/TimeField.tsx`) — `'HH:MM'` (24 h). Quick picker: hour grid 00–23, then
   minutes in quarter-hour steps (00, 15, 30, 45) (picking the minute closes it; an off-step minute like 08:07 is
   kept when only the hour changes).

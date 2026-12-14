@@ -259,3 +259,21 @@ describe('/admin/material open reservations', () => {
     await waitFor(() => expect(returnGear).toHaveBeenCalledWith('r2', 'Corda pelada'));
   });
 });
+
+describe('/admin/material calendar', () => {
+  it("shows the material calendar above the open reservations, with today's loans listed", async () => {
+    (listOpenReservations as jest.Mock).mockResolvedValue([
+      reservation({ id: 'r1', status: 'picked_up', qty: 2 }),
+      reservation({ id: 'r2', member_name: 'Bernat', pickup_date: '2026-12-22', return_date: '2026-12-24' }),
+    ]);
+    await render(<AdminMaterialScreen />);
+    const headers = (await screen.findAllByRole('header')).map((h) => h.props.children);
+    expect(headers.indexOf('Calendari de material')).toBeGreaterThan(-1);
+    expect(headers.indexOf('Calendari de material')).toBeLessThan(headers.indexOf('Reserves obertes'));
+    expect(screen.getByTestId('material-day-count-2026-12-14')).toHaveTextContent('2 u.');
+    const list = screen.getByTestId('material-day-list');
+    expect(within(list).getByText('Marta Puig · Corda 60 m ×2 · recollit (fins al 20 de des.)')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('material-day-2026-12-22'));
+    expect(within(screen.getByTestId('material-day-list')).getByText('Bernat · Corda 60 m ×1 · reservat (22–24 de des.)')).toBeTruthy();
+  });
+});

@@ -681,6 +681,15 @@
         "overdue": "Devolución atrasada",
         "count": "Fuera ahora: {{out}} u. · En la Masia: {{home}} u.",
         "none": "Nadie lo tiene ahora y no hay reservas."
+      },
+      "calendar": {
+        "title": "Calendario de material",
+        "dayUnits": "{{count}} u.",
+        "dayLabel": "{{date}}: {{count}} u. fuera o reservadas",
+        "dayLabelLate": "{{date}}: {{count}} u. fuera o reservadas, {{late}} con devolución atrasada",
+        "none": "Ningún material fuera ni reservado este día.",
+        "holdingLine": "{{name}} · {{item}} ×{{qty}} · recogido (hasta el {{to}})",
+        "reservedLine": "{{name}} · {{item}} ×{{qty}} · reservado ({{range}})"
       }
     },
     "title": "Material del club",

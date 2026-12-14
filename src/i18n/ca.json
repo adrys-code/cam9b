@@ -681,6 +681,15 @@
         "overdue": "Retorn endarrerit",
         "count": "Fora ara: {{out}} u. · A la Masia: {{home}} u.",
         "none": "Ningú el té ara i no hi ha reserves."
+      },
+      "calendar": {
+        "title": "Calendari de material",
+        "dayUnits": "{{count}} u.",
+        "dayLabel": "{{date}}: {{count}} u. fora o reservades",
+        "dayLabelLate": "{{date}}: {{count}} u. fora o reservades, {{late}} amb retorn endarrerit",
+        "none": "Cap material fora ni reservat aquest dia.",
+        "holdingLine": "{{name}} · {{item}} ×{{qty}} · recollit (fins al {{to}})",
+        "reservedLine": "{{name}} · {{item}} ×{{qty}} · reservat ({{range}})"
       }
     },
     "title": "Material del club",
