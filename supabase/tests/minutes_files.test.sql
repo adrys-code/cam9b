@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(22);
+select plan(24);
 
 -- Fixtures: admin, member A (organizer), member B, plain user C.
 insert into auth.users (id, email, raw_user_meta_data, email_confirmed_at) values
@@ -94,6 +94,21 @@ select is(public.set_minutes_path('00000000-0000-0000-0000-0000000000f1', '00000
   '00000000-0000-0000-0000-0000000000f1/acta.pdf', 'an admin replaces it and gets the previous path back');
 select is(public.set_minutes_path('00000000-0000-0000-0000-0000000000f1', null),
   '00000000-0000-0000-0000-0000000000f1/admin.jpg', 'null clears the minutes file');
+
+-- 5. Deletes: only the organizer or an admin. storage.protect_delete blocks every direct SQL delete
+-- unless this setting is on (the Storage API sets it); turn it on so the policies decide.
+set local storage.allow_delete_query = 'true';
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-000000000012","role":"authenticated"}';
+delete from storage.objects where bucket_id = 'minutes';
+reset role;
+select is((select count(*)::int from storage.objects where bucket_id = 'minutes'), 2,
+  'a member who is not the organizer cannot delete minutes files');
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-000000000011","role":"authenticated"}';
+delete from storage.objects where bucket_id = 'minutes' and name = '00000000-0000-0000-0000-0000000000f1/acta.pdf';
+reset role;
+select is((select count(*)::int from storage.objects where bucket_id = 'minutes'), 1,
+  'the organizer deletes a minutes file of their meeting');
 
 select * from finish();
 rollback;
