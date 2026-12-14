@@ -26,6 +26,8 @@ jest.mock('@/membership/api', () => ({
   ...jest.requireActual('@/membership/api'),
   removeMember: jest.fn(),
   setAdmin: jest.fn(),
+  // AdminTabs counts the waiting requests.
+  listPendingRequests: jest.fn(() => Promise.resolve([])),
 }));
 jest.mock('@/membership/fees', () => ({
   ...jest.requireActual('@/membership/fees'),

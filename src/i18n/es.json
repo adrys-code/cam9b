@@ -380,7 +380,15 @@
       "text": "Texto del acta",
       "save": "Guardar el acta",
       "saved": "Acta guardada",
-      "file": "Abrir el archivo del acta",
+      "view": "Ver el acta",
+      "upload": "Subir el acta (PDF o foto)",
+      "photo": "Foto de la galería",
+      "replace": "Sustituir",
+      "remove": "Quitar",
+      "uploaded": "Acta subida",
+      "removed": "Acta quitada",
+      "uploadError": "No se ha podido subir el acta. Vuelve a intentarlo.",
+      "badType": "El acta debe ser un PDF o una foto.",
       "empty": "Todavía no hay acta."
     },
     "form": {

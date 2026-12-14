@@ -108,10 +108,12 @@ export default function CalendarScreen() {
   };
 
   const all = upcoming ?? [];
+  // The counts follow what the view shows: the upcoming list, or the displayed month (past days too).
+  const counted = view === 'month' ? monthEvents : upcoming;
   const filters = (['all', 'outings', 'meetings', 'events'] as const).map((f) => ({
     value: f,
     label: t(`events.calendar.filters.${f}`),
-    count: upcoming ? all.filter((e) => matches(f, e)).length : undefined,
+    count: counted ? counted.filter((e) => matches(f, e)).length : undefined,
   }));
   const views = (['list', 'month'] as const).map((v) => ({ value: v, label: t(`events.calendar.views.${v}`) }));
 
