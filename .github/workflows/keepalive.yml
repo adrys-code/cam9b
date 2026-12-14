@@ -1,8 +1,9 @@
 name: Keep Supabase awake
 # Supabase Free pauses projects after 7 days without activity.
+# Runs daily: it also sends the overdue-gear reminders (gear-overdue Edge Function).
 on:
   schedule:
-    - cron: '0 8 */3 * *'
+    - cron: '0 7 * * *'
   workflow_dispatch:
 jobs:
   ping:
@@ -15,4 +16,17 @@ jobs:
             -H "apikey: ${{ secrets.EXPO_PUBLIC_SUPABASE_ANON_KEY }}" \
             -H "Content-Type: application/json" -d '{}')
           echo "status $code"
+          test "$code" = "200"
+
+  gear-overdue:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Send overdue gear reminders
+        run: |
+          code=$(curl -s -o response.json -w "%{http_code}" -X POST \
+            "${{ secrets.EXPO_PUBLIC_SUPABASE_URL }}/functions/v1/gear-overdue" \
+            -H "apikey: ${{ secrets.EXPO_PUBLIC_SUPABASE_ANON_KEY }}" \
+            -H "Authorization: Bearer ${{ secrets.EXPO_PUBLIC_SUPABASE_ANON_KEY }}" \
+            -H "Content-Type: application/json" -d '{}')
+          echo "status $code: $(cat response.json)"
           test "$code" = "200"
