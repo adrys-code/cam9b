@@ -4,7 +4,7 @@ import { Image, Platform, StyleSheet, Text, View, type ViewStyle } from 'react-n
 
 import { Logo } from '@/public/Logo';
 import { useViewportWidth } from '@/public/useWide';
-import { clamp, colors, fonts } from '@/theme/tokens';
+import { clamp, colors, fonts, radius } from '@/theme/tokens';
 import { BackLink } from '@/ui/BackLink';
 import { Chip } from '@/ui/Chip';
 import { Aside, AsideSection, Block, DetailBody, Fact } from '@/ui/Detail';
@@ -337,7 +337,7 @@ const styles = StyleSheet.create({
   note: { fontFamily: fonts.body, fontSize: 14, lineHeight: 21, color: colors.muted, marginTop: 6 },
   moreBand: { borderTopWidth: 1, borderTopColor: colors.ink },
   moreHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: 24 },
-  coverBox: { width: '100%', aspectRatio: 4 / 3, backgroundColor: colors.ink2 },
+  coverBox: { width: '100%', aspectRatio: 4 / 3, backgroundColor: colors.ink2, borderRadius: radius.media, overflow: 'hidden' },
   fill: { position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' },
   dateTab: { position: 'absolute', top: -1, right: -1, backgroundColor: colors.mustard, paddingVertical: 14, paddingHorizontal: 18, alignItems: 'center' },
   dateTabDay: { fontFamily: fonts.display, fontSize: 56, lineHeight: 50, color: colors.ink },

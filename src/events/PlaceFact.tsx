@@ -1,22 +1,22 @@
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { useHydrated } from '@/public/useWide';
 import { colors, fonts } from '@/theme/tokens';
 import { ExternalLink } from '@/ui/ExternalLink';
-import { MapView, MAP_SUPPORTED } from '@/ui/map/MapView';
+import { GoogleMapEmbed } from '@/ui/map/GoogleMapEmbed';
+import { placeTarget } from '@/ui/map/googleEmbed';
 import { MonoLabel } from '@/ui/MonoLabel';
 
 import { directionsUrl } from './places';
 
 /**
- * Aside row for a place (same look as `Fact`): label, text, a small map when it has a pin
- * (web, after hydration) and "Com arribar →" (directions to the pin, else a search for the text).
+ * Aside row for a place (same look as `Fact`): label, text, a small Google map (web, after
+ * hydration) of the pin or, without one, of the place text, and "Com arribar →" (directions to
+ * the pin, else a search for the text).
  * `value` replaces the displayed text (e.g. "08:00 · Metro Llucmajor"). Renders nothing without text or pin.
  */
 export function PlaceFact({ label, place, value }: { label: string; place: { text: string; lat: number | null; lng: number | null }; value?: string }) {
   const { t } = useTranslation();
-  const hydrated = useHydrated();
   const pin = place.lat != null && place.lng != null ? { lat: place.lat, lng: place.lng } : null;
   const url = directionsUrl(place);
   const text = value?.trim() || place.text.trim() || (pin ? t('place.pinned') : '');
@@ -29,9 +29,7 @@ export function PlaceFact({ label, place, value }: { label: string; place: { tex
         </MonoLabel>
         <Text style={styles.value}>{text}</Text>
       </View>
-      {pin && MAP_SUPPORTED ? (
-        <View style={styles.map}>{hydrated ? <MapView pin={pin} zoom={15} style={{ height: 160 }} accessibilityLabel={t('place.viewMap')} /> : null}</View>
-      ) : null}
+      <GoogleMapEmbed target={placeTarget(place)} zoom={pin ? 15 : 12} height={180} title={`${t('place.viewMap')}: ${place.text.trim() || text}`} bordered />
       {url ? (
         <ExternalLink url={url} style={styles.link}>
           {`${t('events.page.directions')} →`}
@@ -46,7 +44,6 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: 16 },
   label: { width: 100, paddingTop: 2 },
   value: { flex: 1, fontFamily: fonts.body, fontSize: 16, lineHeight: 22, color: colors.ink },
-  map: { height: 160, borderWidth: 1, borderColor: colors.ink, backgroundColor: colors.placeholder },
   link: {
     alignSelf: 'flex-start',
     fontFamily: fonts.mono,

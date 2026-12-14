@@ -5,7 +5,7 @@ import { Image, Pressable, Text, View } from 'react-native';
 import { shortDate } from '@/events/dates';
 import { useNowYear } from '@/events/useNowYear';
 import { useViewportWidth } from '@/public/useWide';
-import { clamp, colors, fonts } from '@/theme/tokens';
+import { clamp, colors, fonts, radius } from '@/theme/tokens';
 import { MonoLabel } from '@/ui/MonoLabel';
 import type { ReportSummary } from './api';
 
@@ -18,7 +18,7 @@ export function FeaturedReport({ report }: { report: ReportSummary }) {
   const pad = clamp(24, 3, 40, width);
   const titleSize = clamp(34, 3.4, 52, width);
   const activity = report.discipline ? t(`events.page.disciplines.${report.discipline}`, { defaultValue: report.discipline }) : t(`events.types.${report.type}`);
-  const box = { flexDirection: 'row', flexWrap: 'wrap', borderWidth: 1, borderColor: colors.ink, marginBottom: clamp(24, 3, 40, width) } as const;
+  const box = { flexDirection: 'row', flexWrap: 'wrap', borderWidth: 1, borderColor: colors.ink, borderRadius: radius.media, overflow: 'hidden', marginBottom: clamp(24, 3, 40, width) } as const;
   return (
     <Link href={`/sortides/${report.eventId}` as Href} asChild>
       <Pressable accessibilityRole="link" accessibilityLabel={report.title} style={box}>

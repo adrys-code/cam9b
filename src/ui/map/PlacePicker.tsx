@@ -151,7 +151,7 @@ const styles = StyleSheet.create({
   resultText: { fontFamily: fonts.body, fontSize: 15, lineHeight: 20, color: colors.ink },
   note: { fontFamily: fonts.body, fontSize: 13, lineHeight: 18, color: colors.muted },
   error: { color: colors.danger },
-  mapBox: { flex: 1, minHeight: 200, borderWidth: 1, borderColor: colors.ink },
+  mapBox: { flex: 1, minHeight: 200, borderWidth: 1, borderColor: colors.ink, borderRadius: radius.media, overflow: 'hidden' },
   footer: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 },
   footerEnd: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
 });

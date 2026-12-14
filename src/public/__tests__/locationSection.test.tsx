@@ -3,13 +3,8 @@ import { render, screen } from '@testing-library/react-native';
 import { initI18n } from '@/i18n';
 import { LocationSection } from '@/public/HomeSections';
 
-jest.mock('@/ui/map/MapView', () => ({
-  MAP_SUPPORTED: true,
-  MapView: (props: { pin: { lat: number; lng: number } }) => {
-    const { View: V } = jest.requireActual('react-native');
-    return <V testID="location-map" {...{ pin: props.pin }} />;
-  },
-}));
+// The web component (an iframe to Google's keyless embed); jest runs as native by default.
+jest.mock('@/ui/map/GoogleMapEmbed', () => jest.requireActual('@/ui/map/GoogleMapEmbed.web'));
 jest.mock('@/public/useWide', () => ({ ...jest.requireActual('@/public/useWide'), useHydrated: () => true }));
 
 jest.mock('@/auth/AuthProvider', () => ({ useAuth: jest.fn() }));
@@ -28,10 +23,12 @@ jest.mock('expo-router', () => ({
 beforeAll(() => initI18n('ca'));
 
 describe('LocationSection', () => {
-  it('shows a map pinned on the Masia instead of a photo', async () => {
+  it('shows a Google map pinned on the Masia instead of a photo', async () => {
     await render(<LocationSection />);
-    const map = screen.getByTestId('location-map');
-    expect(map.props.pin).toEqual({ lat: 41.4376, lng: 2.1693 });
+    const frames = screen.container.queryAll((n) => n.type === 'iframe');
+    expect(frames).toHaveLength(1);
+    expect(frames[0].props.src).toBe('https://maps.google.com/maps?q=41.4376,2.1693&z=16&hl=ca&output=embed');
+    expect(frames[0].props.title).toBe('Mapa de la Masia de la Guineueta');
     expect(screen.getByRole('link', { name: /Obre el mapa|mapa/i })).toBeTruthy();
   });
 });

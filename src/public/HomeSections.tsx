@@ -6,12 +6,12 @@ import { useAuth } from '@/auth/AuthProvider';
 import { EventCard } from '@/events/EventCard';
 import { listUpcoming } from '@/events/api';
 import { useLoader } from '@/lib/useLoader';
-import { clamp, colors, fonts, tracking } from '@/theme/tokens';
+import { clamp, colors, fonts, radius, tracking } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
 import { ButtonLink } from '@/ui/ButtonLink';
 import { ExternalLink } from '@/ui/ExternalLink';
 import { InstagramLink } from '@/ui/InstagramLink';
-import { MapView, MAP_SUPPORTED } from '@/ui/map/MapView';
+import { GoogleMapEmbed } from '@/ui/map/GoogleMapEmbed';
 import { Headline } from '@/ui/Headline';
 import { MonoLabel } from '@/ui/MonoLabel';
 import { Cell, Grid, SectionContainer } from '@/ui/Section';
@@ -19,7 +19,7 @@ import { Lead } from '@/ui/Text';
 import { INSTAGRAM_URL, MAPS_URL } from './links';
 import { Logo } from './Logo';
 import { SITE_PHOTOS } from './sitePhotos';
-import { useHydrated, useViewportWidth } from './useWide';
+import { useViewportWidth } from './useWide';
 
 const monoLink = {
   fontFamily: fonts.mono,
@@ -191,7 +191,6 @@ const MASIA = { lat: 41.4376, lng: 2.1693 };
 
 export function LocationSection() {
   const { t } = useTranslation();
-  const hydrated = useHydrated();
   return (
     <SectionContainer id="on-som" padded="section">
       <Grid gap={56} style={{ borderTopWidth: 2, borderTopColor: colors.ink, paddingTop: 32 }}>
@@ -205,10 +204,8 @@ export function LocationSection() {
             {`${t('public.openMap')} →`}
           </ExternalLink>
         </Cell>
-        <Cell basis={360} style={{ minHeight: 440, backgroundColor: colors.placeholder, overflow: 'hidden' }}>
-          {MAP_SUPPORTED && hydrated ? (
-            <MapView pin={MASIA} zoom={16} style={{ height: 440 }} accessibilityLabel={t('public.openMap')} />
-          ) : null}
+        <Cell basis={360} style={{ minHeight: 440, backgroundColor: colors.placeholder, borderRadius: radius.media, overflow: 'hidden' }}>
+          <GoogleMapEmbed target={{ pin: MASIA }} zoom={16} height={440} title={t('public.locationMap')} />
         </Cell>
       </Grid>
     </SectionContainer>
@@ -219,7 +216,7 @@ const styles = StyleSheet.create({
   strip: { paddingVertical: 9, flexDirection: 'row', justifyContent: 'space-between', flexWrap: 'wrap', gap: 16 },
   ticker: { paddingVertical: 16, flexDirection: 'row', justifyContent: 'space-between', flexWrap: 'wrap', columnGap: 20, rowGap: 4 },
   headRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: 24 },
-  aboutPhoto: { width: '100%', maxWidth: 340, aspectRatio: 4 / 5, overflow: 'hidden', backgroundColor: colors.placeholder },
+  aboutPhoto: { width: '100%', maxWidth: 340, aspectRatio: 4 / 5, borderRadius: radius.media, overflow: 'hidden', backgroundColor: colors.placeholder },
   fill: { position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' },
   p: { fontFamily: fonts.body, fontSize: 18, lineHeight: 29, color: colors.ink },
   quote: { borderTopWidth: 1, borderTopColor: colors.ink, paddingTop: 16 },
@@ -228,7 +225,7 @@ const styles = StyleSheet.create({
   emptyText: { fontFamily: fonts.serifItalic, fontSize: 36, lineHeight: 42, color: colors.ink },
   bottomLinks: { flexDirection: 'row', justifyContent: 'space-between', flexWrap: 'wrap', gap: 16, marginTop: 20 },
   ctas: { flexDirection: 'row', gap: 12, flexWrap: 'wrap', flexShrink: 1, maxWidth: '100%' },
-  tile: { width: '100%', aspectRatio: 1, overflow: 'hidden', backgroundColor: colors.placeholder },
+  tile: { width: '100%', aspectRatio: 1, borderRadius: radius.media, overflow: 'hidden', backgroundColor: colors.placeholder },
   mapButton: {
     alignSelf: 'flex-start',
     fontFamily: fonts.monoMedium,

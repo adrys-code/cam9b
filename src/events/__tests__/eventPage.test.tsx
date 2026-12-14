@@ -34,6 +34,8 @@ jest.mock('@/ui/map/MapView', () => {
     ),
   };
 });
+// Read-only maps are Google's keyless iframe embed: render the real web component.
+jest.mock('@/ui/map/GoogleMapEmbed', () => jest.requireActual('@/ui/map/GoogleMapEmbed.web'));
 jest.mock('@/events/trackApi', () => ({
   loadGpx: jest.fn().mockResolvedValue(null),
   gpxDownloadUrl: jest.fn().mockResolvedValue(null),
@@ -400,9 +402,10 @@ it('lays out a meeting as members-only, with our RSVP buttons', async () => {
 });
 
 const hrefs = (name: string) => screen.getAllByRole('link', { name }).map((l) => (l.props as { href?: string }).href);
+const mapSrcs = () => screen.container.queryAll((n) => n.type === 'iframe').map((f) => f.props.src as string);
 
 describe('places on the detail page', () => {
-  it('outings show "Trobada" and "Destinació" with directions to the pin, and a mini map', async () => {
+  it('outings show "Trobada" and "Destinació" with directions, and a Google mini map of each', async () => {
     auth('anon');
     mocked.getEvent.mockResolvedValue({ ...outing, meeting_lat: 41.437, meeting_lng: 2.166, location: 'Antic lloc' });
     await render(<EventPage />);
@@ -413,7 +416,14 @@ describe('places on the detail page', () => {
       'https://www.google.com/maps/dir/?api=1&destination=41.437,2.166',
       'https://www.google.com/maps/search/?api=1&query=Vall%20Ferrera',
     ]);
-    expect(screen.getByText('map pin={"lat":41.437,"lng":2.166} pins=0 line=0')).toBeTruthy();
+    expect(mapSrcs()).toEqual(
+      expect.arrayContaining([
+        'https://maps.google.com/maps?q=41.437,2.166&z=15&hl=ca&output=embed',
+        // No pin: the destination text still gets a small map.
+        'https://maps.google.com/maps?q=Vall%20Ferrera&z=12&hl=ca&output=embed',
+      ]),
+    );
+    expect(screen.queryByText(/^map /)).toBeNull();
   });
 
   it('meetings show "On" from the location, with a text search when there is no pin', async () => {
@@ -423,7 +433,7 @@ describe('places on the detail page', () => {
     expect(await screen.findByText('On')).toBeTruthy();
     expect(screen.getByText('Masia de la Guineueta')).toBeTruthy();
     expect(hrefs('Com arribar →')).toEqual(['https://www.google.com/maps/search/?api=1&query=Masia%20de%20la%20Guineueta']);
-    expect(screen.queryByText(/^map /)).toBeNull();
+    expect(mapSrcs()).toEqual(['https://maps.google.com/maps?q=Masia%20de%20la%20Guineueta&z=12&hl=ca&output=embed']);
   });
 
   it('events with a pin get directions to the coordinates', async () => {
@@ -432,7 +442,7 @@ describe('places on the detail page', () => {
     await render(<EventPage />);
     expect(await screen.findByText('Rocobloc')).toBeTruthy();
     expect(hrefs('Com arribar →')).toEqual(['https://www.google.com/maps/dir/?api=1&destination=41.44,2.17']);
-    expect(screen.getByText('map pin={"lat":41.44,"lng":2.17} pins=0 line=0')).toBeTruthy();
+    expect(mapSrcs()).toEqual(['https://maps.google.com/maps?q=41.44,2.17&z=15&hl=ca&output=embed']);
   });
 });
 
@@ -457,12 +467,13 @@ describe('"Mapa i track" on an outing', () => {
     expect(loadGpx).toHaveBeenCalledWith('e1/pica.gpx');
   });
 
-  it('falls back to the pins', async () => {
+  it('falls back to the pins on a Google map (the route between meeting point and destination)', async () => {
     auth('anon');
-    mocked.getEvent.mockResolvedValue({ ...outing, destination_lat: 42.66, destination_lng: 1.4 });
+    mocked.getEvent.mockResolvedValue({ ...outing, meeting_lat: 41.437, meeting_lng: 2.166, destination_lat: 42.66, destination_lng: 1.4 });
     await render(<EventPage />);
     expect(await screen.findByText(/Mapa i track/)).toBeTruthy();
-    expect(screen.getByText('map pin=null pins=1 line=0')).toBeTruthy();
+    expect(mapSrcs()).toContain('https://maps.google.com/maps?saddr=41.437,2.166&daddr=42.66,1.4&hl=ca&output=embed');
+    expect(screen.queryByText(/^map /)).toBeNull();
   });
 
   it('hides with nothing to show', async () => {
