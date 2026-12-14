@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(39);
+select plan(42);
 
 -- Fixtures: admin, member A (organizer), member B, plain user C.
 insert into auth.users (id, email, raw_user_meta_data, email_confirmed_at) values
@@ -178,6 +178,18 @@ select is((select count(*)::int from public.event_counts('00000000-0000-0000-000
 select is((select count(*)::int from public.outing_reports r join public.events e on e.id = r.event_id
             where e.id in ('00000000-0000-4000-8000-000000001212', '00000000-0000-4000-8000-000000001107')),
   2, 'anon sees the two seeded outings with their report');
+
+-- Seeded club events (Task 11): Rocobloc 2025/2026 and the open day, all public to anon.
+select is((select count(*)::int from public.events
+            where type = 'event' and is_public
+              and id in ('00000000-0000-4000-8000-000000002026', '00000000-0000-4000-8000-000000002025',
+                         '00000000-0000-4000-8000-000000000909')),
+  3, 'anon sees the three seeded club events');
+select is((select count(*)::int from public.outing_reports
+            where event_id in ('00000000-0000-4000-8000-000000002026', '00000000-0000-4000-8000-000000002025')),
+  2, 'anon sees the report of both Rocobloc events (reports are not restricted to outings)');
+select is((select starts_at from public.events where id = '00000000-0000-4000-8000-000000002026'),
+  '2026-06-13 16:00:00+02'::timestamptz, 'Rocobloc 2026 starts at 16:00 Madrid time');
 
 -- Storage buckets.
 reset role;

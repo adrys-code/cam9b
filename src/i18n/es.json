@@ -139,7 +139,10 @@
     "locationName": "Masia de la Guineueta",
     "locationCity": "Nou Barris, Barcelona",
     "openMap": "Abrir el mapa",
-    "privacyLink": "Privacidad"
+    "privacyLink": "Privacidad",
+    "wordmark": "CAM 9 Barris",
+    "photoOf": "{{label}} · {{n}} de {{total}}",
+    "showPhoto": "Mostrar la foto {{n}}"
   },
   "privacy": {
     "title": "Política de privacidad",

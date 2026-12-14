@@ -5,6 +5,8 @@ import Svg, { Path, Rect } from 'react-native-svg';
 
 import { colors, fonts, radius } from '@/theme/tokens';
 import { ExternalLink } from '@/ui/ExternalLink';
+import { ActivityCarousel } from './ActivityCarousel';
+import { ACTIVITY_PHOTOS } from './activityPhotos';
 import { INSTAGRAM_URL, MAPS_URL } from './links';
 import { Section } from './Section';
 import { useWide } from './useWide';
@@ -61,9 +63,13 @@ export function ActivitiesBand() {
     <Section id="activitats" style={{ backgroundColor: colors.primary, paddingVertical: 56 }} innerStyle={{ flexDirection: wide ? 'row' : 'column', gap: 32 }}>
       {items.map((k) => (
         <View key={k} style={{ flex: wide ? 1 : undefined, gap: 8 }}>
-          <Svg width={36} height={36} viewBox="0 0 24 24" fill="none" stroke={colors.accent} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-            {icons[k]}
-          </Svg>
+          {ACTIVITY_PHOTOS[k].length > 0 ? (
+            <ActivityCarousel photos={ACTIVITY_PHOTOS[k]} label={t(`public.activities.${k}`)} />
+          ) : (
+            <Svg width={36} height={36} viewBox="0 0 24 24" fill="none" stroke={colors.accent} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              {icons[k]}
+            </Svg>
+          )}
           <Heading size={24} color={colors.onPrimary}>{t(`public.activities.${k}`)}</Heading>
           <Text style={[styles.p, { color: colors.mutedOnPrimary }]}>{t(`public.activities.${k}Text`)}</Text>
         </View>
