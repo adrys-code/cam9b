@@ -18,6 +18,9 @@ type KeyProps = { onKeyDown: (e: KeyEvent) => void };
  * Month view for picking one day ('YYYY-MM-DD'): serif month title, round ← → buttons, Monday-first
  * grid, today on paper-raised with a mustard numeral, the selected day in ink. Keyboard on web: arrows,
  * Home/End, PageUp/PageDown move the focus, Enter/space select, Escape closes.
+ *
+ * With `range` it draws a period instead (DateRangeField): start and end in ink, the days between on
+ * mustard, all three marked selected and named in the day's label ("…, inici del període").
  */
 export function Calendar({
   value,
@@ -25,15 +28,19 @@ export function Calendar({
   min,
   max,
   clearable,
+  range,
   onSelect,
   onClose,
 }: {
+  /** The selected day; in range mode only where the calendar opens. */
   value: string;
   /** Today in Madrid; the calendar is only shown after hydration, so it is known. */
   today: string | null;
   min?: string;
   max?: string;
   clearable?: boolean;
+  /** Range mode: the period to highlight ('YYYY-MM-DD'; `to` '' while only the start is chosen). */
+  range?: { from: string; to: string };
   onSelect: (day: string) => void;
   onClose: () => void;
 }) {
@@ -131,15 +138,29 @@ export function Calendar({
           <View key={wi} style={styles.week}>
             {week.map((day, di) => {
               if (!day) return <View key={`pad-${di}`} style={styles.cell} />;
-              const selected = day === value;
+              const edge = range ? day === range.from || day === range.to : day === value;
+              const between = !!range && !!range.from && !!range.to && day > range.from && day < range.to;
+              const selected = edge || between;
               const isToday = day === today;
               const disabled = outside(day);
+              let label = dayLabel(day, lang);
+              if (range && selected) {
+                const part =
+                  day === range.from && day === range.to
+                    ? 'rangeSingle'
+                    : day === range.from
+                      ? 'rangeStart'
+                      : day === range.to
+                        ? 'rangeEnd'
+                        : 'rangeIn';
+                label = `${label}, ${t(`common.picker.${part}`)}`;
+              }
               return (
                 <Pressable
                   key={day}
                   ref={day === tabStop ? focusRef : undefined}
                   accessibilityRole="button"
-                  accessibilityLabel={dayLabel(day, lang)}
+                  accessibilityLabel={label}
                   accessibilityState={{ selected, disabled }}
                   disabled={disabled}
                   focusable={day === tabStop}
@@ -153,14 +174,15 @@ export function Calendar({
                       styles.cell,
                       styles.day,
                       isToday && styles.today,
-                      selected && styles.selected,
-                      st.hovered && !selected && !disabled && styles.dayHover,
+                      between && styles.between,
+                      edge && styles.selected,
+                      st.hovered && !edge && !disabled && styles.dayHover,
                       st.focused && styles.focused,
                       disabled && styles.disabled,
                     ]);
                   }}
                 >
-                  <Text style={[styles.num, isToday && styles.numToday, selected && styles.numSelected]}>{parseDay(day).day}</Text>
+                  <Text style={[styles.num, isToday && !selected && styles.numToday, edge && styles.numSelected]}>{parseDay(day).day}</Text>
                 </Pressable>
               );
             })}
@@ -201,6 +223,7 @@ const styles = StyleSheet.create({
   dayHover: { borderColor: colors.ink },
   today: { backgroundColor: colors.paperRaised },
   selected: { backgroundColor: colors.ink, borderColor: colors.ink },
+  between: { backgroundColor: colors.mustard, borderColor: colors.mustard },
   focused: { borderColor: colors.mustard, borderWidth: 2 },
   disabled: { opacity: 0.3 },
   num: { fontFamily: fonts.bodySemiBold, fontSize: 15, color: colors.ink },

@@ -16,7 +16,7 @@ import { Button } from '@/ui/Button';
 import { SegmentedChoice } from '@/ui/Choice';
 import { Screen } from '@/ui/Screen';
 import { Body, Notice, Title } from '@/ui/Text';
-import { DateField } from '@/ui/DateField';
+import { DateRangeField, type DateRange } from '@/ui/DateRangeField';
 
 type Filter = 'all' | GearCategory;
 type Loaded<T> = { value: T } | { errorKey: string };
@@ -30,6 +30,13 @@ async function settle<T>(task: () => Promise<T>): Promise<Loaded<T>> {
   } catch (e) {
     return { errorKey: errorKeyOf(e) };
   }
+}
+
+// Dates from an outing link: real days only, and a return before the pickup is dropped.
+function initialDates(from: unknown, to: unknown): DateRange {
+  const f = typeof from === 'string' && isValidDay(from) ? from : '';
+  const t = typeof to === 'string' && isValidDay(to) && (!f || to >= f) ? to : '';
+  return { from: f, to: f ? t : '' };
 }
 
 const fetchItems = () => settle(() => listItems());
@@ -69,25 +76,15 @@ function MemberMaterial() {
   const { t } = useTranslation();
   // An outing's "El club en presta" link opens /material?item=…&from=…&to=… with the form ready.
   const params = useLocalSearchParams<{ item?: string; from?: string; to?: string }>();
-  const [from, setFrom] = useState(typeof params.from === 'string' && isValidDay(params.from) ? params.from : '');
-  const [to, setTo] = useState(typeof params.to === 'string' && isValidDay(params.to) ? params.to : '');
+  const [{ from, to }, setDates] = useState(() => initialDates(params.from, params.to));
   const [filter, setFilter] = useState<Filter>('all');
   const [openItem, setOpenItem] = useState<string | null>(typeof params.item === 'string' ? params.item : null);
   const [success, setSuccess] = useState(false);
 
   const today = useMadridToday();
 
-  // A pickup after the chosen return clears the return.
-  const choosePickup = (day: string) => {
-    setFrom(day);
-    if (to && day > to) setTo('');
-  };
-
-  const fromOk = isValidDay(from);
-  const toOk = isValidDay(to);
-  const orderOk = !fromOk || !toOk || to >= from;
-  // A range only when both days are real and in order; otherwise the page shows just the inventory.
-  const range = fromOk && toOk && orderOk ? `${from}|${to}` : null;
+  // A range only once both days are set (the picker keeps them in order); otherwise just the inventory.
+  const range = from && to ? `${from}|${to}` : null;
 
   const { data: items, reload: reloadItems } = useLoader(fetchItems);
   const { data: mine, reload: reloadMine } = useLoader(fetchMine);
@@ -165,30 +162,13 @@ function MemberMaterial() {
           {t('material.dates.heading')}
         </Title>
         <Notice>{t('material.dates.hint')}</Notice>
-        <View style={styles.dates}>
-          <View style={styles.dateField}>
-            <DateField
-              label={t('material.dates.pickup')}
-              placeholder={t('material.dates.placeholder')}
-              value={from}
-              min={today ?? undefined}
-              onChange={choosePickup}
-              error={from && !fromOk ? t('material.dates.badFormat') : undefined}
-            />
-          </View>
-          <View style={styles.dateField}>
-            <DateField
-              label={t('material.dates.return')}
-              placeholder={t('material.dates.placeholder')}
-              value={to}
-              min={(fromOk ? from : today) ?? undefined}
-              onChange={setTo}
-              error={
-                to && !toOk ? t('material.dates.badFormat') : !orderOk ? t('material.dates.returnBeforePickup') : undefined
-              }
-            />
-          </View>
-        </View>
+        <DateRangeField
+          label={t('material.dates.range')}
+          placeholder={t('material.dates.placeholder')}
+          value={{ from, to }}
+          min={today ?? undefined}
+          onChange={setDates}
+        />
         {current && 'errorKey' in current ? <Notice tone="error">{t(current.errorKey)}</Notice> : null}
       </View>
 
@@ -241,7 +221,5 @@ function MemberMaterial() {
 const styles = StyleSheet.create({
   block: { gap: space.sm },
   h2: { fontSize: 24 },
-  dates: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md },
-  dateField: { flexGrow: 1, flexBasis: 200 },
   list: { gap: space.md },
 });

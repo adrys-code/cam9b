@@ -4,10 +4,15 @@ export type Lang = 'ca' | 'es';
 
 const LOCALES: Record<Lang, string> = { ca: 'ca-ES', es: 'es-ES' };
 const shortFormat = { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' } as const;
+const shortNoYearFormat = { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short' } as const;
 const longFormat = { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' } as const;
 const monthFormat = { timeZone: 'UTC', month: 'long', year: 'numeric' } as const;
 const formatters = {
   short: { ca: new Intl.DateTimeFormat(LOCALES.ca, shortFormat), es: new Intl.DateTimeFormat(LOCALES.es, shortFormat) },
+  shortNoYear: {
+    ca: new Intl.DateTimeFormat(LOCALES.ca, shortNoYearFormat),
+    es: new Intl.DateTimeFormat(LOCALES.es, shortNoYearFormat),
+  },
   long: { ca: new Intl.DateTimeFormat(LOCALES.ca, longFormat), es: new Intl.DateTimeFormat(LOCALES.es, longFormat) },
   month: { ca: new Intl.DateTimeFormat(LOCALES.ca, monthFormat), es: new Intl.DateTimeFormat(LOCALES.es, monthFormat) },
 };
@@ -51,6 +56,18 @@ export function addMonths(value: string, n: number): string {
 /** Field text: "dg., 20 de des. 2026" / "dom, 20 dic 2026". Empty for '' or an invalid day. */
 export function formatDay(value: string, lang: Lang): string {
   return isValidDay(value) ? formatters.short[lang].format(utc(value)) : '';
+}
+
+/**
+ * Range field text: "dv., 25 de des. – dg., 27 de des. 2026" (the year once when both days share it,
+ * on both sides otherwise). A one-day range, or a start with no valid end, shows just the start;
+ * no valid start shows nothing.
+ */
+export function formatRange(from: string, to: string, lang: Lang): string {
+  if (!isValidDay(from)) return '';
+  if (!isValidDay(to) || to === from) return formatDay(from, lang);
+  const start = from.slice(0, 4) === to.slice(0, 4) ? formatters.shortNoYear[lang].format(utc(from)) : formatDay(from, lang);
+  return `${start} – ${formatDay(to, lang)}`;
 }
 
 /** Full date for screen readers: "diumenge, 20 de desembre del 2026". */
