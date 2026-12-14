@@ -1,0 +1,8 @@
+# Cloudflare Pages rewrites (status 200 = serve that page, keep the URL) for routes with an
+# id in the path. The static export emits one page per dynamic route, e.g. events/[id].html.
+# Static pages first: Cloudflare applies these rules even when a file exists.
+/events/new /events/new 200
+/events/:id/edit /events/[id]/edit 200
+/events/:id /events/[id] 200
+/sortides/:id/edit /sortides/[id]/edit 200
+/sortides/:id /sortides/[id] 200

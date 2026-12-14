@@ -265,8 +265,16 @@ isOneToOne: false
               "avatar_path": string,"full_name": string,"user_id": string
             }[]
                            },
+"report_private":
+{ Args: { "p_event": string }; Returns: {
+              "attendee_ids": (string)[],"guests": string
+            }[]
+                           },
 "rsvp":
 { Args: { "p_event": string,"p_going": boolean }; Returns: Database["public"]['Enums']["participant_status"]
+                           },
+"save_report":
+{ Args: { "p_album_url": string,"p_attendee_ids": (string)[],"p_body": string,"p_event": string,"p_guests": string,"p_photos": (string)[],"p_wikiloc_url": string }; Returns: undefined
                            },
 "set_admin":
 { Args: { "user_id": string,"value": boolean }; Returns: undefined

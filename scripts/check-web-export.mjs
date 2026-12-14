@@ -1,11 +1,14 @@
 // Fails if the static web export has problems that only show up once deployed:
 // - assets under a node_modules folder (wrangler skips them, so fonts 404 as HTML)
 // - style arrays serialized into the HTML (crashes hydration on the client)
-import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { join } from 'node:path';
+// - a dynamic route page (e.g. events/[id].html) without a Cloudflare rewrite in _redirects
+//   (a hard refresh on /events/<uuid> would otherwise 404)
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { join, relative, sep } from 'node:path';
 
 const root = process.argv[2] ?? 'dist';
 const problems = [];
+const dynamicPages = [];
 function walk(dir) {
   for (const name of readdirSync(dir)) {
     const p = join(dir, name);
@@ -16,10 +19,25 @@ function walk(dir) {
       const text = readFileSync(p, 'utf8');
       if (text.includes('/node_modules/') && /assets\/node_modules\//.test(text)) problems.push(`references assets/node_modules: ${p}`);
       if (name.endsWith('.html') && /style="0:/.test(text)) problems.push(`style array rendered into HTML: ${p}`);
+      if (name.endsWith('.html') && /\[[^\]]+\]/.test(p)) dynamicPages.push(relative(root, p).split(sep).join('/'));
     }
   }
 }
 walk(root);
+
+// Expected rule for events/[id]/edit.html: "/events/:id/edit /events/[id]/edit 200".
+export function expectedRewrite(page) {
+  const target = '/' + page.replace(/\.html$/, '');
+  return `${target.replace(/\[([^\]]+)\]/g, ':$1')} ${target} 200`;
+}
+const redirectsFile = join(root, '_redirects');
+const rules = existsSync(redirectsFile)
+  ? readFileSync(redirectsFile, 'utf8').split('\n').map((l) => l.trim().split(/\s+/).join(' '))
+  : [];
+for (const page of dynamicPages) {
+  const rule = expectedRewrite(page);
+  if (!rules.includes(rule)) problems.push(`missing Cloudflare rewrite in _redirects: ${rule}`);
+}
 if (problems.length) {
   console.error(problems.slice(0, 20).join('\n'));
   process.exit(1);

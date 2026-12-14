@@ -68,34 +68,35 @@ export async function listReports(limit?: number): Promise<ReportSummary[]> {
   });
 }
 
-/** null when there is no report, the event is not visible to the caller, or the id is not a uuid. */
+const PUBLIC_REPORT_COLUMNS = 'event_id, body, wikiloc_url, album_url, photos, updated_at';
+
+/**
+ * null when there is no report, the event is not visible to the caller, or the id is not a uuid.
+ * Who went (attendee_ids, guests) is members-only: it comes from report_private(), which returns
+ * nothing for anyone else, so they get an empty list and no guests.
+ */
 export async function getReport(eventId: string): Promise<Report | null> {
-  const { data, error } = await supabase
-    .from('outing_reports')
-    .select('*, event:events!inner(*)')
-    .eq('event_id', eventId)
-    .maybeSingle();
+  const [{ data, error }, priv] = await Promise.all([
+    supabase.from('outing_reports').select(`${PUBLIC_REPORT_COLUMNS}, event:events!inner(*)`).eq('event_id', eventId).maybeSingle(),
+    supabase.rpc('report_private', { p_event: eventId }),
+  ]);
   if (error?.code === '22P02') return null;
   raise(error);
-  return (data as Report | null) ?? null;
+  if (!data) return null;
+  const extra = (priv.data as { attendee_ids: string[]; guests: string }[] | null)?.[0];
+  return { updated_by: null, ...data, attendee_ids: extra?.attendee_ids ?? [], guests: extra?.guests ?? '' } as Report;
 }
 
-function blankToNull(v: string | null): string | null {
-  const t = v?.trim();
-  return t ? t : null;
-}
-
-/** Creates or replaces the report (organizer or admin only; RLS). */
+/** Creates or replaces the report (organizer or admin only, checked by save_report). */
 export async function saveReport(eventId: string, input: ReportInput): Promise<void> {
-  // Only the granted columns: updated_by/updated_at are set by the trigger.
-  const { error } = await supabase.from('outing_reports').upsert({
-    event_id: eventId,
-    body: input.body.trim(),
-    wikiloc_url: blankToNull(input.wikilocUrl),
-    album_url: blankToNull(input.albumUrl),
-    photos: input.photos,
-    attendee_ids: input.attendeeIds,
-    guests: input.guests.trim(),
+  const { error } = await supabase.rpc('save_report', {
+    p_event: eventId,
+    p_body: input.body.trim(),
+    p_wikiloc_url: input.wikilocUrl?.trim() ?? '', // blank becomes null in save_report
+    p_album_url: input.albumUrl?.trim() ?? '',
+    p_photos: input.photos,
+    p_attendee_ids: input.attendeeIds,
+    p_guests: input.guests.trim(),
   });
   raise(error);
 }

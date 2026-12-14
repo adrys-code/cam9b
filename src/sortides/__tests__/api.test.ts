@@ -1,4 +1,4 @@
-import { listReports, saveReport } from '../api';
+import { getReport, listReports, saveReport } from '../api';
 import { supabase } from '@/lib/supabase';
 
 jest.mock('@/lib/supabase', () => ({
@@ -37,18 +37,40 @@ it('lists events with a report newest first, using the first photo or the event 
   expect(reports[1].type).toBe('event');
 });
 
-it('upserts only the writable columns, with blank links as null', async () => {
-  const upsert = jest.fn().mockResolvedValue({ error: null });
-  from.mockReturnValue({ upsert });
+it('saves through the save_report function (which turns blank links into null)', async () => {
+  const rpc = supabase.rpc as jest.Mock;
+  rpc.mockResolvedValue({ error: null });
   await saveReport('e1', { body: ' Hola ', wikilocUrl: ' ', albumUrl: 'https://a', photos: ['u/p.jpg'], attendeeIds: ['u1'], guests: '' });
-  expect(from).toHaveBeenCalledWith('outing_reports');
-  expect(upsert).toHaveBeenCalledWith({
-    event_id: 'e1',
-    body: 'Hola',
-    wikiloc_url: null,
-    album_url: 'https://a',
-    photos: ['u/p.jpg'],
-    attendee_ids: ['u1'],
-    guests: '',
+  expect(rpc).toHaveBeenCalledWith('save_report', {
+    p_event: 'e1',
+    p_body: 'Hola',
+    p_wikiloc_url: '',
+    p_album_url: 'https://a',
+    p_photos: ['u/p.jpg'],
+    p_attendee_ids: ['u1'],
+    p_guests: '',
   });
+});
+
+it('reads the report without the private columns and adds them from report_private', async () => {
+  const maybeSingle = jest.fn().mockResolvedValue({
+    data: { event_id: 'e1', body: 'Bé', photos: [], event: { id: 'e1' } },
+    error: null,
+  });
+  const eq = jest.fn().mockReturnValue({ maybeSingle });
+  const select = jest.fn().mockReturnValue({ eq });
+  from.mockReturnValue({ select });
+  (supabase.rpc as jest.Mock).mockResolvedValue({ data: [{ attendee_ids: ['u1'], guests: 'Joan' }], error: null });
+  const report = await getReport('e1');
+  expect(select.mock.calls[0][0]).not.toContain('*,');
+  expect(select.mock.calls[0][0]).not.toMatch(/guests|attendee_ids/);
+  expect(supabase.rpc).toHaveBeenCalledWith('report_private', { p_event: 'e1' });
+  expect(report).toMatchObject({ body: 'Bé', attendee_ids: ['u1'], guests: 'Joan' });
+});
+
+it('gives non-members an empty attendee list and no guests', async () => {
+  const maybeSingle = jest.fn().mockResolvedValue({ data: { event_id: 'e1', body: 'Bé', photos: [], event: { id: 'e1' } }, error: null });
+  from.mockReturnValue({ select: () => ({ eq: () => ({ maybeSingle }) }) });
+  (supabase.rpc as jest.Mock).mockResolvedValue({ data: [], error: null });
+  expect(await getReport('e1')).toMatchObject({ attendee_ids: [], guests: '' });
 });

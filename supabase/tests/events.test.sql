@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(42);
+select plan(48);
 
 -- Fixtures: admin, member A (organizer), member B, plain user C.
 insert into auth.users (id, email, raw_user_meta_data, email_confirmed_at) values
@@ -146,23 +146,34 @@ select throws_ok($$select public.join_outing('00000000-0000-0000-0000-0000000000
 -- 15. Outing reports.
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-000000000011","role":"authenticated"}';
 select lives_ok(
-  $$insert into public.outing_reports (event_id, body, attendee_ids)
-    values ('00000000-0000-0000-0000-0000000000e4', 'Gran dia',
-            array['00000000-0000-0000-0000-000000000012', '00000000-0000-0000-0000-000000000013']::uuid[])
-    on conflict (event_id) do update set body = excluded.body, attendee_ids = excluded.attendee_ids$$,
-  'the organizer can upsert the report');
+  $$select public.save_report('00000000-0000-0000-0000-0000000000e4', 'Gran dia', ' ', null, '{}',
+            array['00000000-0000-0000-0000-000000000012', '00000000-0000-0000-0000-000000000013']::uuid[], '')$$,
+  'the organizer can save the report');
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-000000000012","role":"authenticated"}';
 select throws_ok(
-  $$insert into public.outing_reports (event_id, body) values ('00000000-0000-0000-0000-0000000000e4', 'Meu')
-    on conflict (event_id) do update set body = excluded.body$$,
+  $$select public.save_report('00000000-0000-0000-0000-0000000000e4', 'Meu', null, null, '{}', '{}', '')$$,
   '42501', null, 'a member who is not the organizer cannot write the report');
+select throws_ok(
+  $$insert into public.outing_reports (event_id, body) values ('00000000-0000-0000-0000-0000000000e5', 'x')$$,
+  '42501', null, 'reports cannot be written directly');
 
 -- 16. Attendees: members only.
 select is((select count(*)::int from public.report_attendees('00000000-0000-0000-0000-0000000000e4')),
   2, 'a member sees who attended');
+select is((select cardinality(attendee_ids) from public.report_private('00000000-0000-0000-0000-0000000000e4')),
+  2, 'a member gets the attendee ids and guests of a report');
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-000000000013","role":"authenticated"}';
+select is((select count(*)::int from public.report_private('00000000-0000-0000-0000-0000000000e4')),
+  0, 'a signed-in non-member gets no attendee ids or guests');
+select throws_ok($$select guests from public.outing_reports$$,
+  '42501', null, 'a signed-in non-member cannot read the guests column directly');
 reset role;
 set local role anon;
 set local request.jwt.claims = '{"role":"anon"}';
+select throws_ok($$select attendee_ids from public.outing_reports$$,
+  '42501', null, 'anon cannot read the attendee ids directly');
+select is((select count(*)::int from public.report_private('00000000-0000-0000-0000-0000000000e4')),
+  0, 'anon gets no attendee ids or guests');
 select is((select body from public.outing_reports where event_id = '00000000-0000-0000-0000-0000000000e4'),
   'Gran dia', 'anon can read the report of a public outing');
 select is((select count(*)::int from public.report_attendees('00000000-0000-0000-0000-0000000000e4')),

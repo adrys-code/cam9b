@@ -174,10 +174,11 @@ create policy "reports: organizer update" on public.outing_reports
   using (public.is_event_organizer(event_id)) with check (public.is_event_organizer(event_id));
 
 revoke all on public.outing_reports from anon, authenticated;
-grant select on public.outing_reports to anon, authenticated;
-grant insert (event_id, body, wikiloc_url, album_url, photos, attendee_ids, guests),
-  update (event_id, body, wikiloc_url, album_url, photos, attendee_ids, guests)
-  on public.outing_reports to authenticated;
+-- Who went (attendee_ids, guests) is members-only: not readable directly, see report_private().
+grant select (event_id, body, wikiloc_url, album_url, photos, updated_at)
+  on public.outing_reports to anon, authenticated;
+-- No direct writes: an upsert needs SELECT on the private columns. Organizers write through
+-- save_report() below.
 
 -- Participation RPCs.
 create function public.join_outing(p_event uuid) returns public.participant_status
@@ -286,20 +287,52 @@ language sql stable security definer set search_path = '' as $$
    order by a.ord
 $$;
 
+-- Creates or replaces a report; organizer (creator or admin) only. Blank links become null.
+create function public.save_report(
+  p_event uuid, p_body text, p_wikiloc_url text, p_album_url text,
+  p_photos text[], p_attendee_ids uuid[], p_guests text
+) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if auth.uid() is null or not public.is_event_organizer(p_event) then
+    raise exception 'not allowed' using errcode = '42501';
+  end if;
+  insert into public.outing_reports (event_id, body, wikiloc_url, album_url, photos, attendee_ids, guests)
+  values (p_event, coalesce(trim(p_body), ''), nullif(trim(p_wikiloc_url), ''), nullif(trim(p_album_url), ''),
+          coalesce(p_photos, '{}'), coalesce(p_attendee_ids, '{}'), coalesce(trim(p_guests), ''))
+  on conflict (event_id) do update set
+    body = excluded.body, wikiloc_url = excluded.wikiloc_url, album_url = excluded.album_url,
+    photos = excluded.photos, attendee_ids = excluded.attendee_ids, guests = excluded.guests;
+end;
+$$;
+
+-- The members-only part of a report: members and the organizer get one row, anyone else none.
+create function public.report_private(p_event uuid)
+returns table (attendee_ids uuid[], guests text)
+language sql stable security definer set search_path = '' as $$
+  select r.attendee_ids, r.guests
+    from public.outing_reports r
+   where r.event_id = p_event
+     and (public.is_member() or public.is_event_organizer(p_event))
+$$;
+
 revoke execute on function
   public.can_see_event(uuid), public.is_event_organizer(uuid), public.is_accepted_participant(uuid),
   public.join_outing(uuid), public.rsvp(uuid, boolean), public.leave_event(uuid),
   public.decide_participant(uuid, uuid, boolean), public.event_participant_list(uuid),
-  public.event_counts(uuid), public.report_attendees(uuid)
+  public.event_counts(uuid), public.report_attendees(uuid), public.report_private(uuid),
+  public.save_report(uuid, text, text, text, text[], uuid[], text)
   from public, anon;
 grant execute on function
   public.can_see_event(uuid), public.is_event_organizer(uuid), public.is_accepted_participant(uuid),
   public.join_outing(uuid), public.rsvp(uuid, boolean), public.leave_event(uuid),
   public.decide_participant(uuid, uuid, boolean), public.event_participant_list(uuid),
-  public.event_counts(uuid), public.report_attendees(uuid)
+  public.event_counts(uuid), public.report_attendees(uuid), public.report_private(uuid),
+  public.save_report(uuid, text, text, text, text[], uuid[], text)
   to authenticated;
 -- anon: visibility check (used by the reports policy), counts, and attendees (returns no rows).
-grant execute on function public.can_see_event(uuid), public.event_counts(uuid), public.report_attendees(uuid)
+grant execute on function public.can_see_event(uuid), public.event_counts(uuid), public.report_attendees(uuid),
+  public.report_private(uuid)
   to anon;
 
 -- Storage: covers and report photos are public; minutes are readable by members only.
