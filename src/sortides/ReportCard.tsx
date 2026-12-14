@@ -16,7 +16,7 @@ export function ReportCard({ report, width = '100%' }: { report: ReportSummary; 
   const lang = i18n.language === 'es' ? 'es' : 'ca';
   return (
     <Link href={`/sortides/${report.eventId}`} asChild>
-      <Pressable accessibilityRole="link" accessibilityLabel={report.title} style={[styles.card, { width }]}>
+      <Pressable accessibilityRole="link" accessibilityLabel={report.title} style={{ ...styles.card, width }}>
         {report.cover ? (
           <Image source={{ uri: report.cover }} style={styles.image} accessibilityIgnoresInvertColors />
         ) : (
