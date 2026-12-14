@@ -43,7 +43,7 @@ const linkButton = (filled: boolean) =>
     paddingHorizontal: 20,
     borderWidth: 1,
     borderColor: colors.ink,
-    borderRadius: 2,
+    borderRadius: radius.control,
     backgroundColor: filled ? colors.ink : 'transparent',
     color: filled ? colors.paper : colors.ink,
     overflow: 'hidden',

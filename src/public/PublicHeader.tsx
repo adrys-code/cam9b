@@ -74,29 +74,31 @@ function HeaderAvatar() {
       </Pressable>
       {open ? (
         <View testID="header-menu" accessibilityRole="menu" style={styles.menu}>
-          <Link href="/profile" asChild>
-            <Pressable accessibilityRole="menuitem" onPress={() => setOpen(false)} style={styles.menuItem}>
-              <Text style={styles.menuText}>{t('nav.profile')}</Text>
-            </Pressable>
-          </Link>
-          {role === 'admin' ? (
-            <Link href="/admin" asChild>
+          <View style={styles.menuBox}>
+            <Link href="/profile" asChild>
               <Pressable accessibilityRole="menuitem" onPress={() => setOpen(false)} style={styles.menuItem}>
-                <Text style={styles.menuText}>{t('nav.admin')}</Text>
+                <Text style={styles.menuText}>{t('nav.profile')}</Text>
               </Pressable>
             </Link>
-          ) : null}
-          <Pressable
-            accessibilityRole="menuitem"
-            onPress={async () => {
-              setOpen(false);
-              await signOut();
-              router.replace('/');
-            }}
-            style={styles.menuItemLast}
-          >
-            <Text style={styles.menuText}>{t('nav.logout')}</Text>
-          </Pressable>
+            {role === 'admin' ? (
+              <Link href="/admin" asChild>
+                <Pressable accessibilityRole="menuitem" onPress={() => setOpen(false)} style={styles.menuItem}>
+                  <Text style={styles.menuText}>{t('nav.admin')}</Text>
+                </Pressable>
+              </Link>
+            ) : null}
+            <Pressable
+              accessibilityRole="menuitem"
+              onPress={async () => {
+                setOpen(false);
+                await signOut();
+                router.replace('/');
+              }}
+              style={styles.menuItemLast}
+            >
+              <Text style={styles.menuText}>{t('nav.logout')}</Text>
+            </Pressable>
+          </View>
         </View>
       ) : null}
     </View>
@@ -235,8 +237,10 @@ const styles = StyleSheet.create({
     minWidth: 180,
     zIndex: 30,
   },
-  menuItem: { backgroundColor: colors.surface, borderWidth: 1, borderBottomWidth: 0, borderColor: colors.ink, paddingVertical: 12, paddingHorizontal: 16 },
-  menuItemLast: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.ink, paddingVertical: 12, paddingHorizontal: 16 },
+  // One rounded bordered box; items are split by hairlines.
+  menuBox: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.ink, borderRadius: radius.panel, overflow: 'hidden' },
+  menuItem: { paddingVertical: 12, paddingHorizontal: 16, borderBottomWidth: 1, borderBottomColor: colors.hairline },
+  menuItemLast: { paddingVertical: 12, paddingHorizontal: 16 },
   menuText: { fontFamily: fonts.mono, fontSize: 12, letterSpacing: tracking(12, 0.12), textTransform: 'uppercase', color: colors.ink },
   avatarInitials: { fontFamily: fonts.monoMedium, fontSize: 13, letterSpacing: tracking(13, 0.06), color: colors.paper, textTransform: 'uppercase' },
 });

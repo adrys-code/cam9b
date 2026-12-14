@@ -190,6 +190,6 @@ const styles = StyleSheet.create({
   heading: { fontWeight: '600' },
   notes: { minHeight: 96, paddingVertical: space.sm },
   photoRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.md },
-  thumb: { width: 120, height: 120, borderRadius: radius.sm, backgroundColor: colors.tint },
+  thumb: { width: 120, height: 120, borderRadius: radius.media, backgroundColor: colors.tint },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
 });

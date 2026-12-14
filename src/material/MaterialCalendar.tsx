@@ -234,7 +234,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 2,
     paddingVertical: 4,
-    borderRadius: radius.sm,
+    borderRadius: radius.control,
     borderWidth: 1,
     borderColor: 'transparent',
   },

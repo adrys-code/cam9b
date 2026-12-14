@@ -62,12 +62,14 @@ export const fonts = {
 } as const;
 
 /**
- * 2 px buttons and inputs, pills round. `media` (12 px) rounds photos and maps: photo cards,
+ * `control` (8 px) rounds every input, select trigger and rectangular button, plus picker cells
+ * and small tags; pills round. `media` (12 px) rounds photos and maps: photo cards,
  * galleries, the Instagram grid and every map. `card` (12 px) rounds small cards (admin member
  * grid, catalogue items). `panel` (12 px) rounds every bordered box: detail-page asides, `Card`,
- * the login box, panels inside asides, admin/list cards. Full-bleed bands stay square. No shadows.
+ * the login box, panels inside asides, admin/list cards, popovers, sheets (top corners), menus and
+ * dialogs. Full-bleed bands stay square. No shadows. There is no square token on purpose.
  */
-export const radius = { sm: 2, md: 0, lg: 0, media: 12, card: 12, panel: 12, pill: 9999 } as const;
+export const radius = { control: 8, media: 12, card: 12, panel: 12, pill: 9999 } as const;
 export const space = { xs: 4, sm: 8, md: 16, lg: 24, xl: 32, xxl: 48 } as const;
 
 /** Mono label letter spacing: 0.1–0.16 em of the font size. */
