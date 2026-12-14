@@ -48,6 +48,13 @@ describe('public home (ca)', () => {
     expect(open).toHaveBeenCalledWith('https://www.instagram.com/cam9barris/');
   });
 
+  it("opens the club's Google Maps place for the Masia", async () => {
+    const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+    await render(<HomeScreen />);
+    await fireEvent.press(screen.getByRole('link', { name: 'Obrir el mapa →' }));
+    expect(open).toHaveBeenCalledWith('https://maps.app.goo.gl/d2hV8K8BmLrixRUU6');
+  });
+
   it('offers to sign in when logged out', async () => {
     await render(<PublicHeader />);
     expect(screen.getByRole('button', { name: 'Entrar' })).toBeTruthy();
