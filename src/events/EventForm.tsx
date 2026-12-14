@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Image } from 'expo-image';
 import { useState } from 'react';
-import { Controller, useFieldArray, useForm } from 'react-hook-form';
+import { Controller, useFieldArray, useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
@@ -9,9 +9,11 @@ import { pickImage } from '@/profile/avatar';
 import { colors, radius } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
 import { SegmentedChoice } from '@/ui/Choice';
+import { DateField } from '@/ui/DateField';
 import { MonoLabel } from '@/ui/MonoLabel';
 import { Body, Notice } from '@/ui/Text';
 import { TextField } from '@/ui/TextField';
+import { TimeField } from '@/ui/TimeField';
 import { Toggle } from '@/ui/Toggle';
 
 import { EventError } from './api';
@@ -67,7 +69,7 @@ export function EventForm({
   const [type, setType] = useState<EventType | null>(initial?.type ?? null);
   const [coverUri, setCoverUri] = useState<string | null>(null);
   const [errorKey, setErrorKey] = useState<string | null>(null);
-  const { control, handleSubmit, setValue, formState } = useForm<EventFormValues>({
+  const { control, handleSubmit, setValue, getValues, formState } = useForm<EventFormValues>({
     resolver: zodResolver(eventSchema),
     defaultValues: initial ?? { ...EMPTY, type: 'event' },
   });
@@ -97,6 +99,7 @@ export function EventForm({
   });
 
   const err = (m?: string) => (m ? t(m) : undefined);
+  const startDate = useWatch({ control, name: 'date' });
   const preview = coverUri ?? initialCoverUrl;
   const outing = type ? isOuting(type) : false;
 
@@ -114,6 +117,30 @@ export function EventForm({
           {...extra}
         />
       )}
+    />
+  );
+
+  // Date/time pickers. The end date can't be before the start; a start after the end clears the end.
+  const picker = (name: 'date' | 'time' | 'endDate' | 'endTime', labelKey: string) => (
+    <Controller
+      control={control}
+      name={name}
+      render={({ field, fieldState }) => {
+        const props = { label: t(labelKey), value: field.value ?? '', error: err(fieldState.error?.message) };
+        if (name === 'time' || name === 'endTime') return <TimeField {...props} onChange={field.onChange} clearable={name === 'endTime'} />;
+        return (
+          <DateField
+            {...props}
+            min={name === 'endDate' ? startDate || undefined : undefined}
+            clearable={name === 'endDate'}
+            onChange={(v) => {
+              field.onChange(v);
+              const end = getValues('endDate');
+              if (name === 'date' && end && v > end) setValue('endDate', '');
+            }}
+          />
+        );
+      }}
     />
   );
 
@@ -137,10 +164,10 @@ export function EventForm({
             />
           </View>
           {text('description', 'events.form.description', { multiline: true, numberOfLines: 5, style: styles.multiline })}
-          {text('date', 'events.form.date', { placeholder: '2027-03-14' })}
-          {text('time', 'events.form.time', { placeholder: '08:00' })}
-          {text('endDate', 'events.form.endDate', { placeholder: '2027-03-14' })}
-          {text('endTime', 'events.form.endTime', { placeholder: '18:00' })}
+          {picker('date', 'events.form.date')}
+          {picker('time', 'events.form.time')}
+          {picker('endDate', 'events.form.endDate')}
+          {picker('endTime', 'events.form.endTime')}
           {text('location', 'events.form.location')}
           {outing ? (
             <>

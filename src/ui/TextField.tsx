@@ -29,21 +29,26 @@ export const fieldLabel = {
   color: colors.ink,
 } as const;
 
+/** The input box (also used by DateField/TimeField triggers). */
+export const fieldInput = {
+  minHeight: 50,
+  borderWidth: 1,
+  borderColor: colors.ink,
+  borderRadius: radius.sm,
+  paddingHorizontal: 12,
+  paddingVertical: 12,
+  backgroundColor: colors.paperRaised,
+  fontFamily: fonts.body,
+  fontSize: 16,
+  color: colors.ink,
+} as const;
+export const fieldInputError = { borderColor: colors.danger, borderWidth: 2 } as const;
+export const fieldError = { fontFamily: fonts.body, fontSize: 13, color: colors.danger } as const;
+
 const styles = StyleSheet.create({
   wrap: { gap: 8 },
   label: fieldLabel,
-  input: {
-    minHeight: 50,
-    borderWidth: 1,
-    borderColor: colors.ink,
-    borderRadius: radius.sm,
-    paddingHorizontal: 12,
-    paddingVertical: 12,
-    backgroundColor: colors.paperRaised,
-    fontFamily: fonts.body,
-    fontSize: 16,
-    color: colors.ink,
-  },
-  inputError: { borderColor: colors.danger, borderWidth: 2 },
-  error: { fontFamily: fonts.body, fontSize: 13, color: colors.danger },
+  input: fieldInput,
+  inputError: fieldInputError,
+  error: fieldError,
 });
