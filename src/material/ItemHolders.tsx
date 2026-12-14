@@ -5,6 +5,7 @@ import { colors, fonts, space } from '@/theme/tokens';
 import { Body, Notice } from '@/ui/Text';
 
 import { isOverdue } from './api';
+import { MemberLine } from './MemberLine';
 import type { GearReservation } from './types';
 
 const LOCALES = { ca: 'ca-ES', es: 'es-ES' } as const;
@@ -63,13 +64,15 @@ export function ItemHolders({ itemId, totalQty, reservations, today }: Props) {
               <Body style={styles.heading}>{t('material.admin.holders.holding')}</Body>
               {holding.map((r) => (
                 <View key={r.id} testID={`holder-${r.id}`} style={styles.line}>
-                  <Body>
-                    {t('material.admin.holders.holdingLine', {
-                      name: r.member_name ?? '—',
-                      qty: r.qty,
-                      to: shortDay(r.return_date, lang),
-                    })}
-                  </Body>
+                  <MemberLine name={r.member_name} avatarPath={r.member_avatar_path} avatarTestID={`avatar-holder-${r.id}`}>
+                    <Body>
+                      {t('material.admin.holders.holdingLine', {
+                        name: r.member_name ?? '—',
+                        qty: r.qty,
+                        to: shortDay(r.return_date, lang),
+                      })}
+                    </Body>
+                  </MemberLine>
                   {late(r)}
                 </View>
               ))}
@@ -80,14 +83,16 @@ export function ItemHolders({ itemId, totalQty, reservations, today }: Props) {
               <Body style={styles.heading}>{t('material.admin.holders.reserved')}</Body>
               {reserved.map((r) => (
                 <View key={r.id} testID={`holder-${r.id}`} style={styles.line}>
-                  <Body>
-                    {t('material.admin.holders.reservedLine', {
-                      name: r.member_name ?? '—',
-                      qty: r.qty,
-                      from: shortDay(r.pickup_date, lang),
-                      to: shortDay(r.return_date, lang),
-                    })}
-                  </Body>
+                  <MemberLine name={r.member_name} avatarPath={r.member_avatar_path} avatarTestID={`avatar-holder-${r.id}`}>
+                    <Body>
+                      {t('material.admin.holders.reservedLine', {
+                        name: r.member_name ?? '—',
+                        qty: r.qty,
+                        from: shortDay(r.pickup_date, lang),
+                        to: shortDay(r.return_date, lang),
+                      })}
+                    </Body>
+                  </MemberLine>
                   {late(r)}
                 </View>
               ))}
@@ -103,7 +108,7 @@ const styles = StyleSheet.create({
   box: { gap: space.sm, borderTopWidth: 1, borderTopColor: colors.hairline, paddingTop: space.sm },
   group: { gap: space.xs },
   heading: { fontFamily: fonts.bodySemiBold },
-  line: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: space.sm },
+  line: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.sm, rowGap: space.xs },
   late: { fontFamily: fonts.bodySemiBold },
   sub: { color: colors.sub },
 });

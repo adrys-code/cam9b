@@ -117,22 +117,26 @@ Type scale:
   When the label is a short form for a narrow card, pass the full wording as `accessibilityLabel`.
 - `Avatar` (`src/ui/Avatar.tsx`) — round photo or initials on ink; `size`, and `ring` (a 3 px
   border in the given colour) when it overlaps a band.
+- `MemberLine` (`src/material/MemberLine.tsx`) — a 28 px `Avatar` vertically centred beside the
+  text that names a member (admin material calendar day list, open reservations, item holders);
+  the text wraps beside the photo.
 - Small cards share their frame from `src/ui/SmallCard.ts`: `smallCardStyle` (raised paper,
   1 px `hairline`, `radius.card`, `overflow: 'hidden'`, one plain object so it works as a
   `<Link asChild>` child), `smallCardFooterStyle` (pill pushed to the bottom, lined up across a
   row) and `smallCardPillText` (outline pill drawn as text when the whole card is the link).
-  Grids of them use `gridColumns(viewportWidth, maxWidth, min)` / `rowsOf` from `src/ui/cardGrid.ts`
-  (never fewer than two columns; 2 before hydration) with `CARD_GAP`, inside the page's normal
-  `Screen` column: don't widen the page to fit more cards.
+  `/material` lays them out with `gridColumns(viewportWidth, maxWidth, min)` / `rowsOf` from
+  `src/ui/cardGrid.ts` (never fewer than two columns; 2 before hydration) with `CARD_GAP`. Grids
+  stay inside the page's normal `Screen` column: don't widen the page to fit more cards.
 - `MemberCard` (`src/membership/MemberCard.tsx`) — admin "people you may know" card: small
-  (~200–230 px), `radius.card` with a 1 px `hairline` border and `overflow: 'hidden'`; 56 px band
+  (~165–175 px), `radius.card` with a 1 px `hairline` border and `overflow: 'hidden'`; 56 px band
   (mustard for admins, ink for members), 76 px ringed `Avatar` centred over it, then centred name
   (Archivo semibold 16), muted role line ("Soci · Federat/da", "Admin"), the year's fee `Chip`
   (`success` "Quota 2026 ✓ pagada" / `mustard` "pendent") and an outline pill "Veure perfil" at
   the bottom (lined up across a row). The whole card is a link to `/admin/members/<id>`, where
-  contact details and actions live. `/admin/members` auto-fills columns of at least 200 px
-  (never fewer than two, so phones get 2), via `useViewportWidth` (2 before hydration); under
-  200 px the card is `narrow` and the chip drops "Quota" ("2026 ✓ pagada") to stay on one line.
+  contact details and actions live. `/admin/members` uses the same `Screen maxWidth={720}` column
+  as the other admin tabs: 4 cards per row there (~170 px), 3 on mid widths, 2 on phones (and
+  before hydration), via `useViewportWidth`, cards at least 150 px. Under 200 px the card is
+  `narrow` and the chip drops "Quota" ("2026 ✓ pagada") to stay on one line.
 - `ItemCard` (`src/material/ItemCard.tsx`) — gear item in the member catalogue `/material`, the
   same small-card language: photo on top (`gearPhotoUrl`, full width, 4:3, cover, rounded by the
   card; no photo → `colors.placeholder` box with the name's initial), centred name (semibold 16),

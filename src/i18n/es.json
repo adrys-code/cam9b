@@ -108,7 +108,8 @@
       "phone": "Escribe un teléfono válido.",
       "licenceDate": "Elige una fecha válida.",
       "avatar": "No se ha podido subir la foto."
-    }
+    },
+    "removeAvatar": "Quitar la foto"
   },
   "membership": {
     "title": "Hacerme socio",
@@ -148,7 +149,8 @@
         "notMember": "Esta persona no es socia.",
         "date": "Elige una fecha válida.",
         "amount": "Escribe un importe válido en euros."
-      }
+      },
+      "paidOnDate": "Pagada el {{date}}"
     }
   },
   "admin": {
@@ -176,13 +178,22 @@
     "requestedOn": "Solicitado el {{date}}",
     "errors": {
       "lastAdmin": "No puedes quitar al último administrador.",
-      "notAuthorized": "No tienes permiso para hacer esto."
+      "notAuthorized": "No tienes permiso para hacer esto.",
+      "invalidProfile": "Revisa los datos: alguno no es válido.",
+      "memberNotFound": "No hemos encontrado a este socio."
     },
     "tabs": {
       "label": "Secciones de administración",
       "members": "Socios",
       "requests": "Solicitudes",
       "material": "Material"
+    },
+    "member": {
+      "role": "Rol",
+      "emailReadOnly": "El correo de acceso no se puede cambiar desde aquí.",
+      "licence": "Licencia",
+      "editTitle": "Editar los datos",
+      "licenceUntil": "licencia hasta {{date}}"
     }
   },
   "public": {

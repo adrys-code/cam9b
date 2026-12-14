@@ -26,8 +26,11 @@ export function AdminTabs({ pending }: { pending?: number } = {}) {
   return (
     <View style={styles.row} accessibilityRole="tablist" accessibilityLabel={t('admin.tabs.label')}>
       {ADMIN_TABS.map((tab) => {
-        // /admin itself shows the members section.
-        const active = pathname === tab.href || (tab.key === 'members' && (pathname === '/admin' || pathname === '/admin/'));
+        // /admin itself shows the members section; a member's page (/admin/members/<id>) stays under it.
+        const active =
+          pathname === tab.href ||
+          pathname.startsWith(`${tab.href}/`) ||
+          (tab.key === 'members' && (pathname === '/admin' || pathname === '/admin/'));
         return (
           // One style object per Link: expo-router writes it straight onto the <a> on web.
           <Link

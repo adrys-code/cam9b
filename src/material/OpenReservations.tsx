@@ -7,6 +7,7 @@ import { Button } from '@/ui/Button';
 import { Body, Notice } from '@/ui/Text';
 import { TextField } from '@/ui/TextField';
 import { cancelReservation, GearError, isOverdue, pickUp, returnGear } from './api';
+import { MemberLine } from './MemberLine';
 import type { GearReservation } from './types';
 
 const LOCALES = { ca: 'ca-ES', es: 'es-ES' } as const;
@@ -74,7 +75,9 @@ export function OpenReservations({ reservations, today, onChanged }: Props) {
                 </Notice>
               ) : null}
             </View>
-            <Body>{r.member_name ?? '—'}</Body>
+            <MemberLine name={r.member_name} avatarPath={r.member_avatar_path} avatarTestID={`avatar-open-${r.id}`}>
+              <Body>{r.member_name ?? '—'}</Body>
+            </MemberLine>
             <Body style={styles.sub}>
               {t('material.admin.open.dates', { from: formatDay(r.pickup_date, lang), to: formatDay(r.return_date, lang) })}
             </Body>

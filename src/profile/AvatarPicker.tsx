@@ -8,28 +8,37 @@ import { supabase } from '@/lib/supabase';
 import { colors, fonts } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
 import { Notice } from '@/ui/Text';
-import { avatarUrl, pickImage, uploadAvatar } from './avatar';
+import { avatarUrl, pickImage, removeAvatar, uploadAvatar } from './avatar';
 import { initialsFor } from './avatarUrl';
 
-export function AvatarPicker({ profile, onChanged }: { profile: Profile; onChanged: () => void }) {
+type EditorProps = {
+  /** Whose folder in the `avatars` bucket the photo goes to. */
+  userId: string;
+  path: string | null;
+  name: string;
+  email?: string | null;
+  /** Stores the new path on the profile (null = photo removed). */
+  onSave: (path: string | null) => Promise<void>;
+  /** Shows "remove photo" when there is one. */
+  removable?: boolean;
+  testID?: string;
+};
+
+/** Big round photo with change (and optionally remove) for any user's avatar. */
+export function AvatarEditor({ userId, path, name, email, onSave, removable = false, testID }: EditorProps) {
   const { t } = useTranslation();
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const [version, setVersion] = useState(0);
-  const url = avatarUrl(profile.avatar_path, version ? String(version) : undefined);
-  const initials = initialsFor(profile.full_name);
+  const url = avatarUrl(path, version ? String(version) : undefined);
+  const initials = initialsFor(name, email);
 
-  const change = async () => {
-    const uri = await pickImage();
-    if (!uri) return;
+  const run = async (fn: () => Promise<void>) => {
     setBusy(true);
     setFailed(false);
     try {
-      const path = await uploadAvatar(profile.id, uri);
-      const { error } = await supabase.from('profiles').update({ avatar_path: path }).eq('id', profile.id);
-      if (error) throw error;
+      await fn();
       setVersion((n) => n + 1);
-      onChanged();
     } catch {
       setFailed(true);
     } finally {
@@ -37,23 +46,55 @@ export function AvatarPicker({ profile, onChanged }: { profile: Profile; onChang
     }
   };
 
+  const change = async () => {
+    const uri = await pickImage();
+    if (!uri) return;
+    await run(async () => onSave(await uploadAvatar(userId, uri)));
+  };
+  const remove = () =>
+    run(async () => {
+      // Clear the profile first: a failed delete then only leaves an orphan file, never a broken photo.
+      await onSave(null);
+      if (path) await removeAvatar(path);
+    });
+
   return (
     <View style={styles.wrap}>
       {url ? (
-        <Image source={{ uri: url }} style={styles.avatar} accessibilityLabel={profile.full_name} />
+        <Image testID={testID} source={{ uri: url }} style={styles.avatar} accessibilityLabel={name} />
       ) : (
         <View style={[styles.avatar, styles.placeholder]}>
           <Text style={styles.initials}>{initials || '?'}</Text>
         </View>
       )}
-      <Button label={t('profile.changeAvatar')} variant="outline" onPress={change} loading={busy} />
+      <View style={styles.actions}>
+        <Button label={t('profile.changeAvatar')} variant="outline" onPress={change} loading={busy} />
+        {removable && path ? <Button label={t('profile.removeAvatar')} variant="ghost" onPress={remove} disabled={busy} /> : null}
+      </View>
       {failed ? <Notice tone="error">{t('profile.errors.avatar')}</Notice> : null}
     </View>
   );
 }
 
+/** The signed-in member's own photo on their profile page. */
+export function AvatarPicker({ profile, onChanged }: { profile: Profile; onChanged: () => void }) {
+  return (
+    <AvatarEditor
+      userId={profile.id}
+      path={profile.avatar_path}
+      name={profile.full_name}
+      onSave={async (path) => {
+        const { error } = await supabase.from('profiles').update({ avatar_path: path }).eq('id', profile.id);
+        if (error) throw error;
+        onChanged();
+      }}
+    />
+  );
+}
+
 const styles = StyleSheet.create({
   wrap: { alignItems: 'center', gap: 12 },
+  actions: { flexDirection: 'row', gap: 8, flexWrap: 'wrap', justifyContent: 'center' },
   avatar: { width: 112, height: 112, borderRadius: 56 },
   placeholder: { backgroundColor: colors.tint, alignItems: 'center', justifyContent: 'center' },
   initials: { fontFamily: fonts.display, fontSize: 40, color: colors.ink },

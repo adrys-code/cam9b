@@ -116,18 +116,24 @@ export async function reserveGear(itemId: string, qty: number, from: string, to:
 // prettier-ignore
 const MY_RESERVATION_COLUMNS = 'id, item_id, user_id, qty, pickup_date, return_date, status, incident, picked_up_at, returned_at, created_at, gear_items(name)';
 // prettier-ignore
-const OPEN_RESERVATION_COLUMNS = 'id, item_id, user_id, qty, pickup_date, return_date, status, incident, picked_up_at, returned_at, created_at, gear_items(name), profiles(full_name)';
+const OPEN_RESERVATION_COLUMNS = 'id, item_id, user_id, qty, pickup_date, return_date, status, incident, picked_up_at, returned_at, created_at, gear_items(name), profiles(full_name, avatar_path)';
 
 type Embedded = {
   gear_items: { name: string } | null;
-  profiles?: { full_name: string } | null;
+  profiles?: { full_name: string; avatar_path: string | null } | null;
 };
 
 function flatten<T extends Embedded>({ gear_items, profiles, ...r }: T): Omit<T, keyof Embedded> & {
   item_name: string;
   member_name: string | null;
+  member_avatar_path: string | null;
 } {
-  return { ...r, item_name: gear_items?.name ?? '', member_name: profiles?.full_name ?? null };
+  return {
+    ...r,
+    item_name: gear_items?.name ?? '',
+    member_name: profiles?.full_name ?? null,
+    member_avatar_path: profiles?.avatar_path ?? null,
+  };
 }
 
 /** The caller's reservations, open ones first (status enum order), then by pickup date. */

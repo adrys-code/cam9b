@@ -163,7 +163,7 @@ describe('reservations', () => {
       error: null,
     });
     await expect(listMyReservations()).resolves.toEqual([
-      { id: 'r1', status: 'reserved', item_name: 'Corda', member_name: null },
+      { id: 'r1', status: 'reserved', item_name: 'Corda', member_name: null, member_avatar_path: null },
     ]);
     expect(from).toHaveBeenCalledWith('gear_reservations');
     expect(calls).toContainEqual(['eq', ['user_id', 'u1']]);
@@ -172,17 +172,22 @@ describe('reservations', () => {
     expect(columns).not.toMatch(/\*|notified|last_reminded/);
   });
 
-  it('lists open reservations for the admin with item and member, by return date', async () => {
+  it('lists open reservations for the admin with item and member (name and photo), by return date', async () => {
     const calls = query({
-      data: [{ id: 'r2', gear_items: { name: 'Casc' }, profiles: { full_name: 'Bernat' } }],
+      data: [
+        { id: 'r2', gear_items: { name: 'Casc' }, profiles: { full_name: 'Bernat', avatar_path: 'u2/avatar.jpg' } },
+        { id: 'r3', gear_items: { name: 'Corda' }, profiles: { full_name: 'Carla', avatar_path: null } },
+      ],
       error: null,
     });
     await expect(listOpenReservations()).resolves.toEqual([
-      { id: 'r2', item_name: 'Casc', member_name: 'Bernat' },
+      { id: 'r2', item_name: 'Casc', member_name: 'Bernat', member_avatar_path: 'u2/avatar.jpg' },
+      { id: 'r3', item_name: 'Corda', member_name: 'Carla', member_avatar_path: null },
     ]);
     expect(calls).toContainEqual(['in', ['status', ['reserved', 'picked_up']]]);
     expect(calls).toContainEqual(['order', ['return_date', { ascending: true }]]);
     const columns = calls.find(([m]) => m === 'select')?.[1][0] as string;
+    expect(columns).toContain('profiles(full_name, avatar_path)');
     expect(columns).not.toMatch(/\*|notified|last_reminded/);
   });
 });

@@ -13,11 +13,12 @@ type ReservationRow = PublicSchema['Tables']['gear_reservations']['Row'];
 
 /**
  * A reservation as the client can read it (the email bookkeeping columns are server-only), with the
- * item name and, in the admin list, the member's name (null in "my reservations").
+ * item name and, in the admin list, the member's name and `profiles.avatar_path` (null in "my reservations").
  */
 export type GearReservation = Omit<ReservationRow, 'notified_reserved_at' | 'notified_incident_at' | 'last_reminded_at'> & {
   item_name: string;
   member_name: string | null;
+  member_avatar_path: string | null;
 };
 
 export const CATEGORIES: GearCategory[] = ['rope', 'hardware', 'protection', 'snow', 'camping', 'other'];

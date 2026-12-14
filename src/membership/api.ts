@@ -33,6 +33,8 @@ export function raise(error: { code?: string; message?: string } | null): void {
     throw new MembershipError('admin.errors.notAuthorized');
   }
   if (error.message?.includes('not a member')) throw new MembershipError('membership.fees.errors.notMember');
+  if (error.message?.includes('invalid profile')) throw new MembershipError('admin.errors.invalidProfile');
+  if (error.message?.includes('member not found')) throw new MembershipError('admin.errors.memberNotFound');
   throw new MembershipError('common.error');
 }
 
