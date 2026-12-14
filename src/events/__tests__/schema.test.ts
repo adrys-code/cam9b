@@ -72,6 +72,11 @@ describe('eventSchema: outing details', () => {
     expect(ok({ elevationGainM: '-100' })).toBe(false);
     expect(ok({ elevationGainM: '10,5' })).toBe(false);
   });
+  it('keeps the distance within numeric(6,1): one decimal, five digits', () => {
+    expect(ok({ distanceKm: '99999,9' })).toBe(true);
+    expect(ok({ distanceKm: '12,55' })).toBe(false);
+    expect(ok({ distanceKm: '100000' })).toBe(false);
+  });
   it('needs a text on every itinerary row that has a time; fully empty rows are fine', () => {
     expect(ok({ itinerary: [{ time: '07:00', text: 'Sortida' }, { time: '', text: '' }] })).toBe(true);
     expect(ok({ itinerary: [{ time: '', text: 'Cim' }] })).toBe(true);

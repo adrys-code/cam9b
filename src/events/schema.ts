@@ -15,7 +15,7 @@ export type Difficulty = (typeof DIFFICULTIES)[number];
 export const DISCIPLINES = ['hiking', 'trail', 'climbing', 'ski', 'other'] as const;
 
 // Typed as text in the form; stored as numeric(6,1) km and int metres. Never negative.
-const DISTANCE = /^\d{1,5}([.,]\d+)?$/;
+const DISTANCE = /^\d{1,5}([.,]\d)?$/; // numeric(6,1): up to 99999,9
 const METRES = /^\d{1,5}$/;
 
 /** One itinerary row: a free time ("07:00", "Matí") and the step. A time without text is an error. */
