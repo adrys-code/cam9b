@@ -1,0 +1,1 @@
+-- No seed data: users register themselves.
