@@ -3,6 +3,7 @@ import { act, render, screen } from '@testing-library/react-native';
 import { Text } from 'react-native';
 
 import { AuthProvider, useAuth } from '@/auth/AuthProvider';
+import { useRequireRole } from '@/auth/useRequireRole';
 import { initI18n } from '@/i18n';
 
 type AuthCallback = (event: string, session: unknown) => void;
@@ -10,6 +11,7 @@ let mockAuthCallback: AuthCallback = () => {};
 let mockInitialSession: unknown = null;
 let mockProfileResolvers: ((value: { data: unknown }) => void)[] = [];
 
+jest.mock('expo-router', () => ({ router: { replace: jest.fn() } }));
 jest.mock('@/lib/supabase', () => ({
   supabase: {
     auth: {
@@ -36,6 +38,11 @@ const profile = (id: string, extra: Record<string, unknown> = {}) => ({ id, role
 function Probe() {
   const { role, loading } = useAuth();
   return <Text testID="probe">{`${role}:${loading ? 'loading' : 'ready'}`}</Text>;
+}
+
+function Gate() {
+  const { allowed } = useRequireRole('user');
+  return <Text testID="gate">{allowed ? 'open' : 'closed'}</Text>;
 }
 
 const probe = () => screen.getByTestId('probe').props.children as string;
@@ -120,5 +127,19 @@ describe('AuthProvider', () => {
     await act(async () => mockProfileResolvers[0]({ data: profile('u3', { language: 'es' }) }));
     expect(await AsyncStorage.getItem('cam9b.lang')).toBe('es');
     initI18n('ca');
+  });
+
+  it('keeps private pages closed until the new session’s profile has loaded', async () => {
+    await render(
+      <AuthProvider>
+        <Gate />
+      </AuthProvider>,
+    );
+    await act(async () => mockAuthCallback('SIGNED_IN', session('u4')));
+    await flushTimers();
+    // Rendered as a plain "user" now, a member would see the "become a member" form.
+    expect(screen.getByTestId('gate').props.children).toBe('closed');
+    await act(async () => mockProfileResolvers[mockProfileResolvers.length - 1]({ data: profile('u4') }));
+    expect(screen.getByTestId('gate').props.children).toBe('open');
   });
 });
