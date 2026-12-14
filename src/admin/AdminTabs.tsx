@@ -4,7 +4,8 @@ import { StyleSheet, View } from 'react-native';
 
 import { useLoader } from '@/lib/useLoader';
 import { listPendingRequests } from '@/membership/api';
-import { colors, fonts, radius, space } from '@/theme/tokens';
+import { space } from '@/theme/tokens';
+import { pillStyle } from '@/ui/Choice';
 
 export const ADMIN_TABS = [
   { key: 'members', href: '/admin/members' },
@@ -45,21 +46,9 @@ export function AdminTabs({ pending }: { pending?: number } = {}) {
   );
 }
 
-const tab = {
-  minHeight: 44,
-  paddingHorizontal: space.md,
-  paddingVertical: space.sm + 2,
-  borderRadius: radius.pill,
-  borderWidth: 1,
-  borderColor: colors.border,
-  backgroundColor: colors.surface,
-  color: colors.body,
-  fontFamily: fonts.bodyMedium,
-  fontSize: 15,
-} as const;
-
+// The design's filter pills (shared with SegmentedChoice), one flat object each.
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-  tab,
-  active: { ...tab, backgroundColor: colors.primary, borderColor: colors.primary, color: colors.onPrimary },
+  tab: pillStyle(false),
+  active: pillStyle(true),
 });

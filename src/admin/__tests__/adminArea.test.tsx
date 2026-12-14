@@ -6,6 +6,8 @@ import AdminLayout from '@/app/admin/_layout';
 import { useAuth } from '@/auth/AuthProvider';
 import { initI18n } from '@/i18n';
 import { listPendingRequests } from '@/membership/api';
+import { colors, fonts } from '@/theme/tokens';
+import { pillStyle } from '@/ui/Choice';
 
 let mockPathname = '/admin/material';
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
@@ -51,6 +53,18 @@ describe('AdminTabs', () => {
       // A single style object (expo-router Link on web cannot take an array).
       expect(Array.isArray(tab.props.style)).toBe(false);
     }
+  });
+
+  it('uses the design\'s filter pills: mono uppercase, ink border, ink fill when active', async () => {
+    mockPathname = '/admin/material';
+    await render(<AdminTabs />);
+    const active = screen.getByTestId('admin-tab-material').props.style;
+    const idle = screen.getByTestId('admin-tab-members').props.style;
+    expect(active).toEqual(pillStyle(true));
+    expect(idle).toEqual(pillStyle(false));
+    expect(idle).toMatchObject({ fontFamily: fonts.mono, textTransform: 'uppercase', borderWidth: 1, borderColor: colors.ink, color: colors.ink });
+    expect(idle.letterSpacing).toBeGreaterThan(0);
+    expect(active).toMatchObject({ backgroundColor: colors.ink, color: colors.paper });
   });
 
   it('shows how many membership requests are waiting', async () => {
