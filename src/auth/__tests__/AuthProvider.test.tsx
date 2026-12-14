@@ -109,4 +109,16 @@ describe('AuthProvider', () => {
     await act(async () => mockProfileResolvers[mockProfileResolvers.length - 1]({ data: null }));
     expect(probe()).toBe('user:ready');
   });
+
+  it('remembers the profile language so the next visit starts in it', async () => {
+    mockInitialSession = session('u3');
+    await render(
+      <AuthProvider>
+        <Probe />
+      </AuthProvider>,
+    );
+    await act(async () => mockProfileResolvers[0]({ data: profile('u3', { language: 'es' }) }));
+    expect(await AsyncStorage.getItem('cam9b.lang')).toBe('es');
+    initI18n('ca');
+  });
 });

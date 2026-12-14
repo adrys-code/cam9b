@@ -1,7 +1,7 @@
 import type { Session } from '@supabase/supabase-js';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
-import { initI18n } from '@/i18n';
+import { resolveLocale, setLanguage } from '@/i18n';
 import type { Database } from '@/lib/database.types';
 import { supabase } from '@/lib/supabase';
 
@@ -40,7 +40,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // A slower load for a previous user must not overwrite the current one.
       if (latestUser.current === userId) {
         setLoaded({ userId, profile: data });
-        if (data?.language) initI18n(data.language);
+        // Remembered too, so the next visit starts in it instead of switching once this loads.
+        if (data?.language) setLanguage(resolveLocale([data.language])).catch(() => undefined);
       }
     }
   }, []);

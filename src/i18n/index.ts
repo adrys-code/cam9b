@@ -40,7 +40,13 @@ export function initI18n(locale: string = DEFAULT_LANGUAGE): i18n {
   return i18next;
 }
 
+// Set once the language comes from the profile or the user's pick: the startup language
+// (applied after hydration, possibly later) must not override it.
+let chosen = false;
+
+/** Switches the language and remembers it (localStorage on web) for the next visit. */
 export async function setLanguage(lang: Language): Promise<void> {
+  chosen = true;
   await i18next.changeLanguage(lang);
   await AsyncStorage.setItem(LANGUAGE_STORAGE_KEY, lang);
 }
@@ -48,4 +54,19 @@ export async function setLanguage(lang: Language): Promise<void> {
 export async function loadStoredLanguage(): Promise<Language | null> {
   const stored = await AsyncStorage.getItem(LANGUAGE_STORAGE_KEY);
   return stored === 'ca' || stored === 'es' ? stored : null;
+}
+
+/**
+ * The language to switch to once the page is interactive: the last one used here, else Catalan
+ * (the club's language) on web and the device language on native.
+ */
+export function languageAfterHydration(os: string, stored: Language | null, device: Language): Language {
+  return stored ?? (os === 'web' ? DEFAULT_LANGUAGE : device);
+}
+
+/** Applies the remembered language at startup, unless the profile or the user set one first. */
+export async function applyStartupLanguage(os: string, device: Language): Promise<void> {
+  const stored = await loadStoredLanguage();
+  if (chosen) return;
+  initI18n(languageAfterHydration(os, stored, device));
 }
