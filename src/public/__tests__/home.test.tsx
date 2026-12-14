@@ -75,7 +75,7 @@ describe('public home (ca)', () => {
   it('numbers the home section labels consecutively', async () => {
     await render(<HomeScreen />);
     expect(screen.getByText('(01) Qui som')).toBeTruthy();
-    expect(screen.getByText('(03) On som')).toBeTruthy();
+    expect(screen.getByText('(02) On som')).toBeTruthy();
     expect(screen.queryByText('(04) On som')).toBeNull();
   });
 
