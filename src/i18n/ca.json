@@ -245,7 +245,10 @@
       "endTime": "Indica l'hora de finalització.",
       "endBeforeStart": "El final no pot ser abans de l'inici.",
       "maxPlaces": "Les places han de ser un nombre més gran que 0.",
-      "whatsappUrl": "Ha de ser un enllaç de grup de WhatsApp (https://chat.whatsapp.com/…)."
+      "whatsappUrl": "Ha de ser un enllaç de grup de WhatsApp (https://chat.whatsapp.com/…).",
+      "distance": "Ha de ser un nombre de quilòmetres, 0 o més.",
+      "elevation": "Ha de ser un nombre enter de metres, 0 o més.",
+      "itineraryText": "Cada pas amb hora necessita un text."
     },
     "share": {
       "destination": "Destinació",
@@ -362,7 +365,14 @@
       "directions": "Com arribar",
       "alsoTitle": "També",
       "alsoTitleAccent": "al calendari",
-      "addToCalendar": "Afegir al calendari"
+      "addToCalendar": "Afegir al calendari",
+      "itineraryTitle": "Itinerari",
+      "level": "Nivell",
+      "meeting": "Trobada",
+      "transport": "Transport",
+      "guide": "Guia",
+      "priceMember": "Socis",
+      "priceGuest": "No socis"
     },
     "minutes": {
       "title": "Acta",
@@ -397,7 +407,7 @@
       "location": "Lloc",
       "destination": "Destinació",
       "meetingPoint": "Punt de trobada",
-      "gear": "Material",
+      "gear": "Què cal portar",
       "difficulty": "Dificultat",
       "maxPlaces": "Places màximes",
       "maxPlacesHint": "Deixa-ho buit si no hi ha límit.",
@@ -418,7 +428,26 @@
       "notFound": "Aquest esdeveniment no existeix.",
       "notAllowed": "No pots editar aquest esdeveniment.",
       "delete": "Eliminar l'esdeveniment",
-      "confirmDelete": "Segur que vols eliminar aquest esdeveniment? No es pot desfer."
+      "confirmDelete": "Segur que vols eliminar aquest esdeveniment? No es pot desfer.",
+      "gearHint": "Un element per línia.",
+      "detailsTitle": "Detalls de la sortida",
+      "distance": "Distància (km)",
+      "elevation": "Desnivell positiu (m)",
+      "duration": "Durada",
+      "durationHint": "6 h",
+      "levelNotes": "Nivell físic i tècnic",
+      "levelNotesHint": "Bona forma física, pas de grau II",
+      "itinerary": "Itinerari",
+      "itineraryTime": "Hora del pas {{n}}",
+      "itineraryText": "Pas {{n}}",
+      "addStep": "Afegeix un pas",
+      "removeStep": "Treu el pas {{n}}",
+      "priceMember": "Preu socis",
+      "priceGuest": "Preu no socis",
+      "priceHint": "Gratuït, 5 €…",
+      "transport": "Transport",
+      "transportHint": "Cotxes compartits",
+      "guide": "Guia"
     },
     "difficulty": {
       "easy": "Fàcil",
@@ -430,7 +459,9 @@
       "time": "Hora",
       "difficulty": "Dificultat",
       "duration": "Durada",
-      "discipline": "Activitat"
+      "discipline": "Activitat",
+      "distance": "Distància",
+      "elevation": "Desnivell"
     }
   },
   "sortides": {

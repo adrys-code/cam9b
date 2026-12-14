@@ -245,7 +245,10 @@
       "endTime": "Indica la hora de finalización.",
       "endBeforeStart": "El final no puede ser antes del inicio.",
       "maxPlaces": "Las plazas deben ser un número mayor que 0.",
-      "whatsappUrl": "Debe ser un enlace de grupo de WhatsApp (https://chat.whatsapp.com/…)."
+      "whatsappUrl": "Debe ser un enlace de grupo de WhatsApp (https://chat.whatsapp.com/…).",
+      "distance": "Debe ser un número de kilómetros, 0 o más.",
+      "elevation": "Debe ser un número entero de metros, 0 o más.",
+      "itineraryText": "Cada paso con hora necesita un texto."
     },
     "share": {
       "destination": "Destino",
@@ -362,7 +365,14 @@
       "directions": "Cómo llegar",
       "alsoTitle": "También",
       "alsoTitleAccent": "en el calendario",
-      "addToCalendar": "Añadir al calendario"
+      "addToCalendar": "Añadir al calendario",
+      "itineraryTitle": "Itinerario",
+      "level": "Nivel",
+      "meeting": "Encuentro",
+      "transport": "Transporte",
+      "guide": "Guía",
+      "priceMember": "Socios",
+      "priceGuest": "No socios"
     },
     "minutes": {
       "title": "Acta",
@@ -397,7 +407,7 @@
       "location": "Lugar",
       "destination": "Destino",
       "meetingPoint": "Punto de encuentro",
-      "gear": "Material",
+      "gear": "Qué hay que llevar",
       "difficulty": "Dificultad",
       "maxPlaces": "Plazas máximas",
       "maxPlacesHint": "Déjalo vacío si no hay límite.",
@@ -418,7 +428,26 @@
       "notFound": "Este evento no existe.",
       "notAllowed": "No puedes editar este evento.",
       "delete": "Eliminar el evento",
-      "confirmDelete": "¿Seguro que quieres eliminar este evento? No se puede deshacer."
+      "confirmDelete": "¿Seguro que quieres eliminar este evento? No se puede deshacer.",
+      "gearHint": "Un elemento por línea.",
+      "detailsTitle": "Detalles de la salida",
+      "distance": "Distancia (km)",
+      "elevation": "Desnivel positivo (m)",
+      "duration": "Duración",
+      "durationHint": "6 h",
+      "levelNotes": "Nivel físico y técnico",
+      "levelNotesHint": "Buena forma física, paso de grado II",
+      "itinerary": "Itinerario",
+      "itineraryTime": "Hora del paso {{n}}",
+      "itineraryText": "Paso {{n}}",
+      "addStep": "Añade un paso",
+      "removeStep": "Quita el paso {{n}}",
+      "priceMember": "Precio socios",
+      "priceGuest": "Precio no socios",
+      "priceHint": "Gratis, 5 €…",
+      "transport": "Transporte",
+      "transportHint": "Coches compartidos",
+      "guide": "Guía"
     },
     "difficulty": {
       "easy": "Fácil",
@@ -430,7 +459,9 @@
       "time": "Hora",
       "difficulty": "Dificultad",
       "duration": "Duración",
-      "discipline": "Actividad"
+      "discipline": "Actividad",
+      "distance": "Distancia",
+      "elevation": "Desnivel"
     }
   },
   "sortides": {

@@ -32,6 +32,20 @@ export function outingStats(e: EventRow, lang: 'ca' | 'es', t: T): Stat[] {
   return stats;
 }
 
+/**
+ * The stored itinerary (jsonb) as rows. Defensive: anything that is not an array of
+ * { time, text } objects with a text is skipped, so a malformed value never breaks a page.
+ */
+export function itineraryItems(json: unknown): { time: string; text: string }[] {
+  if (!Array.isArray(json)) return [];
+  return json.flatMap((r: unknown) => {
+    if (!r || typeof r !== 'object') return [];
+    const { time, text } = r as { time?: unknown; text?: unknown };
+    if (typeof text !== 'string' || !text.trim()) return [];
+    return [{ time: typeof time === 'string' ? time.trim() : '', text: text.trim() }];
+  });
+}
+
 /** Places left, for outings with a limit; null without one. */
 export function placesInfo(max: number | null, accepted: number): { max: number; taken: number; free: number; full: boolean; pct: number } | null {
   if (max === null || max <= 0) return null;

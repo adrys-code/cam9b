@@ -6,10 +6,8 @@ import { Alert, Platform } from 'react-native';
 import { useAuth } from '@/auth/AuthProvider';
 import { useRequireRole } from '@/auth/useRequireRole';
 import { coverUrl, deleteEvent, EventError, getEvent, getWhatsappLink, updateEvent, uploadEventCover } from '@/events/api';
-import { utcToMadridParts } from '@/events/dates';
 import { EventForm } from '@/events/EventForm';
-import { DISCIPLINES, toEventInsert, type EventFormValues } from '@/events/schema';
-import type { EventRow } from '@/events/types';
+import { toEventFormValues, toEventInsert, type EventFormValues } from '@/events/schema';
 import { useLoader } from '@/lib/useLoader';
 import { Button } from '@/ui/Button';
 import { Screen } from '@/ui/Screen';
@@ -23,30 +21,6 @@ function confirm(message: string): Promise<boolean> {
       { text: 'OK', style: 'destructive', onPress: () => resolve(true) },
     ]),
   );
-}
-
-function toFormValues(e: EventRow, whatsappUrl: string | null): EventFormValues {
-  const start = utcToMadridParts(e.starts_at);
-  const end = e.ends_at ? utcToMadridParts(e.ends_at) : null;
-  const discipline = DISCIPLINES.find((d) => d === e.discipline) ?? '';
-  return {
-    type: e.type,
-    title: e.title,
-    description: e.description,
-    date: start.date,
-    time: start.time,
-    endDate: end?.date ?? '',
-    endTime: end?.time ?? '',
-    location: e.location,
-    destination: e.destination,
-    meetingPoint: e.meeting_point,
-    gear: e.gear,
-    difficulty: e.difficulty,
-    maxPlaces: e.max_places ?? undefined,
-    discipline,
-    isPublic: e.is_public,
-    whatsappUrl: whatsappUrl ?? '',
-  };
 }
 
 export default function EditEventScreen() {
@@ -110,7 +84,7 @@ export default function EditEventScreen() {
   return (
     <Screen maxWidth={640}>
       <Title>{t('events.form.editTitle')}</Title>
-      <EventForm initial={toFormValues(event, whatsappUrl)} initialCoverUrl={coverUrl(event.cover_path)} onSubmit={onSubmit} />
+      <EventForm initial={toEventFormValues(event, whatsappUrl)} initialCoverUrl={coverUrl(event.cover_path)} onSubmit={onSubmit} />
       {errorKey ? <Notice tone="error">{t(errorKey)}</Notice> : null}
       <Button label={t('events.form.delete')} variant="danger" loading={deleting} onPress={onDelete} />
     </Screen>
