@@ -23,7 +23,85 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            "membership_requests": {
+            "event_links": {
+                  Row: {
+                    "event_id": string,"whatsapp_url": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "event_id": string,"whatsapp_url": string
+                  }
+                  Update: {
+                    "event_id"?: string,"whatsapp_url"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "event_links_event_id_fkey"
+      columns: ["event_id"]
+isOneToOne: true
+      referencedRelation: "events"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"event_participants": {
+                  Row: {
+                    "created_at": string,"decided_at": string | null,"event_id": string,"status": Database["public"]['Enums']["participant_status"],"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"decided_at"?: string | null,"event_id": string,"status": Database["public"]['Enums']["participant_status"],"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"decided_at"?: string | null,"event_id"?: string,"status"?: Database["public"]['Enums']["participant_status"],"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "event_participants_event_id_fkey"
+      columns: ["event_id"]
+isOneToOne: false
+      referencedRelation: "events"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "event_participants_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "member_directory"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "event_participants_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"events": {
+                  Row: {
+                    "cover_path": string | null,"created_at": string,"created_by": string | null,"description": string,"destination": string,"difficulty": string,"discipline": string | null,"ends_at": string | null,"gear": string,"id": string,"is_public": boolean,"location": string,"max_places": number | null,"meeting_point": string,"minutes_path": string | null,"minutes_text": string | null,"starts_at": string,"title": string,"type": Database["public"]['Enums']["event_type"],"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "cover_path"?: string | null,"created_at"?: string,"created_by"?: string | null,"description"?: string,"destination"?: string,"difficulty"?: string,"discipline"?: string | null,"ends_at"?: string | null,"gear"?: string,"id"?: string,"is_public"?: boolean,"location"?: string,"max_places"?: number | null,"meeting_point"?: string,"minutes_path"?: string | null,"minutes_text"?: string | null,"starts_at": string,"title": string,"type": Database["public"]['Enums']["event_type"],"updated_at"?: string
+                  }
+                  Update: {
+                    "cover_path"?: string | null,"created_at"?: string,"created_by"?: string | null,"description"?: string,"destination"?: string,"difficulty"?: string,"discipline"?: string | null,"ends_at"?: string | null,"gear"?: string,"id"?: string,"is_public"?: boolean,"location"?: string,"max_places"?: number | null,"meeting_point"?: string,"minutes_path"?: string | null,"minutes_text"?: string | null,"starts_at"?: string,"title"?: string,"type"?: Database["public"]['Enums']["event_type"],"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "events_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "member_directory"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "events_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"membership_requests": {
                   Row: {
                     "created_at": string,"decided_at": string | null,"decided_by": string | null,"full_name": string,"id": string,"is_federated": boolean,"motivation": string,"phone": string,"status": Database["public"]['Enums']["request_status"],"user_id": string
                   }
@@ -56,6 +134,38 @@ isOneToOne: false
     },{
       foreignKeyName: "membership_requests_user_id_fkey"
       columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"outing_reports": {
+                  Row: {
+                    "album_url": string | null,"attendee_ids": (string)[],"body": string,"event_id": string,"guests": string,"photos": (string)[],"updated_at": string,"updated_by": string | null,"wikiloc_url": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "album_url"?: string | null,"attendee_ids"?: (string)[],"body"?: string,"event_id": string,"guests"?: string,"photos"?: (string)[],"updated_at"?: string,"updated_by"?: string | null,"wikiloc_url"?: string | null
+                  }
+                  Update: {
+                    "album_url"?: string | null,"attendee_ids"?: (string)[],"body"?: string,"event_id"?: string,"guests"?: string,"photos"?: (string)[],"updated_at"?: string,"updated_by"?: string | null,"wikiloc_url"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "outing_reports_event_id_fkey"
+      columns: ["event_id"]
+isOneToOne: true
+      referencedRelation: "events"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "outing_reports_updated_by_fkey"
+      columns: ["updated_by"]
+isOneToOne: false
+      referencedRelation: "member_directory"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "outing_reports_updated_by_fkey"
+      columns: ["updated_by"]
 isOneToOne: false
       referencedRelation: "profiles"
       referencedColumns: ["id"]
@@ -104,14 +214,42 @@ isOneToOne: false
 "assert_not_last_admin":
 { Args: { "target": string }; Returns: undefined
                            },
+"can_see_event":
+{ Args: { "p_event": string }; Returns: boolean
+                           },
 "current_role_of":
 { Args: { "uid": string }; Returns: Database["public"]['Enums']["app_role"]
+                           },
+"decide_participant":
+{ Args: { "p_accept": boolean,"p_event": string,"p_user": string }; Returns: undefined
+                           },
+"event_counts":
+{ Args: { "p_event": string }; Returns: {
+              "accepted": number,"going": number,"pending": number
+            }[]
+                           },
+"event_participant_list":
+{ Args: { "p_event": string }; Returns: {
+              "avatar_path": string,"created_at": string,"full_name": string,"is_federated": boolean,"is_member": boolean,"status": Database["public"]['Enums']["participant_status"],"user_id": string
+            }[]
+                           },
+"is_accepted_participant":
+{ Args: { "p_event": string }; Returns: boolean
                            },
 "is_admin":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
+"is_event_organizer":
+{ Args: { "p_event": string }; Returns: boolean
+                           },
 "is_member":
 { Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"join_outing":
+{ Args: { "p_event": string }; Returns: Database["public"]['Enums']["participant_status"]
+                           },
+"leave_event":
+{ Args: { "p_event": string }; Returns: Database["public"]['Enums']["participant_status"]
                            },
 "ping":
 { Args: Record<PropertyKey, never>; Returns: number
@@ -122,12 +260,20 @@ isOneToOne: false
 "remove_member":
 { Args: { "user_id": string }; Returns: undefined
                            },
+"report_attendees":
+{ Args: { "p_event": string }; Returns: {
+              "avatar_path": string,"full_name": string,"user_id": string
+            }[]
+                           },
+"rsvp":
+{ Args: { "p_event": string,"p_going": boolean }; Returns: Database["public"]['Enums']["participant_status"]
+                           },
 "set_admin":
 { Args: { "user_id": string,"value": boolean }; Returns: undefined
                            }
           }
           Enums: {
-            "app_role": "user"|"member"|"admin","request_status": "pending"|"approved"|"rejected"
+            "app_role": "user"|"member"|"admin","event_type": "meeting"|"official_outing"|"private_outing"|"event","participant_status": "pending"|"accepted"|"rejected"|"going"|"not_going","request_status": "pending"|"approved"|"rejected"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -247,7 +393,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "app_role": ["user", "member", "admin"],"request_status": ["pending", "approved", "rejected"]
+            "app_role": ["user", "member", "admin"],"event_type": ["meeting", "official_outing", "private_outing", "event"],"participant_status": ["pending", "accepted", "rejected", "going", "not_going"],"request_status": ["pending", "approved", "rejected"]
           }
         }
 } as const
