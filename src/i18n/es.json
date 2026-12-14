@@ -143,9 +143,7 @@
     "openMap": "Abrir el mapa",
     "privacyLink": "Privacidad",
     "seeCalendar": "Ver todos los eventos",
-    "wordmark": "CAM 9 Barris",
-    "photoOf": "{{label}} · {{n}} de {{total}}",
-    "showPhoto": "Mostrar la foto {{n}}"
+    "wordmark": "CAM 9 Barris"
   },
   "privacy": {
     "title": "Política de privacidad",
