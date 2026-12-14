@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 
 import SortidesScreen from '@/app/sortides/index';
 import ReportScreen from '@/app/sortides/[id]';
@@ -80,6 +81,13 @@ describe('/sortides', () => {
     expect(titles).toEqual(['CAM Vallibierna–Russell', 'CAM Pedraforca']);
     expect(screen.getByText('Sortides')).toBeTruthy();
     expect(listReports).toHaveBeenCalledWith({ kind: 'outings' });
+  });
+
+  it('lets the title block grow so "Les sortides" never breaks mid-word', async () => {
+    (listReports as jest.Mock).mockResolvedValue([]);
+    await render(<SortidesScreen />);
+    const style = StyleSheet.flatten(screen.getByTestId('sortides-title').props.style);
+    expect(style.flexGrow).toBeGreaterThan(0);
   });
 
   it('shows only the totals we can count, and filters by activity', async () => {
