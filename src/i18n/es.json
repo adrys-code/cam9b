@@ -336,6 +336,11 @@
       "notAllowed": "No puedes editar este evento.",
       "delete": "Eliminar el evento",
       "confirmDelete": "¿Seguro que quieres eliminar este evento? No se puede deshacer."
+    },
+    "difficulty": {
+      "easy": "Fácil",
+      "moderate": "Moderada",
+      "hard": "Difícil"
     }
   },
   "sortides": {
@@ -343,7 +348,6 @@
     "intro": "Las salidas que hemos hecho",
     "empty": "Todavía no hay ninguna salida publicada.",
     "seeAll": "Ver todas las salidas",
-    "seeEvent": "Ver el evento",
     "wikiloc": "Ruta en Wikiloc",
     "album": "Álbum de fotos",
     "photos": "Fotos",

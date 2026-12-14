@@ -88,6 +88,12 @@ describe('/sortides/<id>', () => {
     expect(screen.getByRole('link', { name: "Àlbum de fotos" })).toBeTruthy();
   });
 
+  it('is the page of the outing: no second link to the same outing', async () => {
+    await render(<ReportScreen />);
+    await screen.findByText('Una gran sortida.');
+    expect(screen.queryByText(/Veure l'esdeveniment/)).toBeNull();
+  });
+
   it.each(['anon', 'user'])('hides who went from %s', async (role) => {
     mockedUseAuth.mockReturnValue({ role, session: role === 'anon' ? null : { user: { id: 'x' } }, profile: null, loading: false });
     await render(<ReportScreen />);

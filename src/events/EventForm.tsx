@@ -15,7 +15,7 @@ import { Toggle } from '@/ui/Toggle';
 
 import { EventError } from './api';
 import { KindChooser, type EventKind } from './KindChooser';
-import { DISCIPLINES, eventSchema, type EventFormValues } from './schema';
+import { DIFFICULTIES, DISCIPLINES, eventSchema, type EventFormValues } from './schema';
 import { isOuting, type EventType } from './types';
 
 type Discipline = (typeof DISCIPLINES)[number];
@@ -132,7 +132,18 @@ export function EventForm({
               {text('destination', 'events.form.destination')}
               {text('meetingPoint', 'events.form.meetingPoint')}
               {text('gear', 'events.form.gear', { multiline: true })}
-              {text('difficulty', 'events.form.difficulty')}
+              <Controller
+                control={control}
+                name="difficulty"
+                render={({ field }) => (
+                  <SegmentedChoice<string>
+                    label={t('events.form.difficulty')}
+                    value={field.value}
+                    onChange={(v) => field.onChange(v === field.value ? '' : v)}
+                    options={DIFFICULTIES.map((d) => ({ value: d, label: t(`events.difficulty.${d}`) }))}
+                  />
+                )}
+              />
               <Controller
                 control={control}
                 name="maxPlaces"
