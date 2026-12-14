@@ -92,7 +92,7 @@ describe('public home (ca)', () => {
   it('links to the club Instagram, also from every photo tile', async () => {
     const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
     await render(<HomeScreen />);
-    await fireEvent.press(screen.getByRole('link', { name: '@cam9barris →' }));
+    await fireEvent.press(screen.getAllByRole('link', { name: 'Instagram @cam9barris' })[0]);
     expect(open).toHaveBeenCalledWith('https://www.instagram.com/cam9barris/');
     open.mockClear();
     await fireEvent.press(screen.getByRole('link', { name: 'Foto 3 a Instagram' }));

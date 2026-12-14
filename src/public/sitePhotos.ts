@@ -5,7 +5,6 @@ export const SITE_PHOTOS = {
   /** Qui som: the group on top of Vallibierna with the club flag. */
   about: '/seed/20261212_vallibierna.jpg',
   /** On som: the open-day poster, at the Masia de la Guineueta. */
-  location: '/seed/jornada_informativa_2026.jpg',
   /** Instagram grid: static tiles, each linking to the club's Instagram. */
   instagram: [
     '/seed/20261212_vallibierna.jpg',
