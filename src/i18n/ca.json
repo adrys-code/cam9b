@@ -373,5 +373,23 @@
     },
     "sectionReport": "Crònica",
     "sectionLinks": "Enllaços"
+  },
+  "material": {
+    "errors": {
+      "notAllowed": "No tens permís per fer això.",
+      "notEnough": "No hi ha prou unitats lliures per a aquestes dates.",
+      "invalidDates": "Dates no vàlides: la recollida no pot ser en el passat ni el retorn abans de la recollida.",
+      "invalidQuantity": "La quantitat ha de ser com a mínim 1.",
+      "invalidState": "Aquesta reserva ja no es pot canviar així.",
+      "archived": "Aquest article està arxivat i no es pot reservar."
+    },
+    "categories": {
+      "rope": "Cordes",
+      "hardware": "Ferralla (mosquetons, cintes…)",
+      "protection": "Protecció",
+      "snow": "Neu",
+      "camping": "Acampada",
+      "other": "Altres"
+    }
   }
 }

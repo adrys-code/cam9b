@@ -373,5 +373,23 @@
     },
     "sectionReport": "Crónica",
     "sectionLinks": "Enlaces"
+  },
+  "material": {
+    "errors": {
+      "notAllowed": "No tienes permiso para hacer esto.",
+      "notEnough": "No hay suficientes unidades libres para estas fechas.",
+      "invalidDates": "Fechas no válidas: la recogida no puede ser en el pasado ni la devolución antes de la recogida.",
+      "invalidQuantity": "La cantidad debe ser como mínimo 1.",
+      "invalidState": "Esta reserva ya no se puede cambiar así.",
+      "archived": "Este artículo está archivado y no se puede reservar."
+    },
+    "categories": {
+      "rope": "Cuerdas",
+      "hardware": "Ferretería (mosquetones, cintas…)",
+      "protection": "Protección",
+      "snow": "Nieve",
+      "camping": "Acampada",
+      "other": "Otros"
+    }
   }
 }
