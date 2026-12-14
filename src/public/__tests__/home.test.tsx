@@ -44,6 +44,11 @@ describe('public home (ca)', () => {
     expect(screen.getByText('Veure tots els esdeveniments →')).toBeTruthy();
   });
 
+  it('shows the club logo in the hero, next to the title', async () => {
+    await render(<HomeScreen />);
+    expect(screen.getByTestId('hero-logo', { includeHiddenElements: true })).toBeTruthy();
+  });
+
   it('does not list skiing as an activity', async () => {
     await render(<HomeScreen />);
     expect(screen.queryByText('Esquí')).toBeNull();
