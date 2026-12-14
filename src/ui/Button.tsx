@@ -2,7 +2,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, type PressableProps } f
 
 import { colors, fonts, radius } from '@/theme/tokens';
 
-type Variant = 'primary' | 'accent' | 'outline' | 'ghost' | 'danger';
+type Variant = 'primary' | 'accent' | 'outline' | 'outlineLight' | 'ghost' | 'danger';
 
 type Props = Omit<PressableProps, 'children'> & {
   label: string;
@@ -36,6 +36,7 @@ const variants: Record<Variant, { bg: string; fg: string; border: string }> = {
   primary: { bg: colors.primary, fg: colors.onPrimary, border: colors.primary },
   accent: { bg: colors.accent, fg: colors.onAccent, border: colors.accent },
   outline: { bg: 'transparent', fg: colors.primary, border: colors.primary },
+  outlineLight: { bg: 'transparent', fg: colors.onPrimary, border: colors.mutedOnPrimary },
   ghost: { bg: 'transparent', fg: colors.primary, border: 'transparent' },
   danger: { bg: colors.danger, fg: '#ffffff', border: colors.danger },
 };

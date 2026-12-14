@@ -112,5 +112,30 @@
       "lastAdmin": "No puedes quitar al último administrador.",
       "notAuthorized": "No tienes permiso para hacer esto."
     }
+  },
+  "public": {
+    "eyebrow": "Centre d'Activitats de Muntanya · Nou Barris",
+    "heroTitle": "La montaña empieza en la Guineueta",
+    "heroText": "Organizamos salidas, compartimos material y nos encontramos en la Masia.",
+    "ctaOutings": "Próximas salidas",
+    "ctaJoin": "Quiero ser socio",
+    "aboutEyebrow": "Quiénes somos",
+    "aboutTitle": "Un club de montaña de barrio",
+    "aboutText": "[Texto de presentación del club: historia, valores y qué hacemos.]",
+    "aboutOpen": "Las salidas oficiales están abiertas a todo el mundo: es la mejor manera de conocernos antes de hacerte socio.",
+    "activities": {
+      "hiking": "Senderismo",
+      "hikingText": "Rutas de un día y travesías por el Pirineo y el prelitoral.",
+      "trail": "Trail run",
+      "trailText": "Entrenamientos y carreras de montaña en grupo.",
+      "climbing": "Escalada",
+      "climbingText": "Roca, vías largas y sesiones para aprender.",
+      "gear": "Material",
+      "gearText": "Los socios tienen acceso al material del club para cada salida."
+    },
+    "calendarEmpty": "Pronto publicaremos las próximas salidas.",
+    "locationName": "Masia de la Guineueta",
+    "locationCity": "Nou Barris, Barcelona",
+    "openMap": "Abrir el mapa"
   }
 }
