@@ -35,10 +35,26 @@ jest.mock('@/auth/AuthProvider', () => ({
   hasRole: () => true,
 }));
 
+// "Today" for the date pickers: Monday 14 Dec 2026.
+jest.mock('@/lib/useNow', () => ({ useNow: () => Date.UTC(2026, 11, 14, 10) }));
+
 beforeAll(() => initI18n('ca'));
 beforeEach(() => jest.clearAllMocks());
 
 const label = (name: string) => screen.getByLabelText(name);
+
+/** Opens a date field's calendar and presses the day (its full-date label). */
+async function pickDate(field: string, day: string) {
+  await fireEvent.press(label(field));
+  await fireEvent.press(label(day));
+}
+
+/** Opens a time field and presses the hour, then the minute. */
+async function pickTime(field: string, hh: string, mm: string) {
+  await fireEvent.press(label(field));
+  await fireEvent.press(screen.getByRole('button', { name: `${hh} h` }));
+  await fireEvent.press(screen.getByRole('button', { name: `${mm} min` }));
+}
 
 describe('EventForm', () => {
   it('Sortida → Oficial shows the outing fields (destination, WhatsApp)', async () => {
@@ -71,13 +87,13 @@ describe('EventForm', () => {
     await render(<EventForm initialKind="sortida" onSubmit={onSubmit} />);
     await fireEvent.press(screen.getByRole('radio', { name: 'Oficial' }));
     await fireEvent.changeText(label('Títol'), 'Pedraforca');
-    await fireEvent.changeText(label('Data (AAAA-MM-DD)'), '2027-03-14');
-    await fireEvent.changeText(label('Hora (HH:MM)'), '08:00');
+    await pickDate('Data', 'diumenge, 20 de desembre del 2026');
+    await pickTime('Hora', '08', '00');
     await fireEvent.changeText(label('Places màximes'), '12');
     await fireEvent.press(screen.getByRole('button', { name: 'Publicar' }));
     await waitFor(() =>
       expect(onSubmit).toHaveBeenCalledWith(
-        expect.objectContaining({ type: 'official_outing', title: 'Pedraforca', date: '2027-03-14', time: '08:00', maxPlaces: 12 }),
+        expect.objectContaining({ type: 'official_outing', title: 'Pedraforca', date: '2026-12-20', time: '08:00', maxPlaces: 12 }),
         null,
       ),
     );
@@ -88,13 +104,26 @@ describe('EventForm', () => {
     await render(<EventForm initialKind="sortida" onSubmit={onSubmit} />);
     await fireEvent.press(screen.getByRole('radio', { name: 'Oficial' }));
     await fireEvent.changeText(label('Títol'), 'Pedraforca');
-    await fireEvent.changeText(label('Data (AAAA-MM-DD)'), '2027-03-14');
-    await fireEvent.changeText(label('Hora (HH:MM)'), '08:00');
+    await pickDate('Data', 'diumenge, 20 de desembre del 2026');
+    await pickTime('Hora', '08', '00');
     expect(screen.getByRole('radio', { name: 'Fàcil' })).toBeTruthy();
     expect(screen.getByRole('radio', { name: 'Difícil' })).toBeTruthy();
     await fireEvent.press(screen.getByRole('radio', { name: 'Moderada' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Publicar' }));
     await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ difficulty: 'moderate' }), null));
+  });
+
+  it('end date cannot be before the start, and a later start clears it', async () => {
+    const onSubmit = jest.fn().mockResolvedValue(undefined);
+    await render(<EventForm initialKind="esdeveniment" onSubmit={onSubmit} />);
+    await fireEvent.press(screen.getByRole('radio', { name: 'Reunió' }));
+    await pickDate('Data', 'diumenge, 20 de desembre del 2026');
+    await fireEvent.press(label('Data de finalització (opcional)'));
+    expect(label('dissabte, 19 de desembre del 2026').props.accessibilityState).toEqual(expect.objectContaining({ disabled: true }));
+    await fireEvent.press(label('dilluns, 21 de desembre del 2026'));
+    expect(screen.getByText('dl., 21 de des. 2026')).toBeTruthy();
+    await pickDate('Data', 'dimarts, 22 de desembre del 2026');
+    expect(screen.queryByText('dl., 21 de des. 2026')).toBeNull();
   });
 
   it('shows the translated error for a blank title', async () => {
@@ -149,8 +178,8 @@ describe('edit event screen', () => {
   it('lets an admin edit a seeded event with created_by null', async () => {
     await render(<EditEventScreen />);
     expect(await screen.findByDisplayValue('Vallibierna')).toBeTruthy();
-    expect(screen.getByDisplayValue('2026-12-12')).toBeTruthy();
-    expect(screen.getByDisplayValue('08:00')).toBeTruthy();
+    expect(screen.getByText('ds., 12 de des. 2026')).toBeTruthy();
+    expect(screen.getByText('08:00')).toBeTruthy();
     expect(screen.queryByText("No pots editar aquest esdeveniment.")).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: 'Desar' }));
     await waitFor(() => expect(updateEvent).toHaveBeenCalledWith('e1', expect.objectContaining({ title: 'Vallibierna' })));

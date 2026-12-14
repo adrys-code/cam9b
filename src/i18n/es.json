@@ -89,7 +89,7 @@
     "phone": "Teléfono",
     "federated": "Estoy federado/a",
     "licenceNumber": "Número de licencia",
-    "licenceExpiresOn": "Caducidad de la licencia (AAAA-MM-DD)",
+    "licenceExpiresOn": "Caducidad de la licencia",
     "changeAvatar": "Cambiar la foto",
     "roles": {
       "user": "Usuario registrado",
@@ -98,7 +98,7 @@
     },
     "errors": {
       "phone": "Escribe un teléfono válido.",
-      "licenceDate": "Escribe una fecha válida (AAAA-MM-DD).",
+      "licenceDate": "Elige una fecha válida.",
       "avatar": "No se ha podido subir la foto."
     }
   },
@@ -129,13 +129,13 @@
       "editAmount": "Cambiar el importe",
       "saveAmount": "Guardar el importe",
       "openYear": "Abrir {{year}}",
-      "paidOnLabel": "Fecha de pago (AAAA-MM-DD)",
+      "paidOnLabel": "Fecha de pago",
       "note": "Nota (opcional)",
       "savePayment": "Guardar el pago",
       "noMembers": "No hay socios para mostrar.",
       "errors": {
         "notMember": "Esta persona no es socia.",
-        "date": "Escribe una fecha válida (AAAA-MM-DD).",
+        "date": "Elige una fecha válida.",
         "amount": "Escribe un importe válido en euros."
       }
     }
@@ -251,8 +251,8 @@
       "notAllowed": "No puedes apuntarte a este evento.",
       "closed": "Las inscripciones están cerradas.",
       "titleRequired": "Hace falta un título.",
-      "date": "Fecha no válida (AAAA-MM-DD).",
-      "time": "Hora no válida (HH:MM).",
+      "date": "Fecha no válida.",
+      "time": "Hora no válida.",
       "endTime": "Indica la hora de finalización.",
       "endBeforeStart": "El final no puede ser antes del inicio.",
       "maxPlaces": "Las plazas deben ser un número mayor que 0.",
@@ -401,8 +401,8 @@
       "pickCover": "Elige una imagen de portada",
       "changeCover": "Cambiar la portada",
       "description": "Descripción",
-      "date": "Fecha (AAAA-MM-DD)",
-      "time": "Hora (HH:MM)",
+      "date": "Fecha",
+      "time": "Hora",
       "endDate": "Fecha de finalización (opcional)",
       "endTime": "Hora de finalización (opcional)",
       "location": "Lugar",
@@ -575,8 +575,8 @@
       "hint": "Indica las fechas para ver qué hay libre y poder reservar.",
       "pickup": "Fecha de recogida",
       "return": "Fecha de devolución",
-      "placeholder": "AAAA-MM-DD",
-      "badFormat": "Formato AAAA-MM-DD (p. ej. 2027-03-15).",
+      "placeholder": "Elige una fecha",
+      "badFormat": "Fecha no válida.",
       "returnBeforePickup": "La devolución no puede ser antes de la recogida."
     },
     "filterLabel": "Categoría",

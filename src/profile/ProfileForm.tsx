@@ -9,6 +9,7 @@ import { setLanguage } from '@/i18n';
 import { supabase } from '@/lib/supabase';
 import { Button } from '@/ui/Button';
 import { SegmentedChoice } from '@/ui/Choice';
+import { DateField } from '@/ui/DateField';
 import { Notice } from '@/ui/Text';
 import { TextField } from '@/ui/TextField';
 import { Toggle } from '@/ui/Toggle';
@@ -105,11 +106,10 @@ export function ProfileForm({ profile, onSaved }: { profile: Profile; onSaved: (
             control={control}
             name="licenceExpiresOn"
             render={({ field, fieldState }) => (
-              <TextField
+              <DateField
                 label={t('profile.licenceExpiresOn')}
-                placeholder="2027-12-31"
                 value={field.value}
-                onChangeText={field.onChange}
+                onChange={field.onChange}
                 error={err(fieldState.error?.message)}
               />
             )}

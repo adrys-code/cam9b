@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { space } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
+import { DateField } from '@/ui/DateField';
 import { TextField } from '@/ui/TextField';
 
 const DATE = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
@@ -25,13 +26,7 @@ export function FeeForm({
 
   return (
     <View style={styles.form}>
-      <TextField
-        label={t('membership.fees.paidOnLabel')}
-        value={paidOn}
-        onChangeText={setPaidOn}
-        autoCapitalize="none"
-        error={error}
-      />
+      <DateField label={t('membership.fees.paidOnLabel')} value={paidOn} onChange={setPaidOn} error={error} />
       <TextField label={t('membership.fees.note')} value={note} onChangeText={setNote} />
       <View style={styles.actions}>
         <Button

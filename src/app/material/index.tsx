@@ -6,7 +6,7 @@ import { StyleSheet, View } from 'react-native';
 import { hasRole, useAuth } from '@/auth/AuthProvider';
 import { useLoader } from '@/lib/useLoader';
 import { GearError, getAvailability, listItems, listMyReservations, reserveGear } from '@/material/api';
-import { isValidDay } from '@/material/dates';
+import { isValidDay, useMadridToday } from '@/material/dates';
 import { ItemCard } from '@/material/ItemCard';
 import { MyReservations } from '@/material/MyReservations';
 import { ReserveForm } from '@/material/ReserveForm';
@@ -16,7 +16,7 @@ import { Button } from '@/ui/Button';
 import { SegmentedChoice } from '@/ui/Choice';
 import { Screen } from '@/ui/Screen';
 import { Body, Notice, Title } from '@/ui/Text';
-import { TextField } from '@/ui/TextField';
+import { DateField } from '@/ui/DateField';
 
 type Filter = 'all' | GearCategory;
 type Loaded<T> = { value: T } | { errorKey: string };
@@ -72,6 +72,14 @@ function MemberMaterial() {
   const [filter, setFilter] = useState<Filter>('all');
   const [openItem, setOpenItem] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
+
+  const today = useMadridToday();
+
+  // A pickup after the chosen return clears the return.
+  const choosePickup = (day: string) => {
+    setFrom(day);
+    if (to && day > to) setTo('');
+  };
 
   const fromOk = isValidDay(from);
   const toOk = isValidDay(to);
@@ -146,22 +154,22 @@ function MemberMaterial() {
         <Notice>{t('material.dates.hint')}</Notice>
         <View style={styles.dates}>
           <View style={styles.dateField}>
-            <TextField
+            <DateField
               label={t('material.dates.pickup')}
               placeholder={t('material.dates.placeholder')}
               value={from}
-              onChangeText={(v) => setFrom(v.trim())}
-              autoCapitalize="none"
+              min={today ?? undefined}
+              onChange={choosePickup}
               error={from && !fromOk ? t('material.dates.badFormat') : undefined}
             />
           </View>
           <View style={styles.dateField}>
-            <TextField
+            <DateField
               label={t('material.dates.return')}
               placeholder={t('material.dates.placeholder')}
               value={to}
-              onChangeText={(v) => setTo(v.trim())}
-              autoCapitalize="none"
+              min={(fromOk ? from : today) ?? undefined}
+              onChange={setTo}
               error={
                 to && !toOk ? t('material.dates.badFormat') : !orderOk ? t('material.dates.returnBeforePickup') : undefined
               }

@@ -89,7 +89,7 @@
     "phone": "Telèfon",
     "federated": "Estic federat/da",
     "licenceNumber": "Número de llicència",
-    "licenceExpiresOn": "Caducitat de la llicència (AAAA-MM-DD)",
+    "licenceExpiresOn": "Caducitat de la llicència",
     "changeAvatar": "Canvia la foto",
     "roles": {
       "user": "Usuari registrat",
@@ -98,7 +98,7 @@
     },
     "errors": {
       "phone": "Escriu un telèfon vàlid.",
-      "licenceDate": "Escriu una data vàlida (AAAA-MM-DD).",
+      "licenceDate": "Tria una data vàlida.",
       "avatar": "No s'ha pogut pujar la foto."
     }
   },
@@ -129,13 +129,13 @@
       "editAmount": "Canvia l'import",
       "saveAmount": "Desa l'import",
       "openYear": "Obrir {{year}}",
-      "paidOnLabel": "Data de pagament (AAAA-MM-DD)",
+      "paidOnLabel": "Data de pagament",
       "note": "Nota (opcional)",
       "savePayment": "Desa el pagament",
       "noMembers": "No hi ha socis per mostrar.",
       "errors": {
         "notMember": "Aquesta persona no és sòcia.",
-        "date": "Escriu una data vàlida (AAAA-MM-DD).",
+        "date": "Tria una data vàlida.",
         "amount": "Escriu un import vàlid en euros."
       }
     }
@@ -251,8 +251,8 @@
       "notAllowed": "No pots apuntar-te a aquest esdeveniment.",
       "closed": "Les inscripcions estan tancades.",
       "titleRequired": "Cal un títol.",
-      "date": "Data no vàlida (AAAA-MM-DD).",
-      "time": "Hora no vàlida (HH:MM).",
+      "date": "Data no vàlida.",
+      "time": "Hora no vàlida.",
       "endTime": "Indica l'hora de finalització.",
       "endBeforeStart": "El final no pot ser abans de l'inici.",
       "maxPlaces": "Les places han de ser un nombre més gran que 0.",
@@ -401,8 +401,8 @@
       "pickCover": "Tria una imatge de portada",
       "changeCover": "Canvia la portada",
       "description": "Descripció",
-      "date": "Data (AAAA-MM-DD)",
-      "time": "Hora (HH:MM)",
+      "date": "Data",
+      "time": "Hora",
       "endDate": "Data de finalització (opcional)",
       "endTime": "Hora de finalització (opcional)",
       "location": "Lloc",
@@ -575,8 +575,8 @@
       "hint": "Indica les dates per veure què hi ha lliure i poder reservar.",
       "pickup": "Data de recollida",
       "return": "Data de retorn",
-      "placeholder": "AAAA-MM-DD",
-      "badFormat": "Format AAAA-MM-DD (p. ex. 2027-03-15).",
+      "placeholder": "Tria una data",
+      "badFormat": "Data no vàlida.",
       "returnBeforePickup": "El retorn no pot ser abans de la recollida."
     },
     "filterLabel": "Categoria",
