@@ -136,6 +136,37 @@
     "calendarEmpty": "Pronto publicaremos las próximas salidas.",
     "locationName": "Masia de la Guineueta",
     "locationCity": "Nou Barris, Barcelona",
-    "openMap": "Abrir el mapa"
+    "openMap": "Abrir el mapa",
+    "privacyLink": "Privacidad"
+  },
+  "privacy": {
+    "title": "Política de privacidad",
+    "updated": "Actualizada el 14/12/2026",
+    "sections": [
+      {
+        "h": "Quiénes somos",
+        "p": "Centre d'Activitats de Muntanya 9 Barris (CAM 9B), club de montaña con sede en la Masia de la Guineueta (Barcelona). Esta app sirve para gestionar el club: socios, calendario, salidas y material."
+      },
+      {
+        "h": "Qué datos recogemos",
+        "p": "Tu correo, nombre, foto de perfil (opcional), idioma y, si pides hacerte socio, teléfono y si estás federado/a. Si entras con Google, recibimos tu nombre, correo y foto de Google; no recibimos la contraseña ni ningún otro dato de tu cuenta."
+      },
+      {
+        "h": "Para qué los usamos",
+        "p": "Solo para el funcionamiento del club: identificarte, gestionar tu solicitud de socio, las inscripciones y el material. No los vendemos ni los cedemos a terceros, ni hacemos publicidad."
+      },
+      {
+        "h": "Dónde se guardan",
+        "p": "En Supabase (servidores en la Unión Europea). Los correos se envían desde una cuenta de Gmail del club."
+      },
+      {
+        "h": "Quién los ve",
+        "p": "Los socios ven el nombre y la foto de los demás socios. Los datos de contacto y de socio solo los ve la administración del club."
+      },
+      {
+        "h": "Tus derechos",
+        "p": "Puedes ver y cambiar tus datos desde el perfil. Para borrar la cuenta o cualquier consulta, escríbenos por Instagram (@cam9barris)."
+      }
+    ]
   }
 }
