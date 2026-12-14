@@ -1,25 +1,31 @@
-import { useRef } from 'react';
-import { ScrollView, View, type ScrollViewInstance } from 'react-native';
-
+import { PublicHeader } from '@/public/PublicHeader';
 import { Hero } from '@/public/Hero';
-import { AboutSection, ActivitiesBand, CalendarPreview, LocationSection, PublicFooter } from '@/public/HomeSections';
-import { SortidesPreview } from '@/sortides/SortidesPreview';
-import { colors } from '@/theme/tokens';
+import {
+  AboutSection,
+  ActivitiesBand,
+  ActivityTicker,
+  CalendarPreview,
+  InstagramGrid,
+  JoinBand,
+  LocationSection,
+  TopStrip,
+} from '@/public/HomeSections';
+import { Page } from '@/ui/Screen';
 
+// The top strip scrolls away; the header (index 1) sticks to the top.
 export default function HomeScreen() {
-  const scroll = useRef<ScrollViewInstance>(null);
-  const calendarY = useRef(0);
   return (
-    <ScrollView ref={scroll} style={{ backgroundColor: colors.bg }}>
-      <Hero onOutings={() => scroll.current?.scrollTo({ y: calendarY.current, animated: true })} />
+    <Page footer="full" stickyHeaderIndices={[1]}>
+      <TopStrip />
+      <PublicHeader />
+      <Hero />
+      <ActivityTicker />
       <AboutSection />
       <ActivitiesBand />
-      <View onLayout={(e) => (calendarY.current = e.nativeEvent.layout.y)}>
-        <CalendarPreview />
-      </View>
-      <SortidesPreview />
+      <CalendarPreview />
+      <JoinBand />
+      <InstagramGrid />
       <LocationSection />
-      <PublicFooter />
-    </ScrollView>
+    </Page>
   );
 }

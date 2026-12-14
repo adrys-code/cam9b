@@ -1,148 +1,289 @@
-import { Link } from 'expo-router';
+import { Link, router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { Image, StyleSheet, Text, View } from 'react-native';
-import Svg, { Path, Rect } from 'react-native-svg';
+import { Image, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { useAuth } from '@/auth/AuthProvider';
 import { EventCard } from '@/events/EventCard';
 import { listUpcoming } from '@/events/api';
 import { useLoader } from '@/lib/useLoader';
-import { colors, fonts, radius } from '@/theme/tokens';
+import { clamp, colors, fonts, tracking } from '@/theme/tokens';
+import { Button } from '@/ui/Button';
+import { ButtonLink } from '@/ui/ButtonLink';
 import { ExternalLink } from '@/ui/ExternalLink';
+import { Headline } from '@/ui/Headline';
+import { MonoLabel } from '@/ui/MonoLabel';
+import { Cell, Grid, SectionContainer } from '@/ui/Section';
+import { Lead } from '@/ui/Text';
 import { ActivityPhoto } from './ActivityPhoto';
 import { ACTIVITY_PHOTOS } from './activityPhotos';
 import { INSTAGRAM_URL, MAPS_URL } from './links';
-import { Section } from './Section';
-import { useWide } from './useWide';
+import { Logo } from './Logo';
+import { SITE_PHOTOS } from './sitePhotos';
+import { useViewportWidth } from './useWide';
 
-function Heading({ children, size = 40, color = colors.body }: { children: string; size?: number; color?: string }) {
+const monoLink = {
+  fontFamily: fonts.mono,
+  fontSize: 12,
+  lineHeight: 18,
+  letterSpacing: tracking(12, 0.16),
+  textTransform: 'uppercase',
+  color: colors.ink,
+  textDecorationLine: 'none',
+  borderBottomWidth: 1,
+  borderBottomColor: colors.ink,
+  paddingBottom: 4,
+  alignSelf: 'flex-start',
+} as const;
+// One style object (not an array) for every Link: expo-router writes web styles straight to the <a>.
+const monoLinkOnInk = { ...monoLink, color: colors.mustardLight, borderBottomColor: colors.mustardLight } as const;
+
+/** Ink strip above the header (home only). */
+export function TopStrip() {
+  const { t } = useTranslation();
   return (
-    <Text accessibilityRole="header" aria-level={2} style={{ fontFamily: fonts.heading, fontSize: size, lineHeight: size * 1.15, color }}>
-      {children}
-    </Text>
+    <SectionContainer style={{ backgroundColor: colors.ink }} innerStyle={styles.strip}>
+      <MonoLabel tone="paper" size={11}>
+        {t('public.stripOpen')}
+      </MonoLabel>
+      <MonoLabel tone="paper" size={11} style={{ opacity: 0.75 }}>
+        {t('public.stripCoords')}
+      </MonoLabel>
+    </SectionContainer>
+  );
+}
+
+/** Senderisme ✕ Trail run ✕ Escalada ✕ Material ✕ La Masia */
+export function ActivityTicker() {
+  const { t } = useTranslation();
+  const width = useViewportWidth();
+  const words = [t('public.activities.hiking'), t('public.activities.trail'), t('public.activities.climbing'), t('public.activities.gear'), t('public.tickerMasia')];
+  const size = clamp(18, 2, 26, width);
+  const word = { fontFamily: fonts.condensedBold, fontSize: size, lineHeight: Math.round(size * 1.15), textTransform: 'uppercase', color: colors.ink, letterSpacing: size * 0.02 } as const;
+  return (
+    <SectionContainer style={{ borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.ink }} innerStyle={styles.ticker}>
+      {words.flatMap((w, i) => [
+        ...(i > 0 ? [<Text key={`x${i}`} style={{ ...word, color: colors.mustardText }} aria-hidden>✕</Text>] : []),
+        <Text key={w} style={word}>
+          {w}
+        </Text>,
+      ])}
+    </SectionContainer>
   );
 }
 
 export function AboutSection() {
   const { t } = useTranslation();
-  const wide = useWide();
   return (
-    <Section id="qui-som" style={{ paddingVertical: wide ? 80 : 48 }} innerStyle={{ flexDirection: wide ? 'row' : 'column', gap: 48, alignItems: 'center' }}>
-      <View style={{ flex: wide ? 1 : undefined, gap: 16 }}>
-        <Heading size={15} color={colors.accentText}>{t('public.aboutEyebrow')}</Heading>
-        <Text style={styles.h2}>{t('public.aboutTitle')}</Text>
-        <Text style={styles.p}>{t('public.aboutText')}</Text>
-        <Text style={styles.p}>{t('public.aboutOpen')}</Text>
-      </View>
-      <View style={[styles.aboutArt, { flex: wide ? 1 : undefined, width: wide ? undefined : '100%' }]}>
-        <Image source={require('../../assets/logo.png')} style={styles.aboutLogo} accessibilityIgnoresInvertColors />
-      </View>
-    </Section>
+    <SectionContainer id="qui-som" padded="section">
+      <Grid gap={56} rowGap={32} style={{ alignItems: 'flex-start' }}>
+        <Cell basis={300} style={{ gap: 28 }}>
+          <MonoLabel em={0.16}>{t('public.aboutLabel')}</MonoLabel>
+          <View style={styles.aboutPhoto}>
+            <Image source={{ uri: SITE_PHOTOS.about }} style={styles.fill} resizeMode="cover" accessibilityIgnoresInvertColors />
+          </View>
+        </Cell>
+        <Cell basis={300} span={2} style={{ gap: 44 }}>
+          <Headline line1={t('public.aboutTitle')} line2={t('public.aboutTitleAccent')} />
+          <Grid gap={32} style={{ maxWidth: 860 }}>
+            <Cell basis={260} style={{ gap: 16 }}>
+              <Text style={styles.p}>{t('public.aboutText1')}</Text>
+              <Text style={styles.p}>{t('public.aboutText2')}</Text>
+            </Cell>
+            <Cell basis={260}>
+              <Lead size={28} style={styles.quote}>
+                {t('public.aboutOpen')}
+              </Lead>
+            </Cell>
+          </Grid>
+        </Cell>
+      </Grid>
+    </SectionContainer>
   );
 }
-
-const icons = {
-  hiking: <Path d="M3 20l6-11 4 7 3-4 5 8z" />,
-  trail: <Path d="M13 3l-7 11h6l-1 7 7-11h-6z" />,
-  climbing: (
-    <>
-      <Rect x={7} y={2} width={10} height={20} rx={5} />
-      <Path d="M12 6v8" />
-    </>
-  ),
-  gear: (
-    <>
-      <Path d="M6 8a6 6 0 0 1 12 0v12H6z" />
-      <Path d="M9 4V2h6v2" />
-      <Path d="M6 13h12" />
-    </>
-  ),
-};
 
 export function ActivitiesBand() {
   const { t } = useTranslation();
-  const wide = useWide();
-  const items = ['hiking', 'trail', 'climbing', 'gear'] as const;
+  const width = useViewportWidth();
+  const items = ['hiking', 'trail', 'climbing'] as const;
   return (
-    <Section id="activitats" style={{ backgroundColor: colors.primary, paddingVertical: 56 }} innerStyle={{ flexDirection: wide ? 'row' : 'column', gap: 32 }}>
-      {items.map((k) => (
-        <View key={k} style={{ flex: wide ? 1 : undefined, gap: 8 }}>
-          {ACTIVITY_PHOTOS[k] ? (
-            <ActivityPhoto photo={ACTIVITY_PHOTOS[k]} label={t(`public.activities.${k}`)} />
-          ) : (
-            <Svg width={36} height={36} viewBox="0 0 24 24" fill="none" stroke={colors.accent} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-              {icons[k]}
-            </Svg>
-          )}
-          <Heading size={24} color={colors.onPrimary}>{t(`public.activities.${k}`)}</Heading>
-          <Text style={[styles.p, { color: colors.mutedOnPrimary }]}>{t(`public.activities.${k}Text`)}</Text>
-        </View>
-      ))}
-    </Section>
+    <SectionContainer id="activitats" padded="section" style={{ backgroundColor: colors.ink }}>
+      <View style={[styles.headRow, { marginBottom: clamp(40, 5, 72, width) }]}>
+        <Headline line1={t('public.activitiesTitle')} line2={t('public.activitiesTitleAccent')} tone="ink" />
+        <MonoLabel tone="paper" em={0.16}>
+          {t('public.activitiesLabel')}
+        </MonoLabel>
+      </View>
+      <Grid gap={clamp(16, 2, 24, width)} rowGap={40}>
+        {items.map((k, i) => (
+          <Cell key={k} basis={300} style={{ gap: 18 }}>
+            <ActivityPhoto photo={ACTIVITY_PHOTOS[k]} label={t(`public.activities.${k}`)} number={`0${i + 1}`} />
+            <Text accessibilityRole="header" aria-level={3} style={[styles.cardTitle, { fontSize: clamp(30, 2.8, 40, width) }]}>
+              {t(`public.activities.${k}`)}
+            </Text>
+            <Text style={styles.pOnInk}>{t(`public.activities.${k}Text`)}</Text>
+          </Cell>
+        ))}
+      </Grid>
+      <Grid gap={0} style={{ marginTop: clamp(56, 7, 100, width), borderWidth: 1, borderColor: colors.paper }}>
+        <Cell basis={320} style={{ padding: clamp(24, 3, 44, width), gap: 32, justifyContent: 'space-between' }}>
+          <Text accessibilityRole="header" aria-level={3} style={styles.gearLabel}>
+            {t('public.activities.gear')}
+          </Text>
+          <Lead size={clamp(30, 3, 46, width)} style={{ color: colors.paper, lineHeight: Math.round(clamp(30, 3, 46, width) * 1.1) }}>
+            {t('public.activities.gearText')}
+          </Lead>
+          <Link href={'/material' as never} style={monoLinkOnInk}>
+            {t('public.gearLink')}
+          </Link>
+        </Cell>
+        <Cell basis={320} style={{ minHeight: 260 }}>
+          <Image source={{ uri: SITE_PHOTOS.gear }} style={styles.fill} resizeMode="cover" accessibilityIgnoresInvertColors />
+        </Cell>
+      </Grid>
+    </SectionContainer>
   );
 }
 
-const fetchNextEvents = () => listUpcoming(3);
+const fetchNextEvents = () => listUpcoming(4);
 
+/** Next 4 items of the calendar (any kind), as rows. */
 export function CalendarPreview() {
   const { t } = useTranslation();
   const { data: events } = useLoader(fetchNextEvents);
   return (
-    <Section id="calendari" style={{ paddingVertical: 72 }} innerStyle={{ gap: 24 }}>
-      <Heading size={36}>{t('events.calendar.title')}</Heading>
+    <SectionContainer id="calendari" padded="section">
+      <View style={[styles.headRow, { marginBottom: 40 }]}>
+        <Headline line1={t('public.upcomingTitle')} line2={t('public.upcomingTitleAccent')} />
+        <Link href="/calendari" style={monoLink}>{`${t('public.seeCalendar')} →`}</Link>
+      </View>
       {events && events.length > 0 ? (
-        <View style={{ gap: 16 }}>
+        <View style={styles.listTop}>
           {events.map((e) => (
-            <EventCard key={e.id} event={e} />
+            <EventCard key={e.id} event={e} variant="home" />
           ))}
         </View>
       ) : (
-        <View style={styles.empty}>
-          <Text style={styles.p}>{t('public.calendarEmpty')}</Text>
+        <View style={[styles.listTop, styles.empty]}>
+          <Text style={styles.emptyText}>{t('public.calendarEmpty')}</Text>
         </View>
       )}
-      <Link href="/calendari" style={styles.seeAll}>{`${t('public.seeCalendar')} →`}</Link>
-    </Section>
+      <View style={styles.bottomLinks}>
+        <Link href="/sortides" style={monoLink}>
+          {t('public.archiveLink')}
+        </Link>
+      </View>
+    </SectionContainer>
+  );
+}
+
+/** Mustard band: come to an outing, stay in the club. */
+export function JoinBand() {
+  const { t } = useTranslation();
+  const { role } = useAuth();
+  const member = role === 'member' || role === 'admin';
+  return (
+    <SectionContainer id="soci" style={{ backgroundColor: colors.mustard }} innerStyle={{ paddingVertical: 110 }}>
+      <Grid gap={40} style={{ alignItems: 'flex-end' }}>
+        <Cell basis={380}>
+          <Headline line1={t('public.joinTitle')} line2={t('public.joinTitleAccent')} tone="mustard" size="cta" />
+        </Cell>
+        <Cell basis={380} style={{ gap: 24, maxWidth: 400, alignItems: 'flex-start' }}>
+          <Logo size={110} style={{ transform: [{ rotate: '10deg' }] }} />
+          <Text style={styles.p}>{t('public.aboutOpen')}</Text>
+          <View style={styles.ctas}>
+            {member ? null : <Button label={t('public.ctaJoin')} variant="primary" onPress={() => router.push(role === 'anon' ? '/register' : '/membership')} />}
+            <ButtonLink href="/calendari" label={t('public.ctaOutings')} variant="outline" />
+          </View>
+        </Cell>
+      </Grid>
+    </SectionContainer>
+  );
+}
+
+/** Six static tiles of our own photos, each opening the club's Instagram (no feed API). */
+export function InstagramGrid() {
+  const { t } = useTranslation();
+  const width = useViewportWidth();
+  const size = clamp(44, 5.5, 88, width);
+  return (
+    <SectionContainer id="instagram" innerStyle={{ paddingTop: clamp(80, 10, 140, width) }}>
+      <View style={[styles.headRow, { marginBottom: 32 }]}>
+        <Text accessibilityRole="header" aria-level={2} style={{ fontFamily: fonts.serifItalic, fontSize: size, lineHeight: Math.round(size * 0.95), color: colors.ink }}>
+          {t('public.instagramTitle')}
+        </Text>
+        <ExternalLink url={INSTAGRAM_URL} style={{ ...monoLink, fontSize: 13 }}>
+          @cam9barris →
+        </ExternalLink>
+      </View>
+      <Grid gap={8}>
+        {SITE_PHOTOS.instagram.map((src, i) => (
+          <Cell key={src} basis={200}>
+            <Pressable
+              accessibilityRole="link"
+              accessibilityLabel={t('public.instagramTile', { n: i + 1 })}
+              onPress={() => Linking.openURL(INSTAGRAM_URL)}
+              style={styles.tile}
+            >
+              <Image source={{ uri: src }} style={styles.fill} resizeMode="cover" accessibilityIgnoresInvertColors />
+            </Pressable>
+          </Cell>
+        ))}
+      </Grid>
+    </SectionContainer>
   );
 }
 
 export function LocationSection() {
   const { t } = useTranslation();
   return (
-    <Section id="on-som" style={{ paddingBottom: 72 }}>
-      <View style={styles.locationCard}>
-        <Heading size={32} color={colors.onPrimary}>{t('nav.location')}</Heading>
-        <Text style={[styles.p, styles.locationName]}>{t('public.locationName')}</Text>
-        <Text style={[styles.p, { color: colors.mutedOnPrimary }]}>{t('public.locationCity')}</Text>
-        <ExternalLink url={MAPS_URL} style={styles.mapLink}>{`${t('public.openMap')} →`}</ExternalLink>
-      </View>
-    </Section>
-  );
-}
-
-export function PublicFooter() {
-  const { t } = useTranslation();
-  return (
-    <Section style={{ paddingBottom: 40 }} innerStyle={{ flexDirection: 'row', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
-      <Text style={styles.footer}>{`CAM 9B · ${t('common.clubName')}`}</Text>
-      <View style={{ flexDirection: 'row', gap: 16 }}>
-        <Link href="/privacitat" style={styles.footerLink}>{t('public.privacyLink')}</Link>
-        <ExternalLink url={INSTAGRAM_URL} style={[styles.footer, { color: colors.primary }]}>@cam9barris</ExternalLink>
-      </View>
-    </Section>
+    <SectionContainer id="on-som" padded="section">
+      <Grid gap={56} style={{ borderTopWidth: 2, borderTopColor: colors.ink, paddingTop: 32 }}>
+        <Cell basis={360} style={{ gap: 40, justifyContent: 'space-between' }}>
+          <MonoLabel em={0.16}>{t('public.locationLabel')}</MonoLabel>
+          <View style={{ gap: 20 }}>
+            <Headline line1={t('public.locationTitle')} line2={t('public.locationTitleAccent')} />
+            <MonoLabel size={13}>{t('public.locationCity')}</MonoLabel>
+          </View>
+          <ExternalLink url={MAPS_URL} style={styles.mapButton}>
+            {`${t('public.openMap')} →`}
+          </ExternalLink>
+        </Cell>
+        <Cell basis={360} style={{ minHeight: 440, backgroundColor: colors.placeholder }}>
+          <Image source={{ uri: SITE_PHOTOS.location }} style={styles.fill} resizeMode="cover" accessibilityIgnoresInvertColors />
+        </Cell>
+      </Grid>
+    </SectionContainer>
   );
 }
 
 const styles = StyleSheet.create({
-  h2: { fontFamily: fonts.heading, fontSize: 40, lineHeight: 46, color: colors.body },
-  p: { fontFamily: fonts.body, fontSize: 18, lineHeight: 29, color: colors.sub },
-  aboutArt: { aspectRatio: 4 / 3, borderRadius: radius.lg, backgroundColor: colors.tint, alignItems: 'center', justifyContent: 'center' },
-  aboutLogo: { width: '45%', height: '60%', resizeMode: 'contain' },
-  seeAll: { fontFamily: fonts.bodySemiBold, fontSize: 16, color: colors.primary },
-  empty: { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1, borderRadius: radius.md, padding: 32 },
-  locationCard: { backgroundColor: colors.primary, borderRadius: radius.lg, padding: 32, gap: 6 },
-  locationName: { fontFamily: fonts.bodySemiBold, fontSize: 20, color: colors.onPrimary, marginTop: 8 },
-  mapLink: { fontFamily: fonts.bodySemiBold, fontSize: 16, color: colors.accent, marginTop: 12 },
-  footer: { fontFamily: fonts.body, fontSize: 14, color: colors.sub },
-  // One style object, not an array: expo-router's Link writes web styles straight to the <a>.
-  footerLink: { fontFamily: fonts.body, fontSize: 14, color: colors.primary },
+  strip: { paddingVertical: 9, flexDirection: 'row', justifyContent: 'space-between', flexWrap: 'wrap', gap: 16 },
+  ticker: { paddingVertical: 16, flexDirection: 'row', justifyContent: 'space-between', flexWrap: 'wrap', columnGap: 20, rowGap: 4 },
+  headRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: 24 },
+  aboutPhoto: { width: '100%', maxWidth: 340, aspectRatio: 4 / 5, overflow: 'hidden', backgroundColor: colors.placeholder },
+  fill: { position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' },
+  p: { fontFamily: fonts.body, fontSize: 18, lineHeight: 29, color: colors.ink },
+  pOnInk: { fontFamily: fonts.body, fontSize: 16, lineHeight: 25, color: colors.paper, maxWidth: 340 },
+  quote: { borderTopWidth: 1, borderTopColor: colors.ink, paddingTop: 16 },
+  cardTitle: { fontFamily: fonts.condensed, textTransform: 'uppercase', color: colors.paper, borderTopWidth: 1, borderTopColor: colors.paper, paddingTop: 16 },
+  gearLabel: { fontFamily: fonts.mono, fontSize: 12, letterSpacing: tracking(12, 0.16), textTransform: 'uppercase', color: colors.mustardLight },
+  listTop: { borderTopWidth: 2, borderTopColor: colors.ink },
+  empty: { borderBottomWidth: 1, borderBottomColor: colors.ink, paddingVertical: 56 },
+  emptyText: { fontFamily: fonts.serifItalic, fontSize: 36, lineHeight: 42, color: colors.ink },
+  bottomLinks: { flexDirection: 'row', justifyContent: 'space-between', flexWrap: 'wrap', gap: 16, marginTop: 20 },
+  ctas: { flexDirection: 'row', gap: 12, flexWrap: 'wrap' },
+  tile: { width: '100%', aspectRatio: 1, overflow: 'hidden', backgroundColor: colors.placeholder },
+  mapButton: {
+    alignSelf: 'flex-start',
+    fontFamily: fonts.monoMedium,
+    fontSize: 13,
+    letterSpacing: tracking(13, 0.1),
+    textTransform: 'uppercase',
+    backgroundColor: colors.ink,
+    color: colors.paper,
+    paddingVertical: 16,
+    paddingHorizontal: 24,
+    borderRadius: 2,
+    overflow: 'hidden',
+  },
 });

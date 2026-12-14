@@ -1,63 +1,82 @@
 import { Link, type Href } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View, type ViewStyle } from 'react-native';
 
-import { colors, fonts, radius, space } from '@/theme/tokens';
-import { coverUrl } from './api';
-import { formatEventDate } from './dates';
+import { useViewportWidth } from '@/public/useWide';
+import { clamp, colors, fonts } from '@/theme/tokens';
+import { Chip } from '@/ui/Chip';
+import { MonoLabel } from '@/ui/MonoLabel';
+
+import { dayParts, formatEventDate } from './dates';
+import { chipKindFor, placeOf } from './presentation';
 import { useNowYear } from './useNowYear';
-import { isOuting, type EventRow, type EventType } from './types';
+import type { EventRow } from './types';
 
-function badgeColors(type: EventType): { bg: string; fg: string } {
-  if (isOuting(type)) return { bg: colors.accent, fg: colors.onAccent };
-  if (type === 'meeting') return { bg: colors.primary, fg: colors.onPrimary };
-  return { bg: colors.tint, fg: colors.primary };
-}
+type Variant = 'list' | 'home' | 'compact';
 
-/** Summary of an event linking to its page. `past` renders it lighter (month view). */
-export function EventCard({ event, past = false }: { event: EventRow; past?: boolean }) {
+/**
+ * One event as a list row (docs/DESIGN.md "list rows"): big day numeral | kind chip, serif title,
+ * mono meta | arrow. Links to the event page. `past` renders it lighter.
+ * `href` overrides the target (e.g. a past event's crònica).
+ */
+export function EventCard({ event, past = false, variant = 'list', href }: { event: EventRow; past?: boolean; variant?: Variant; href?: string }) {
   const { t, i18n } = useTranslation();
   const lang = i18n.language === 'es' ? 'es' : 'ca';
   const nowYear = useNowYear();
-  const cover = coverUrl(event.cover_path);
-  const place = event.destination || event.location;
-  const badge = badgeColors(event.type);
+  const width = useViewportWidth();
+  const d = dayParts(event.starts_at, lang);
+  const place = placeOf(event);
+  const meta = [formatEventDate(event.starts_at, event.ends_at, lang, nowYear), place].filter(Boolean).join(' · ');
+  const kindLabel = t(`events.types.${event.type}`);
+  const daySize = variant === 'home' ? 64 : variant === 'compact' ? 52 : 60;
+  const titleSize = variant === 'compact' ? clamp(24, 2.4, 32, width) : clamp(26, 2.6, 38, width);
+  const narrow = width < 560;
+
+  const row: ViewStyle = {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: clamp(16, 3, 40, width),
+    paddingVertical: variant === 'home' ? 26 : 22,
+    paddingHorizontal: 8,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.ink,
+    opacity: past ? 0.55 : 1,
+  };
+
   return (
-    <Link href={`/events/${event.id}` as Href} asChild>
-      <Pressable accessibilityRole="link" style={past ? styles.cardPast : styles.card}>
-        {cover ? <Image source={{ uri: cover }} style={styles.cover} accessibilityIgnoresInvertColors /> : null}
-        <View style={styles.body}>
-          <View style={[styles.badge, { backgroundColor: badge.bg }]}>
-            <Text style={[styles.badgeText, { color: badge.fg }]}>{t(`events.types.${event.type}`)}</Text>
-          </View>
-          <Text style={styles.title} numberOfLines={2}>
+    <Link href={(href ?? `/events/${event.id}`) as Href} asChild>
+      <Pressable accessibilityRole="link" accessibilityLabel={event.title} style={row}>
+        <View style={{ width: narrow ? 64 : variant === 'home' ? 150 : 110, gap: 4 }}>
+          <Text style={{ fontFamily: fonts.display, fontSize: narrow ? daySize * 0.8 : daySize, lineHeight: Math.round(daySize * 0.9), color: colors.ink }}>
+            {d.day}
+          </Text>
+          <MonoLabel size={11} em={0.12}>
+            {variant === 'list' ? d.weekday : `${d.month} · ${d.weekday}`}
+          </MonoLabel>
+        </View>
+        <View style={{ flex: 1, minWidth: 0, gap: variant === 'list' ? 10 : 8 }}>
+          {variant === 'list' ? (
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
+              <Chip label={kindLabel} kind={chipKindFor(event.type)} />
+            </View>
+          ) : null}
+          <Text style={{ fontFamily: fonts.serif, fontSize: titleSize, lineHeight: Math.round(titleSize * 1.08), color: colors.ink }} numberOfLines={3}>
             {event.title}
           </Text>
-          <Text style={styles.meta}>{formatEventDate(event.starts_at, event.ends_at, lang, nowYear)}</Text>
-          {place ? <Text style={styles.meta} numberOfLines={1}>{place}</Text> : null}
+          <MonoLabel size={11} em={0.1} tone={variant === 'home' ? 'ink' : 'muted'}>
+            {meta}
+          </MonoLabel>
         </View>
+        {variant === 'list' && !narrow ? (
+          <View style={{ width: 48, height: 48, borderRadius: 24, borderWidth: 1, borderColor: colors.ink, alignItems: 'center', justifyContent: 'center' }}>
+            <Text style={{ fontSize: 20, color: colors.ink }} aria-hidden>
+              →
+            </Text>
+          </View>
+        ) : null}
+        {variant === 'home' && !narrow ? <Chip label={kindLabel} kind="outline" size="md" /> : null}
+        {variant === 'compact' && !narrow ? <Chip label={kindLabel} kind={chipKindFor(event.type)} /> : null}
       </Pressable>
     </Link>
   );
 }
-
-const card = {
-  flexDirection: 'row',
-  gap: space.md,
-  padding: space.md,
-  backgroundColor: colors.surface,
-  borderColor: colors.border,
-  borderWidth: 1,
-  borderRadius: radius.md,
-} as const;
-
-const styles = StyleSheet.create({
-  card,
-  cardPast: { ...card, opacity: 0.55 },
-  cover: { width: 88, height: 88, borderRadius: radius.sm, backgroundColor: colors.tint },
-  body: { flex: 1, gap: 4 },
-  badge: { alignSelf: 'flex-start', borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 2 },
-  badgeText: { fontFamily: fonts.bodySemiBold, fontSize: 12 },
-  title: { fontFamily: fonts.heading, fontSize: 20, lineHeight: 25, color: colors.body },
-  meta: { fontFamily: fonts.body, fontSize: 15, lineHeight: 22, color: colors.sub },
-});
