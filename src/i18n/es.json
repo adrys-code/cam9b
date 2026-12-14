@@ -370,6 +370,8 @@
     "close": "Cerrar",
     "errors": {
       "url": "Debe ser un enlace (https://…)."
-    }
+    },
+    "sectionReport": "Crónica",
+    "sectionLinks": "Enlaces"
   }
 }

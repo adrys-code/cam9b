@@ -40,7 +40,7 @@ it('lists events with a report newest first, using the first photo or the event 
 it('saves through the save_report function (which turns blank links into null)', async () => {
   const rpc = supabase.rpc as jest.Mock;
   rpc.mockResolvedValue({ error: null });
-  await saveReport('e1', { body: ' Hola ', wikilocUrl: ' ', albumUrl: 'https://a', photos: ['u/p.jpg'], attendeeIds: ['u1'], guests: '' });
+  await saveReport('e1', { title: 'T', body: ' Hola ', wikilocUrl: ' ', albumUrl: 'https://a', photos: ['u/p.jpg'], attendeeIds: ['u1'], guests: '' });
   expect(rpc).toHaveBeenCalledWith('save_report', {
     p_event: 'e1',
     p_body: 'Hola',

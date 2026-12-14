@@ -370,6 +370,8 @@
     "close": "Tanca",
     "errors": {
       "url": "Ha de ser un enllaç (https://…)."
-    }
+    },
+    "sectionReport": "Crònica",
+    "sectionLinks": "Enllaços"
   }
 }
