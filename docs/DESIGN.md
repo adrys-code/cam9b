@@ -118,14 +118,15 @@ Type scale:
   text that names a member (admin material calendar day list, open reservations, item holders);
   the text wraps beside the photo.
 - `MemberCard` (`src/membership/MemberCard.tsx`) — admin "people you may know" card: small
-  (~200–230 px), `radius.card` with a 1 px `hairline` border and `overflow: 'hidden'`; 56 px band
+  (~165–175 px), `radius.card` with a 1 px `hairline` border and `overflow: 'hidden'`; 56 px band
   (mustard for admins, ink for members), 76 px ringed `Avatar` centred over it, then centred name
   (Archivo semibold 16), muted role line ("Soci · Federat/da", "Admin"), the year's fee `Chip`
   (`success` "Quota 2026 ✓ pagada" / `mustard` "pendent") and an outline pill "Veure perfil" at
   the bottom (lined up across a row). The whole card is a link to `/admin/members/<id>`, where
-  contact details and actions live. `/admin/members` auto-fills columns of at least 200 px
-  (never fewer than two, so phones get 2), via `useViewportWidth` (2 before hydration); under
-  200 px the card is `narrow` and the chip drops "Quota" ("2026 ✓ pagada") to stay on one line.
+  contact details and actions live. `/admin/members` uses the same `Screen maxWidth={720}` column
+  as the other admin tabs: 4 cards per row there (~170 px), 3 on mid widths, 2 on phones (and
+  before hydration), via `useViewportWidth`, cards at least 150 px. Under 200 px the card is
+  `narrow` and the chip drops "Quota" ("2026 ✓ pagada") to stay on one line.
 - `StatsStrip` — row of big numerals with mono labels, separated by ink rules. Only show
   stats we actually have; never render a placeholder dash.
 - `Card` — plain bordered panel (square, 1 px ink). Keep it minimal.
