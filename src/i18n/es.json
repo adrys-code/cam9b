@@ -656,9 +656,7 @@
         "changePhoto": "Cambiar la foto",
         "removePhoto": "Quitar la foto",
         "nameRequired": "Pon un nombre al artículo.",
-        "quantityInvalid": "La cantidad debe ser un número entero, como mínimo 1.",
-        "catalogKey": "Elemento del catálogo",
-        "catalogKeyHint": "Si lo enlazas a un elemento de «Qué hay que llevar», las salidas que lo pidan dirán a los socios que el club lo presta. Tócalo otra vez para quitar el enlace."
+        "quantityInvalid": "La cantidad debe ser un número entero, como mínimo 1."
       },
       "open": {
         "title": "Reservas abiertas",
