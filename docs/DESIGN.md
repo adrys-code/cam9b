@@ -153,7 +153,18 @@ Type scale:
   `placeholder` (default "Tria una data"), `clearable` (adds "Esborrar" for optional fields).
   The field shows the day via Intl in the current language ("dg., 20 de des. 2026"), always
   built and formatted in UTC so it never shifts. Pressing it opens `Calendar`.
-- `Calendar` (`src/ui/Calendar.tsx`) — month view: serif italic month title, round ← → buttons,
+- `DateRangeField` (`src/ui/DateRangeField.tsx`) — a period (pickup/return) in one field, used on
+  `/material`. `value`/`onChange` are `{ from, to }` (`'YYYY-MM-DD'`, `''` = empty); props `label`,
+  `error`, `min`/`max`, `placeholder` (default "Tria les dates"). The field shows
+  "dv., 25 de des. – dg., 27 de des. 2026" (the year once when both days share it; one day for a
+  one-day period). It opens one `Calendar` in range mode with a mono hint above ("Tria el primer dia"
+  / "Tria l'últim dia"): the first click sets the start (and clears the end), the second the end; a
+  second click before the start moves the start instead, the same day twice is a one-day period.
+  The second click closes it and calls `onChange`; closing after one click (Escape, backdrop,
+  "Tancar") keeps the previous period. Start and end are ink with paper numerals, the days between
+  on `colors.mustard`; all three are `selected` and their label gets "…, inici / dins / final del
+  període" (so it is announced on web too).
+ — month view: serif italic month title, round ← → buttons,
   Monday-first grid with `events.calendar.weekdays`, today on `paperRaised` with a
   `mustardText` numeral, selected day ink fill / paper text, disabled days at 30 % opacity.
   Opens on the selected month (else today's, via `useNow`, else `min`). Keyboard on web:
@@ -172,8 +183,9 @@ Type scale:
   field on wide web (measured on open, flips above when there is no room), a bottom sheet over
   `colors.scrim` on phones and native. Backdrop, Escape and "Tancar" close it; focus returns
   to the field.
-- Ranges (pickup/return, start/end): the end field gets `min` = start, and choosing a start
-  after the current end clears the end.
+- Ranges (pickup/return, start/end): prefer one `DateRangeField` (as on `/material`). Where two
+  `DateField`s remain (e.g. the event form), the end field gets `min` = start, and
+  choosing a start after the current end clears the end.
 - `CheckChip` (`src/ui/CheckChip.tsx`) — multi-select pill with the design's 14 px square check
   (ink fill when checked); with `onRemove` it is a removable chip ("×") for custom items. Used by
   `GearPicker` ("Què cal portar": catalog in `src/events/gearCatalog.ts`, stored as `@key` lines).

@@ -92,12 +92,15 @@ function auth(role: 'anon' | 'user' | 'member' | 'admin') {
   });
 }
 
-// Picks the days in the calendars (today is pinned to Monday 14 Dec 2026).
+// Picks the range in the calendar (today is pinned to Monday 14 Dec 2026): first click = pickup, second = return.
+// Days in the range get a suffix after the date ("…, inici del període"), so match the start of the label.
+const day = (label: string) => screen.getByLabelText(new RegExp(`^${label}`));
+const openDates = () => fireEvent.press(screen.getByLabelText('Recollida i retorn'));
+
 async function setDates(from: string, to: string) {
-  await fireEvent.press(screen.getByLabelText('Data de recollida'));
-  await fireEvent.press(screen.getByLabelText(from));
-  await fireEvent.press(screen.getByLabelText('Data de retorn'));
-  await fireEvent.press(screen.getByLabelText(to));
+  await openDates();
+  await fireEvent.press(day(from));
+  await fireEvent.press(day(to));
 }
 
 const SAT = 'dissabte, 19 de desembre del 2026';
@@ -163,24 +166,27 @@ it('shows none available now when every unit is out today', async () => {
   expect(await screen.findByText('Disponibles ara: 0 de 3')).toBeTruthy();
 });
 
-it('return calendar starts at the pickup day; a later pickup clears the return', async () => {
+it('picks pickup and return in one calendar with two clicks', async () => {
   auth('member');
   await render(<MaterialPage />);
   await screen.findByText('Corda 60 m');
-  await fireEvent.press(screen.getByLabelText('Data de recollida'));
+  expect(screen.getByText('Tria les dates')).toBeTruthy();
+  await openDates();
+  // No past days.
   expect(screen.getByLabelText('diumenge, 13 de desembre del 2026').props.accessibilityState).toEqual(
     expect.objectContaining({ disabled: true }),
   );
-  await fireEvent.press(screen.getByLabelText(SAT));
-  await fireEvent.press(screen.getByLabelText('Data de retorn'));
-  expect(screen.getByLabelText('divendres, 18 de desembre del 2026').props.accessibilityState).toEqual(
-    expect.objectContaining({ disabled: true }),
-  );
-  await fireEvent.press(screen.getByLabelText(MON));
-  expect(screen.getByText('dl., 21 de des. 2026')).toBeTruthy();
-  await fireEvent.press(screen.getByLabelText('Data de recollida'));
-  await fireEvent.press(screen.getByLabelText('dimarts, 22 de desembre del 2026'));
-  expect(screen.queryByText('dl., 21 de des. 2026')).toBeNull();
+  // A second click before the first one becomes the new pickup day.
+  await fireEvent.press(day(MON));
+  await fireEvent.press(day(SAT));
+  expect(mocked.getAvailability).not.toHaveBeenCalledWith('2026-12-21', expect.anything());
+  await fireEvent.press(day(MON));
+  expect(screen.getByText('ds., 19 de des. – dl., 21 de des. 2026')).toBeTruthy();
+  expect(await screen.findByText('Del 19/12/2026 al 21/12/2026: 2 de 3 disponibles')).toBeTruthy();
+  // A new selection replaces the range.
+  await setDates('dimarts, 22 de desembre del 2026', 'dimarts, 22 de desembre del 2026');
+  expect(screen.getByText('dt., 22 de des. 2026')).toBeTruthy();
+  expect(await screen.findByText('Del 22/12/2026 al 22/12/2026: 2 de 3 disponibles')).toBeTruthy();
 });
 
 it('opens with the dates and item from an outing link (/material?item=…&from=…&to=…)', async () => {
@@ -190,8 +196,7 @@ it('opens with the dates and item from an outing link (/material?item=…&from=�
     await render(<MaterialPage />);
     expect(await screen.findByText('Del 01/07/2099 al 03/07/2099: 2 de 3 disponibles')).toBeTruthy();
     expect(mocked.getAvailability).toHaveBeenCalledWith('2099-07-01', '2099-07-03');
-    expect(screen.getByText('dc., 1 de jul. 2099')).toBeTruthy();
-    expect(screen.getByText('dv., 3 de jul. 2099')).toBeTruthy();
+    expect(screen.getByText('dc., 1 de jul. – dv., 3 de jul. 2099')).toBeTruthy();
     expect(await screen.findByRole('button', { name: 'Confirmar reserva' })).toBeTruthy();
   } finally {
     mockParams = {};

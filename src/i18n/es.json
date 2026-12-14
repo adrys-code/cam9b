@@ -26,7 +26,14 @@
       "clear": "Borrar",
       "close": "Cerrar",
       "hours": "Hora",
-      "minutes": "Minutos"
+      "minutes": "Minutos",
+      "chooseDates": "Elige las fechas",
+      "pickStart": "Elige el primer día",
+      "pickEnd": "Elige el último día",
+      "rangeStart": "inicio del periodo",
+      "rangeEnd": "fin del periodo",
+      "rangeIn": "dentro del periodo",
+      "rangeSingle": "inicio y fin del periodo"
     }
   },
   "nav": {
@@ -700,11 +707,8 @@
     "dates": {
       "heading": "Fechas",
       "hint": "Indica las fechas para ver qué hay libre y poder reservar.",
-      "pickup": "Fecha de recogida",
-      "return": "Fecha de devolución",
-      "placeholder": "Elige una fecha",
-      "badFormat": "Fecha no válida.",
-      "returnBeforePickup": "La devolución no puede ser antes de la recogida."
+      "range": "Recogida y devolución",
+      "placeholder": "Elige las fechas"
     },
     "filterLabel": "Categoría",
     "all": "Todo",
