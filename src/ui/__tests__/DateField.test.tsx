@@ -140,7 +140,14 @@ describe('DateField', () => {
 });
 
 describe('TimeField', () => {
-  it('picks the hour, then the minute in 5-minute steps', async () => {
+  it('offers only quarter-hour minutes', async () => {
+    await render(<TimeHarness spy={jest.fn()} />);
+    await fireEvent.press(screen.getByLabelText('Hora'));
+    const minutes = screen.getAllByRole('button', { name: /min$/ }).map((b) => b.props.accessibilityLabel);
+    expect(minutes).toEqual(['00 min', '15 min', '30 min', '45 min']);
+  });
+
+  it('picks the hour, then the minute in quarter-hour steps', async () => {
     const spy = jest.fn();
     await render(<TimeHarness spy={spy} />);
     expect(screen.getByText("Tria l'hora")).toBeTruthy();

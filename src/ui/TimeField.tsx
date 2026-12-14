@@ -10,7 +10,7 @@ import { PickerPopover, PickerTrigger, usePicker } from './PickerPopover';
 const TIME = /^([01]\d|2[0-3]):([0-5]\d)$/;
 const pad = (n: number) => String(n).padStart(2, '0');
 const HOURS = Array.from({ length: 24 }, (_, i) => pad(i));
-const MINUTES = Array.from({ length: 12 }, (_, i) => pad(i * 5));
+const MINUTES = ['00', '15', '30', '45'];
 
 type Props = {
   label: string;
@@ -26,7 +26,7 @@ type KeyEvent = { key?: string; nativeEvent?: { key?: string }; preventDefault?:
 const keyProps = (onKeyDown: (e: KeyEvent) => void) => ({ onKeyDown }) as unknown as ViewProps;
 
 /**
- * Time input: opens a quick picker, hour (00–23) then minute in 5-minute steps. Picking the hour keeps
+ * Time input: opens a quick picker, hour (00–23) then minute in quarter-hour steps (00, 15, 30, 45). Picking the hour keeps
  * the current minute (even an off-step one like 08:07); picking the minute closes the picker.
  */
 export function TimeField({ label, value, onChange, error, placeholder, clearable }: Props) {
