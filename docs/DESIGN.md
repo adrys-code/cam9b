@@ -174,7 +174,11 @@ Type scale:
   ~165 px: 4 per row in the 720 px column on desktop, 3 on mid widths, 2 on phones; the reserve
   form opens in a `radius.card` panel under the item's row.
 - `StatsStrip` — row of big numerals with mono labels, separated by ink rules. Only show
-  stats we actually have; never render a placeholder dash.
+  stats we actually have; never render a placeholder dash. `md` (detail pages, part of the page
+  top) is slim: 12 px vertical padding, values `clamp(24, 2.2vw, 34)`, 120 px min cells (3 per row
+  on a phone), ~78 px tall on desktop. `lg` (season totals on `/sortides`): 22 px padding, values
+  `clamp(40, 4vw, 64)`, 180 px cells. It is a full-bleed band, not a box: ink rules above and
+  below, and rules only between cells (never at the row ends; wrapped rows get a rule between).
 - `Card` — plain bordered panel (`radius.panel`, 1 px ink). Keep it minimal.
 - `PhotoCard` — image card linking somewhere (archive grids, "more" rows): rounded photo (`radius.media`), optional
   badge and eyebrow, condensed title.
@@ -360,10 +364,22 @@ Type scale:
 own hero height, top padding or headline size.
 
 - `PageHero` — photo top of the home, event pages (outings and meetings/events) and crònica pages.
-  Min height `clamp(420, 50vh, 560)` of the window height (`pageTop.heroMinHeight`): about half a
-  900 px desktop window, never full screen; on a 390×844 phone the next band peeks in. It is a min
-  height with the content in flow, so long titles grow it instead of clipping. Paddings
-  `heroPadTop` / `heroPadBottom`, row gap `heroGap`, scrim `heroScrim`, headline `hero`. Slots:
+  Two variants, all sizes in `pageTop`:
+  - `variant="home"` (home only): min height `clamp(420, 50vh, 560)` of the window height
+    (`pageTop.heroMinHeight`): about half a 900 px desktop window, never full screen; on a 390×844
+    phone the next band peeks in. Paddings `heroPadTop` / `heroPadBottom`, row gap `heroGap`,
+    headline `hero` (`clamp(52, 8vw, 120)`).
+  - `variant="detail"` (the default: `/events/[id]`, `/sortides/[id]`): compact, `pageTop.detail`.
+    Min height `clamp(240, 30vh, 300)`, paddings `clamp(14, 1.4vw, 20)` / `clamp(20, 2vw, 28)`, row
+    gap `clamp(10, 0.9vw, 14)`, band gap (no photo) `clamp(20, 2vw, 28)`. Headline `detail`
+    (`clamp(34, 4.2vw, 60)`, serif line `clamp(30, 3.6vw, 52)`); a title line longer than
+    `longTitle` (28) characters steps down to `detailLong` (`clamp(30, 3.6vw, 52)` / `clamp(28,
+    3.1vw, 46)`) so it fits in 1–2 lines. Measured: ~270 px at 1440×900 and ~250 px at 390×844, so
+    hero + stats strip stay ≈ 350 px on desktop and the first content line shows on a phone.
+    Pictures beside the text (meeting/event posters) are `heroMediaHeight` `clamp(160, 16vw, 240)`.
+
+  It is a min height with the content in flow, so long titles grow the hero instead of clipping.
+  Scrim `heroScrim`. Slots:
   `top` (back link + place), `eyebrow` (chips / mono label), `title`, `children` (intro, CTAs, date
   line), `aside` (date tab or big date: beside the text on wide screens, below it on phones) and
   `decoration` (the home's rotated logo, absolutely positioned). No photo → ink band with the same

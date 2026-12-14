@@ -1,14 +1,17 @@
 import { Text, View, type ViewStyle } from 'react-native';
 
 import { useViewportWidth } from '@/public/useWide';
-import { clamp, colors, fonts } from '@/theme/tokens';
+import { clamp, colors, fonts, pageTop } from '@/theme/tokens';
 
 /**
- * [min, vw, max] for each line, from the design's clamp() values. `hero` and `page` are the page
- * tops (`PageHero` / `PageHeader` in src/ui/PageTop.tsx pick them; pages never do).
+ * [min, vw, max] for each line, from the design's clamp() values. `hero`, `detail`, `detailLong`
+ * and `page` are the page tops (`PageHero` / `PageHeader` in src/ui/PageTop.tsx pick them; pages
+ * never do). `detail*` come from `pageTop.detail` in src/theme/tokens.ts.
  */
 const SIZES = {
   hero: [[52, 8, 120], [40, 6, 96]],
+  detail: pageTop.detail.headline,
+  detailLong: pageTop.detail.headlineLong,
   page: [[48, 6.4, 112], [40, 5.2, 92]],
   section: [[52, 7.5, 124], [48, 6.5, 108]],
   band: [[44, 6, 96], [40, 5.4, 88]],

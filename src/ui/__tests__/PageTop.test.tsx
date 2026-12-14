@@ -3,7 +3,7 @@ import { StyleSheet, Text } from 'react-native';
 
 import { clamp, pageTop, radius } from '@/theme/tokens';
 import { Aside } from '@/ui/Detail';
-import { PageHeader, PageHero } from '@/ui/PageTop';
+import { heroSizes, PageHeader, PageHero } from '@/ui/PageTop';
 
 jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
   __esModule: true,
@@ -13,14 +13,33 @@ jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
 const style = (id: string) => StyleSheet.flatten(screen.getByTestId(id).props.style);
 
 describe('PageHero', () => {
-  it('takes its min height from the pageTop token (about half the window), never full screen', async () => {
-    await render(<PageHero image="https://example.com/a.jpg" title={{ line1: 'Pica', line2: 'd’Estats' }} />);
+  it('home: takes its min height from the pageTop token (about half the window), never full screen', async () => {
+    await render(<PageHero variant="home" image="https://example.com/a.jpg" title={{ line1: 'Pica', line2: 'd’Estats' }} />);
     const [min, vh, max] = pageTop.heroMinHeight;
     const s = style('page-hero');
     expect(s.minHeight).toBe(clamp(min, vh, max, 900));
     expect(s.minHeight).toBeLessThanOrEqual(max);
     expect(s.height).toBeUndefined();
     expect(screen.getByRole('header', { name: 'Pica d’Estats' })).toBeTruthy();
+  });
+
+  it('detail (default): a compact min height from pageTop.detail, well under the home hero', async () => {
+    await render(<PageHero image="https://example.com/a.jpg" title={{ line1: 'Pica', line2: 'd’Estats' }} />);
+    const [min, vh, max] = pageTop.detail.heroMinHeight;
+    const h = style('page-hero').minHeight;
+    expect(h).toBe(clamp(min, vh, max, 900));
+    expect(h).toBeLessThanOrEqual(340);
+    expect(h).toBeLessThan(clamp(...pageTop.heroMinHeight, 900));
+  });
+
+  it('detail: smaller headline than the home, one step smaller again for long titles', () => {
+    expect(heroSizes('home', { line1: 'Pica' }).headline).toBe('hero');
+    expect(heroSizes('detail', { line1: 'Pica d’Estats' }).headline).toBe('detail');
+    const long = 'x'.repeat(pageTop.detail.longTitle + 1);
+    expect(heroSizes('detail', { line1: long }).headline).toBe('detailLong');
+    expect(heroSizes('detail', { line1: 'Pica', line2: long }).headline).toBe('detailLong');
+    expect(pageTop.detail.headline[0][2]).toBeLessThanOrEqual(64);
+    expect(pageTop.detail.headlineLong[0][2]).toBeLessThan(pageTop.detail.headline[0][2]);
   });
 
   it('is a plain ink band with no min height when there is no photo', async () => {

@@ -9,13 +9,43 @@ import { Scrim } from './Scrim';
 import { SectionContainer } from './Section';
 
 type Title = { line1: string; line2?: string };
-const fluid = (t: readonly [number, number, number], width: number) => clamp(t[0], t[1], t[2], width);
+type Range = readonly [number, number, number];
+const fluid = (t: Range, width: number) => clamp(t[0], t[1], t[2], width);
+
+/** `home`: the tall hero of the home page. `detail`: the compact top of event/outing/crònica pages. */
+export type PageHeroVariant = 'home' | 'detail';
+
+/** Sizes of one hero variant, all from `pageTop` in src/theme/tokens.ts. */
+export function heroSizes(variant: PageHeroVariant, title: Title) {
+  if (variant === 'home') {
+    return {
+      minHeight: pageTop.heroMinHeight as Range,
+      padTop: pageTop.heroPadTop as Range,
+      padBottom: pageTop.heroPadBottom as Range,
+      gap: pageTop.heroGap as Range,
+      bandGap: pageTop.headerPadTop as Range,
+      headline: 'hero' as const,
+    };
+  }
+  const d = pageTop.detail;
+  const long = Math.max(title.line1.length, title.line2?.length ?? 0) > d.longTitle;
+  return {
+    minHeight: d.heroMinHeight as Range,
+    padTop: d.heroPadTop as Range,
+    padBottom: d.heroPadBottom as Range,
+    gap: d.heroGap as Range,
+    bandGap: d.bandGap as Range,
+    headline: long ? ('detailLong' as const) : ('detail' as const),
+  };
+}
 
 /**
  * The photo hero at the top of a page (home, event and outing pages). Every size comes from
- * `pageTop` in src/theme/tokens.ts and the headline is always `hero`, so all pages share one
- * height: about half the window (420–560 px), never full screen. A min height (not a fixed one)
- * keeps everything in flow, so long titles grow the hero instead of being clipped.
+ * `pageTop` in src/theme/tokens.ts. `variant="home"` is the tall home hero (about half the
+ * window, 420–560 px, `hero` headline); `detail` (the default) is the compact top of event,
+ * outing and crònica pages (240–300 px, smaller `detail` headline, one step smaller again for
+ * long titles). A min height (not a fixed one) keeps everything in flow, so long titles grow
+ * the hero instead of being clipped.
  * Without a photo it is a plain ink band with the same content (never a made-up picture).
  *
  * - `top`: row pinned to the top (back link, place).
@@ -33,6 +63,7 @@ export function PageHero({
   aside,
   decoration,
   nativeID,
+  variant = 'detail',
 }: {
   image: string | null;
   title: Title;
@@ -42,15 +73,17 @@ export function PageHero({
   aside?: ReactNode;
   decoration?: ReactNode;
   nativeID?: string;
+  variant?: PageHeroVariant;
 }) {
   const width = useViewportWidth();
   const wide = useWide();
   const { height: windowHeight } = useWindowDimensions();
   const hydrated = useHydrated();
-  const [minH, vh, maxH] = pageTop.heroMinHeight;
+  const sizes = heroSizes(variant, title);
+  const [minH, vh, maxH] = sizes.minHeight;
   // Before hydration the window is unknown: use the min, as clamp() does for widths.
   const minHeight = image ? (hydrated ? clamp(minH, vh, maxH, windowHeight) : minH) : undefined;
-  const gap = fluid(pageTop.heroGap, width);
+  const gap = fluid(sizes.gap, width);
   const side = !!aside && wide;
   return (
     <View testID="page-hero" nativeID={nativeID} style={{ minHeight, backgroundColor: colors.ink, overflow: 'hidden' }}>
@@ -66,16 +99,16 @@ export function PageHero({
         innerStyle={{
           flexGrow: 1,
           justifyContent: top ? 'space-between' : 'flex-end',
-          paddingTop: fluid(pageTop.heroPadTop, width),
-          paddingBottom: fluid(pageTop.heroPadBottom, width),
-          gap: image ? gap : fluid(pageTop.headerPadTop, width),
+          paddingTop: fluid(sizes.padTop, width),
+          paddingBottom: fluid(sizes.padBottom, width),
+          gap: image ? gap : fluid(sizes.bandGap, width),
         }}
       >
         {top}
         <View style={{ flexDirection: side ? 'row' : 'column', alignItems: side ? 'flex-end' : 'stretch', gap: side ? fluid(pageTop.heroAsideGap, width) : gap }}>
           <View style={{ flexGrow: 1, flexShrink: 1, minWidth: 0, gap }}>
             {eyebrow}
-            <Headline line1={title.line1} line2={title.line2} size="hero" tone="ink" level={1} />
+            <Headline line1={title.line1} line2={title.line2} size={sizes.headline} tone="ink" level={1} />
             {children}
           </View>
           {aside}

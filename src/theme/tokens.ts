@@ -105,7 +105,26 @@ export const pageTop = {
    * Height of a picture shown beside the text instead of behind it (event posters: covers with
    * text of their own), of the viewport width; 4:3 on wide screens, full width on phones.
    */
-  heroMediaHeight: [180, 22, 320] as const,
+  heroMediaHeight: [160, 16, 240] as const,
+  /**
+   * Compact hero of detail pages (outings, events, meetings, cròniques): `PageHero variant="detail"`.
+   * The home keeps the tall `hero*` values above. Target: ≤ ~340 px at 1440×900 with the title,
+   * ≤ ~300 px on a 390×844 phone, so the stats strip and the first content line show unscrolled.
+   */
+  detail: {
+    /** Min height, a % of the window HEIGHT (as heroMinHeight). */
+    heroMinHeight: [240, 30, 300] as const,
+    heroPadTop: [14, 1.4, 20] as const,
+    heroPadBottom: [20, 2, 28] as const,
+    heroGap: [10, 0.9, 14] as const,
+    /** Gap between the top row and the content in the ink band (no photo). */
+    bandGap: [20, 2, 28] as const,
+    /** Headline [min, vw, max] per line: line 1 display, line 2 serif. */
+    headline: [[34, 4.2, 60], [30, 3.6, 52]] as const,
+    /** One step smaller for long titles (a line longer than `longTitle` characters). */
+    headlineLong: [[30, 3.6, 52], [28, 3.1, 46]] as const,
+    longTitle: 28,
+  },
   /** Dark gradient over hero photos: [offset, opacity] from top to bottom. */
   heroScrim: [[0, 0.45], [0.3, 0.05], [0.55, 0.2], [1, 0.86]] as [number, number][],
   /** Title-only header (list and archive pages): top and bottom padding. */

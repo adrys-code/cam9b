@@ -23,6 +23,7 @@ export function Hero() {
   const logoTop = clamp(pageTop.heroPadTop[0], pageTop.heroPadTop[1], pageTop.heroPadTop[2], width);
   return (
     <PageHero
+      variant="home"
       nativeID="top"
       image={SITE_PHOTOS.hero}
       title={{ line1: t('public.heroTitle'), line2: t('public.heroTitleAccent') }}
