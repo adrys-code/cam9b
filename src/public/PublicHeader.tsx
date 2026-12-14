@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Platform, Pressable, StyleSheet, Text, View, type TextStyle } from 'react-native';
 
 import { useAuth } from '@/auth/AuthProvider';
-import { setLanguage, type Language } from '@/i18n';
+import { type Language } from '@/i18n';
 import { colors, fonts, radius, tracking } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
 import { SectionContainer } from '@/ui/Section';
@@ -59,7 +59,7 @@ export function navItems(role: string, t: (k: string) => string, withAnchors: bo
  */
 export function PublicHeader() {
   const { t, i18n } = useTranslation();
-  const { role } = useAuth();
+  const { role, changeLanguage } = useAuth();
   const oneRow = useWide(HEADER_ONE_ROW);
   const wide = useWide();
   const pathname = usePathname() ?? '';
@@ -105,7 +105,7 @@ export function PublicHeader() {
                 accessibilityRole="radio"
                 accessibilityLabel={t(`common.languages.${l}`)}
                 accessibilityState={{ checked: lang === l }}
-                onPress={() => setLanguage(l)}
+                onPress={() => changeLanguage(l)}
                 style={lang === l ? styles.langOn : styles.lang}
               >
                 <Text style={[styles.langText, lang === l && styles.langTextOn]}>{l.toUpperCase()}</Text>

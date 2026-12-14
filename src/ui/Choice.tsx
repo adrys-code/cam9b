@@ -1,4 +1,4 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View, type TextStyle } from 'react-native';
 
 import { colors, fonts, radius, tracking } from '@/theme/tokens';
 
@@ -50,6 +50,33 @@ export function SegmentedChoice<T extends string>({
 
 const mono = { fontFamily: fonts.mono, fontSize: 12, letterSpacing: tracking(12, 0.1), textTransform: 'uppercase' } as const;
 
+// The filter pill: 1 px ink border, ink fill with paper text when selected.
+const pill = {
+  minHeight: 40,
+  paddingHorizontal: 14,
+  justifyContent: 'center',
+  borderRadius: radius.pill,
+  borderWidth: 1,
+  borderColor: colors.ink,
+  backgroundColor: 'transparent',
+} as const;
+const pillText = { ...mono, color: colors.ink } as const;
+
+/**
+ * The filter pill as one flat style, for links (expo-router `Link` takes a single style object):
+ * container and text together, vertically centred with padding and line height.
+ */
+export function pillStyle(selected: boolean): TextStyle {
+  return {
+    ...pill,
+    ...pillText,
+    minHeight: 44,
+    paddingVertical: 13,
+    lineHeight: 16,
+    ...(selected ? { backgroundColor: colors.ink, color: colors.paper } : null),
+  };
+}
+
 const styles = StyleSheet.create({
   wrap: { gap: 8 },
   wrapInline: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8, flexShrink: 1, maxWidth: '100%' },
@@ -58,17 +85,9 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
   // Shrinks to the remaining width so the pills wrap instead of overflowing on phones.
   rowInline: { flexDirection: 'row', gap: 8, flexWrap: 'wrap', flexShrink: 1, minWidth: 0 },
-  option: {
-    minHeight: 40,
-    paddingHorizontal: 14,
-    justifyContent: 'center',
-    borderRadius: radius.pill,
-    borderWidth: 1,
-    borderColor: colors.ink,
-    backgroundColor: 'transparent',
-  },
+  option: pill,
   selected: { backgroundColor: colors.ink },
-  optionText: { ...mono, color: colors.ink },
+  optionText: pillText,
   selectedText: { color: colors.paper },
   count: { opacity: 0.6 },
 });

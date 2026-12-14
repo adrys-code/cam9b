@@ -6,7 +6,7 @@ import { useEffect } from 'react';
 import { Platform } from 'react-native';
 
 import { AuthProvider } from '@/auth/AuthProvider';
-import { initI18n, loadStoredLanguage, resolveLocale, startupLanguage } from '@/i18n';
+import { applyStartupLanguage, initI18n, resolveLocale, startupLanguage } from '@/i18n';
 import { afterHydration, shouldHoldForFonts } from '@/lib/startup';
 import { headerOptionsFor } from '@/public/SiteHeader';
 
@@ -31,8 +31,9 @@ export default function RootLayout() {
   });
 
   useEffect(() => {
+    // Pre-rendered in Catalan: a returning visitor's language is applied only once hydrated.
     afterHydration(Platform.OS, () => {
-      loadStoredLanguage().then((lang) => initI18n(lang ?? deviceLanguage()));
+      applyStartupLanguage(Platform.OS, deviceLanguage()).catch(() => undefined);
     });
   }, []);
 

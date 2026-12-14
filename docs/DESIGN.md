@@ -128,6 +128,8 @@ Type scale:
 - `TextField` — mono label above, paper-raised input, 1 px ink border, 2 px radius.
 - `SegmentedChoice` (`src/ui/Choice.tsx`) — pill radio group for filters and choices;
   `inline` puts the label on the same row; options may show a `count`.
+  `pillStyle(selected)` from the same file is that pill as one flat style object, for links
+  that look like filter pills (e.g. the admin `AdminTabs`).
 - `Toggle` — boolean switch.
 
 ### Site chrome (`src/public/`)
