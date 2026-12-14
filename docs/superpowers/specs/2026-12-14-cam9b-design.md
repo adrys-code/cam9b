@@ -174,7 +174,7 @@ La API oficial de WhatsApp Business permite crear grupos, pero **máximo 8 parti
 ## 8. Decisiones de Adrià (2026-12-14)
 
 - **iOS:** sin cuenta de Apple Developer de momento. Los usuarios de iPhone usan la **web instalada en pantalla de inicio (PWA)** con Web Push (iOS 16.4+). El código se mantiene compatible con iOS nativo para el futuro.
-- **Repositorio:** GitHub **privado** (`adrys-code/cam9b`).
+- **Repositorio:** GitHub **público** (`adrys-code/cam9b`), para tener minutos ilimitados de GitHub Actions. Ningún secreto ni dato personal en el repo.
 - **Titular de las cuentas** (GitHub, Supabase, Cloudflare, Firebase, cliente OAuth de Google, clave de firma Android): **Adrià**, a título personal. El plan incluye un `docs/RUNBOOK.md` con dónde está cada cuenta/secreto y cómo rotarlo.
 - **Baja de socios:** manual por el admin (acción "eliminar miembro" / quitar rol socio). Impagar la cuota **no** quita acceso: solo aparece como pendiente. *(Builder: al quitar el rol, el usuario vuelve a "registrado"; sus inscripciones futuras a salidas privadas se cancelan y sus reservas de material abiertas quedan visibles para el admin.)*
 - **Socios actuales (~25):** cada uno se registra y pide el alta; el admin los acepta. Sin importación inicial de datos.
