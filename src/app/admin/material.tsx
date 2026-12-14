@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Image, StyleSheet, View } from 'react-native';
 
@@ -7,11 +7,21 @@ import { useAuth } from '@/auth/AuthProvider';
 import { utcToMadridParts } from '@/events/dates';
 import { useLoader } from '@/lib/useLoader';
 import { useNow } from '@/lib/useNow';
-import { archiveItem, createItem, gearPhotoUrl, GearError, listItems, listOpenReservations, updateItem } from '@/material/api';
+import {
+  archiveItem,
+  createItem,
+  gearPhotoUrl,
+  GearError,
+  listItems,
+  listOpenReservations,
+  listReturnedBetween,
+  updateItem,
+} from '@/material/api';
 import { ItemForm } from '@/material/ItemForm';
 import { groupByItem, ItemHolders } from '@/material/ItemHolders';
 import { MaterialCalendar } from '@/material/MaterialCalendar';
 import { OpenReservations } from '@/material/OpenReservations';
+import { ReservationHistory } from '@/material/ReservationHistory';
 import type { GearItem, GearItemInput } from '@/material/types';
 import { colors, radius, space } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
@@ -19,6 +29,16 @@ import { Screen } from '@/ui/Screen';
 import { Body, Notice, Title } from '@/ui/Text';
 
 const listAllItems = () => listItems(true);
+const noPast = () => Promise.resolve([]);
+
+type Month = { year: number; month0: number };
+const pad = (n: number) => String(n).padStart(2, '0');
+
+/** First and last day ('YYYY-MM-DD') of a month. */
+function monthRange({ year, month0 }: Month): { from: string; to: string } {
+  const last = new Date(Date.UTC(year, month0 + 1, 0)).getUTCDate();
+  return { from: `${year}-${pad(month0 + 1)}-01`, to: `${year}-${pad(month0 + 1)}-${pad(last)}` };
+}
 
 type Editing = { item: GearItem | null } | null;
 
@@ -34,6 +54,20 @@ export default function AdminMaterialScreen() {
   const nowMs = useNow();
   const byItem = useMemo(() => groupByItem(reservations ?? []), [reservations]);
   const today = useMemo(() => (nowMs === null ? null : utcToMadridParts(new Date(nowMs).toISOString()).date), [nowMs]);
+  // The calendar's month (today's until the admin moves): its returned reservations are fetched.
+  const [month, setMonth] = useState<Month | null>(null);
+  const shownMonth = month ?? (today ? { year: Number(today.slice(0, 4)), month0: Number(today.slice(5, 7)) - 1 } : null);
+  const range = shownMonth ? monthRange(shownMonth) : null;
+  const from = range?.from ?? null;
+  const to = range?.to ?? null;
+  const fetchPast = useMemo(() => (from && to ? () => listReturnedBetween(from, to) : noPast), [from, to]);
+  const { data: past, reload: reloadPast } = useLoader(fetchPast);
+  const [historyKey, setHistoryKey] = useState(0);
+  const onReservationsChanged = useCallback(() => {
+    reloadReservations();
+    reloadPast();
+    setHistoryKey((k) => k + 1);
+  }, [reloadReservations, reloadPast]);
 
   const save = async (input: GearItemInput) => {
     if (editing?.item) await updateItem(editing.item.id, input);
@@ -63,12 +97,19 @@ export default function AdminMaterialScreen() {
       <Body accessibilityRole="header" style={styles.section}>
         {t('material.admin.calendar.title')}
       </Body>
-      {reservations && today ? <MaterialCalendar reservations={reservations} today={today} /> : null}
+      {reservations && today ? (
+        <MaterialCalendar reservations={reservations} past={past} today={today} onMonthChange={setMonth} />
+      ) : null}
 
       <Body accessibilityRole="header" style={styles.section}>
         {t('material.admin.open.title')}
       </Body>
-      {reservations ? <OpenReservations reservations={reservations} today={today} onChanged={reloadReservations} /> : null}
+      {reservations ? <OpenReservations reservations={reservations} today={today} onChanged={onReservationsChanged} /> : null}
+
+      <Body accessibilityRole="header" style={styles.section}>
+        {t('material.admin.history.title')}
+      </Body>
+      {items ? <ReservationHistory items={items} refreshKey={historyKey} /> : null}
 
       <View style={styles.sectionRow}>
         <Body accessibilityRole="header" style={styles.section}>

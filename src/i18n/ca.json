@@ -702,7 +702,9 @@
       },
       "status": {
         "reserved": "Reservada",
-        "picked_up": "Recollida"
+        "picked_up": "Recollida",
+        "returned": "Retornat",
+        "cancelled": "Cancel·lada"
       },
       "holders": {
         "holding": "Ara el tenen",
@@ -720,7 +722,21 @@
         "dayLabelLate": "{{date}}: {{count}} u. fora o reservades, {{late}} amb retorn endarrerit",
         "none": "Cap material fora ni reservat aquest dia.",
         "holdingLine": "{{name}} · {{item}} ×{{qty}} · recollit (fins al {{to}})",
-        "reservedLine": "{{name}} · {{item}} ×{{qty}} · reservat ({{range}})"
+        "reservedLine": "{{name}} · {{item}} ×{{qty}} · reservat ({{range}})",
+        "pastUnits_one": "{{count}} u. ja retornada",
+        "pastUnits_other": "{{count}} u. ja retornades",
+        "returnedLine": "{{name}} · {{item}} ×{{qty}} · retornat el {{day}}"
+      },
+      "history": {
+        "title": "Historial de reserves",
+        "none": "Encara no hi ha cap reserva tancada.",
+        "noMatch": "Cap reserva coincideix amb el filtre.",
+        "item": "Article",
+        "allItems": "Tots",
+        "search": "Cerca per nom",
+        "searchButton": "Cercar",
+        "loadMore": "Carregar més",
+        "returnedOn": "Retornat el {{date}}"
       }
     },
     "title": "Material del club",

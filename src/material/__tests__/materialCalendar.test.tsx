@@ -123,4 +123,46 @@ describe('MaterialCalendar', () => {
     expect(within(carlaLine).queryByTestId('avatar-day-carla', { includeHiddenElements: true })).toBeNull();
     expect(within(carlaLine).getByText('C', { includeHiddenElements: true })).toBeTruthy();
   });
+
+  describe('returned reservations', () => {
+    const dani = res({
+      id: 'dani',
+      status: 'returned',
+      qty: 2,
+      item_name: 'Tenda',
+      member_name: 'Dani',
+      pickup_date: '2026-12-01',
+      return_date: '2026-12-03',
+      returned_at: '2026-12-03T17:00:00Z',
+    });
+
+    it('shows past units on their days in a muted style, apart from the open count', async () => {
+      await render(<MaterialCalendar reservations={all} past={[dani]} today={TODAY} />);
+      expect(screen.queryByTestId('material-day-count-2026-12-02')).toBeNull();
+      const past = screen.getByTestId('material-day-past-2026-12-02');
+      expect(past).toHaveTextContent('2 u.');
+      expect(StyleSheet.flatten(past.props.style).color).toBe(colors.muted);
+      expect(screen.queryByTestId('material-day-past-2026-12-04')).toBeNull();
+      expect(screen.getByRole('button', { name: 'dimecres, 2 de desembre del 2026: 2 u. ja retornades' })).toBeTruthy();
+      // The open logic is untouched: same counts as without history.
+      expect(count('2026-12-14')).toHaveTextContent('3 u.');
+    });
+
+    it('lists them under the open ones on the selected day, marked as returned', async () => {
+      await render(<MaterialCalendar reservations={all} past={[dani]} today={TODAY} />);
+      await fireEvent.press(screen.getByTestId('material-day-2026-12-02'));
+      const list = screen.getByTestId('material-day-list');
+      const line = within(list).getByTestId('material-day-past-line-dani');
+      expect(within(line).getByText('Dani · Tenda ×2 · retornat el 3 de des.')).toBeTruthy();
+      expect(within(line).getByText('Retornat')).toBeTruthy();
+      expect(within(list).queryByText('Cap material fora ni reservat aquest dia.')).toBeNull();
+    });
+
+    it('tells the page which month is on screen', async () => {
+      const onMonthChange = jest.fn();
+      await render(<MaterialCalendar reservations={all} past={[]} today={TODAY} onMonthChange={onMonthChange} />);
+      await fireEvent.press(screen.getByRole('button', { name: 'Mes anterior' }));
+      expect(onMonthChange).toHaveBeenLastCalledWith({ year: 2026, month0: 10 });
+    });
+  });
 });

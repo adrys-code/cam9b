@@ -1,4 +1,4 @@
-import { coverEnd, dayLoads, isLate, isOverdueOn, reservationsOn } from '@/material/calendar';
+import { coverEnd, dayLoads, isLate, isOverdueOn, pastLoads, pastOn, reservationsOn, returnedEnd } from '@/material/calendar';
 import type { GearReservation } from '@/material/types';
 
 function res(over: Partial<GearReservation>): GearReservation {
@@ -98,5 +98,37 @@ describe('isLate', () => {
     expect(isLate(res({ status: 'reserved', return_date: '2026-12-13' }), TODAY)).toBe(true);
     expect(isLate(res({ status: 'picked_up', return_date: TODAY }), TODAY)).toBe(false);
     expect(isLate(res({ status: 'picked_up', return_date: '2026-12-13' }), null)).toBe(false);
+  });
+});
+
+describe('returned reservations (history on the calendar)', () => {
+  // Returned on the 12th at 23:30 Madrid time (22:30 UTC): the Madrid day counts, not the UTC one.
+  const early = res({ id: 'e', status: 'returned', qty: 2, pickup_date: '2026-12-10', return_date: '2026-12-15', returned_at: '2026-12-12T22:30:00Z' });
+  const late = res({ id: 'l', status: 'returned', pickup_date: '2026-12-08', return_date: '2026-12-09', returned_at: '2026-12-11T09:00:00Z' });
+
+  it('end on the Madrid day they came back (early or late), else on the return date', () => {
+    expect(returnedEnd(early)).toBe('2026-12-12');
+    expect(returnedEnd(late)).toBe('2026-12-11');
+    expect(returnedEnd(res({ status: 'returned', returned_at: null, return_date: '2026-12-12' }))).toBe('2026-12-12');
+  });
+
+  it('never end before the pickup date', () => {
+    expect(returnedEnd(res({ status: 'returned', pickup_date: '2026-12-20', return_date: '2026-12-21', returned_at: '2026-12-14T10:00:00Z' }))).toBe('2026-12-20');
+  });
+
+  it('pastOn lists the ones that had the gear that day, by pickup date', () => {
+    expect(pastOn([early, late], '2026-12-07')).toEqual([]);
+    expect(pastOn([early, late], '2026-12-10')).toEqual([late, early]);
+    expect(pastOn([early, late], '2026-12-12')).toEqual([early]);
+    expect(pastOn([early, late], '2026-12-13')).toEqual([]);
+  });
+
+  it('pastLoads counts their units per day, apart from the open ones', () => {
+    const loads = pastLoads([early, late], ['2026-12-07', '2026-12-09', '2026-12-11', '2026-12-12', '2026-12-13']);
+    expect(loads.get('2026-12-07')).toBeUndefined();
+    expect(loads.get('2026-12-09')).toBe(1);
+    expect(loads.get('2026-12-11')).toBe(3);
+    expect(loads.get('2026-12-12')).toBe(2);
+    expect(loads.has('2026-12-13')).toBe(false);
   });
 });

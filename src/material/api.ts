@@ -2,7 +2,7 @@ import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 
 import { supabase } from '@/lib/supabase';
 
-import { OPEN_STATUSES, type GearItem, type GearItemInput, type GearReservation, type GearStatus } from './types';
+import { CLOSED_STATUSES, OPEN_STATUSES, type GearItem, type GearItemInput, type GearReservation, type GearStatus } from './types';
 
 export class GearError extends Error {
   constructor(public readonly key: string) {
@@ -158,6 +158,69 @@ export async function listOpenReservations(): Promise<GearReservation[]> {
     .select(OPEN_RESERVATION_COLUMNS)
     .in('status', OPEN_STATUSES)
     .order('return_date', { ascending: true });
+  raise(error);
+  return (data ?? []).map(flatten);
+}
+
+// prettier-ignore
+const HISTORY_COLUMNS = 'id, item_id, user_id, qty, pickup_date, return_date, status, incident, picked_up_at, returned_at, created_at, gear_items(name)';
+
+export type HistoryQuery = {
+  offset: number;
+  limit: number;
+  /** Only this item; null or omitted = every item. */
+  itemId?: string | null;
+  /** Part of the member's name (case-insensitive); empty = everyone. */
+  name?: string;
+};
+
+export type HistoryPage = { rows: GearReservation[]; hasMore: boolean };
+
+const escapeLike = (s: string) => s.replace(/[\\%_]/g, (c) => `\\${c}`);
+
+/**
+ * Admin: returned and cancelled reservations, newest first (pickup date; cancelled ones keep no
+ * timestamp), `limit` at a time from `offset`. One extra row is asked for to know if there are more.
+ */
+export async function listReservationHistory({ offset, limit, itemId, name }: HistoryQuery): Promise<HistoryPage> {
+  const search = name?.trim() ?? '';
+  // An inner join drops the rows whose member does not match; a plain embed would only null it.
+  const profiles = search ? 'profiles!inner(full_name, avatar_path)' : 'profiles(full_name, avatar_path)';
+  let q = supabase
+    .from('gear_reservations')
+    .select(`${HISTORY_COLUMNS}, ${profiles}`)
+    .in('status', CLOSED_STATUSES);
+  if (itemId) q = q.eq('item_id', itemId);
+  if (search) q = q.ilike('profiles.full_name', `%${escapeLike(search)}%`);
+  const { data, error } = await q
+    .order('pickup_date', { ascending: false })
+    .order('created_at', { ascending: false })
+    .order('id', { ascending: false })
+    .range(offset, offset + limit);
+  raise(error);
+  const rows = ((data ?? []) as unknown as Parameters<typeof flatten>[0][]).map(flatten) as GearReservation[];
+  return { rows: rows.slice(0, limit), hasMore: rows.length > limit };
+}
+
+/** The day before a 'YYYY-MM-DD' day. */
+function dayBefore(day: string): string {
+  const d = new Date(`${day}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() - 1);
+  return d.toISOString().slice(0, 10);
+}
+
+/**
+ * Admin calendar: returned reservations that may have held units within [from, to] (YYYY-MM-DD).
+ * A late return runs past its return date, so `returned_at` counts too (a day early: Madrid is
+ * ahead of UTC); the calendar keeps the exact days.
+ */
+export async function listReturnedBetween(from: string, to: string): Promise<GearReservation[]> {
+  const { data, error } = await supabase
+    .from('gear_reservations')
+    .select(OPEN_RESERVATION_COLUMNS)
+    .eq('status', 'returned')
+    .lte('pickup_date', to)
+    .or(`return_date.gte.${from},returned_at.gte.${dayBefore(from)}`);
   raise(error);
   return (data ?? []).map(flatten);
 }

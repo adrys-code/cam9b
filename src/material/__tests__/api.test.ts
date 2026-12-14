@@ -8,6 +8,8 @@ import {
   listItems,
   listMyReservations,
   listOpenReservations,
+  listReservationHistory,
+  listReturnedBetween,
   pickUp,
   reserveGear,
   returnGear,
@@ -35,7 +37,7 @@ beforeEach(() => jest.clearAllMocks());
 function query(result: { data: unknown; error: unknown }) {
   const calls: [string, unknown[]][] = [];
   const builder: Record<string, unknown> = {};
-  for (const m of ['select', 'insert', 'update', 'eq', 'in', 'order', 'single']) {
+  for (const m of ['select', 'insert', 'update', 'eq', 'in', 'order', 'single', 'range', 'ilike', 'lte', 'or']) {
     builder[m] = (...args: unknown[]) => {
       calls.push([m, args]);
       return builder;
@@ -189,6 +191,58 @@ describe('reservations', () => {
     const columns = calls.find(([m]) => m === 'select')?.[1][0] as string;
     expect(columns).toContain('profiles(full_name, avatar_path)');
     expect(columns).not.toMatch(/\*|notified|last_reminded/);
+  });
+});
+
+describe('listReservationHistory', () => {
+  const row = (id: string) => ({ id, gear_items: { name: 'Corda' }, profiles: { full_name: 'Anna', avatar_path: null } });
+
+  it('lists returned and cancelled reservations newest first, one page plus a peek for "more"', async () => {
+    const calls = query({ data: [row('a'), row('b'), row('c')], error: null });
+    await expect(listReservationHistory({ offset: 0, limit: 2 })).resolves.toEqual({
+      rows: [
+        { id: 'a', item_name: 'Corda', member_name: 'Anna', member_avatar_path: null },
+        { id: 'b', item_name: 'Corda', member_name: 'Anna', member_avatar_path: null },
+      ],
+      hasMore: true,
+    });
+    expect(calls).toContainEqual(['in', ['status', ['returned', 'cancelled']]]);
+    expect(calls).toContainEqual(['order', ['pickup_date', { ascending: false }]]);
+    expect(calls).toContainEqual(['order', ['created_at', { ascending: false }]]);
+    expect(calls).toContainEqual(['order', ['id', { ascending: false }]]);
+    expect(calls).toContainEqual(['range', [0, 2]]);
+    const columns = calls.find(([m]) => m === 'select')?.[1][0] as string;
+    expect(columns).toContain('profiles(full_name, avatar_path)');
+    expect(columns).not.toMatch(/\*|notified|last_reminded/);
+    expect(calls.some(([m]) => m === 'ilike' || m === 'eq')).toBe(false);
+  });
+
+  it('has no more when the page is not full, and starts at the offset', async () => {
+    const calls = query({ data: [row('c')], error: null });
+    await expect(listReservationHistory({ offset: 20, limit: 20 })).resolves.toMatchObject({ hasMore: false });
+    expect(calls).toContainEqual(['range', [20, 40]]);
+  });
+
+  it('filters by item and by part of the member name (inner join, wildcards escaped)', async () => {
+    const calls = query({ data: [], error: null });
+    await listReservationHistory({ offset: 0, limit: 20, itemId: 'i1', name: ' 50%_an ' });
+    expect(calls).toContainEqual(['eq', ['item_id', 'i1']]);
+    expect(calls).toContainEqual(['ilike', ['profiles.full_name', '%50\\%\\_an%']]);
+    const columns = calls.find(([m]) => m === 'select')?.[1][0] as string;
+    expect(columns).toContain('profiles!inner(full_name, avatar_path)');
+  });
+});
+
+describe('listReturnedBetween', () => {
+  it('fetches the returned reservations that may touch the range', async () => {
+    const calls = query({ data: [{ id: 'a', gear_items: { name: 'Casc' }, profiles: null }], error: null });
+    await expect(listReturnedBetween('2026-12-01', '2026-12-31')).resolves.toEqual([
+      { id: 'a', item_name: 'Casc', member_name: null, member_avatar_path: null },
+    ]);
+    expect(calls).toContainEqual(['eq', ['status', 'returned']]);
+    expect(calls).toContainEqual(['lte', ['pickup_date', '2026-12-31']]);
+    // A day of slack: returned_at is a timestamp and Madrid runs ahead of UTC.
+    expect(calls).toContainEqual(['or', ['return_date.gte.2026-12-01,returned_at.gte.2026-11-30']]);
   });
 });
 
