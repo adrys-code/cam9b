@@ -1,3 +1,4 @@
+import { Link } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Image, StyleSheet, Text, View } from 'react-native';
 import Svg, { Path, Rect } from 'react-native-svg';
@@ -102,7 +103,12 @@ export function PublicFooter() {
   return (
     <Section style={{ paddingBottom: 40 }} innerStyle={{ flexDirection: 'row', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
       <Text style={styles.footer}>{`CAM 9B · ${t('common.clubName')}`}</Text>
-      <ExternalLink url={INSTAGRAM_URL} style={[styles.footer, { color: colors.primary }]}>@cam9barris</ExternalLink>
+      <View style={{ flexDirection: 'row', gap: 16 }}>
+        <Link href="/privacitat" asChild>
+          <Text style={[styles.footer, { color: colors.primary }]}>{t('public.privacyLink')}</Text>
+        </Link>
+        <ExternalLink url={INSTAGRAM_URL} style={[styles.footer, { color: colors.primary }]}>@cam9barris</ExternalLink>
+      </View>
     </Section>
   );
 }
