@@ -57,6 +57,7 @@ Type scale:
 ### Shape, spacing, layout
 
 - `radius.sm` (2 px) for buttons and inputs, `radius.pill` for chips and pill filters,
+  `radius.card` (12 px, with `overflow: 'hidden'`) for small profile cards (`MemberCard`),
   `radius.media` (12 px, with `overflow: 'hidden'`) for photos and maps (photo cards, galleries,
   the Instagram grid, event covers, every Google and Leaflet map), `0` for panels and full-bleed
   heroes (`PhotoHero` runs edge to edge). **No shadows.**
@@ -113,11 +114,15 @@ Type scale:
   `success` (success fill, paper text) marks a done status, `mustard` its pending pair (fee chips).
 - `Avatar` (`src/ui/Avatar.tsx`) — round photo or initials on ink; `size`, and `ring` (a 3 px
   border in the given colour) when it overlaps a band.
-- `MemberCard` (`src/membership/MemberCard.tsx`) — admin profile card: 64 px band (mustard for
-  admins, ink for members), 88 px ringed `Avatar` overlapping it, condensed name (links to
-  `/admin/members/<id>`), role `Chip`, muted contact/licence lines, fee chip, then compact
-  actions under a hairline, pinned to the bottom so they line up. `/admin/members` lays them out
-  in 1 / 2 / 3 / 4 columns at < 640 / 640 / 1024 / 1360 px (`useViewportWidth`, phone first).
+- `MemberCard` (`src/membership/MemberCard.tsx`) — admin "people you may know" card: small
+  (~200–230 px), `radius.card` with a 1 px `hairline` border and `overflow: 'hidden'`; 56 px band
+  (mustard for admins, ink for members), 76 px ringed `Avatar` centred over it, then centred name
+  (Archivo semibold 16), muted role line ("Soci · Federat/da", "Admin"), the year's fee `Chip`
+  (`success` "Quota 2026 ✓ pagada" / `mustard` "pendent") and an outline pill "Veure perfil" at
+  the bottom (lined up across a row). The whole card is a link to `/admin/members/<id>`, where
+  contact details and actions live. `/admin/members` auto-fills columns of at least 200 px
+  (never fewer than two, so phones get 2), via `useViewportWidth` (2 before hydration); under
+  200 px the card is `narrow` and the chip drops "Quota" ("2026 ✓ pagada") to stay on one line.
 - `StatsStrip` — row of big numerals with mono labels, separated by ink rules. Only show
   stats we actually have; never render a placeholder dash.
 - `Card` — plain bordered panel (square, 1 px ink). Keep it minimal.

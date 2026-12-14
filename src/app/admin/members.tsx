@@ -1,13 +1,13 @@
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, Platform, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { AdminTabs } from '@/admin/AdminTabs';
 import { useAuth } from '@/auth/AuthProvider';
 import { useNowYear } from '@/events/useNowYear';
-import { MembershipError, removeMember, setAdmin } from '@/membership/api';
+import { MembershipError } from '@/membership/api';
 import { FeeYearPanel } from '@/membership/FeeYearPanel';
-import { listFeeYears, listMembersWithFees, setFee, setFeeYear, type MemberWithFee } from '@/membership/fees';
+import { listFeeYears, listMembersWithFees, setFeeYear, type MemberWithFee } from '@/membership/fees';
 import { useLoader } from '@/lib/useLoader';
 import { MemberCard } from '@/membership/MemberCard';
 import { useViewportWidth } from '@/public/useWide';
@@ -17,19 +17,9 @@ import { Body, Notice, Title } from '@/ui/Text';
 import { TextField } from '@/ui/TextField';
 import { Toggle } from '@/ui/Toggle';
 
-function confirm(message: string): Promise<boolean> {
-  if (Platform.OS === 'web') return Promise.resolve(window.confirm(message));
-  return new Promise((resolve) =>
-    Alert.alert('', message, [
-      { text: 'No', style: 'cancel', onPress: () => resolve(false) },
-      { text: 'OK', style: 'destructive', onPress: () => resolve(true) },
-    ]),
-  );
-}
-
 export default function MembersScreen() {
   const { t } = useTranslation();
-  const { profile, refreshProfile } = useAuth();
+  const { refreshProfile } = useAuth();
   const nowYear = useNowYear();
   const [pickedYear, setPickedYear] = useState<number | null>(null);
   const year = pickedYear ?? nowYear;
@@ -58,7 +48,9 @@ export default function MembersScreen() {
   const paidCount = members?.filter((m) => m.fee_paid_on).length ?? 0;
   const needle = normalize(query.trim());
   const shown = members?.filter((m) => (!onlyPending || !m.fee_paid_on) && (!needle || normalize(`${m.full_name ?? ''} ${m.email}`).includes(needle)));
-  const columns = columnsFor(useViewportWidth());
+  const width = useViewportWidth();
+  const columns = columnsFor(width);
+  const narrow = cardWidth(width, columns) < CARD_MIN;
 
   return (
     <Screen maxWidth={layout.maxWidth}>
@@ -95,17 +87,7 @@ export default function MembersScreen() {
       <View style={styles.grid}>
         {shown?.map((m) => (
           <View key={m.id} style={[styles.cell, { width: `${100 / columns}%` }]}>
-            <MemberCard
-              member={m}
-              year={year}
-              canRemove={m.id !== profile?.id}
-              onMarkFee={(v) => year !== undefined && run(() => setFee(m.id, year, true, v))}
-              onUnmarkFee={() => year !== undefined && run(() => setFee(m.id, year, false))}
-              onToggleAdmin={() => run(() => setAdmin(m.id, m.role !== 'admin'))}
-              onRemove={async () => {
-                if (await confirm(t('admin.confirmRemove', { name: m.full_name }))) run(() => removeMember(m.id));
-              }}
-            />
+            <MemberCard member={m} year={year} narrow={narrow} />
           </View>
         ))}
       </View>
@@ -114,13 +96,20 @@ export default function MembersScreen() {
 }
 
 const GAP = space.md;
+/** Cards are ~200–230 px wide: as many as fit, never fewer than two (phones). */
+const CARD_MIN = 200;
+/** Screen side padding (space.lg each side). */
+const SIDE = 2 * space.lg;
 
-/** 1 column on phones, 2 on tablets, 3–4 on desktop. 0 (before hydration) = phone. */
+/** Columns for the viewport: auto-fill with CARD_MIN, 2 before hydration (width 0) and on phones. */
 function columnsFor(width: number): number {
-  if (width >= 1360) return 4;
-  if (width >= 1024) return 3;
-  if (width >= 640) return 2;
-  return 1;
+  const content = Math.min(width - SIDE, layout.maxWidth);
+  return Math.max(2, Math.floor((content + GAP) / (CARD_MIN + GAP)));
+}
+
+/** Width of one card; negative before hydration (width 0), which also counts as narrow. */
+function cardWidth(width: number, columns: number): number {
+  return (Math.min(width - SIDE, layout.maxWidth) - GAP * (columns - 1)) / columns;
 }
 
 /** Name or email contains the query, ignoring case and accents. */
