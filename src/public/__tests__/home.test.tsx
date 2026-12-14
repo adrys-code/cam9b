@@ -7,6 +7,7 @@ import { initI18n } from '@/i18n';
 import { useAuth } from '@/auth/AuthProvider';
 
 jest.mock('@/auth/AuthProvider', () => ({ useAuth: jest.fn() }));
+jest.mock('@/events/api', () => ({ listUpcoming: jest.fn().mockResolvedValue([]), coverUrl: () => null }));
 jest.mock('expo-router', () => ({
   router: { push: jest.fn(), replace: jest.fn() },
   Link: ({ children }: { children: React.ReactNode }) => {
@@ -31,9 +32,15 @@ describe('public home (ca)', () => {
 
   it('shows the sections in the agreed order', async () => {
     await render(<HomeScreen />);
-    const order = ['Qui som', 'Senderisme', 'Trail run', 'Escalada', 'Material', 'Calendari', 'On som'];
+    const order = ['Qui som', 'Senderisme', 'Trail run', 'Escalada', 'Material', 'Esdeveniments', 'On som'];
     const found = headings().filter((h) => order.includes(h));
     expect(found).toEqual(order);
+  });
+
+  it('shows the calendar empty state and links to all events', async () => {
+    await render(<HomeScreen />);
+    expect(await screen.findByText('Aviat publicarem les properes sortides.')).toBeTruthy();
+    expect(screen.getByText('Veure tots els esdeveniments →')).toBeTruthy();
   });
 
   it('does not list skiing as an activity', async () => {

@@ -1,0 +1,111 @@
+import { fireEvent, render, screen } from '@testing-library/react-native';
+
+import CalendarScreen from '@/app/calendari';
+import { useAuth } from '@/auth/AuthProvider';
+import { listEvents, listUpcoming } from '@/events/api';
+import type { EventRow } from '@/events/types';
+import { initI18n } from '@/i18n';
+
+jest.mock('@/auth/AuthProvider', () => ({ useAuth: jest.fn() }));
+jest.mock('@/events/api', () => ({
+  listUpcoming: jest.fn(),
+  listEvents: jest.fn(),
+  coverUrl: (p: string | null) => p,
+}));
+jest.mock('expo-router', () => ({
+  Link: ({ children }: { children: React.ReactNode }) => {
+    const { Text } = require('react-native');
+    return <Text>{children}</Text>;
+  },
+}));
+
+const mockedUseAuth = useAuth as jest.Mock;
+const mockedUpcoming = listUpcoming as jest.Mock;
+const mockedListEvents = listEvents as jest.Mock;
+
+function event(over: Partial<EventRow>): EventRow {
+  return {
+    id: 'e1',
+    title: 'Event',
+    type: 'event',
+    starts_at: '2027-01-16T07:00:00Z',
+    ends_at: null,
+    location: '',
+    destination: '',
+    meeting_point: '',
+    description: '',
+    difficulty: '',
+    discipline: null,
+    gear: '',
+    is_public: true,
+    max_places: null,
+    cover_path: null,
+    minutes_path: null,
+    minutes_text: null,
+    created_by: null,
+    created_at: '2026-12-01T00:00:00Z',
+    updated_at: '2026-12-01T00:00:00Z',
+    ...over,
+  };
+}
+
+const outing = event({ id: 'o1', title: 'Pica d’Estats', type: 'official_outing', destination: 'Pirineu' });
+const meeting = event({ id: 'm1', title: 'Assemblea anual', type: 'meeting', location: 'Masia' });
+
+beforeAll(() => initI18n('ca'));
+beforeEach(() => {
+  jest.clearAllMocks();
+  mockedUseAuth.mockReturnValue({ role: 'anon' });
+  mockedListEvents.mockResolvedValue([]);
+});
+
+describe('calendar page', () => {
+  it('lists the upcoming events', async () => {
+    mockedUpcoming.mockResolvedValue([outing, meeting]);
+    await render(<CalendarScreen />);
+    expect(await screen.findByText('Pica d’Estats')).toBeTruthy();
+    expect(screen.getByText('Assemblea anual')).toBeTruthy();
+  });
+
+  it('hides meetings when filtering by outings', async () => {
+    mockedUpcoming.mockResolvedValue([outing, meeting]);
+    await render(<CalendarScreen />);
+    await screen.findByText('Assemblea anual');
+    await fireEvent.press(screen.getByRole('radio', { name: 'Sortides' }));
+    expect(screen.queryByText('Assemblea anual')).toBeNull();
+    expect(screen.getByText('Pica d’Estats')).toBeTruthy();
+  });
+
+  it('shows the empty state when there are no events', async () => {
+    mockedUpcoming.mockResolvedValue([]);
+    await render(<CalendarScreen />);
+    expect(await screen.findByText('Encara no hi ha esdeveniments programats.')).toBeTruthy();
+  });
+
+  it('offers members a create button', async () => {
+    mockedUpcoming.mockResolvedValue([]);
+    mockedUseAuth.mockReturnValue({ role: 'member' });
+    await render(<CalendarScreen />);
+    expect(await screen.findByText('+ Crear')).toBeTruthy();
+  });
+
+  it('does not offer the create button to anonymous visitors', async () => {
+    mockedUpcoming.mockResolvedValue([]);
+    await render(<CalendarScreen />);
+    await screen.findByText('Encara no hi ha esdeveniments programats.');
+    expect(screen.queryByText('+ Crear')).toBeNull();
+  });
+
+  it('shows a month grid and the events of a tapped day', async () => {
+    mockedUpcoming.mockResolvedValue([]);
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = String(now.getMonth() + 1).padStart(2, '0');
+    mockedListEvents.mockResolvedValue([event({ id: 'd1', title: 'Escalada a Montserrat', starts_at: `${y}-${m}-15T08:00:00Z` })]);
+    await render(<CalendarScreen />);
+    await fireEvent.press(screen.getByRole('radio', { name: 'Mes' }));
+    expect(mockedListEvents).toHaveBeenCalled();
+    await fireEvent.press(await screen.findByLabelText(`${y}-${m}-15`));
+    expect(await screen.findByText('Escalada a Montserrat')).toBeTruthy();
+  });
+});

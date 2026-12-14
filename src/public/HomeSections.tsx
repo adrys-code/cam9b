@@ -3,6 +3,9 @@ import { useTranslation } from 'react-i18next';
 import { Image, StyleSheet, Text, View } from 'react-native';
 import Svg, { Path, Rect } from 'react-native-svg';
 
+import { EventCard } from '@/events/EventCard';
+import { listUpcoming } from '@/events/api';
+import { useLoader } from '@/lib/useLoader';
 import { colors, fonts, radius } from '@/theme/tokens';
 import { ExternalLink } from '@/ui/ExternalLink';
 import { INSTAGRAM_URL, MAPS_URL } from './links';
@@ -72,14 +75,26 @@ export function ActivitiesBand() {
   );
 }
 
+const fetchNextEvents = () => listUpcoming(3);
+
 export function CalendarPreview() {
   const { t } = useTranslation();
+  const { data: events } = useLoader(fetchNextEvents);
   return (
     <Section id="calendari" style={{ paddingVertical: 72 }} innerStyle={{ gap: 24 }}>
-      <Heading size={36}>{t('nav.calendar')}</Heading>
-      <View style={styles.empty}>
-        <Text style={styles.p}>{t('public.calendarEmpty')}</Text>
-      </View>
+      <Heading size={36}>{t('events.calendar.title')}</Heading>
+      {events && events.length > 0 ? (
+        <View style={{ gap: 16 }}>
+          {events.map((e) => (
+            <EventCard key={e.id} event={e} />
+          ))}
+        </View>
+      ) : (
+        <View style={styles.empty}>
+          <Text style={styles.p}>{t('public.calendarEmpty')}</Text>
+        </View>
+      )}
+      <Link href="/calendari" style={styles.seeAll}>{`${t('public.seeCalendar')} →`}</Link>
     </Section>
   );
 }
@@ -116,6 +131,7 @@ const styles = StyleSheet.create({
   p: { fontFamily: fonts.body, fontSize: 18, lineHeight: 29, color: colors.sub },
   aboutArt: { aspectRatio: 4 / 3, borderRadius: radius.lg, backgroundColor: colors.tint, alignItems: 'center', justifyContent: 'center' },
   aboutLogo: { width: '45%', height: '60%', resizeMode: 'contain' },
+  seeAll: { fontFamily: fonts.bodySemiBold, fontSize: 16, color: colors.primary },
   empty: { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1, borderRadius: radius.md, padding: 32 },
   locationCard: { backgroundColor: colors.primary, borderRadius: radius.lg, padding: 32, gap: 6 },
   locationName: { fontFamily: fonts.bodySemiBold, fontSize: 20, color: colors.onPrimary, marginTop: 8 },

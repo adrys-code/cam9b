@@ -139,7 +139,8 @@
     "locationName": "Masia de la Guineueta",
     "locationCity": "Nou Barris, Barcelona",
     "openMap": "Obrir el mapa",
-    "privacyLink": "Privacitat"
+    "privacyLink": "Privacitat",
+    "seeCalendar": "Veure tots els esdeveniments"
   },
   "privacy": {
     "title": "Política de privacitat",
@@ -187,6 +188,42 @@
       "destination": "Destinació",
       "meetingPoint": "Punt de trobada",
       "more": "Més informació i inscripcions"
+    },
+    "calendar": {
+      "title": "Esdeveniments",
+      "create": "+ Crear",
+      "filterLabel": "Tipus",
+      "viewLabel": "Vista",
+      "filters": {
+        "all": "Tots",
+        "outings": "Sortides",
+        "meetings": "Reunions",
+        "events": "Esdeveniments"
+      },
+      "views": {
+        "list": "Llista",
+        "month": "Mes"
+      },
+      "empty": "Encara no hi ha esdeveniments programats.",
+      "pickDay": "Toca un dia per veure-hi els esdeveniments.",
+      "noEventsDay": "Cap esdeveniment aquest dia.",
+      "prevMonth": "Mes anterior",
+      "nextMonth": "Mes següent",
+      "weekdays": [
+        "Dl",
+        "Dt",
+        "Dc",
+        "Dj",
+        "Dv",
+        "Ds",
+        "Dg"
+      ]
+    },
+    "types": {
+      "meeting": "Reunió",
+      "official_outing": "Sortida oficial",
+      "private_outing": "Sortida privada",
+      "event": "Esdeveniment"
     }
   }
 }
