@@ -5,11 +5,14 @@ import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
+import { Platform } from 'react-native';
 
 import { AuthProvider } from '@/auth/AuthProvider';
-import { initI18n, loadStoredLanguage, resolveLocale } from '@/i18n';
+import { initI18n, loadStoredLanguage, resolveLocale, startupLanguage } from '@/i18n';
+import { afterHydration, shouldHoldForFonts } from '@/lib/startup';
 
-initI18n(resolveLocale(getLocales().map((l) => l.languageTag)));
+const deviceLanguage = () => resolveLocale(getLocales().map((l) => l.languageTag));
+initI18n(startupLanguage(Platform.OS, getLocales().map((l) => l.languageTag)));
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
 export default function RootLayout() {
@@ -22,14 +25,16 @@ export default function RootLayout() {
   });
 
   useEffect(() => {
-    loadStoredLanguage().then((lang) => lang && initI18n(lang));
+    afterHydration(Platform.OS, () => {
+      loadStoredLanguage().then((lang) => initI18n(lang ?? deviceLanguage()));
+    });
   }, []);
 
   useEffect(() => {
     if (fontsLoaded) SplashScreen.hideAsync().catch(() => {});
   }, [fontsLoaded]);
 
-  if (!fontsLoaded) return null;
+  if (shouldHoldForFonts(Platform.OS, fontsLoaded)) return null;
   return (
     <AuthProvider>
       <Stack screenOptions={{ headerShown: false }} />

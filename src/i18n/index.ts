@@ -18,6 +18,12 @@ export function resolveLocale(deviceLocales: string[]): Language {
   return DEFAULT_LANGUAGE;
 }
 
+// Web pages are pre-rendered in the default language; the first client render must
+// match that HTML, so web switches to the user's language only after mounting.
+export function startupLanguage(os: string, deviceLocales: string[]): Language {
+  return os === 'web' ? DEFAULT_LANGUAGE : resolveLocale(deviceLocales);
+}
+
 export function initI18n(locale: string = DEFAULT_LANGUAGE): i18n {
   const lng = resolveLocale([locale]);
   if (!i18next.isInitialized) {
