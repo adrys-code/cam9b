@@ -27,3 +27,28 @@ describe('buildMembershipEmail', () => {
     expect(m.text).toContain('Ja ets soci');
   });
 });
+
+describe('buildMembershipEmail html', () => {
+  const LOGO = 'https://cam9b.pages.dev/email/logo.png';
+
+  it('is a branded page with the logo and the site as a button', () => {
+    const m = buildMembershipEmail('approved', 'ca', 'Ada', 'https://cam9b.pages.dev/');
+    expect(m.html).toContain(`src="${LOGO}"`);
+    expect(m.html).toMatch(/<a href="https:\/\/cam9b\.pages\.dev"[^>]*>/);
+    expect(m.html).toContain('Ja ets soci');
+    expect(m.html).toContain('lang="ca"');
+  });
+
+  it('links the admin to the requests page', () => {
+    const m = buildMembershipEmail('new_request', 'es', 'Pere', 'https://cam9b.pages.dev');
+    expect(m.html).toMatch(/<a href="https:\/\/cam9b\.pages\.dev\/admin\/requests"[^>]*>/);
+    expect(m.html).toContain('lang="es"');
+  });
+
+  it('escapes the name', () => {
+    const m = buildMembershipEmail('new_request', 'ca', '<b>Tom & Jerry</b>', 'https://cam9b.pages.dev');
+    expect(m.html).toContain('&lt;b&gt;Tom &amp; Jerry&lt;/b&gt;');
+    expect(m.html).not.toContain('<b>Tom');
+    expect(m.text).toContain('<b>Tom & Jerry</b>');
+  });
+});

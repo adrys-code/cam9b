@@ -16,8 +16,8 @@ function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
 }
 
-function send(to: string[], subject: string, text: string) {
-  return sendMail(to, subject, text, 'notify-membership');
+function send(to: string[], m: { subject: string; text: string; html: string }) {
+  return sendMail(to, m.subject, m.text, 'notify-membership', m.html);
 }
 
 Deno.serve(async (req) => {
@@ -43,7 +43,7 @@ Deno.serve(async (req) => {
         const { data: u } = await admin.auth.admin.getUserById(a.id);
         if (!u.user?.email) continue;
         const m = buildMembershipEmail('new_request', a.language === 'es' ? 'es' : 'ca', request.full_name, SITE_URL);
-        await send([u.user.email], m.subject, m.text);
+        await send([u.user.email], m);
       }
       return json({ ok: true });
     }
@@ -53,7 +53,7 @@ Deno.serve(async (req) => {
     const { data: u } = await admin.auth.admin.getUserById(request.user_id);
     if (u.user?.email) {
       const m = buildMembershipEmail(kind, requester?.language === 'es' ? 'es' : 'ca', requester?.full_name || request.full_name, SITE_URL);
-      await send([u.user.email], m.subject, m.text);
+      await send([u.user.email], m);
     }
     return json({ ok: true });
   } catch (e) {
