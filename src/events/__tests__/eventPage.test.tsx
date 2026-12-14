@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-
 
 import { useAuth } from '@/auth/AuthProvider';
 import * as api from '@/events/api';
+import * as minutes from '@/events/minutes';
 import { initI18n } from '@/i18n';
 import EventPage from '@/app/events/[id]';
 
@@ -42,12 +43,20 @@ jest.mock('@/events/api', () => {
     listUpcoming: jest.fn().mockResolvedValue([]),
     decideParticipant: jest.fn(),
     saveMinutes: jest.fn(),
-    minutesFileUrl: jest.fn(),
     coverUrl: () => null,
   };
 });
 
+jest.mock('@/events/minutes', () => ({
+  pickMinutesFile: jest.fn(),
+  pickMinutesPhoto: jest.fn(),
+  uploadMinutes: jest.fn(),
+  removeMinutes: jest.fn(),
+  minutesUrl: jest.fn(),
+}));
+
 const mocked = api as jest.Mocked<typeof api>;
+const mockedMinutes = minutes as jest.Mocked<typeof minutes>;
 const useAuthMock = useAuth as jest.Mock;
 
 const outing = {
@@ -265,4 +274,112 @@ it('lays out a meeting as members-only, with our RSVP buttons', async () => {
   expect(screen.getByText('Per a socis')).toBeTruthy();
   expect(screen.getByRole('button', { name: 'Hi aniré' })).toBeTruthy();
   expect(screen.getByRole('link', { name: 'Com arribar →' })).toBeTruthy();
+});
+
+describe('meeting minutes file', () => {
+  const meeting = {
+    ...outing,
+    type: 'meeting' as const,
+    title: 'Assemblea',
+    max_places: null,
+    is_public: true,
+    starts_at: '2020-03-01T18:00:00.000Z',
+  };
+  const withFile = { ...meeting, minutes_path: 'e1/1.pdf', minutes_text: 'Acord: sortida a la Pica' };
+
+  beforeEach(() => mockedMinutes.minutesUrl.mockResolvedValue('https://signed/acta'));
+
+  it('lets members open the file through a signed URL, next to the text minutes', async () => {
+    auth('member', 'u1');
+    mocked.getEvent.mockResolvedValue(withFile);
+    await render(<EventPage />);
+    expect(await screen.findByRole('link', { name: "Veure l'acta" })).toBeTruthy();
+    expect(mockedMinutes.minutesUrl).toHaveBeenCalledWith('e1/1.pdf');
+    expect(screen.getByText('Acord: sortida a la Pica')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: "Pujar l'acta (PDF o foto)" })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Substituir' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Treure' })).toBeNull();
+  });
+
+  it('shows nothing of the minutes to a signed-in non-member', async () => {
+    auth('user', 'u3');
+    mocked.getEvent.mockResolvedValue(withFile);
+    await render(<EventPage />);
+    await screen.findByText('Assemblea');
+    expect(screen.queryByRole('link', { name: "Veure l'acta" })).toBeNull();
+    expect(screen.queryByText('Acta')).toBeNull();
+    expect(mockedMinutes.minutesUrl).not.toHaveBeenCalled();
+  });
+
+  it('shows nothing of the minutes to anon', async () => {
+    auth('anon');
+    mocked.getEvent.mockResolvedValue(withFile);
+    await render(<EventPage />);
+    await screen.findByText('Assemblea');
+    expect(screen.queryByRole('link', { name: "Veure l'acta" })).toBeNull();
+    expect(screen.queryByRole('button', { name: "Pujar l'acta (PDF o foto)" })).toBeNull();
+    expect(mockedMinutes.minutesUrl).not.toHaveBeenCalled();
+  });
+
+  it('lets the organizer upload a PDF or photo, then reloads', async () => {
+    auth('member', 'org');
+    mocked.getEvent.mockResolvedValue(meeting);
+    const file = { uri: 'file:///acta.pdf', mimeType: 'application/pdf' };
+    mockedMinutes.pickMinutesFile.mockResolvedValue(file);
+    mockedMinutes.uploadMinutes.mockResolvedValue('e1/2.pdf');
+    await render(<EventPage />);
+    await fireEvent.press(await screen.findByRole('button', { name: "Pujar l'acta (PDF o foto)" }));
+    await waitFor(() => expect(mockedMinutes.uploadMinutes).toHaveBeenCalledWith('e1', file));
+    await waitFor(() => expect(mocked.getEvent).toHaveBeenCalledTimes(2));
+    expect(await screen.findByText('Acta pujada')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Treure' })).toBeNull();
+  });
+
+  it('can take the photo from the gallery picker', async () => {
+    auth('member', 'org');
+    mocked.getEvent.mockResolvedValue(meeting);
+    const photo = { uri: 'file:///foto.jpg', mimeType: 'image/*' };
+    mockedMinutes.pickMinutesPhoto.mockResolvedValue(photo);
+    mockedMinutes.uploadMinutes.mockResolvedValue('e1/3.jpg');
+    await render(<EventPage />);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Foto de la galeria' }));
+    await waitFor(() => expect(mockedMinutes.uploadMinutes).toHaveBeenCalledWith('e1', photo));
+  });
+
+  it('does not upload when the picker is cancelled', async () => {
+    auth('member', 'org');
+    mocked.getEvent.mockResolvedValue(meeting);
+    mockedMinutes.pickMinutesFile.mockResolvedValue(null);
+    await render(<EventPage />);
+    await fireEvent.press(await screen.findByRole('button', { name: "Pujar l'acta (PDF o foto)" }));
+    await waitFor(() => expect(mockedMinutes.pickMinutesFile).toHaveBeenCalled());
+    expect(mockedMinutes.uploadMinutes).not.toHaveBeenCalled();
+  });
+
+  it('shows the error when the upload fails', async () => {
+    auth('member', 'org');
+    mocked.getEvent.mockResolvedValue(meeting);
+    mockedMinutes.pickMinutesFile.mockResolvedValue({ uri: 'file:///acta.pdf', mimeType: 'application/pdf' });
+    mockedMinutes.uploadMinutes.mockRejectedValue(new api.EventError('events.minutes.uploadError'));
+    await render(<EventPage />);
+    await fireEvent.press(await screen.findByRole('button', { name: "Pujar l'acta (PDF o foto)" }));
+    expect(await screen.findByText("No s'ha pogut pujar l'acta. Torna-ho a provar.")).toBeTruthy();
+  });
+
+  it('lets an admin replace or remove an existing file', async () => {
+    auth('admin', 'adm');
+    mocked.getEvent.mockResolvedValue(withFile);
+    const file = { uri: 'file:///nova.pdf', mimeType: 'application/pdf' };
+    mockedMinutes.pickMinutesFile.mockResolvedValue(file);
+    mockedMinutes.uploadMinutes.mockResolvedValue('e1/4.pdf');
+    mockedMinutes.removeMinutes.mockResolvedValue();
+    await render(<EventPage />);
+    expect(await screen.findByRole('link', { name: "Veure l'acta" })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: "Pujar l'acta (PDF o foto)" })).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Substituir' }));
+    await waitFor(() => expect(mockedMinutes.uploadMinutes).toHaveBeenCalledWith('e1', file));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Treure' }));
+    await waitFor(() => expect(mockedMinutes.removeMinutes).toHaveBeenCalledWith('e1'));
+    expect(await screen.findByText('Acta treta')).toBeTruthy();
+  });
 });

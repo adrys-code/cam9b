@@ -25,19 +25,26 @@ export async function pickPhotos(limit: number): Promise<string[]> {
 }
 
 /**
+ * Compresses an image (long side at most `maxSide` px, JPEG 0.7) and returns its bytes.
+ * Response.arrayBuffer (as in avatar.ts): Blob.arrayBuffer is unreliable on React Native.
+ */
+export async function compressImage(uri: string, maxSide = MAX_SIDE): Promise<ArrayBuffer> {
+  const original = await ImageManipulator.manipulate(uri).renderAsync();
+  const context = ImageManipulator.manipulate(uri);
+  if (Math.max(original.width, original.height) > maxSide) {
+    context.resize(original.width >= original.height ? { width: maxSide } : { height: maxSide });
+  }
+  const image = await context.renderAsync();
+  const saved = await image.saveAsync({ compress: 0.7, format: SaveFormat.JPEG });
+  return (await fetch(saved.uri)).arrayBuffer();
+}
+
+/**
  * Compresses (long side at most 1600 px, JPEG 0.7) and uploads under <userId>/ in report-photos.
  * `index` keeps paths unique when several photos are uploaded in the same millisecond. Returns the path.
  */
 export async function compressAndUpload(userId: string, uri: string, index = 0): Promise<string> {
-  const original = await ImageManipulator.manipulate(uri).renderAsync();
-  const context = ImageManipulator.manipulate(uri);
-  if (Math.max(original.width, original.height) > MAX_SIDE) {
-    context.resize(original.width >= original.height ? { width: MAX_SIDE } : { height: MAX_SIDE });
-  }
-  const image = await context.renderAsync();
-  const saved = await image.saveAsync({ compress: 0.7, format: SaveFormat.JPEG });
-  // Response.arrayBuffer (as in avatar.ts): Blob.arrayBuffer is unreliable on React Native.
-  const body = await (await fetch(saved.uri)).arrayBuffer();
+  const body = await compressImage(uri);
   const path = `${userId}/${Date.now()}-${index}.jpg`;
   const { error } = await supabase.storage.from('report-photos').upload(path, body, { contentType: 'image/jpeg' });
   if (error) throw error;
