@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(46);
+select plan(47);
 
 -- Fixtures: admin, members A and B, plain user C.
 insert into auth.users (id, email, raw_user_meta_data, email_confirmed_at) values
@@ -74,8 +74,8 @@ select is((select available from public.gear_availability(pg_temp.d(0), pg_temp.
             where item_id = '00000000-0000-0000-0000-0000000000a2'), 2,
   'gear picked up and not returned after its date still occupies a range that includes today');
 select is((select available from public.gear_availability(pg_temp.d(30), pg_temp.d(31))
-            where item_id = '00000000-0000-0000-0000-0000000000a2'), 3,
-  'overdue gear occupies until today, not later dates');
+            where item_id = '00000000-0000-0000-0000-0000000000a2'), 2,
+  'overdue gear keeps occupying later dates until returned');
 
 -- 4. Reserving.
 select lives_ok(
@@ -171,6 +171,9 @@ select lives_ok($$select public.return_gear('00000000-0000-0000-0000-0000000000b
   'the admin returns a member''s overdue gear');
 select is((select incident from public.gear_reservations where id = '00000000-0000-0000-0000-0000000000b9'),
   null, 'an empty incident is stored as null');
+select is((select available from public.gear_availability(pg_temp.d(30), pg_temp.d(31))
+            where item_id = '00000000-0000-0000-0000-0000000000a2'), 3,
+  'once returned, overdue gear frees later dates again');
 select lives_ok($$insert into public.gear_items (name, category, total_qty) values ('Piolet', 'snow', 4)$$,
   'the admin creates items');
 

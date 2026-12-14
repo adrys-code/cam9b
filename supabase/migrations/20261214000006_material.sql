@@ -76,8 +76,9 @@ grant select (id, item_id, user_id, qty, pickup_date, return_date, status, incid
   on public.gear_reservations to authenticated;
 
 -- Units of an item taken in [p_from, p_to] (inclusive). The single definition of occupancy:
--- a reservation not returned nor cancelled occupies from pickup to return, or until today when its
--- return date has passed and the gear is still out.
+-- a reservation not returned nor cancelled occupies from pickup to return; once its return date has
+-- passed (Madrid) and it is still open, it occupies every date from pickup on until it is returned,
+-- since gear that is not back cannot be promised to anyone.
 create function public.gear_used(p_item uuid, p_from date, p_to date) returns int
 language sql stable set search_path = '' as $$
   select coalesce(sum(r.qty), 0)::int
@@ -85,7 +86,7 @@ language sql stable set search_path = '' as $$
    where r.item_id = p_item
      and r.status in ('reserved', 'picked_up')
      and r.pickup_date <= p_to
-     and greatest(r.return_date, (now() at time zone 'Europe/Madrid')::date) >= p_from
+     and (r.return_date >= p_from or r.return_date < (now() at time zone 'Europe/Madrid')::date)
 $$;
 
 -- Free units per item (not archived) for a date range. Members only; anyone else gets no rows.
