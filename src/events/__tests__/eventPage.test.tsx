@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { noPlaces } from '@/test/eventFixtures';
 
 import { useAuth } from '@/auth/AuthProvider';
 import * as api from '@/events/api';
@@ -70,7 +71,7 @@ const outing = {
   created_at: '2026-12-01T00:00:00Z',
   updated_at: '2026-12-01T00:00:00Z',
   minutes_path: null,
-  minutes_text: null,
+  minutes_text: null, ...noPlaces,
 };
 
 function auth(role: 'anon' | 'user' | 'member' | 'admin', userId?: string) {

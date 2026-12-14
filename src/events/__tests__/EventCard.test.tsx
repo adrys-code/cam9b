@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react-native';
+import { noPlaces } from '@/test/eventFixtures';
 
 import { EventCard } from '@/events/EventCard';
 import { GatheringDetail } from '@/events/EventLayouts';
@@ -36,7 +37,7 @@ function event(startsAt: string): EventRow {
     max_places: null,
     cover_path: null,
     minutes_path: null,
-    minutes_text: null,
+    minutes_text: null, ...noPlaces,
     created_by: null,
     created_at: '2026-12-01T00:00:00Z',
     updated_at: '2026-12-01T00:00:00Z',

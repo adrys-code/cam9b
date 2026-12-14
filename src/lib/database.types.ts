@@ -109,14 +109,14 @@ isOneToOne: false
                   ]
                 },"events": {
                   Row: {
-                    "cover_path": string | null,"created_at": string,"created_by": string | null,"description": string,"destination": string,"difficulty": string,"discipline": string | null,"ends_at": string | null,"gear": string,"id": string,"is_public": boolean,"location": string,"max_places": number | null,"meeting_point": string,"minutes_path": string | null,"minutes_text": string | null,"starts_at": string,"title": string,"type": Database["public"]['Enums']["event_type"],"updated_at": string
+                    "cover_path": string | null,"created_at": string,"created_by": string | null,"description": string,"destination": string,"destination_lat": number | null,"destination_lng": number | null,"difficulty": string,"discipline": string | null,"ends_at": string | null,"gear": string,"id": string,"is_public": boolean,"location": string,"location_lat": number | null,"location_lng": number | null,"max_places": number | null,"meeting_lat": number | null,"meeting_lng": number | null,"meeting_point": string,"minutes_path": string | null,"minutes_text": string | null,"starts_at": string,"title": string,"track_path": string | null,"track_url": string | null,"type": Database["public"]['Enums']["event_type"],"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "cover_path"?: string | null,"created_at"?: string,"created_by"?: string | null,"description"?: string,"destination"?: string,"difficulty"?: string,"discipline"?: string | null,"ends_at"?: string | null,"gear"?: string,"id"?: string,"is_public"?: boolean,"location"?: string,"max_places"?: number | null,"meeting_point"?: string,"minutes_path"?: string | null,"minutes_text"?: string | null,"starts_at": string,"title": string,"type": Database["public"]['Enums']["event_type"],"updated_at"?: string
+                    "cover_path"?: string | null,"created_at"?: string,"created_by"?: string | null,"description"?: string,"destination"?: string,"destination_lat"?: number | null,"destination_lng"?: number | null,"difficulty"?: string,"discipline"?: string | null,"ends_at"?: string | null,"gear"?: string,"id"?: string,"is_public"?: boolean,"location"?: string,"location_lat"?: number | null,"location_lng"?: number | null,"max_places"?: number | null,"meeting_lat"?: number | null,"meeting_lng"?: number | null,"meeting_point"?: string,"minutes_path"?: string | null,"minutes_text"?: string | null,"starts_at": string,"title": string,"track_path"?: string | null,"track_url"?: string | null,"type": Database["public"]['Enums']["event_type"],"updated_at"?: string
                   }
                   Update: {
-                    "cover_path"?: string | null,"created_at"?: string,"created_by"?: string | null,"description"?: string,"destination"?: string,"difficulty"?: string,"discipline"?: string | null,"ends_at"?: string | null,"gear"?: string,"id"?: string,"is_public"?: boolean,"location"?: string,"max_places"?: number | null,"meeting_point"?: string,"minutes_path"?: string | null,"minutes_text"?: string | null,"starts_at"?: string,"title"?: string,"type"?: Database["public"]['Enums']["event_type"],"updated_at"?: string
+                    "cover_path"?: string | null,"created_at"?: string,"created_by"?: string | null,"description"?: string,"destination"?: string,"destination_lat"?: number | null,"destination_lng"?: number | null,"difficulty"?: string,"discipline"?: string | null,"ends_at"?: string | null,"gear"?: string,"id"?: string,"is_public"?: boolean,"location"?: string,"location_lat"?: number | null,"location_lng"?: number | null,"max_places"?: number | null,"meeting_lat"?: number | null,"meeting_lng"?: number | null,"meeting_point"?: string,"minutes_path"?: string | null,"minutes_text"?: string | null,"starts_at"?: string,"title"?: string,"track_path"?: string | null,"track_url"?: string | null,"type"?: Database["public"]['Enums']["event_type"],"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -467,6 +467,9 @@ isOneToOne: false
                            },
 "set_fee_year":
 { Args: { "p_amount_cents": number,"p_year": number }; Returns: undefined
+                           },
+"track_event_id":
+{ Args: { "p_name": string }; Returns: string
                            }
           }
           Enums: {
