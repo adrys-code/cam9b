@@ -212,7 +212,7 @@ describe('EventForm', () => {
     await render(<EventForm initialKind="sortida" onSubmit={jest.fn()} />);
     await fireEvent.press(screen.getByRole('radio', { name: 'Oficial' }));
     expect(screen.getByText('Detalls de la sortida')).toBeTruthy();
-    for (const l of ['Distància (km)', 'Desnivell positiu (m)', 'Durada', 'Nivell físic i tècnic', 'Preu socis', 'Preu no socis', 'Transport', 'Guia']) {
+    for (const l of ['Distància (km)', 'Desnivell positiu (m)', 'Durada', 'Nivell físic i tècnic', 'Preu socis (€)', 'Preu no socis (€)', 'Transport', 'Guia']) {
       expect(label(l)).toBeTruthy();
     }
     expect(screen.getByText('Què cal portar')).toBeTruthy();
@@ -238,7 +238,7 @@ describe('EventForm', () => {
     await fireEvent.changeText(label('Desnivell positiu (m)'), '1100');
     await fireEvent.changeText(label('Durada'), '6 h');
     await fireEvent.changeText(label('Guia'), 'Anna');
-    await fireEvent.changeText(label('Preu socis'), 'Gratuït');
+    await fireEvent.changeText(label('Preu socis (€)'), 'Gratuït');
     await fireEvent.press(screen.getByRole('button', { name: 'Afegeix un pas' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Afegeix un pas' }));
     await fireEvent.changeText(label('Hora del pas 1'), '07:00');

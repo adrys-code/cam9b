@@ -20,11 +20,11 @@ import { Lead } from '@/ui/Text';
 import { coverUrl } from './api';
 import { dayParts, formatEventDate, shortDate, timeRange, utcToMadridParts } from './dates';
 import { EventCard } from './EventCard';
-import { catalogKeyOf, gearLabel } from './gearCatalog';
+import { catalogKeyOf, gearLabel, sortGearByLabel } from './gearCatalog';
 import type { Lending } from './gearLending';
 import { PlaceFact } from './PlaceFact';
 import { placeOfRow } from './places';
-import { gearItems, itineraryItems, outingStats, placeOf, placesInfo, splitTitle } from './presentation';
+import { formatPrice, gearItems, itineraryItems, outingStats, placeOf, placesInfo, splitTitle } from './presentation';
 import { hasTrackSection, TrackSection } from './TrackSection';
 import { useNowYear } from './useNowYear';
 import { isOuting, type EventCounts, type EventRow } from './types';
@@ -86,7 +86,7 @@ export function OutingDetail({
   const [titleA, titleB] = splitTitle(event.title);
   const place = placeOf(event);
   const places = placesInfo(event.max_places, counts.accepted);
-  const gear = gearItems(event.gear);
+  const gear = sortGearByLabel(gearItems(event.gear), t, lang);
   const itinerary = itineraryItems(event.itinerary);
   const lendingFor = (token: string) => {
     const key = catalogKeyOf(token);
@@ -98,8 +98,8 @@ export function OutingDetail({
     { label: t('events.page.level'), value: event.level_notes },
     { label: t('events.page.transport'), value: event.transport },
     { label: t('events.page.guide'), value: event.guide },
-    { label: t('events.page.priceMember'), value: event.price_member },
-    { label: t('events.page.priceGuest'), value: event.price_guest },
+    { label: t('events.page.priceMember'), value: event.price_member && formatPrice(event.price_member, t) },
+    { label: t('events.page.priceGuest'), value: event.price_guest && formatPrice(event.price_guest, t) },
   ].filter((f): f is { label: string; value: string } => !!f.value?.trim());
   const activity = event.discipline ? t(`events.page.disciplines.${event.discipline}`, { defaultValue: event.discipline }) : t(`events.types.${event.type}`);
   const status = past ? t('sortides.done') : places?.full ? t('events.page.waitlist') : t('events.page.open');

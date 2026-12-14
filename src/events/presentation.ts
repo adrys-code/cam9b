@@ -95,3 +95,15 @@ export function splitTitle(title: string): [string, string] {
   const [a, ...b] = title.split(': ');
   return b.length ? [a, b.join(': ')] : [title, ''];
 }
+
+/**
+ * A price as typed in the form (free text): a bare amount ("5", "12,5") reads in euros ("5 €",
+ * "12,50 €") and 0 as free; anything else ("5 €", "Gratuït", "10 € + bus") stays as typed.
+ */
+export function formatPrice(value: string, t: T): string {
+  const v = value.trim();
+  if (!/^\d+([.,]\d{1,2})?$/.test(v)) return v;
+  const n = Number(v.replace(',', '.'));
+  if (n === 0) return t('events.page.free');
+  return `${Number.isInteger(n) ? String(n) : n.toFixed(2).replace('.', ',')} €`;
+}
