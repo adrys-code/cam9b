@@ -7,6 +7,7 @@ import { hasRole, useAuth } from '@/auth/AuthProvider';
 import { useLoader } from '@/lib/useLoader';
 import { GearError, getAvailability, listItems, listMyReservations, reserveGear } from '@/material/api';
 import { isValidDay, useMadridToday } from '@/material/dates';
+import { groupByCategory } from '@/material/group';
 import { ItemCard } from '@/material/ItemCard';
 import { MyReservations } from '@/material/MyReservations';
 import { ReserveForm } from '@/material/ReserveForm';
@@ -149,6 +150,44 @@ function MemberMaterial() {
   const columns = gridColumns(useViewportWidth(), MAX_WIDTH, CARD_MIN);
   const list = items && 'value' in items ? items.value.filter((i) => filter === 'all' || i.category === filter) : [];
 
+  const renderRows = (cards: GearItem[]) =>
+    rowsOf(cards, columns).map((row) => {
+      const openHere = row.find((item) => openItem === item.id && !!range && !!free && (free[item.id] ?? 0) > 0);
+      return (
+        <Fragment key={row[0].id}>
+          <View style={styles.row}>
+            {row.map((item) => (
+              <View key={item.id} style={[styles.cell, { width: `${100 / columns}%` }]}>
+                <ItemCard
+                  item={item}
+                  availableNow={freeNow ? (freeNow[item.id] ?? 0) : undefined}
+                  available={free ? (free[item.id] ?? 0) : undefined}
+                  range={range ? { from, to } : null}
+                  blockedKey={blockedKey(item)}
+                  open={openHere?.id === item.id}
+                  onReserve={() => openForm(item.id)}
+                />
+              </View>
+            ))}
+          </View>
+          {/* The form opens under the item's row: the small cards have no room for it. */}
+          {openHere && free ? (
+            <View style={styles.formPanel}>
+              <ReserveForm
+                key={`${openHere.id}|${range}`}
+                itemName={openHere.name}
+                max={free[openHere.id] ?? 0}
+                from={from}
+                to={to}
+                onSubmit={(qty) => reserve(openHere, qty)}
+                onCancel={() => setOpenItem(null)}
+              />
+            </View>
+          ) : null}
+        </Fragment>
+      );
+    });
+
   return (
     <Screen maxWidth={MAX_WIDTH}>
       <Title aria-level={1}>{t('material.title')}</Title>
@@ -196,42 +235,17 @@ function MemberMaterial() {
       ) : (
         <View style={styles.grid}>
           {!range ? <Notice>{t('material.needDates')}</Notice> : null}
-          {rowsOf(list, columns).map((row) => {
-            const openHere = row.find((item) => openItem === item.id && !!range && !!free && (free[item.id] ?? 0) > 0);
-            return (
-              <Fragment key={row[0].id}>
-                <View style={styles.row}>
-                  {row.map((item) => (
-                    <View key={item.id} style={[styles.cell, { width: `${100 / columns}%` }]}>
-                      <ItemCard
-                        item={item}
-                        availableNow={freeNow ? (freeNow[item.id] ?? 0) : undefined}
-                        available={free ? (free[item.id] ?? 0) : undefined}
-                        range={range ? { from, to } : null}
-                        blockedKey={blockedKey(item)}
-                        open={openHere?.id === item.id}
-                        onReserve={() => openForm(item.id)}
-                      />
-                    </View>
-                  ))}
+          {filter === 'all'
+            ? // The whole inventory: one section per category, in the club's order.
+              groupByCategory(list).map((g) => (
+                <View key={g.category} style={styles.section}>
+                  <Title aria-level={2} style={styles.sectionTitle}>
+                    {t(`material.categories.${g.category}`)}
+                  </Title>
+                  {renderRows(g.items)}
                 </View>
-                {/* The form opens under the item's row: the small cards have no room for it. */}
-                {openHere && free ? (
-                  <View style={styles.formPanel}>
-                    <ReserveForm
-                      key={`${openHere.id}|${range}`}
-                      itemName={openHere.name}
-                      max={free[openHere.id] ?? 0}
-                      from={from}
-                      to={to}
-                      onSubmit={(qty) => reserve(openHere, qty)}
-                      onCancel={() => setOpenItem(null)}
-                    />
-                  </View>
-                ) : null}
-              </Fragment>
-            );
-          })}
+              ))
+            : renderRows(list)}
         </View>
       )}
     </Screen>
@@ -241,6 +255,8 @@ function MemberMaterial() {
 const styles = StyleSheet.create({
   block: { gap: space.sm },
   h2: { fontSize: 24 },
+  section: { gap: CARD_GAP },
+  sectionTitle: { fontSize: 20, marginTop: space.sm },
   grid: { gap: CARD_GAP },
   row: { flexDirection: 'row', marginHorizontal: -CARD_GAP / 2 },
   cell: { paddingHorizontal: CARD_GAP / 2 },

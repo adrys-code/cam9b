@@ -301,3 +301,20 @@ it('offers pick-up and cancel for a reservation and flags overdue ones', async (
   await fireEvent.press(screen.getByRole('button', { name: 'Recollit' }));
   await waitFor(() => expect(mocked.pickUp).toHaveBeenCalledWith('r1'));
 });
+
+it('groups the full inventory under one heading per category, in the club order', async () => {
+  auth('member');
+  mocked.listItems.mockResolvedValue([
+    { ...rope, id: 'i2', name: 'Samarreta M', category: 'tshirts', notes: '' },
+    { ...rope, id: 'i3', name: 'Arnès', category: 'climbing', notes: '' },
+    { ...rope, id: 'i4', name: 'Grampons', category: 'snow', notes: '' },
+  ]);
+  await render(<MaterialPage />);
+  await screen.findByText('Arnès');
+  const headings = screen.getAllByRole('header').map((h) => h.props.children);
+  const sections = headings.filter((h) => ['Escalada', 'Neu', 'Samarretes', 'Excursionisme'].includes(h));
+  expect(sections).toEqual(['Escalada', 'Neu', 'Samarretes']);
+  // One category picked: no section headings.
+  await fireEvent.press(within(screen.getByLabelText('Categoria')).getByRole('radio', { name: 'Neu' }));
+  expect(screen.getAllByRole('header').map((h) => h.props.children)).not.toContain('Neu');
+});
