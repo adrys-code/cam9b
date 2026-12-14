@@ -160,7 +160,7 @@ Type scale:
   arrows, Home/End, PageUp/PageDown move the focus (roving tab stop), Enter/space select,
   Escape closes. Each day has the full date as its accessibility label.
 - `TimeField` (`src/ui/TimeField.tsx`) — `'HH:MM'` (24 h). Quick picker: hour grid 00–23, then
-  minutes in 5-minute steps (picking the minute closes it; an off-step minute like 08:07 is
+  minutes in quarter-hour steps (00, 15, 30, 45) (picking the minute closes it; an off-step minute like 08:07 is
   kept when only the hour changes).
 - Pickers open in `PickerPopover` (`src/ui/PickerPopover.tsx`): a popover anchored under the
   field on wide web (measured on open, flips above when there is no room), a bottom sheet over
