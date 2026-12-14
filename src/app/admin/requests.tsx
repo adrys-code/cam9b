@@ -54,7 +54,7 @@ export default function RequestsScreen() {
 }
 
 const styles = StyleSheet.create({
-  card: { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1, borderRadius: radius.md, padding: 16, gap: 6 },
+  card: { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1, borderRadius: radius.panel, padding: 16, gap: 6 },
   name: { fontFamily: fonts.bodySemiBold },
   sub: { color: colors.sub },
   actions: { flexDirection: 'row', gap: 8, flexWrap: 'wrap', marginTop: 8 },

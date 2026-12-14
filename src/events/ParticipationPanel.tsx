@@ -2,7 +2,7 @@ import { router, type Href } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Platform, StyleSheet, Text, View } from 'react-native';
 
-import { colors, fonts, space, tracking } from '@/theme/tokens';
+import { colors, fonts, radius, space, tracking } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
 import { ExternalLink } from '@/ui/ExternalLink';
 import { MonoLabel } from '@/ui/MonoLabel';
@@ -85,6 +85,6 @@ const styles = StyleSheet.create({
   wrap: { gap: 10 },
   statusRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm, paddingBottom: 4 },
   status: { fontFamily: fonts.monoMedium, fontSize: 12, letterSpacing: tracking(12, 0.12), textTransform: 'uppercase' },
-  group: { padding: space.md, gap: 6, backgroundColor: colors.paper, borderWidth: 1, borderColor: colors.ink },
+  group: { padding: space.md, gap: 6, backgroundColor: colors.paper, borderWidth: 1, borderColor: colors.ink, borderRadius: radius.panel },
   groupLink: { fontFamily: fonts.bodySemiBold, fontSize: 15, color: colors.ink, textDecorationLine: 'underline' },
 });

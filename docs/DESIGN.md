@@ -60,8 +60,12 @@ Type scale:
   `radius.card` (12 px, with `overflow: 'hidden'`) for small cards (`MemberCard`, `ItemCard`;
   frame in `smallCardStyle` from `src/ui/SmallCard.ts`),
   `radius.media` (12 px, with `overflow: 'hidden'`) for photos and maps (photo cards, galleries,
-  the Instagram grid, event covers, every Google and Leaflet map), `0` for panels and full-bleed
-  heroes (`PhotoHero` runs edge to edge). **No shadows.**
+  the Instagram grid, event covers, every Google and Leaflet map), `radius.panel` (12 px) for every
+  bordered box: the detail-page `Aside` (with `overflow: 'hidden'`, so its rows and maps clip to the
+  corners; on phones too, where it stacks under the main column), `Card`, the login box
+  (`Screen card`), the participation groups inside the aside, organizer/admin/reservation/form
+  cards. A new bordered box uses `radius.panel` (or `Card`). `0` only for full-bleed bands and
+  heroes (`PageHero` runs edge to edge). **No shadows.**
 - Rules are 1 px ink (`colors.ink`); list separators use `colors.hairline`.
 - `space.*` for gaps; `layout.maxWidth` 1480; gutter `clamp(20, 4vw, 56)`; section padding
   `clamp(80, 10vw, 140)`.
@@ -91,9 +95,9 @@ Type scale:
 ### Text
 
 - `Headline` — the two-line title on every page and band: `line1` condensed uppercase,
-  `line2` serif italic accent. Sizes: `hero` (home, compact), `page` (archive pages), `section`
-  (home sections), `band` (dark/mustard bands), `detail` (event/outing pages), `cta`,
-  `small` (login box, panels). `tone` = background it sits on (`paper`, `ink`, `mustard`).
+  `line2` serif italic accent. Sizes: `hero` (photo page tops, picked by `PageHero`), `page`
+  (title-only page tops, picked by `PageHeader`), `section` (home sections), `band` (dark/mustard
+  bands), `cta`, `small` (login box, panels). Pages never pass `hero`/`page` themselves. `tone` = background it sits on (`paper`, `ink`, `mustard`).
 - `MonoLabel` — eyebrows, field labels, meta. Section eyebrows are written `(LABEL)`.
 - `Title`, `Body`, `Lead`, `Notice` (`src/ui/Text.tsx`) — screen title, running text,
   serif lead paragraph, info/error/success message.
@@ -154,8 +158,8 @@ Type scale:
 - `Card` — plain bordered panel (square, 1 px ink). Keep it minimal.
 - `PhotoCard` — image card linking somewhere (archive grids, "more" rows): rounded photo (`radius.media`), optional
   badge and eyebrow, condensed title.
-- `PhotoHero` + `Scrim` — full-bleed photo header with a dark gradient for legible text.
-  With no photo, use an ink band instead; never invent an image.
+- `PageHero` / `PageHeader` — the top of every page, see "Page tops" below. `Scrim` is the dark
+  gradient behind hero text (stops in `pageTop.heroScrim`).
 - `EventCard` (`src/events/EventCard.tsx`) — event row (`list`, `home`, `compact`).
   `MonthGroups` groups rows under serif month headers.
 
@@ -326,14 +330,37 @@ Type scale:
 - Photos: only `public/seed/*`, `public/activities/*` and uploaded covers/report photos.
   Named photos live in `src/public/sitePhotos.ts`. No stock images.
 
+## Page tops (global rule)
+
+**Every page top uses `PageHero` or `PageHeader` (`src/ui/PageTop.tsx`); their sizes come from
+`pageTop` in `src/theme/tokens.ts`.** Change a token there and every page follows. No page sets its
+own hero height, top padding or headline size.
+
+- `PageHero` — photo top of the home, event pages (outings and meetings/events) and crònica pages.
+  Min height `clamp(420, 50vh, 560)` of the window height (`pageTop.heroMinHeight`): about half a
+  900 px desktop window, never full screen; on a 390×844 phone the next band peeks in. It is a min
+  height with the content in flow, so long titles grow it instead of clipping. Paddings
+  `heroPadTop` / `heroPadBottom`, row gap `heroGap`, scrim `heroScrim`, headline `hero`. Slots:
+  `top` (back link + place), `eyebrow` (chips / mono label), `title`, `children` (intro, CTAs, date
+  line), `aside` (date tab or big date: beside the text on wide screens, below it on phones) and
+  `decoration` (the home's rotated logo, absolutely positioned). No photo → ink band with the same
+  slots and no min height. Meetings/events put their cover photo behind the hero and the mustard
+  date tab in `aside`; without a cover, the logo and the outlined big date.
+- `PageHeader` — title-only top of list and text pages (`/sortides`, `/calendari`,
+  `/esdeveniments`, `/privacitat`): optional mono eyebrow, `page` headline, optional `action` on the
+  right (wraps under on phones), paddings `headerPadTop` / `headerPadBottom`, `maxWidth` for text
+  columns. One view, so a sticky filter bar can follow it (`stickyHeaderIndices`).
+- Form, account and admin pages (`Screen` + `Title`: `/material`, `/admin/*`, profile, editors)
+  keep their compact title inside the column; they have no band.
+
 ## Page patterns
 
-- **Archive / list page** (`/sortides`, `/esdeveniments`, `/calendari`): `Page` → section with
-  `MonoLabel` eyebrow + `Headline size="page"` → optional `StatsStrip` → filters
+- **Archive / list page** (`/sortides`, `/esdeveniments`, `/calendari`): `Page` → `PageHeader`
+  (eyebrow + title + optional action) → optional `StatsStrip` → filters
   (`SegmentedChoice inline`) → rows (`EventCard`/`MonthGroups`) or a `PhotoCard` grid →
   ink band linking related archives.
-- **Detail page** (`/events/[id]`, `/sortides/[id]`): `PhotoHero` (or ink band) with chips and
-  `Headline size="detail"` → `StatsStrip` of known facts → `DetailBody` with `Block`s and an
+- **Detail page** (`/events/[id]`, `/sortides/[id]`): `PageHero` (photo or ink band) with chips
+  → `StatsStrip` of known facts → `DetailBody` with `Block`s and an
   `Aside` (places, facts, actions) → "more" row of `PhotoCard`s or compact `EventCard`s.
 - **Form / account page** (auth, profile, membership, admin, editors): `Screen` (use `card`
   for single-purpose auth forms) → `MonoLabel` + `Headline size="small"` or `Title` →
