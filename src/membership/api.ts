@@ -1,0 +1,110 @@
+import type { Database } from '@/lib/database.types';
+import { supabase } from '@/lib/supabase';
+
+export type MembershipRequest = Database['public']['Tables']['membership_requests']['Row'];
+export type MemberRow = Pick<
+  Database['public']['Tables']['profiles']['Row'],
+  'id' | 'full_name' | 'phone' | 'avatar_path' | 'is_federated' | 'licence_expires_on' | 'role'
+>;
+
+export class MembershipError extends Error {
+  constructor(public readonly key: string) {
+    super(key);
+    this.name = 'MembershipError';
+  }
+}
+
+type NotifyKind = 'new_request' | 'approved' | 'rejected';
+
+// Emails are best-effort: the database state is the source of truth.
+async function notify(requestId: string, kind: NotifyKind): Promise<void> {
+  try {
+    await supabase.functions.invoke('notify-membership', { body: { requestId, kind } });
+  } catch {
+    // ignore
+  }
+}
+
+function raise(error: { code?: string; message?: string } | null): void {
+  if (!error) return;
+  if (error.code === '23505') throw new MembershipError('membership.errors.alreadyPending');
+  if (error.message?.includes('last admin')) throw new MembershipError('admin.errors.lastAdmin');
+  if (error.message?.includes('not authorized')) throw new MembershipError('admin.errors.notAuthorized');
+  throw new MembershipError('common.error');
+}
+
+export async function submitMembershipRequest(input: {
+  fullName: string;
+  phone: string;
+  isFederated: boolean;
+  motivation: string;
+}): Promise<void> {
+  const { data: auth } = await supabase.auth.getUser();
+  if (!auth.user) throw new MembershipError('common.error');
+  const { data, error } = await supabase
+    .from('membership_requests')
+    .insert({
+      user_id: auth.user.id,
+      full_name: input.fullName,
+      phone: input.phone,
+      is_federated: input.isFederated,
+      motivation: input.motivation,
+    })
+    .select('id')
+    .single();
+  raise(error);
+  if (data) await notify(data.id, 'new_request');
+}
+
+export async function getMyLatestRequest(userId: string): Promise<MembershipRequest | null> {
+  const { data } = await supabase
+    .from('membership_requests')
+    .select('*')
+    .eq('user_id', userId)
+    .order('created_at', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  return data ?? null;
+}
+
+export async function listPendingRequests(): Promise<MembershipRequest[]> {
+  const { data, error } = await supabase
+    .from('membership_requests')
+    .select('*')
+    .eq('status', 'pending')
+    .order('created_at', { ascending: true });
+  raise(error);
+  return data ?? [];
+}
+
+export async function approveRequest(id: string): Promise<void> {
+  const { error } = await supabase.rpc('approve_membership', { request_id: id });
+  raise(error);
+  await notify(id, 'approved');
+}
+
+export async function rejectRequest(id: string): Promise<void> {
+  const { error } = await supabase.rpc('reject_membership', { request_id: id });
+  raise(error);
+  await notify(id, 'rejected');
+}
+
+export async function listMembers(): Promise<MemberRow[]> {
+  const { data, error } = await supabase
+    .from('profiles')
+    .select('id, full_name, phone, avatar_path, is_federated, licence_expires_on, role')
+    .in('role', ['member', 'admin'])
+    .order('full_name');
+  raise(error);
+  return data ?? [];
+}
+
+export async function removeMember(userId: string): Promise<void> {
+  const { error } = await supabase.rpc('remove_member', { user_id: userId });
+  raise(error);
+}
+
+export async function setAdmin(userId: string, value: boolean): Promise<void> {
+  const { error } = await supabase.rpc('set_admin', { user_id: userId, value });
+  raise(error);
+}

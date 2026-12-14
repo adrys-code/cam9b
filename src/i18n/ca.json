@@ -82,5 +82,35 @@
       "licenceDate": "Escriu una data vàlida (AAAA-MM-DD).",
       "avatar": "No s'ha pogut pujar la foto."
     }
+  },
+  "membership": {
+    "title": "Fer-me soci",
+    "intro": "Omple la sol·licitud i l'administració del club la revisarà.",
+    "motivation": "Per què vols fer-te soci?",
+    "submit": "Envia la sol·licitud",
+    "pending": "La teva sol·licitud està pendent de revisió.",
+    "rejected": "La teva última sol·licitud no s'ha acceptat. Pots tornar-la a enviar.",
+    "alreadyMember": "Ja ets soci del club.",
+    "errors": {
+      "alreadyPending": "Ja tens una sol·licitud pendent."
+    }
+  },
+  "admin": {
+    "requestsTitle": "Sol·licituds de soci",
+    "membersTitle": "Socis",
+    "noRequests": "No hi ha sol·licituds pendents.",
+    "approve": "Aprovar",
+    "reject": "Rebutjar",
+    "remove": "Treure de soci",
+    "makeAdmin": "Fer admin",
+    "removeAdmin": "Treure admin",
+    "confirmRemove": "Segur que vols treure {{name}} de soci?",
+    "federated": "Federat/da",
+    "notFederated": "No federat/da",
+    "requestedOn": "Sol·licitat el {{date}}",
+    "errors": {
+      "lastAdmin": "No pots treure l'últim administrador.",
+      "notAuthorized": "No tens permís per fer això."
+    }
   }
 }

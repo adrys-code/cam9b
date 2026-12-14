@@ -82,5 +82,35 @@
       "licenceDate": "Escribe una fecha válida (AAAA-MM-DD).",
       "avatar": "No se ha podido subir la foto."
     }
+  },
+  "membership": {
+    "title": "Hacerme socio",
+    "intro": "Rellena la solicitud y la administración del club la revisará.",
+    "motivation": "¿Por qué quieres hacerte socio?",
+    "submit": "Enviar la solicitud",
+    "pending": "Tu solicitud está pendiente de revisión.",
+    "rejected": "Tu última solicitud no se ha aceptado. Puedes volver a enviarla.",
+    "alreadyMember": "Ya eres socio del club.",
+    "errors": {
+      "alreadyPending": "Ya tienes una solicitud pendiente."
+    }
+  },
+  "admin": {
+    "requestsTitle": "Solicitudes de socio",
+    "membersTitle": "Socios",
+    "noRequests": "No hay solicitudes pendientes.",
+    "approve": "Aprobar",
+    "reject": "Rechazar",
+    "remove": "Quitar de socio",
+    "makeAdmin": "Hacer admin",
+    "removeAdmin": "Quitar admin",
+    "confirmRemove": "¿Seguro que quieres quitar a {{name}} de socio?",
+    "federated": "Federado/a",
+    "notFederated": "No federado/a",
+    "requestedOn": "Solicitado el {{date}}",
+    "errors": {
+      "lastAdmin": "No puedes quitar al último administrador.",
+      "notAuthorized": "No tienes permiso para hacer esto."
+    }
   }
 }
