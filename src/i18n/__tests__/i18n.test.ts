@@ -92,4 +92,15 @@ describe('setLanguage', () => {
     expect(await AsyncStorage.getItem(i18n.LANGUAGE_STORAGE_KEY)).toBe('es');
     expect(await i18n.loadStoredLanguage()).toBe('es');
   });
+
+  it('does not re-render the app when the language is already the one asked for', async () => {
+    const i18n = require('../index');
+    await i18n.setLanguage('ca');
+    const changed = jest.fn();
+    i18next.on('languageChanged', changed);
+    await i18n.setLanguage('ca');
+    i18next.off('languageChanged', changed);
+    expect(changed).not.toHaveBeenCalled();
+    expect(await AsyncStorage.getItem(i18n.LANGUAGE_STORAGE_KEY)).toBe('ca');
+  });
 });

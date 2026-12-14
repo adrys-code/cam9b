@@ -47,7 +47,9 @@ let chosen = false;
 /** Switches the language and remembers it (localStorage on web) for the next visit. */
 export async function setLanguage(lang: Language): Promise<void> {
   chosen = true;
-  await i18next.changeLanguage(lang);
+  // changeLanguage re-renders every translated component even for the same language; the
+  // profile is reloaded on each auth event (token refreshes included).
+  if (i18next.language !== lang) await i18next.changeLanguage(lang);
   await AsyncStorage.setItem(LANGUAGE_STORAGE_KEY, lang);
 }
 
