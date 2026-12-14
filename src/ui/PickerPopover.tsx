@@ -37,8 +37,10 @@ export function usePicker() {
 
   const hide = () => {
     setOpen(false);
-    // Give the keyboard focus back to the field it came from.
-    if (Platform.OS === 'web') (triggerRef.current as unknown as { focus?: () => void } | null)?.focus?.();
+    // Give the keyboard focus back to the field it came from, once the modal (and its focus trap) is gone.
+    if (Platform.OS === 'web') {
+      setTimeout(() => (triggerRef.current as unknown as { focus?: () => void } | null)?.focus?.(), 0);
+    }
   };
 
   return { triggerRef, open, anchor: wide ? anchor : null, show, hide };
@@ -113,13 +115,15 @@ export function PickerPopover({
 
   let panel: ViewStyle;
   if (anchor) {
-    const left = Math.max(EDGE, Math.min(anchor.x, win.width - width - EDGE));
+    // As wide as the field (up to 400), never narrower than `width`.
+    const w = Math.max(width, Math.min(anchor.width, 400));
+    const left = Math.max(EDGE, Math.min(anchor.x, win.width - w - EDGE));
     const below = win.height - (anchor.y + anchor.height);
     // Not enough room under the field and more above it: open upwards.
     const up = below < estimatedHeight + GAP && anchor.y > below;
     panel = up
-      ? { ...styles.popover, width, left, bottom: win.height - anchor.y + GAP }
-      : { ...styles.popover, width, left, top: anchor.y + anchor.height + GAP };
+      ? { ...styles.popover, width: w, left, bottom: win.height - anchor.y + GAP }
+      : { ...styles.popover, width: w, left, top: anchor.y + anchor.height + GAP };
   } else {
     panel = styles.sheet;
   }
