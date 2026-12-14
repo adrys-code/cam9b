@@ -104,9 +104,7 @@ export function PublicFooter() {
     <Section style={{ paddingBottom: 40 }} innerStyle={{ flexDirection: 'row', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
       <Text style={styles.footer}>{`CAM 9B · ${t('common.clubName')}`}</Text>
       <View style={{ flexDirection: 'row', gap: 16 }}>
-        <Link href="/privacitat" asChild>
-          <Text style={[styles.footer, { color: colors.primary }]}>{t('public.privacyLink')}</Text>
-        </Link>
+        <Link href="/privacitat" style={styles.footerLink}>{t('public.privacyLink')}</Link>
         <ExternalLink url={INSTAGRAM_URL} style={[styles.footer, { color: colors.primary }]}>@cam9barris</ExternalLink>
       </View>
     </Section>
@@ -123,4 +121,6 @@ const styles = StyleSheet.create({
   locationName: { fontFamily: fonts.bodySemiBold, fontSize: 20, color: colors.onPrimary, marginTop: 8 },
   mapLink: { fontFamily: fonts.bodySemiBold, fontSize: 16, color: colors.accent, marginTop: 12 },
   footer: { fontFamily: fonts.body, fontSize: 14, color: colors.sub },
+  // One style object, not an array: expo-router's Link writes web styles straight to the <a>.
+  footerLink: { fontFamily: fonts.body, fontSize: 14, color: colors.primary },
 });

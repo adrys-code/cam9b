@@ -56,7 +56,7 @@
     "lint": "expo lint",
     "typecheck": "tsc --noEmit",
     "test": "jest",
-    "export:web": "expo export -p web",
+    "export:web": "expo export -p web && node scripts/fix-web-export.mjs dist && node scripts/check-web-export.mjs dist",
     "db:types": "supabase gen types typescript --local > src/lib/database.types.ts",
     "db:test": "supabase test db",
     "db:reset": "supabase db reset"
