@@ -27,7 +27,7 @@ export function PhotoCard({ href, title, image, badge, eyebrow, aspect = 4 / 5, 
             <Image source={{ uri: image }} style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' }} resizeMode="cover" accessibilityIgnoresInvertColors />
           ) : null}
           {badge ? (
-            <View style={{ position: 'absolute', top: 12, left: 12, backgroundColor: colors.paper, borderRadius: radius.sm, paddingVertical: 6, paddingHorizontal: 10 }}>
+            <View style={{ position: 'absolute', top: 12, left: 12, backgroundColor: colors.paper, borderRadius: radius.control, paddingVertical: 6, paddingHorizontal: 10 }}>
               <MonoLabel size={11} em={0.12}>
                 {badge}
               </MonoLabel>

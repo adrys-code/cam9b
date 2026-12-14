@@ -3,7 +3,7 @@ import { Modal, Platform, Pressable, StyleSheet, Text, View, useWindowDimensions
 import { useTranslation } from 'react-i18next';
 
 import { useWide } from '@/public/useWide';
-import { colors, fonts } from '@/theme/tokens';
+import { colors, fonts, radius } from '@/theme/tokens';
 
 import { fieldError, fieldInput, fieldInputError, fieldLabel } from './TextField';
 
@@ -158,6 +158,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.paper,
     borderWidth: 1,
     borderColor: colors.ink,
+    borderRadius: radius.panel,
     padding: 16,
   },
   sheet: {
@@ -169,6 +170,9 @@ const styles = StyleSheet.create({
     borderLeftWidth: 1,
     borderRightWidth: 1,
     borderColor: colors.ink,
+    // Rises from the bottom edge: only the top corners round.
+    borderTopLeftRadius: radius.panel,
+    borderTopRightRadius: radius.panel,
     paddingHorizontal: 16,
     paddingTop: 20,
     paddingBottom: 28,

@@ -292,7 +292,7 @@ const styles = StyleSheet.create({
   thumb: {
     width: 120,
     height: 120,
-    borderRadius: radius.sm,
+    borderRadius: radius.media,
     backgroundColor: colors.tint,
   },
   remove: {

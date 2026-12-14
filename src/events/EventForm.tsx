@@ -325,7 +325,7 @@ export function EventForm({
 const styles = StyleSheet.create({
   form: { gap: 16 },
   cover: { gap: 8 },
-  coverImage: { width: '100%', aspectRatio: 16 / 9, borderRadius: radius.md, backgroundColor: colors.border },
+  coverImage: { width: '100%', aspectRatio: 16 / 9, borderRadius: radius.media, backgroundColor: colors.border },
   multiline: { minHeight: 120, paddingTop: 12, textAlignVertical: 'top' },
   help: { fontSize: 14, color: colors.sub },
   details: { gap: 16, paddingTop: 16, borderTopWidth: 1, borderTopColor: colors.ink },

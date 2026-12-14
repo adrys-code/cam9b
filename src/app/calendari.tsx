@@ -38,7 +38,7 @@ function cellChip(e: EventRow) {
   return {
     ...base,
     alignSelf: 'stretch' as const,
-    borderRadius: radius.sm,
+    borderRadius: radius.control,
     fontFamily: fonts.bodySemiBold,
     fontSize: 12,
     lineHeight: 15,
@@ -130,6 +130,7 @@ export default function CalendarScreen() {
   const isPastEvent = (e: EventRow) => !!now && new Date(e.starts_at).getTime() < now.ms;
   const weekdays = t('events.calendar.weekdays', { returnObjects: true }) as string[];
   const cellHeight = width >= 900 ? 128 : 84;
+  const weeks = month ? buildMonthGrid(month.year, month.month0) : [];
   const bottomPad = clamp(80, 10, 140, width);
 
   return (
@@ -181,18 +182,20 @@ export default function CalendarScreen() {
             </View>
             <View style={styles.grid}>
               <View style={styles.week}>
-                {weekdays.map((d) => (
-                  <View key={d} style={styles.weekdayCell}>
+                {weekdays.map((d, di) => (
+                  <View key={d} style={[styles.weekdayCell, di === weekdays.length - 1 && styles.lastCol]}>
                     <MonoLabel size={11} em={0.12}>
                       {d}
                     </MonoLabel>
                   </View>
                 ))}
               </View>
-              {buildMonthGrid(month.year, month.month0).map((week, wi) => (
+              {weeks.map((week, wi) => (
                 <View key={wi} style={styles.week}>
                   {week.map((day, di) => {
-                    if (!day) return <View key={`pad-${di}`} style={[styles.day, styles.dayOut, { minHeight: cellHeight }]} />;
+                    // The grid draws the outer frame; cells only draw the inner rules.
+                    const edge = [di === week.length - 1 && styles.lastCol, wi === weeks.length - 1 && styles.lastRow];
+                    if (!day) return <View key={`pad-${di}`} style={[styles.day, ...edge, styles.dayOut, { minHeight: cellHeight }]} />;
                     const isToday = day === now?.today;
                     const items = byDay.get(day) ?? [];
                     return (
@@ -202,7 +205,7 @@ export default function CalendarScreen() {
                         accessibilityLabel={day}
                         accessibilityState={{ selected: day === selected }}
                         onPress={() => setSelected(day)}
-                        style={[styles.day, { minHeight: cellHeight }, isToday && styles.today, day === selected && styles.daySelected]}
+                        style={[styles.day, ...edge, { minHeight: cellHeight }, isToday && styles.today, day === selected && styles.daySelected]}
                       >
                         <Text style={[styles.dayText, isToday && styles.todayText, !!now && day < now.today && styles.dayPast]}>{Number(day.slice(8))}</Text>
                         {items.slice(0, MAX_CHIPS).map((e) => (
@@ -262,7 +265,10 @@ const styles = StyleSheet.create({
   monthTitle: { fontFamily: fonts.serifItalic, color: colors.ink, textAlign: 'center', flexShrink: 1 },
   arrow: { width: 52, height: 52, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', borderColor: colors.ink, borderWidth: 1 },
   arrowText: { fontSize: 20, color: colors.ink },
-  grid: { borderTopWidth: 2, borderTopColor: colors.ink, borderLeftWidth: 1, borderLeftColor: colors.ink },
+  // A table, so a rounded panel: the frame is the grid's, cells draw only the rules between them.
+  grid: { borderWidth: 1, borderTopWidth: 2, borderColor: colors.ink, borderRadius: radius.panel, overflow: 'hidden' },
+  lastCol: { borderRightWidth: 0 },
+  lastRow: { borderBottomWidth: 0 },
   week: { flexDirection: 'row' },
   weekdayCell: { flex: 1, paddingVertical: 10, paddingHorizontal: 8, borderRightWidth: 1, borderBottomWidth: 1, borderColor: colors.ink },
   day: { flex: 1, minWidth: 0, padding: 6, gap: 4, borderRightWidth: 1, borderBottomWidth: 1, borderColor: colors.ink, overflow: 'hidden' },

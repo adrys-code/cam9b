@@ -56,7 +56,11 @@ Type scale:
 
 ### Shape, spacing, layout
 
-- `radius.sm` (2 px) for buttons and inputs, `radius.pill` for chips and pill filters,
+- **Every box has rounded corners.** There is no square radius token: a new box picks one of these.
+- `radius.control` (8 px) for every text input, select/date/time trigger and rectangular button
+  (`Button`, `ButtonLink`, hand-rolled mono buttons like the Wikiloc link), picker cells (calendar
+  days, time options), the event chips inside month-calendar cells, small tags on photos and the
+  place-search result list. `radius.pill` for chips and pill filters,
   `radius.card` (12 px, with `overflow: 'hidden'`) for small cards (`MemberCard`, `ItemCard`;
   frame in `smallCardStyle` from `src/ui/SmallCard.ts`),
   `radius.media` (12 px, with `overflow: 'hidden'`) for photos and maps (photo cards, galleries,
@@ -64,8 +68,17 @@ Type scale:
   bordered box: the detail-page `Aside` (with `overflow: 'hidden'`, so its rows and maps clip to the
   corners; on phones too, where it stacks under the main column), `Card`, the login box
   (`Screen card`), the participation groups inside the aside, organizer/admin/reservation/form
-  cards. A new bordered box uses `radius.panel` (or `Card`). `0` only for full-bleed bands and
-  heroes (`PageHero` runs edge to edge). **No shadows.**
+  cards, option tiles (the "Què vols crear?" `KindChooser` cards), tables (the `/calendari` month
+  grid: the grid draws the frame and clips, cells draw only the inner rules), popovers
+  (`PickerPopover`), dialogs and panels (`PlacePicker` on wide screens), menus (the header account
+  menu: one rounded box, items split by `hairline`), the Wikiloc card and the big date box on
+  outing heroes without a photo. Bottom sheets (`PickerPopover` and `PlacePicker` on phones) round
+  only their top corners; a tab pinned to a rounded corner (the mustard date tab on event covers)
+  rounds only its free inner corner. A new bordered box uses `radius.panel` (or `Card`). Photo
+  thumbnails in forms use `radius.media`.
+- Deliberately square: full-bleed bands and heroes (`PageHero` runs edge to edge), rules and
+  strips (`StatsStrip`, `SubTabs`, filter bars, list separators), the 14 px check squares
+  (`CheckChip`, "Què cal portar") and calendar legend swatches. Circles stay circles. **No shadows.**
 - Rules are 1 px ink (`colors.ink`); list separators use `colors.hairline`.
 - `space.*` for gaps; `layout.maxWidth` 1480; gutter `clamp(20, 4vw, 56)`; section padding
   `clamp(80, 10vw, 140)`.
@@ -114,7 +127,7 @@ Type scale:
 
 - `Button` — every pressable action. Variants: `primary` (ink), `accent`/`mustard`
   (mustard CTA), `outline`, `outlineLight` (on ink), `paper` (on photos), `ghost` (header),
-  `danger`. `compact` for header/inline use; `pill` rounds it (`radius.pill`, compact height)
+  `danger`. Corners `radius.control`. `compact` for header/inline use; `pill` rounds it (`radius.pill`, compact height)
   for the action at the foot of a small card (`ItemCard` "Reservar").
 - `ButtonLink` — the same look as a link (`href`). Use for navigation, not `Button` + router.
 - `BackLink` — "← back" mono link at the top of detail pages.
@@ -162,7 +175,7 @@ Type scale:
   form opens in a `radius.card` panel under the item's row.
 - `StatsStrip` — row of big numerals with mono labels, separated by ink rules. Only show
   stats we actually have; never render a placeholder dash.
-- `Card` — plain bordered panel (square, 1 px ink). Keep it minimal.
+- `Card` — plain bordered panel (`radius.panel`, 1 px ink). Keep it minimal.
 - `PhotoCard` — image card linking somewhere (archive grids, "more" rows): rounded photo (`radius.media`), optional
   badge and eyebrow, condensed title.
 - `PageHero` / `PageHeader` — the top of every page, see "Page tops" below. `Scrim` is the dark
@@ -191,7 +204,8 @@ Type scale:
 
 ### Forms
 
-- `TextField` — mono label above, paper-raised input, 1 px ink border, 2 px radius.
+- `TextField` — mono label above, paper-raised input, 1 px ink border, `radius.control` (8 px).
+  Its `fieldInput` style is the shared input box (date/time triggers, `PickerPopover` fields).
 - `SegmentedChoice` (`src/ui/Choice.tsx`) — pill radio group for filters and choices;
   `inline` puts the label on the same row; options may show a `count`.
   `pillStyle(selected)` from the same file is that pill as one flat style object, for links
@@ -278,8 +292,8 @@ Type scale:
   minutes in quarter-hour steps (00, 15, 30, 45) (picking the minute closes it; an off-step minute like 08:07 is
   kept when only the hour changes).
 - Pickers open in `PickerPopover` (`src/ui/PickerPopover.tsx`): a popover anchored under the
-  field on wide web (measured on open, flips above when there is no room), a bottom sheet over
-  `colors.scrim` on phones and native. Backdrop, Escape and "Tancar" close it; focus returns
+  field on wide web (measured on open, flips above when there is no room; `radius.panel`), a bottom
+  sheet over `colors.scrim` on phones and native (top corners `radius.panel`). Backdrop, Escape and "Tancar" close it; focus returns
   to the field.
 - Ranges (pickup/return, start/end): prefer one `DateRangeField` (as on `/material`). Where two
   `DateField`s remain (e.g. the event form), the end field gets `min` = start, and

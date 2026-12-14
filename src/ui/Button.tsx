@@ -72,7 +72,7 @@ export const buttonStyles = StyleSheet.create({
     minHeight: 48,
     paddingHorizontal: 24,
     paddingVertical: 14,
-    borderRadius: radius.sm,
+    borderRadius: radius.control,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',

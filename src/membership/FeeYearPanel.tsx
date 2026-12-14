@@ -94,6 +94,6 @@ export function FeeYearPanel({
 }
 
 const styles = StyleSheet.create({
-  panel: { backgroundColor: colors.tint, borderRadius: radius.md, padding: space.md, gap: space.sm },
+  panel: { backgroundColor: colors.tint, borderRadius: radius.panel, padding: space.md, gap: space.sm },
   row: { flexDirection: 'row', gap: space.sm, flexWrap: 'wrap', alignItems: 'flex-end' },
 });
