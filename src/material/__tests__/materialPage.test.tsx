@@ -12,6 +12,7 @@ jest.mock('expo-router', () => {
   return {
     Link: ({ children }: { children: unknown }) => <Text>{children}</Text>,
     router: { push: jest.fn() },
+    useLocalSearchParams: () => mockParams,
   };
 });
 
@@ -45,6 +46,7 @@ jest.mock('@/material/api', () => {
   };
 });
 
+let mockParams: Record<string, string> = {};
 const mocked = api as jest.Mocked<typeof api>;
 const useAuthMock = useAuth as jest.Mock;
 
@@ -58,6 +60,7 @@ const rope: GearItem = {
   archived: false,
   created_at: '2026-12-01T00:00:00Z',
   updated_at: '2026-12-01T00:00:00Z',
+  catalog_key: null,
 };
 
 function reservation(over: Partial<GearReservation>): GearReservation {
@@ -139,6 +142,20 @@ it('shows availability once both dates are valid', async () => {
   await setDates('2099-07-01', '2099-07-03');
   expect(await screen.findByText('2 disponibles')).toBeTruthy();
   expect(mocked.getAvailability).toHaveBeenCalledWith('2099-07-01', '2099-07-03');
+});
+
+it('opens with the dates and item from an outing link (/material?item=…&from=…&to=…)', async () => {
+  auth('member');
+  mockParams = { item: 'i1', from: '2099-07-01', to: '2099-07-03' };
+  try {
+    await render(<MaterialPage />);
+    expect(await screen.findByText('2 disponibles')).toBeTruthy();
+    expect(mocked.getAvailability).toHaveBeenCalledWith('2099-07-01', '2099-07-03');
+    expect(screen.getByDisplayValue('2099-07-01')).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Confirmar reserva' })).toBeTruthy();
+  } finally {
+    mockParams = {};
+  }
 });
 
 it('reserves with the chosen quantity and dates', async () => {

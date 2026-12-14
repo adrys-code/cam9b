@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { Alert, type AlertButton } from 'react-native';
+import { NO_OUTING_DETAILS } from '@/test/events';
 
 import { initI18n } from '@/i18n';
 import EditEventScreen from '@/app/events/[id]/edit';
@@ -97,6 +98,95 @@ describe('EventForm', () => {
     await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ difficulty: 'moderate' }), null));
   });
 
+  it('outings get a "Detalls de la sortida" section; meetings do not', async () => {
+    await render(<EventForm initialKind="sortida" onSubmit={jest.fn()} />);
+    await fireEvent.press(screen.getByRole('radio', { name: 'Oficial' }));
+    expect(screen.getByText('Detalls de la sortida')).toBeTruthy();
+    for (const l of ['Distància (km)', 'Desnivell positiu (m)', 'Durada', 'Nivell físic i tècnic', 'Preu socis', 'Preu no socis', 'Transport', 'Guia']) {
+      expect(label(l)).toBeTruthy();
+    }
+    expect(screen.getByText('Què cal portar')).toBeTruthy();
+    expect(screen.getByRole('checkbox', { name: 'Frontal' })).toBeTruthy();
+  });
+
+  it('hides the outing details for a meeting', async () => {
+    await render(<EventForm initialKind="esdeveniment" onSubmit={jest.fn()} />);
+    await fireEvent.press(screen.getByRole('radio', { name: 'Reunió' }));
+    expect(screen.queryByText('Detalls de la sortida')).toBeNull();
+    expect(screen.queryByLabelText('Distància (km)')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Afegeix un pas' })).toBeNull();
+  });
+
+  it('submits the outing details with itinerary rows added and removed', async () => {
+    const onSubmit = jest.fn().mockResolvedValue(undefined);
+    await render(<EventForm initialKind="sortida" onSubmit={onSubmit} />);
+    await fireEvent.press(screen.getByRole('radio', { name: 'Oficial' }));
+    await fireEvent.changeText(label('Títol'), 'Pedraforca');
+    await fireEvent.changeText(label('Data (AAAA-MM-DD)'), '2027-03-14');
+    await fireEvent.changeText(label('Hora (HH:MM)'), '08:00');
+    await fireEvent.changeText(label('Distància (km)'), '12,5');
+    await fireEvent.changeText(label('Desnivell positiu (m)'), '1100');
+    await fireEvent.changeText(label('Durada'), '6 h');
+    await fireEvent.changeText(label('Guia'), 'Anna');
+    await fireEvent.changeText(label('Preu socis'), 'Gratuït');
+    await fireEvent.press(screen.getByRole('button', { name: 'Afegeix un pas' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Afegeix un pas' }));
+    await fireEvent.changeText(label('Hora del pas 1'), '07:00');
+    await fireEvent.changeText(label('Pas 1'), 'Esmorzar');
+    await fireEvent.changeText(label('Hora del pas 2'), '10:00');
+    await fireEvent.changeText(label('Pas 2'), 'Cim');
+    await fireEvent.press(screen.getByRole('button', { name: 'Treu el pas 1' }));
+    expect(screen.queryByLabelText('Pas 2')).toBeNull();
+    expect(screen.getByDisplayValue('Cim')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Publicar' }));
+    await waitFor(() =>
+      expect(onSubmit).toHaveBeenCalledWith(
+        expect.objectContaining({
+          distanceKm: '12,5', elevationGainM: '1100', durationText: '6 h', guide: 'Anna', priceMember: 'Gratuït',
+          itinerary: [{ time: '10:00', text: 'Cim' }],
+        }),
+        null,
+      ),
+    );
+  });
+
+  it('"Què cal portar": picks from the catalog in pick order, with custom items', async () => {
+    const onSubmit = jest.fn().mockResolvedValue(undefined);
+    await render(<EventForm initialKind="sortida" onSubmit={onSubmit} />);
+    await fireEvent.press(screen.getByRole('radio', { name: 'Oficial' }));
+    await fireEvent.changeText(label('Títol'), 'Pedraforca');
+    await fireEvent.changeText(label('Data (AAAA-MM-DD)'), '2027-03-14');
+    await fireEvent.changeText(label('Hora (HH:MM)'), '08:00');
+    await fireEvent.press(screen.getByRole('checkbox', { name: 'Frontal' }));
+    await fireEvent.press(screen.getByRole('checkbox', { name: 'Casc' }));
+    expect(screen.getByRole('checkbox', { name: 'Frontal' }).props.accessibilityState).toMatchObject({ checked: true });
+    await fireEvent.press(screen.getByRole('checkbox', { name: 'Frontal' }));
+    expect(screen.getByRole('checkbox', { name: 'Frontal' }).props.accessibilityState).toMatchObject({ checked: false });
+    await fireEvent.changeText(label('Afegeix un altre'), '  Corda pròpia ');
+    await fireEvent.press(screen.getByRole('button', { name: 'Afegir' }));
+    expect(label('Afegeix un altre').props.value).toBe('');
+    await fireEvent.changeText(label('Afegeix un altre'), 'Mapa');
+    await fireEvent.press(screen.getByRole('button', { name: 'Afegir' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Treu Corda pròpia' }));
+    expect(screen.queryByRole('button', { name: 'Treu Corda pròpia' })).toBeNull();
+    await fireEvent.press(screen.getByRole('checkbox', { name: 'Crampons' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Publicar' }));
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ gear: '@helmet\nMapa\n@crampons' }), null));
+  });
+
+  it('shows errors for a negative distance and an itinerary time without text', async () => {
+    const onSubmit = jest.fn();
+    await render(<EventForm initialKind="sortida" onSubmit={onSubmit} />);
+    await fireEvent.press(screen.getByRole('radio', { name: 'Oficial' }));
+    await fireEvent.changeText(label('Distància (km)'), '-3');
+    await fireEvent.press(screen.getByRole('button', { name: 'Afegeix un pas' }));
+    await fireEvent.changeText(label('Hora del pas 1'), '07:00');
+    await fireEvent.press(screen.getByRole('button', { name: 'Publicar' }));
+    expect(await screen.findByText('Ha de ser un nombre de quilòmetres, 0 o més.')).toBeTruthy();
+    expect(screen.getByText('Cada pas amb hora necessita un text.')).toBeTruthy();
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
   it('shows the translated error for a blank title', async () => {
     const onSubmit = jest.fn();
     await render(<EventForm initialKind="esdeveniment" onSubmit={onSubmit} />);
@@ -138,6 +228,7 @@ const seeded: EventRow = {
   updated_at: '2026-12-01T00:00:00Z',
   minutes_path: null,
   minutes_text: null,
+  ...NO_OUTING_DETAILS,
 };
 
 describe('edit event screen', () => {
@@ -156,6 +247,32 @@ describe('edit event screen', () => {
     await waitFor(() => expect(updateEvent).toHaveBeenCalledWith('e1', expect.objectContaining({ title: 'Vallibierna' })));
     expect(updateEvent).toHaveBeenCalledWith('e1', expect.not.objectContaining({ cover_path: expect.anything() }));
     expect(router.replace).toHaveBeenCalledWith('/events/e1');
+  });
+
+  it('loads and saves the outing details of an existing outing', async () => {
+    (getEvent as jest.Mock).mockResolvedValue({
+      ...seeded, distance_km: 14.2, elevation_gain_m: 900, guide: 'Anna', itinerary: [{ time: '07:00', text: 'Sortida' }],
+    });
+    await render(<EditEventScreen />);
+    expect(await screen.findByDisplayValue('14,2')).toBeTruthy();
+    expect(screen.getByDisplayValue('900')).toBeTruthy();
+    expect(screen.getByDisplayValue('Sortida')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Desar' }));
+    await waitFor(() =>
+      expect(updateEvent).toHaveBeenCalledWith(
+        'e1',
+        expect.objectContaining({ distance_km: 14.2, elevation_gain_m: 900, guide: 'Anna', itinerary: [{ time: '07:00', text: 'Sortida' }] }),
+      ),
+    );
+  });
+
+  it('loads older free-text gear as custom chips next to catalog picks', async () => {
+    (getEvent as jest.Mock).mockResolvedValue({ ...seeded, gear: 'Crampons vells\n@headlamp' });
+    await render(<EditEventScreen />);
+    expect(await screen.findByRole('button', { name: 'Treu Crampons vells' })).toBeTruthy();
+    expect(screen.getByRole('checkbox', { name: 'Frontal' }).props.accessibilityState).toMatchObject({ checked: true });
+    await fireEvent.press(screen.getByRole('button', { name: 'Desar' }));
+    await waitFor(() => expect(updateEvent).toHaveBeenCalledWith('e1', expect.objectContaining({ gear: 'Crampons vells\n@headlamp' })));
   });
 
   it('deletes the event after confirming and goes to the calendar', async () => {

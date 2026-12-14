@@ -168,6 +168,7 @@ export default function ReportScreen() {
             {member && attendees && attendees.length > 0 ? <Fact label={t('sortides.participants')} value={String(attendees.length)} /> : null}
             {event.destination.trim() ? <Fact label={t('events.page.destination')} value={event.destination} /> : null}
             {event.location.trim() ? <Fact label={t('events.page.location')} value={event.location} /> : null}
+            {event.guide?.trim() ? <Fact label={t('events.page.guide')} value={event.guide.trim()} /> : null}
             <AsideSection last>
               {report.album_url ? (
                 <ExternalLink url={report.album_url} style={linkButton(true)}>

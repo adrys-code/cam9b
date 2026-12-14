@@ -5,10 +5,12 @@ import { useTranslation } from 'react-i18next';
 import { Image, StyleSheet, View } from 'react-native';
 import { z } from 'zod';
 
+import { GEAR_GROUPS } from '@/events/gearCatalog';
 import { pickPhotos } from '@/sortides/photos';
 import { colors, radius, space } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
 import { SegmentedChoice } from '@/ui/Choice';
+import { MonoLabel } from '@/ui/MonoLabel';
 import { Body, Notice } from '@/ui/Text';
 import { TextField } from '@/ui/TextField';
 import { gearPhotoUrl, GearError, uploadGearPhoto } from './api';
@@ -24,6 +26,8 @@ const itemFormSchema = z.object({
     .refine((v) => /^\d+$/.test(v) && Number(v) >= 1, 'material.admin.form.quantityInvalid'),
   notes: z.string(),
   photoPath: z.string().nullable(),
+  // Outing gear catalog entry this item lends (e.g. "iceAxe"), or null.
+  catalogKey: z.string().nullable(),
 });
 
 type ItemFormValues = z.infer<typeof itemFormSchema>;
@@ -48,6 +52,7 @@ export function ItemForm({ userId, item, onSubmit, onCancel }: Props) {
       quantity: item ? String(item.total_qty) : '1',
       notes: item?.notes ?? '',
       photoPath: item?.photo_path ?? null,
+      catalogKey: item?.catalog_key ?? null,
     },
   });
   const photoPath = useWatch({ control, name: 'photoPath' });
@@ -76,6 +81,7 @@ export function ItemForm({ userId, item, onSubmit, onCancel }: Props) {
         total_qty: Number(v.quantity),
         notes: v.notes.trim(),
         photo_path: v.photoPath,
+        catalog_key: v.catalogKey,
       });
     } catch (e) {
       setError(e instanceof GearError ? e.key : 'common.error');
@@ -141,6 +147,25 @@ export function ItemForm({ userId, item, onSubmit, onCancel }: Props) {
           />
         )}
       />
+      <Controller
+        control={control}
+        name="catalogKey"
+        render={({ field }) => (
+          <View style={styles.catalog}>
+            <MonoLabel size={11}>{t('material.admin.form.catalogKey')}</MonoLabel>
+            <Body style={styles.hint}>{t('material.admin.form.catalogKeyHint')}</Body>
+            {GEAR_GROUPS.map((g) => (
+              <SegmentedChoice<string>
+                key={g.key}
+                label={t(`events.gearCatalog.groups.${g.key}`)}
+                options={g.items.map((k) => ({ value: k, label: t(`events.gearCatalog.items.${k}`) }))}
+                value={field.value ?? ''}
+                onChange={(k) => field.onChange(k === field.value ? null : k)}
+              />
+            ))}
+          </View>
+        )}
+      />
       <View style={styles.photoRow}>
         {photo ? (
           <Image source={{ uri: photo }} style={styles.thumb} accessibilityLabel={t('material.admin.form.photo')} />
@@ -183,6 +208,8 @@ const styles = StyleSheet.create({
   },
   heading: { fontWeight: '600' },
   notes: { minHeight: 96, paddingVertical: space.sm },
+  catalog: { gap: space.sm },
+  hint: { fontSize: 14, color: colors.sub },
   photoRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.md },
   thumb: { width: 120, height: 120, borderRadius: radius.sm, backgroundColor: colors.tint },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },

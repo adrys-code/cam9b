@@ -122,6 +122,13 @@ Type scale:
 - `DetailBody` — main column + sticky aside on wide screens, stacked on phones.
 - `Block` — numbered/labelled content section in the main column.
 - `Aside` / `AsideSection` / `Fact` — right column panels and label/value rows.
+- Sortida detail (`OutingDetail` in `src/events/EventLayouts.tsx`): "(0n) Itinerari" rows are a
+  display-font time | body-text step between ink rules; "Què cal portar" is a CSS grid
+  (`repeat(auto-fill, minmax(min(100%, 240px), 1fr))`, column gap 32) of square-check rows, one per
+  gear line, catalog items localized. For members, a row whose catalog key is linked to
+  a lendable item (`gear_items.catalog_key`) adds a `TextLink` "El club en presta · N disponibles"
+  to `/material?item=…&from=…&to=…`. Facts (Trobada, Nivell, Transport, Guia, Socis, No socis) only
+  when set.
 
 ### Forms
 
@@ -131,6 +138,9 @@ Type scale:
   `pillStyle(selected)` from the same file is that pill as one flat style object, for links
   that look like filter pills (e.g. the admin `AdminTabs`).
 - `Toggle` — boolean switch.
+- `CheckChip` (`src/ui/CheckChip.tsx`) — multi-select pill with the design's 14 px square check
+  (ink fill when checked); with `onRemove` it is a removable chip ("×") for custom items. Used by
+  `GearPicker` ("Què cal portar": catalog in `src/events/gearCatalog.ts`, stored as `@key` lines).
 
 ### Site chrome (`src/public/`)
 

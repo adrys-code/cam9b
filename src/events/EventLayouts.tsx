@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { Image, Platform, StyleSheet, Text, View, type ViewStyle } from 'react-native';
 
 import { Logo } from '@/public/Logo';
 import { useViewportWidth } from '@/public/useWide';
@@ -15,12 +15,15 @@ import { PhotoCard } from '@/ui/PhotoCard';
 import { PhotoHero } from '@/ui/PhotoHero';
 import { Cell, Grid, SectionContainer } from '@/ui/Section';
 import { StatsStrip } from '@/ui/StatsStrip';
+import { TextLink } from '@/ui/TextLink';
 import { Lead } from '@/ui/Text';
 
 import { coverUrl } from './api';
-import { dayParts, formatEventDate, shortDate, timeRange } from './dates';
+import { dayParts, formatEventDate, shortDate, timeRange, utcToMadridParts } from './dates';
 import { EventCard } from './EventCard';
-import { gearItems, outingStats, placeOf, placesInfo, splitTitle } from './presentation';
+import { catalogKeyOf, gearLabel } from './gearCatalog';
+import type { Lending } from './gearLending';
+import { gearItems, itineraryItems, outingStats, placeOf, placesInfo, splitTitle } from './presentation';
 import { useNowYear } from './useNowYear';
 import { isOuting, type EventCounts, type EventRow } from './types';
 
@@ -39,6 +42,14 @@ type Common = {
 
 const n = (i: number) => `(0${i})`;
 
+// "Què cal portar" as in the design: CSS grid repeat(auto-fill, minmax(min(100%, 240px), 1fr)),
+// column gap 32 on web; a wrapping row of 240px-basis items on native.
+const gearGrid = (
+  Platform.OS === 'web'
+    ? { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 240px), 1fr))', columnGap: 32 }
+    : { flexDirection: 'row', flexWrap: 'wrap', columnGap: 32 }
+) as unknown as ViewStyle;
+
 function DateBox({ event, lang }: { event: EventRow; lang: 'ca' | 'es' }) {
   const d = dayParts(event.starts_at, lang);
   return (
@@ -52,7 +63,21 @@ function DateBox({ event, lang }: { event: EventRow; lang: 'ca' | 'es' }) {
 }
 
 /** Upcoming or past outing (sortida oficial/privada): photo hero, stats, text blocks, sticky aside. */
-export function OutingDetail({ event, past, counts, lang, actions, extras, more, wikilocUrl }: Common & { wikilocUrl: string | null }) {
+export function OutingDetail({
+  event,
+  past,
+  counts,
+  lang,
+  actions,
+  extras,
+  more,
+  wikilocUrl,
+  lending = {},
+}: Common & {
+  wikilocUrl: string | null;
+  /** Members only: catalog key → what the club lends (free units, /material link). */
+  lending?: Record<string, Lending>;
+}) {
   const { t } = useTranslation();
   const width = useViewportWidth();
   const nowYear = useNowYear();
@@ -60,6 +85,20 @@ export function OutingDetail({ event, past, counts, lang, actions, extras, more,
   const place = placeOf(event);
   const places = placesInfo(event.max_places, counts.accepted);
   const gear = gearItems(event.gear);
+  const itinerary = itineraryItems(event.itinerary);
+  const lendingFor = (token: string) => {
+    const key = catalogKeyOf(token);
+    return key ? lending[key] : undefined;
+  };
+  // The meeting time is the start time: "08:00 · Plaça Major".
+  const meeting = [utcToMadridParts(event.starts_at).time, event.meeting_point.trim()].filter(Boolean).join(' · ');
+  const facts = [
+    { label: t('events.page.level'), value: event.level_notes },
+    { label: t('events.page.transport'), value: event.transport },
+    { label: t('events.page.guide'), value: event.guide },
+    { label: t('events.page.priceMember'), value: event.price_member },
+    { label: t('events.page.priceGuest'), value: event.price_guest },
+  ].filter((f): f is { label: string; value: string } => !!f.value?.trim());
   const activity = event.discipline ? t(`events.page.disciplines.${event.discipline}`, { defaultValue: event.discipline }) : t(`events.types.${event.type}`);
   const status = past ? t('sortides.done') : places?.full ? t('events.page.waitlist') : t('events.page.open');
   let block = 0;
@@ -92,16 +131,33 @@ export function OutingDetail({ event, past, counts, lang, actions, extras, more,
                 <Lead size={clamp(26, 2.6, 38, width)}>{event.description}</Lead>
               </Block>
             ) : null}
+            {itinerary.length ? (
+              <Block label={`${n(++block)} ${t('events.page.itineraryTitle')}`}>
+                <View style={styles.planList}>
+                  {itinerary.map((p, i) => (
+                    <View key={`${i}-${p.time}-${p.text}`} style={styles.planRow}>
+                      <Text style={styles.planTime}>{p.time}</Text>
+                      <Text style={styles.planText}>{p.text}</Text>
+                    </View>
+                  ))}
+                </View>
+              </Block>
+            ) : null}
             {gear.length ? (
               <Block label={`${n(++block)} ${t('events.page.gearTitle')}`}>
-                <Grid gap={32} rowGap={0}>
+                <View style={gearGrid}>
                   {gear.map((g) => (
-                    <Cell key={g} basis={240} style={styles.gearRow}>
+                    <View key={g} style={styles.gearRow} testID="gear-row">
                       <View style={styles.box} />
-                      <Text style={styles.gearText}>{g}</Text>
-                    </Cell>
+                      <View style={styles.gearBody}>
+                        <Text style={styles.gearText}>{gearLabel(g, t)}</Text>
+                        {lendingFor(g) ? (
+                          <TextLink href={lendingFor(g)!.href} label={t('events.page.clubLends', { count: lendingFor(g)!.available })} />
+                        ) : null}
+                      </View>
+                    </View>
                   ))}
-                </Grid>
+                </View>
               </Block>
             ) : null}
             {wikilocUrl ? (
@@ -137,7 +193,10 @@ export function OutingDetail({ event, past, counts, lang, actions, extras, more,
                 ) : null}
               </AsideSection>
             ) : null}
-            {event.meeting_point.trim() ? <Fact label={t('events.page.meetingPoint')} value={event.meeting_point} /> : null}
+            <Fact label={t('events.page.meeting')} value={meeting} />
+            {facts.map((f) => (
+              <Fact key={f.label} label={f.label} value={f.value.trim()} />
+            ))}
             {event.destination.trim() ? <Fact label={t('events.page.destination')} value={event.destination} /> : null}
             {event.location.trim() ? <Fact label={t('events.page.location')} value={event.location} /> : null}
             <AsideSection last>
@@ -275,9 +334,14 @@ const styles = StyleSheet.create({
   heroTop: { flexDirection: 'row', justifyContent: 'space-between', flexWrap: 'wrap', gap: 16 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, flexShrink: 1, maxWidth: '100%' },
   dateLine: { fontFamily: fonts.serif, fontSize: 34, lineHeight: 36, color: colors.ink },
-  gearRow: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: 'rgba(22,41,31,0.25)' },
+  gearRow: { flexBasis: 240, flexGrow: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: 'rgba(22,41,31,0.25)' },
   box: { width: 14, height: 14, borderWidth: 1.5, borderColor: colors.ink },
-  gearText: { flex: 1, fontFamily: fonts.body, fontSize: 17, lineHeight: 24, color: colors.ink },
+  gearBody: { flex: 1, minWidth: 0, gap: 4 },
+  gearText: { fontFamily: fonts.body, fontSize: 17, lineHeight: 24, color: colors.ink },
+  planList: { borderTopWidth: 2, borderTopColor: colors.ink },
+  planRow: { flexDirection: 'row', alignItems: 'baseline', gap: 24, paddingVertical: 18, borderBottomWidth: 1, borderBottomColor: colors.ink },
+  planTime: { width: 96, fontFamily: fonts.display, fontSize: 32, lineHeight: 34, color: colors.ink, textTransform: 'uppercase' },
+  planText: { flex: 1, minWidth: 0, fontFamily: fonts.body, fontSize: 18, lineHeight: 25, color: colors.ink },
   trackLink: {
     alignSelf: 'flex-start',
     fontFamily: fonts.monoMedium,

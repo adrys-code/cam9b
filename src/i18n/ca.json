@@ -245,7 +245,10 @@
       "endTime": "Indica l'hora de finalització.",
       "endBeforeStart": "El final no pot ser abans de l'inici.",
       "maxPlaces": "Les places han de ser un nombre més gran que 0.",
-      "whatsappUrl": "Ha de ser un enllaç de grup de WhatsApp (https://chat.whatsapp.com/…)."
+      "whatsappUrl": "Ha de ser un enllaç de grup de WhatsApp (https://chat.whatsapp.com/…).",
+      "distance": "Ha de ser un nombre de quilòmetres, 0 o més.",
+      "elevation": "Ha de ser un nombre enter de metres, 0 o més.",
+      "itineraryText": "Cada pas amb hora necessita un text."
     },
     "share": {
       "destination": "Destinació",
@@ -362,7 +365,16 @@
       "directions": "Com arribar",
       "alsoTitle": "També",
       "alsoTitleAccent": "al calendari",
-      "addToCalendar": "Afegir al calendari"
+      "addToCalendar": "Afegir al calendari",
+      "itineraryTitle": "Itinerari",
+      "level": "Nivell",
+      "meeting": "Trobada",
+      "transport": "Transport",
+      "guide": "Guia",
+      "priceMember": "Socis",
+      "priceGuest": "No socis",
+      "clubLends_one": "El club en presta · {{count}} disponible",
+      "clubLends_other": "El club en presta · {{count}} disponibles"
     },
     "minutes": {
       "title": "Acta",
@@ -405,7 +417,7 @@
       "location": "Lloc",
       "destination": "Destinació",
       "meetingPoint": "Punt de trobada",
-      "gear": "Material",
+      "gear": "Què cal portar",
       "difficulty": "Dificultat",
       "maxPlaces": "Places màximes",
       "maxPlacesHint": "Deixa-ho buit si no hi ha límit.",
@@ -426,7 +438,29 @@
       "notFound": "Aquest esdeveniment no existeix.",
       "notAllowed": "No pots editar aquest esdeveniment.",
       "delete": "Eliminar l'esdeveniment",
-      "confirmDelete": "Segur que vols eliminar aquest esdeveniment? No es pot desfer."
+      "confirmDelete": "Segur que vols eliminar aquest esdeveniment? No es pot desfer.",
+      "detailsTitle": "Detalls de la sortida",
+      "distance": "Distància (km)",
+      "elevation": "Desnivell positiu (m)",
+      "duration": "Durada",
+      "durationHint": "6 h",
+      "levelNotes": "Nivell físic i tècnic",
+      "levelNotesHint": "Bona forma física, pas de grau II",
+      "itinerary": "Itinerari",
+      "itineraryTime": "Hora del pas {{n}}",
+      "itineraryText": "Pas {{n}}",
+      "addStep": "Afegeix un pas",
+      "removeStep": "Treu el pas {{n}}",
+      "priceMember": "Preu socis",
+      "priceGuest": "Preu no socis",
+      "priceHint": "Gratuït, 5 €…",
+      "transport": "Transport",
+      "transportHint": "Cotxes compartits",
+      "guide": "Guia",
+      "gearCustom": "Afegeix un altre",
+      "gearCustomHint": "Corda de 60 m, mapa…",
+      "gearAdd": "Afegir",
+      "gearRemove": "Treu {{item}}"
     },
     "difficulty": {
       "easy": "Fàcil",
@@ -438,7 +472,56 @@
       "time": "Hora",
       "difficulty": "Dificultat",
       "duration": "Durada",
-      "discipline": "Activitat"
+      "discipline": "Activitat",
+      "distance": "Distància",
+      "elevation": "Desnivell"
+    },
+    "gearCatalog": {
+      "groups": {
+        "clothing": "Roba i calçat",
+        "pack": "Motxilla i nit",
+        "foodWater": "Aigua i menjar",
+        "safety": "Seguretat",
+        "technical": "Tècnic i neu",
+        "documents": "Documents"
+      },
+      "items": {
+        "hikingBoots": "Botes",
+        "trailShoes": "Sabatilles de trail",
+        "windbreaker": "Paravents",
+        "rainJacket": "Impermeable",
+        "fleece": "Polar",
+        "gloves": "Guants",
+        "hat": "Gorra o barret",
+        "backpack": "Motxilla (30/40 L)",
+        "hydrationPack": "Motxilla d'hidratació",
+        "water": "Aigua",
+        "food": "Menjar (fruits secs, dàtils, fruita, barretes…)",
+        "gels": "Gels energètics",
+        "headlamp": "Frontal",
+        "firstAid": "Farmaciola",
+        "sunscreen": "Crema solar",
+        "sunglasses": "Ulleres de sol",
+        "thermalBlanket": "Manta tèrmica",
+        "helmet": "Casc",
+        "harness": "Arnès",
+        "ropes": "Cordes",
+        "slings": "Ferms i cintes",
+        "crampons": "Crampons",
+        "iceAxe": "Piolet",
+        "snowshoes": "Raquetes de neu",
+        "poles": "Bastons",
+        "idCard": "DNI",
+        "federationCard": "Targeta federativa",
+        "thickSocks": "2 parells de mitjons gruixuts",
+        "thermalLayer": "Roba tèrmica",
+        "downJacket": "Plomes / anorac",
+        "winterGloves": "Guants d'hivern",
+        "neckGaiter": "Braga (coll)",
+        "beanie": "Gorro",
+        "sleepingBag": "Sac de dormir o sac de llençol",
+        "gaiters": "Polaines"
+      }
     }
   },
   "sortides": {
@@ -508,7 +591,8 @@
       "invalidDates": "Dates no vàlides: la recollida no pot ser en el passat ni el retorn abans de la recollida.",
       "invalidQuantity": "La quantitat ha de ser com a mínim 1.",
       "invalidState": "Aquesta reserva ja no es pot canviar així.",
-      "archived": "Aquest article està arxivat i no es pot reservar."
+      "archived": "Aquest article està arxivat i no es pot reservar.",
+      "catalogKeyTaken": "Aquest element del catàleg ja està enllaçat a un altre article."
     },
     "categories": {
       "rope": "Cordes",
@@ -543,7 +627,9 @@
         "changePhoto": "Canvia la foto",
         "removePhoto": "Treu la foto",
         "nameRequired": "Posa un nom a l’article.",
-        "quantityInvalid": "La quantitat ha de ser un nombre enter, com a mínim 1."
+        "quantityInvalid": "La quantitat ha de ser un nombre enter, com a mínim 1.",
+        "catalogKey": "Element del catàleg",
+        "catalogKeyHint": "Si l'enllaces a un element de «Què cal portar», les sortides que el demanin diran als socis que el club en presta. Toca'l un altre cop per treure l'enllaç."
       },
       "open": {
         "title": "Reserves obertes",
