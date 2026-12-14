@@ -227,3 +227,12 @@ it('never shows "not found" to a member while the session loads', async () => {
   await act(async () => resolveMember(privateOuting));
   expect(await screen.findByText('Cim secret')).toBeTruthy();
 });
+
+it('shows a rejected participant their status, with no join or leave', async () => {
+  auth('user', 'u1');
+  mocked.getMyStatus.mockResolvedValue('rejected');
+  await render(<EventPage />);
+  expect(await screen.findByText('Rebutjat')).toBeTruthy();
+  expect(screen.queryByRole('button', { name: "M'hi apunto" })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Em dono de baixa' })).toBeNull();
+});
