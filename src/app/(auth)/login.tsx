@@ -1,10 +1,11 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
+import { safeNext } from '@/auth/callback';
 import { authErrorKey } from '@/auth/errors';
 import { GoogleButton } from '@/auth/GoogleButton';
 import { emailRedirectUrl } from '@/auth/oauth';
@@ -20,6 +21,8 @@ import { TextField } from '@/ui/TextField';
 
 export default function LoginScreen() {
   const { t } = useTranslation();
+  // Where to go after logging in, e.g. /membership from "Vull ser soci" (same-site paths only).
+  const next = safeNext(useLocalSearchParams<{ next?: string }>().next);
   const [errorKey, setErrorKey] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
   const { control, handleSubmit, getValues, formState } = useForm<LoginInput>({
@@ -32,7 +35,7 @@ export default function LoginScreen() {
     setInfo(null);
     const { error } = await supabase.auth.signInWithPassword({ email, password });
     if (error) return setErrorKey(authErrorKey(error));
-    router.replace('/');
+    router.replace(next as never);
   });
 
   const resend = async () => {
@@ -90,10 +93,10 @@ export default function LoginScreen() {
       {info ? <Notice tone="success">{info}</Notice> : null}
       <Button label={t('auth.loginButton')} onPress={() => onSubmit()} loading={formState.isSubmitting} />
       <MonoLabel tone="muted" style={{ textAlign: 'center' }}>{t('auth.or')}</MonoLabel>
-      <GoogleButton onError={setErrorKey} />
+      <GoogleButton onError={setErrorKey} next={next} />
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
         <TextLink href="/forgot-password" label={t('auth.forgot')} />
-        <TextLink href="/register" label={t('auth.noAccount')} />
+        <TextLink href={next === '/membership' ? '/register?join=1' : '/register'} label={t('auth.noAccount')} />
       </View>
     </Screen>
   );

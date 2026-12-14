@@ -1,4 +1,4 @@
-import { approveRequest, MembershipError, submitMembershipRequest } from '../api';
+import { approveRequest, MembershipError, notifyPendingRequest, submitMembershipRequest } from '../api';
 import { supabase } from '@/lib/supabase';
 
 jest.mock('@/lib/supabase', () => ({
@@ -56,4 +56,42 @@ it('still succeeds when the notification email fails', async () => {
   (supabase.rpc as jest.Mock).mockResolvedValue({ error: null });
   (supabase.functions.invoke as jest.Mock).mockRejectedValueOnce(new Error('smtp down'));
   await expect(approveRequest('r1')).resolves.toBeUndefined();
+});
+
+describe('notifyPendingRequest (requests created at sign-up by the database)', () => {
+  function mockPending(row: { id: string } | null) {
+    const chain: Record<string, jest.Mock> = {};
+    chain.select = jest.fn(() => chain);
+    chain.eq = jest.fn(() => chain);
+    chain.is = jest.fn(() => chain);
+    chain.limit = jest.fn(() => chain);
+    chain.maybeSingle = jest.fn().mockResolvedValue({ data: row, error: null });
+    (supabase.from as jest.Mock).mockReturnValue(chain);
+    return chain;
+  }
+
+  it('notifies the admins about my pending request that was never announced', async () => {
+    const chain = mockPending({ id: 'r9' });
+    await notifyPendingRequest('u1');
+    expect(supabase.from).toHaveBeenCalledWith('membership_requests');
+    expect(chain.eq).toHaveBeenCalledWith('user_id', 'u1');
+    expect(chain.eq).toHaveBeenCalledWith('status', 'pending');
+    expect(chain.is).toHaveBeenCalledWith('notified_at', null);
+    expect(supabase.functions.invoke).toHaveBeenCalledWith('notify-membership', {
+      body: { requestId: 'r9', kind: 'new_request' },
+    });
+  });
+
+  it('does nothing when there is nothing to announce', async () => {
+    mockPending(null);
+    await notifyPendingRequest('u1');
+    expect(supabase.functions.invoke).not.toHaveBeenCalled();
+  });
+
+  it('never throws', async () => {
+    (supabase.from as jest.Mock).mockImplementation(() => {
+      throw new Error('offline');
+    });
+    await expect(notifyPendingRequest('u1')).resolves.toBeUndefined();
+  });
 });

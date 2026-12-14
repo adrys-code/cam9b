@@ -11,3 +11,8 @@ it('email links always point at the web callback, even from the native app', () 
 it('OAuth on native still returns to the app scheme', () => {
   expect(authRedirectUrl()).toBe('cam9b://auth/callback');
 });
+it('carries a safe next on the OAuth return', () => {
+  expect(authRedirectUrl('/membership')).toBe('cam9b://auth/callback?next=%2Fmembership');
+  expect(authRedirectUrl('/')).toBe('cam9b://auth/callback');
+  expect(authRedirectUrl('//evil.example')).toBe('cam9b://auth/callback');
+});

@@ -106,13 +106,16 @@
   "membership": {
     "title": "Fer-me soci",
     "intro": "Omple la sol·licitud i l'administració del club la revisarà.",
+    "joinIntro": "Crea el compte i envia la sol·licitud en un sol pas. L'administració del club la revisarà.",
+    "joinSent": "Sol·licitud enviada. Confirma el teu correu: t'hem enviat un enllaç per activar el compte.",
     "motivation": "Per què vols fer-te soci?",
     "submit": "Envia la sol·licitud",
     "pending": "La teva sol·licitud està pendent de revisió.",
     "rejected": "La teva última sol·licitud no s'ha acceptat. Pots tornar-la a enviar.",
     "alreadyMember": "Ja ets soci del club.",
     "errors": {
-      "alreadyPending": "Ja tens una sol·licitud pendent."
+      "alreadyPending": "Ja tens una sol·licitud pendent.",
+      "motivationTooLong": "Com a màxim 1000 caràcters."
     },
     "fees": {
       "title": "Quota {{year}}",

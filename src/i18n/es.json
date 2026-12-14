@@ -106,13 +106,16 @@
   "membership": {
     "title": "Hacerme socio",
     "intro": "Rellena la solicitud y la administración del club la revisará.",
+    "joinIntro": "Crea la cuenta y envía la solicitud en un solo paso. La administración del club la revisará.",
+    "joinSent": "Solicitud enviada. Confirma tu correo: te hemos enviado un enlace para activar la cuenta.",
     "motivation": "¿Por qué quieres hacerte socio?",
     "submit": "Enviar la solicitud",
     "pending": "Tu solicitud está pendiente de revisión.",
     "rejected": "Tu última solicitud no se ha aceptado. Puedes volver a enviarla.",
     "alreadyMember": "Ya eres socio del club.",
     "errors": {
-      "alreadyPending": "Ya tienes una solicitud pendiente."
+      "alreadyPending": "Ya tienes una solicitud pendiente.",
+      "motivationTooLong": "Como máximo 1000 caracteres."
     },
     "fees": {
       "title": "Cuota {{year}}",

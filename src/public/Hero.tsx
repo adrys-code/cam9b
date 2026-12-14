@@ -45,7 +45,7 @@ export function Hero() {
               <Button
                 label={t('public.ctaJoin')}
                 variant="outlineLight"
-                onPress={() => router.push(role === 'anon' ? '/register' : '/membership')}
+                onPress={() => router.push(role === 'anon' ? '/register?join=1' : '/membership')}
               />
             )}
           </View>
