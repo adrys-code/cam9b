@@ -2,7 +2,7 @@ import type { TFunction } from 'i18next';
 import { NO_OUTING_DETAILS, NO_PLACES } from '@/test/events';
 
 import { dayParts, durationHours } from '../dates';
-import { chipKindFor, gearItems, itineraryItems, outingMeta, outingStats, placesInfo } from '../presentation';
+import { chipKindFor, formatPrice, gearItems, itineraryItems, outingMeta, outingStats, placesInfo } from '../presentation';
 import type { EventRow } from '../types';
 
 const t = ((k: string, o?: Record<string, unknown>) => (o ? `${k}:${JSON.stringify(o)}` : k)) as unknown as TFunction;
@@ -124,5 +124,22 @@ describe('splitTitle', () => {
     const { splitTitle } = jest.requireActual('../presentation');
     expect(splitTitle('Pedraforca: per la canal: nord')).toEqual(['Pedraforca', 'per la canal: nord']);
     expect(splitTitle('Rocobloc')).toEqual(['Rocobloc', '']);
+  });
+});
+
+describe('formatPrice', () => {
+  const t = ((k: string) => ({ 'events.page.free': 'Gratuït' })[k] ?? k) as unknown as TFunction;
+  it('shows a bare number in euros and 0 as free', () => {
+    expect(formatPrice('5', t)).toBe('5 €');
+    expect(formatPrice(' 12 ', t)).toBe('12 €');
+    expect(formatPrice('12,5', t)).toBe('12,50 €');
+    expect(formatPrice('7.25', t)).toBe('7,25 €');
+    expect(formatPrice('0', t)).toBe('Gratuït');
+    expect(formatPrice('0,00', t)).toBe('Gratuït');
+  });
+  it('keeps any other text as typed (already with €, free text, extras)', () => {
+    expect(formatPrice('5 €', t)).toBe('5 €');
+    expect(formatPrice('Gratuït', t)).toBe('Gratuït');
+    expect(formatPrice('10 € + bus', t)).toBe('10 € + bus');
   });
 });

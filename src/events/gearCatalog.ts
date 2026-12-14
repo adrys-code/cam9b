@@ -7,7 +7,8 @@ import { gearItems } from './presentation';
  * (`events.gearCatalog.items.<key>`). events.gear stores one item per line: a catalog item as
  * `@<key>` (shown in the reader's language), anything else as the organizer typed it.
  */
-// Keys are stored in events.gear: never rename one, only add. Order inside a group is the chip order.
+// Keys are stored in events.gear and gear_items.catalog_key: never rename one, only add. Labels are
+// single items (no quantities or "X o Y"); the UI sorts them alphabetically in the reader's language.
 export const GEAR_GROUPS = [
   {
     key: 'clothing',
@@ -36,12 +37,27 @@ export function gearLabel(token: string, t: TFunction): string {
   return isCatalogToken(token) ? t(`events.gearCatalog.items.${token.slice(1)}`) : token;
 }
 
+/** Alphabetical, in the reader's language (accents and case ignored). */
+const compare = (lang: string) => (a: string, b: string) => a.localeCompare(b, lang, { sensitivity: 'base' });
+
+/** A group's keys in alphabetical order of their labels in `lang` (picker chips, inventory options). */
+export function sortedGearKeys<K extends string>(keys: readonly K[], t: TFunction, lang: string): K[] {
+  const cmp = compare(lang);
+  return [...keys].sort((a, b) => cmp(gearLabel(gearToken(a), t), gearLabel(gearToken(b), t)));
+}
+
+/** A stored gear list (catalog tokens and custom text) in alphabetical order of what the reader sees. */
+export function sortGearByLabel(items: readonly string[], t: TFunction, lang: string): string[] {
+  const cmp = compare(lang);
+  return [...items].sort((a, b) => cmp(gearLabel(a, t), gearLabel(b, t)));
+}
+
 /** Stored text → items, in order. Older free text (lines, or one comma list) becomes custom items. */
 export const parseGear = (text: string): string[] => gearItems(text);
 
 export const serializeGear = (items: string[]): string => items.join('\n');
 
-/** Picks an item (appended, so the list keeps the pick order) or unpicks it. */
+/** Picks an item (appended to the stored list; the page shows it sorted) or unpicks it. */
 export function toggleGear(items: string[], token: string): string[] {
   return items.includes(token) ? items.filter((i) => i !== token) : [...items, token];
 }

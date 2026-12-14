@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { Image, StyleSheet, View } from 'react-native';
 import { z } from 'zod';
 
-import { GEAR_GROUPS } from '@/events/gearCatalog';
+import { GEAR_GROUPS, sortedGearKeys } from '@/events/gearCatalog';
 import { pickPhotos } from '@/sortides/photos';
 import { colors, radius, space } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
@@ -41,7 +41,7 @@ type Props = {
 };
 
 export function ItemForm({ userId, item, onSubmit, onCancel }: Props) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const { control, handleSubmit, setValue, formState } = useForm<ItemFormValues>({
@@ -158,7 +158,7 @@ export function ItemForm({ userId, item, onSubmit, onCancel }: Props) {
               <SegmentedChoice<string>
                 key={g.key}
                 label={t(`events.gearCatalog.groups.${g.key}`)}
-                options={g.items.map((k) => ({ value: k, label: t(`events.gearCatalog.items.${k}`) }))}
+                options={sortedGearKeys(g.items, t, i18n.language).map((k) => ({ value: k, label: t(`events.gearCatalog.items.${k}`) }))}
                 value={field.value ?? ''}
                 onChange={(k) => field.onChange(k === field.value ? null : k)}
               />

@@ -7,14 +7,15 @@ import { CheckChip } from '@/ui/CheckChip';
 import { MonoLabel } from '@/ui/MonoLabel';
 import { TextField } from '@/ui/TextField';
 
-import { addCustomGear, GEAR_GROUPS, gearToken, isCatalogToken, parseGear, serializeGear, toggleGear } from './gearCatalog';
+import { addCustomGear, GEAR_GROUPS, gearToken, isCatalogToken, parseGear, serializeGear, sortedGearKeys, toggleGear } from './gearCatalog';
 
 /**
  * "Què cal portar" in the event form: catalog chips by group plus custom items. `value` is the
- * stored text (one item per line, catalog items as @key); changes keep the pick order.
+ * stored text (one item per line, catalog items as @key); chips are alphabetical in the reader's
+ * language, the stored list keeps the pick order.
  */
 export function GearPicker({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [draft, setDraft] = useState('');
   const items = parseGear(value);
   const custom = items.filter((i) => !isCatalogToken(i));
@@ -33,7 +34,7 @@ export function GearPicker({ label, value, onChange }: { label: string; value: s
             {t(`events.gearCatalog.groups.${g.key}`)}
           </MonoLabel>
           <View style={styles.row}>
-            {g.items.map((k) => {
+            {sortedGearKeys(g.items, t, i18n.language).map((k) => {
               const token = gearToken(k);
               return (
                 <CheckChip

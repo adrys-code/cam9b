@@ -1,6 +1,6 @@
 import { initI18n } from '@/i18n';
 
-import { addCustomGear, catalogKeyOf, GEAR_GROUPS, gearLabel, gearToken, isCatalogToken, parseGear, serializeGear, toggleGear } from '../gearCatalog';
+import { addCustomGear, catalogKeyOf, GEAR_GROUPS, gearLabel, gearToken, isCatalogToken, parseGear, serializeGear, sortedGearKeys, sortGearByLabel, toggleGear } from '../gearCatalog';
 
 const tFor = (lang: 'ca' | 'es') => {
   const i = initI18n(lang);
@@ -29,12 +29,46 @@ describe('gear catalog', () => {
     }
     const ca = tFor('ca');
     const labels = keys.map((k) => gearLabel(gearToken(k), ca));
-    for (const l of ['Motxilla (30/40 L)', 'Sac de dormir o sac de llençol', 'Paravents', 'Plomes / anorac', 'Roba tèrmica', 'Polar',
-      "Guants d'hivern", 'Braga (coll)', 'Gorro', '2 parells de mitjons gruixuts', 'Botes', 'Ulleres de sol', 'Casc', 'Piolet',
-      'Crampons', 'Polaines', 'Bastons', 'Aigua', 'Farmaciola', 'Menjar (fruits secs, dàtils, fruita, barretes…)', 'Frontal']) {
+    for (const l of ['Motxilla', 'Sac de dormir', 'Paravents', 'Jaqueta de plomes', 'Roba tèrmica', 'Polar',
+      "Guants d'hivern", 'Braga de coll', 'Gorro', 'Mitjons gruixuts', 'Botes', 'Ulleres de sol', 'Casc', 'Piolet',
+      'Crampons', 'Polaines', 'Bastons', 'Aigua', 'Farmaciola', 'Menjar', 'Frontal']) {
       expect(labels).toContain(l);
     }
     expect(labels).not.toContain('Tallavents');
+  });
+
+  it('labels each catalog item as one single item: no quantities, sizes, bundles or alternatives', () => {
+    const keys = GEAR_GROUPS.flatMap((g) => g.items);
+    for (const lang of ['ca', 'es'] as const) {
+      const t = tFor(lang);
+      for (const k of keys) {
+        const label = gearLabel(gearToken(k), t);
+        expect({ k, label }).toEqual({ k, label: expect.not.stringMatching(/\d|\bparells?\b|\bpares?\b|\(|\/| o | i | y |…/) });
+      }
+    }
+    expect(gearLabel('@thickSocks', tFor('ca'))).toBe('Mitjons gruixuts');
+    expect(gearLabel('@thickSocks', tFor('es'))).toBe('Calcetines gruesos');
+    initI18n('ca');
+  });
+
+  it("sorts a group's items alphabetically by the reader's language, keeping the keys", () => {
+    const clothing = GEAR_GROUPS.find((g) => g.key === 'clothing')!.items;
+    const ca = tFor('ca');
+    const caLabels = sortedGearKeys(clothing, ca, 'ca').map((k) => gearLabel(gearToken(k), ca));
+    expect(caLabels).toEqual([...caLabels].sort((a, b) => a.localeCompare(b, 'ca')));
+    expect(caLabels.slice(0, 3)).toEqual(['Botes', 'Braga de coll', 'Gorra']);
+    const es = tFor('es');
+    const esKeys = sortedGearKeys(clothing, es, 'es');
+    expect(esKeys.map((k) => gearLabel(gearToken(k), es)).slice(0, 3)).toEqual(['Botas', 'Braga de cuello', 'Calcetines gruesos']);
+    expect([...esKeys].sort()).toEqual([...clothing].sort());
+    initI18n('ca');
+  });
+
+  it('sorts a gear list by label (catalog and custom text together, accents ignored)', () => {
+    const ca = tFor('ca');
+    expect(sortGearByLabel(['@water', 'corda pròpia', '@headlamp', 'Èquip extra', '@helmet'], ca, 'ca')).toEqual([
+      '@water', '@helmet', 'corda pròpia', 'Èquip extra', '@headlamp',
+    ]);
   });
 
   it('gives the catalog key of a token, or null for custom text', () => {

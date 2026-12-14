@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import { NO_OUTING_DETAILS, NO_PLACES } from '@/test/events';
 
 import { useAuth } from '@/auth/AuthProvider';
@@ -315,10 +315,33 @@ it('shows the outing details we have: stats, itinerary, checklist and facts', as
   expect(screen.getByText('Bona forma física')).toBeTruthy();
   expect(screen.getByText('Cotxes compartits')).toBeTruthy();
   expect(screen.getByText('Anna')).toBeTruthy();
-  expect(screen.getByText('Socis')).toBeTruthy();
+  expect(screen.getByText('Preu socis')).toBeTruthy();
   expect(screen.getByText('Gratuït')).toBeTruthy();
-  expect(screen.getByText('No socis')).toBeTruthy();
+  expect(screen.getByText('Preu no socis')).toBeTruthy();
   expect(screen.getByText('5 €')).toBeTruthy();
+});
+
+it('shows the prices as prices: labelled, a bare number in euros and 0 as free', async () => {
+  auth('anon');
+  mocked.getEvent.mockResolvedValue({ ...outing, price_member: '0', price_guest: '7' });
+  await render(<EventPage />);
+  expect(await screen.findByText('Preu socis')).toBeTruthy();
+  expect(screen.getByText('Gratuït')).toBeTruthy();
+  expect(screen.getByText('Preu no socis')).toBeTruthy();
+  expect(screen.getByText('7 €')).toBeTruthy();
+  expect(screen.queryByText('Socis')).toBeNull();
+  expect(screen.queryByText('7')).toBeNull();
+  initI18n('es');
+  try {
+    mocked.getEvent.mockResolvedValue({ ...outing, price_member: '0', price_guest: '12,5' });
+    await render(<EventPage />);
+    expect(await screen.findByText('Precio socios')).toBeTruthy();
+    expect(screen.getByText('Gratis')).toBeTruthy();
+    expect(screen.getByText('Precio no socios')).toBeTruthy();
+    expect(screen.getByText('12,50 €')).toBeTruthy();
+  } finally {
+    initI18n('ca');
+  }
 });
 
 it('hides the outing details the outing does not have', async () => {
@@ -327,7 +350,7 @@ it('hides the outing details the outing does not have', async () => {
   expect(await screen.findByText('Pica d’Estats')).toBeTruthy();
   expect(screen.queryByText(/Itinerari/)).toBeNull();
   expect(screen.queryByText(/Què cal portar/)).toBeNull();
-  for (const l of ['Distància', 'Desnivell', 'Durada', 'Nivell', 'Transport', 'Guia', 'Socis', 'No socis']) {
+  for (const l of ['Distància', 'Desnivell', 'Durada', 'Nivell', 'Transport', 'Guia', 'Preu socis', 'Preu no socis']) {
     expect(screen.queryByText(l)).toBeNull();
   }
   // The meeting time is the start time, with or without a meeting point.
@@ -344,11 +367,15 @@ it('shows catalog gear in the reader\'s language and custom gear as typed, one r
   expect(screen.getByText('Corda pròpia')).toBeTruthy();
   expect(screen.queryByText('@headlamp')).toBeNull();
   expect(screen.getAllByTestId('gear-row')).toHaveLength(3);
+  // Listed alphabetically in the reader's language, whatever the pick order.
+  const rows = () => screen.getAllByTestId('gear-row').map((r) => within(r).getAllByText(/./)[0].props.children);
+  expect(rows()).toEqual(['Aigua', 'Corda pròpia', 'Frontal']);
   initI18n('es');
   try {
     await render(<EventPage />);
     expect(await screen.findByText('Agua')).toBeTruthy();
     expect(screen.getByText('Corda pròpia')).toBeTruthy();
+    expect(rows()).toEqual(['Agua', 'Corda pròpia', 'Frontal']);
   } finally {
     initI18n('ca');
   }
