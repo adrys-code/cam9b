@@ -14,7 +14,10 @@ jest.mock('@/lib/supabase', () => ({
 }));
 jest.mock('expo-router', () => ({
   router: { replace: jest.fn(), push: jest.fn() },
-  Link: ({ children }: { children: React.ReactNode }) => children,
+  Link: ({ children }: { children: React.ReactNode }) => {
+    const { Text } = require('react-native');
+    return typeof children === 'string' ? <Text>{children}</Text> : children;
+  },
 }));
 
 const signIn = supabase.auth.signInWithPassword as jest.Mock;

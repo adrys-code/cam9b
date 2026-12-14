@@ -26,11 +26,13 @@
     "login": "Entrar",
     "profile": "Perfil",
     "membership": "Hacerme socio",
-    "admin": "Administración",
+    "admin": "Admin",
     "logout": "Cerrar sesión",
     "events": "Eventos",
     "outings": "Salidas",
-    "create": "+ Crear"
+    "create": "+ Crear",
+    "calendar": "Calendario",
+    "material": "Material"
   },
   "auth": {
     "email": "Correo electrónico",
@@ -67,7 +69,9 @@
       "emailNotConfirmed": "Todavía no has confirmado el correo.",
       "userExists": "Ya existe una cuenta con este correo.",
       "rateLimited": "Demasiados intentos. Espera un poco y vuelve a intentarlo."
-    }
+    },
+    "areaTitle": "Área de",
+    "areaTitleAccent": "socios"
   },
   "profile": {
     "title": "Mi perfil",
@@ -151,13 +155,11 @@
   },
   "public": {
     "eyebrow": "Centre d'Activitats de Muntanya · Nou Barris",
-    "heroTitle": "La montaña empieza en la Guineueta",
+    "heroTitle": "La montaña empieza",
     "heroText": "Organizamos salidas, compartimos material y nos encontramos en la Masia.",
     "ctaOutings": "Próximas salidas",
     "ctaJoin": "Quiero ser socio",
-    "aboutEyebrow": "Quiénes somos",
-    "aboutTitle": "Un club de montaña de barrio",
-    "aboutText": "[Texto de presentación del club: historia, valores y qué hacemos.]",
+    "aboutTitle": "Un club de montaña",
     "aboutOpen": "Las salidas oficiales están abiertas a todo el mundo: es la mejor manera de conocernos antes de hacerte socio.",
     "activities": {
       "hiking": "Senderismo",
@@ -175,7 +177,33 @@
     "openMap": "Abrir el mapa",
     "privacyLink": "Privacidad",
     "seeCalendar": "Ver todos los eventos",
-    "wordmark": "CAM 9 Barris"
+    "wordmark": "CAM 9 Barris",
+    "footerClub": "Club",
+    "heroTitleAccent": "en la Guineueta",
+    "stripOpen": "Salidas abiertas a todo el mundo",
+    "stripCoords": "41.441° N — 2.170° E · Nou Barris, Barcelona",
+    "tickerMasia": "La Masia",
+    "aboutLabel": "(01) Quiénes somos",
+    "aboutTitleAccent": "de barrio",
+    "aboutText1": "Somos un grupo de vecinos de Nou Barris que empezamos haciendo salidas de fin de semana desde la Masia de la Guineueta. Con los años, aquellas excursiones entre amigos se han convertido en un club con socios de todas las edades y niveles.",
+    "aboutText2": "Caminamos, corremos y escalamos juntos. Compartimos material, coches y conocimientos, y nos cuidamos en la montaña: nadie se queda atrás y todo el mundo vuelve a casa.",
+    "activitiesLabel": "(02) Actividades",
+    "activitiesTitle": "Tres maneras",
+    "activitiesTitleAccent": "de subir",
+    "gearLink": "Ver el material →",
+    "upcomingLabel": "(03) Calendario",
+    "upcomingTitle": "Próximas",
+    "upcomingTitleAccent": "salidas",
+    "joinTitle": "Ven a una salida.",
+    "joinTitleAccent": "Quédate en el club.",
+    "instagramTitle": "Desde la montaña",
+    "instagramTile": "Foto {{n}} en Instagram",
+    "locationLabel": "(04) Dónde estamos",
+    "locationTitle": "Masia de la",
+    "locationTitleAccent": "Guineueta",
+    "archiveLink": "Las salidas que hemos hecho →",
+    "aboutEyebrow": "Quiénes somos",
+    "aboutText": "[Texto de presentación del club: historia, valores y qué hacemos.]"
   },
   "privacy": {
     "title": "Política de privacidad",
@@ -253,7 +281,16 @@
         "S",
         "D"
       ],
-      "past": "Anteriores"
+      "past": "Anteriores",
+      "label": "(Calendario)",
+      "titleAccent": "salidas, reuniones y encuentros",
+      "activities_one": "{{count}} actividad",
+      "activities_other": "{{count}} actividades",
+      "legend": {
+        "official_outing": "Salida",
+        "event": "Evento",
+        "meeting": "Reunión"
+      }
     },
     "types": {
       "meeting": "Reunión",
@@ -311,7 +348,21 @@
       "federated": "Federado/a",
       "accept": "Aceptar",
       "reject": "Rechazar",
-      "whoGoes": "Quién va"
+      "whoGoes": "Quién va",
+      "open": "Inscripciones abiertas",
+      "signedUpLabel": "Inscritos",
+      "freePlaces_one": "{{count}} plaza libre",
+      "freePlaces_other": "{{count}} plazas libres",
+      "aboutOuting": "La salida",
+      "gearTitle": "Qué hay que llevar",
+      "aboutEvent": "De qué va",
+      "forMembers": "Para socios",
+      "openToAll": "Abierto a todo el mundo",
+      "goingLabel": "Asistencia",
+      "directions": "Cómo llegar",
+      "alsoTitle": "También",
+      "alsoTitleAccent": "en el calendario",
+      "addToCalendar": "Añadir al calendario"
     },
     "minutes": {
       "title": "Acta",
@@ -373,6 +424,13 @@
       "easy": "Fácil",
       "moderate": "Moderada",
       "hard": "Difícil"
+    },
+    "stats": {
+      "date": "Fecha",
+      "time": "Hora",
+      "difficulty": "Dificultad",
+      "duration": "Duración",
+      "discipline": "Actividad"
     }
   },
   "sortides": {
@@ -404,7 +462,36 @@
       "url": "Debe ser un enlace (https://…)."
     },
     "sectionReport": "Crónica",
-    "sectionLinks": "Enlaces"
+    "sectionLinks": "Enlaces",
+    "archiveTitle": "Las salidas",
+    "archiveTitleAccent": "que hemos hecho",
+    "archiveLink": "Ver el archivo →",
+    "label": "(Archivo)",
+    "totals": {
+      "outings": "Salidas",
+      "photos": "Fotos"
+    },
+    "activity": "Actividad",
+    "allActivities": "Todas",
+    "latest": "La última",
+    "done": "Salida hecha",
+    "gallery": "Galería",
+    "track": "Mapa y track",
+    "participants": "Participantes",
+    "moreTitle": "Más salidas",
+    "moreTitleAccent": "de la temporada"
+  },
+  "esdeveniments": {
+    "archiveLink": "Eventos pasados →",
+    "done": "Ya hecho",
+    "moreTitle": "Más eventos",
+    "moreTitleAccent": "que hemos hecho",
+    "label": "(Eventos)",
+    "title": "Eventos",
+    "titleAccent": "encuentros, reuniones y fiestas",
+    "empty": "Todavía no hay eventos programados.",
+    "calendarTitle": "Todo el",
+    "calendarTitleAccent": "calendario"
   },
   "material": {
     "errors": {

@@ -1,0 +1,61 @@
+import { Text, View, type ViewStyle } from 'react-native';
+
+import { useViewportWidth } from '@/public/useWide';
+import { clamp, colors, fonts } from '@/theme/tokens';
+
+/** [min, vw, max] for each line, from the design's clamp() values. */
+const SIZES = {
+  hero: [[64, 12.5, 210], [52, 9, 150]],
+  page: [[60, 10, 168], [50, 8, 136]],
+  section: [[52, 7.5, 124], [48, 6.5, 108]],
+  band: [[44, 6, 96], [40, 5.4, 88]],
+  detail: [[52, 8, 136], [36, 5, 84]],
+  cta: [[56, 8, 140], [52, 7, 120]],
+  small: [[48, 0, 48], [44, 0, 44]],
+} as const;
+
+export type HeadlineSize = keyof typeof SIZES;
+/** Background the headline sits on: sets the line colours. */
+export type HeadlineTone = 'paper' | 'ink' | 'mustard';
+
+const COLORS: Record<HeadlineTone, [string, string]> = {
+  paper: [colors.ink, colors.mustardText],
+  ink: [colors.paper, colors.mustardLight],
+  mustard: [colors.ink, colors.ink],
+};
+
+type Props = {
+  /** Archivo condensed uppercase. */
+  line1: string;
+  /** Instrument Serif italic in the accent colour. */
+  line2?: string;
+  size?: HeadlineSize;
+  tone?: HeadlineTone;
+  level?: 1 | 2 | 3;
+  style?: ViewStyle;
+};
+
+/**
+ * The two-line headline used on every page: line 1 condensed uppercase, line 2 serif italic.
+ * Font sizes follow the viewport after hydration (phone sizes before, so the static HTML matches).
+ */
+export function Headline({ line1, line2, size = 'section', tone = 'paper', level = 2, style }: Props) {
+  const width = useViewportWidth();
+  const [a, b] = SIZES[size];
+  const s1 = clamp(a[0], a[1], a[2], width);
+  const s2 = clamp(b[0], b[1], b[2], width);
+  const [c1, c2] = COLORS[tone];
+  const label = line2 ? `${line1} ${line2}` : line1;
+  return (
+    <View accessible accessibilityRole="header" aria-level={level} accessibilityLabel={label} style={style}>
+      <Text style={{ fontFamily: fonts.display, fontSize: s1, lineHeight: Math.round(s1 * 0.9), color: c1, textTransform: 'uppercase' }}>
+        {line1}
+      </Text>
+      {line2 ? (
+        <Text style={{ fontFamily: fonts.serifItalic, fontSize: s2, lineHeight: Math.round(s2 * 1.0), color: c2, letterSpacing: -s2 * 0.01 }}>
+          {line2}
+        </Text>
+      ) : null}
+    </View>
+  );
+}

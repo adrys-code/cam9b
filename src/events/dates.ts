@@ -95,3 +95,51 @@ export function formatEventDate(startsAt: string, endsAt: string | null, lang: '
 export function isPast(iso: string, now: Date = new Date()): boolean {
   return new Date(iso).getTime() < now.getTime();
 }
+
+const partFormatters = {
+  ca: new Intl.DateTimeFormat(LOCALES.ca, { timeZone: TIME_ZONE, day: 'numeric', month: 'short', weekday: 'short', year: 'numeric' }),
+  es: new Intl.DateTimeFormat(LOCALES.es, { timeZone: TIME_ZONE, day: 'numeric', month: 'short', weekday: 'short', year: 'numeric' }),
+};
+const monthNameFormatters = {
+  ca: new Intl.DateTimeFormat(LOCALES.ca, { timeZone: TIME_ZONE, month: 'long' }),
+  es: new Intl.DateTimeFormat(LOCALES.es, { timeZone: TIME_ZONE, month: 'long' }),
+};
+
+// "de setembre" / "d'octubre" (ca standalone month names come with the preposition in some ICUs).
+const bareMonth = (s: string) => s.replace(/^(de |d’|d')/i, '').trim();
+
+/** Pieces of a Madrid date for big-numeral layouts: day "12", month "des.", weekday "ds.", monthName "desembre". */
+export function dayParts(iso: string, lang: 'ca' | 'es'): { day: string; month: string; weekday: string; monthName: string; year: string } {
+  const parts = partFormatters[lang].formatToParts(new Date(iso));
+  const get = (type: Intl.DateTimeFormatPartTypes) => parts.find((p) => p.type === type)?.value ?? '';
+  return {
+    day: get('day'),
+    month: bareMonth(get('month')),
+    weekday: get('weekday'),
+    monthName: bareMonth(monthNameFormatters[lang].format(new Date(iso))),
+    year: get('year'),
+  };
+}
+
+/** "6,5 h" when the event ends the same Madrid day, otherwise null (multi-day or no end). */
+export function durationHours(startsAt: string, endsAt: string | null): string | null {
+  if (!endsAt) return null;
+  if (utcToMadridParts(startsAt).date !== utcToMadridParts(endsAt).date) return null;
+  const hours = (new Date(endsAt).getTime() - new Date(startsAt).getTime()) / 3_600_000;
+  if (hours <= 0) return null;
+  const rounded = Math.round(hours * 2) / 2;
+  return `${String(rounded).replace('.', ',')} h`;
+}
+
+/** "08:00" or "08:00–14:00" (same day). */
+export function timeRange(startsAt: string, endsAt: string | null): string {
+  const s = utcToMadridParts(startsAt);
+  const e = endsAt ? utcToMadridParts(endsAt) : null;
+  return e && e.date === s.date ? `${s.time}–${e.time}` : s.time;
+}
+
+/** "12 des." plus the year when it is not `nowYear` (always while pre-rendering, as formatEventDate). */
+export function shortDate(iso: string, lang: 'ca' | 'es', nowYear?: number): string {
+  const p = dayParts(iso, lang);
+  return nowYear !== undefined && p.year === String(nowYear) ? `${p.day} ${p.month}` : `${p.day} ${p.month} ${p.year}`;
+}

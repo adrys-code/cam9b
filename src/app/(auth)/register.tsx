@@ -1,5 +1,4 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Link } from 'expo-router';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
@@ -11,8 +10,10 @@ import { registerSchema, type RegisterInput } from '@/auth/schemas';
 import i18n from 'i18next';
 import { supabase } from '@/lib/supabase';
 import { Button } from '@/ui/Button';
+import { MonoLabel } from '@/ui/MonoLabel';
 import { Screen } from '@/ui/Screen';
-import { Body, Notice, Title } from '@/ui/Text';
+import { TextLink } from '@/ui/TextLink';
+import { Notice, Title } from '@/ui/Text';
 import { TextField } from '@/ui/TextField';
 
 export default function RegisterScreen() {
@@ -39,18 +40,16 @@ export default function RegisterScreen() {
 
   if (sent) {
     return (
-      <Screen>
+      <Screen card>
         <Title>{t('auth.registerTitle')}</Title>
         <Notice tone="success">{t('auth.checkEmail')}</Notice>
-        <Link href="/login">
-          <Body>{t('auth.haveAccount')}</Body>
-        </Link>
+        <TextLink href="/login" label={t('auth.haveAccount')} />
       </Screen>
     );
   }
 
   return (
-    <Screen>
+    <Screen card>
       <Title>{t('auth.registerTitle')}</Title>
       <Controller
         control={control}
@@ -99,11 +98,9 @@ export default function RegisterScreen() {
       />
       {errorKey ? <Notice tone="error">{t(errorKey)}</Notice> : null}
       <Button label={t('auth.registerButton')} onPress={() => onSubmit()} loading={formState.isSubmitting} />
-      <Body style={{ textAlign: 'center' }}>{t('auth.or')}</Body>
+      <MonoLabel tone="muted" style={{ textAlign: 'center' }}>{t('auth.or')}</MonoLabel>
       <GoogleButton onError={setErrorKey} />
-      <Link href="/login">
-        <Body>{t('auth.haveAccount')}</Body>
-      </Link>
+      <TextLink href="/login" label={t('auth.haveAccount')} />
     </Screen>
   );
 }

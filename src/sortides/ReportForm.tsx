@@ -284,9 +284,9 @@ const styles = StyleSheet.create({
     padding: 20,
     gap: 14,
   },
-  cardTitle: { fontFamily: fonts.heading, fontSize: 20, color: colors.primary },
+  cardTitle: { fontFamily: fonts.condensed, fontSize: 24, lineHeight: 26, textTransform: 'uppercase', color: colors.ink },
   body: { minHeight: 200, paddingVertical: 12 },
-  label: { fontFamily: fonts.bodyMedium, fontSize: 14, color: colors.body },
+  label: { fontFamily: fonts.mono, fontSize: 11, lineHeight: 16, letterSpacing: 1.5, textTransform: 'uppercase', color: colors.ink },
   photos: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   thumbWrap: { width: 120, height: 120 },
   thumb: {

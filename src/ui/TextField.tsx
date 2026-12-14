@@ -1,16 +1,17 @@
 import { StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
 
-import { colors, fonts, radius } from '@/theme/tokens';
+import { colors, fonts, radius, tracking } from '@/theme/tokens';
 
 type Props = TextInputProps & { label: string; error?: string };
 
+/** Mono uppercase label over a paper-raised input with a 1px ink border (2px radius). */
 export function TextField({ label, error, style, ...rest }: Props) {
   return (
     <View style={styles.wrap}>
       <Text style={styles.label}>{label}</Text>
       <TextInput
         accessibilityLabel={label}
-        placeholderTextColor={colors.sub}
+        placeholderTextColor={colors.muted}
         style={[styles.input, !!error && styles.inputError, style]}
         {...rest}
       />
@@ -19,20 +20,30 @@ export function TextField({ label, error, style, ...rest }: Props) {
   );
 }
 
+export const fieldLabel = {
+  fontFamily: fonts.mono,
+  fontSize: 11,
+  lineHeight: 16,
+  letterSpacing: tracking(11, 0.14),
+  textTransform: 'uppercase',
+  color: colors.ink,
+} as const;
+
 const styles = StyleSheet.create({
-  wrap: { gap: 6 },
-  label: { fontFamily: fonts.bodyMedium, fontSize: 14, color: colors.body },
+  wrap: { gap: 8 },
+  label: fieldLabel,
   input: {
-    minHeight: 48,
+    minHeight: 50,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.ink,
     borderRadius: radius.sm,
-    paddingHorizontal: 14,
-    backgroundColor: colors.surface,
+    paddingHorizontal: 12,
+    paddingVertical: 12,
+    backgroundColor: colors.paperRaised,
     fontFamily: fonts.body,
     fontSize: 16,
-    color: colors.body,
+    color: colors.ink,
   },
-  inputError: { borderColor: colors.danger },
+  inputError: { borderColor: colors.danger, borderWidth: 2 },
   error: { fontFamily: fonts.body, fontSize: 13, color: colors.danger },
 });

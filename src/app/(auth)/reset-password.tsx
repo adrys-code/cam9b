@@ -27,7 +27,7 @@ export default function ResetPasswordScreen() {
   });
 
   return (
-    <Screen>
+    <Screen card>
       <Title>{t('auth.resetTitle')}</Title>
       {(['password', 'confirm'] as const).map((name) => (
         <Controller

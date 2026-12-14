@@ -1,17 +1,25 @@
 import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { listEvents, listPast, listUpcoming } from '@/events/api';
 import { madridToUtc, utcToMadridParts } from '@/events/dates';
 import { EventCard } from '@/events/EventCard';
+import { MonthGroups } from '@/events/MonthGroups';
 import { buildMonthGrid, monthStart, shiftMonth } from '@/events/monthGrid';
-import { isOuting, type EventRow, type EventType } from '@/events/types';
+import { chipKindFor } from '@/events/presentation';
+import { isOuting, type EventRow } from '@/events/types';
 import { useLoader } from '@/lib/useLoader';
 import { useNow } from '@/lib/useNow';
-import { Section } from '@/public/Section';
-import { colors, fonts, radius, space } from '@/theme/tokens';
+import { useViewportWidth } from '@/public/useWide';
+import { clamp, colors, fonts, radius } from '@/theme/tokens';
+import { ButtonLink } from '@/ui/ButtonLink';
 import { SegmentedChoice } from '@/ui/Choice';
+import { chipStyle } from '@/ui/Chip';
+import { Headline } from '@/ui/Headline';
+import { MonoLabel } from '@/ui/MonoLabel';
+import { Page } from '@/ui/Screen';
+import { SectionContainer } from '@/ui/Section';
 
 type Filter = 'all' | 'outings' | 'meetings' | 'events';
 type View_ = 'list' | 'month';
@@ -21,14 +29,24 @@ const UPCOMING_LIMIT = 50;
 const fetchUpcoming = () => listUpcoming(UPCOMING_LIMIT);
 const PAST_LIMIT = 20;
 const MAX_CHIPS = 2;
-
-// Same colours as the EventCard badges: outings orange, meetings green, events light.
-function chipColors(type: EventType): { backgroundColor: string; color: string } {
-  if (isOuting(type)) return { backgroundColor: colors.accent, color: colors.onAccent };
-  if (type === 'meeting') return { backgroundColor: colors.primary, color: colors.onPrimary };
-  return { backgroundColor: colors.tint, color: colors.primary };
-}
 const fetchPast = () => listPast(PAST_LIMIT);
+
+// Month-cell chips: same colours as everywhere (sortida ink, esdeveniment mustard, reunió outline).
+function cellChip(e: EventRow) {
+  const base = chipStyle(chipKindFor(e.type));
+  return {
+    ...base,
+    alignSelf: 'stretch' as const,
+    borderRadius: radius.sm,
+    fontFamily: fonts.bodySemiBold,
+    fontSize: 12,
+    lineHeight: 15,
+    letterSpacing: 0,
+    textTransform: 'none' as const,
+    paddingHorizontal: 6,
+    paddingVertical: 4,
+  };
+}
 
 function matches(filter: Filter, e: EventRow): boolean {
   if (filter === 'outings') return isOuting(e.type);
@@ -56,7 +74,9 @@ function monthTitle(m: Month, lang: 'ca' | 'es'): string {
 export default function CalendarScreen() {
   const { t, i18n } = useTranslation();
   const lang = i18n.language === 'es' ? 'es' : 'ca';
+  const width = useViewportWidth();
   const [filter, setFilter] = useState<Filter>('all');
+  // Month first (the owner's choice); the design's list view is one tap away.
   const [view, setView] = useState<View_>('month');
   // "Now" is read only once hydrated: the pre-rendered HTML must not depend on the build date.
   const nowMs = useNow();
@@ -81,20 +101,21 @@ export default function CalendarScreen() {
   }, [monthKey]);
   const { data: monthEvents } = useLoader(fetchMonthEvents);
 
-  const changeView = (v: View_) => setView(v);
   const goMonth = (delta: number) => {
     if (!month) return;
     setPickedMonth(shiftMonth(month.year, month.month0, delta));
     setSelected(null);
   };
 
-  const filters: { value: Filter; label: string }[] = (['all', 'outings', 'meetings', 'events'] as const).map((f) => ({
+  const all = upcoming ?? [];
+  const filters = (['all', 'outings', 'meetings', 'events'] as const).map((f) => ({
     value: f,
     label: t(`events.calendar.filters.${f}`),
+    count: upcoming ? all.filter((e) => matches(f, e)).length : undefined,
   }));
-  const views: { value: View_; label: string }[] = (['list', 'month'] as const).map((v) => ({ value: v, label: t(`events.calendar.views.${v}`) }));
+  const views = (['list', 'month'] as const).map((v) => ({ value: v, label: t(`events.calendar.views.${v}`) }));
 
-  const listed = (upcoming ?? []).filter((e) => matches(filter, e));
+  const listed = all.filter((e) => matches(filter, e));
   const pastListed = (pastEvents ?? []).filter((e) => matches(filter, e));
   const byDay = new Map<string, EventRow[]>();
   for (const e of monthEvents ?? []) {
@@ -105,109 +126,111 @@ export default function CalendarScreen() {
   const dayEvents = selected ? (byDay.get(selected) ?? []) : [];
   const isPastEvent = (e: EventRow) => !!now && new Date(e.starts_at).getTime() < now.ms;
   const weekdays = t('events.calendar.weekdays', { returnObjects: true }) as string[];
+  const cellHeight = width >= 900 ? 128 : 84;
+  const bottomPad = clamp(80, 10, 140, width);
 
   return (
-    <ScrollView style={{ backgroundColor: colors.bg }}>
-      <Section style={styles.band}>
-        <View style={styles.titleRow}>
-          <Text accessibilityRole="header" aria-level={1} style={styles.h1}>
-            {t('events.calendar.title')}
-          </Text>
-        </View>
-      </Section>
+    <Page stickyHeaderIndices={[1]}>
+      <SectionContainer innerStyle={{ paddingTop: clamp(48, 7, 104, width), paddingBottom: 32, gap: 20 }}>
+        <MonoLabel em={0.16}>{t('events.calendar.label')}</MonoLabel>
+        <Headline line1={t('events.calendar.title')} line2={t('events.calendar.titleAccent')} size="page" level={1} />
+      </SectionContainer>
 
-      <Section style={styles.content} innerStyle={{ gap: space.lg, maxWidth: 820 }}>
-        <View style={styles.controls}>
-          <SegmentedChoice label={t('events.calendar.filterLabel')} options={filters} value={filter} onChange={setFilter} />
-          <SegmentedChoice label={t('events.calendar.viewLabel')} options={views} value={view} onChange={changeView} />
-        </View>
+      <SectionContainer style={styles.filterBar} innerStyle={styles.filterInner}>
+        <SegmentedChoice inline label={t('events.calendar.filterLabel')} options={filters} value={filter} onChange={setFilter} />
+        <SegmentedChoice inline label={t('events.calendar.viewLabel')} options={views} value={view} onChange={setView} />
+      </SectionContainer>
 
+      <SectionContainer innerStyle={{ paddingTop: view === 'list' ? 24 : 32, paddingBottom: bottomPad, gap: 56 }}>
         {view === 'list' ? (
           upcoming === undefined ? (
-            <Text style={styles.p}>{t('common.loading')}</Text>
+            <MonoLabel tone="muted">{t('common.loading')}</MonoLabel>
           ) : (
-            <View style={{ gap: space.lg }}>
+            <>
               {listed.length === 0 ? (
-                <View style={styles.empty}>
-                  <Text style={styles.p}>{t('events.calendar.empty')}</Text>
-                </View>
+                <Text style={styles.empty}>{t('events.calendar.empty')}</Text>
               ) : (
-                <View style={styles.list}>
-                  {listed.map((e) => (
-                    <EventCard key={e.id} event={e} />
-                  ))}
-                </View>
+                <MonthGroups events={listed} lang={lang} />
               )}
               {pastListed.length > 0 ? (
-                <View style={styles.list}>
-                  <Text accessibilityRole="header" aria-level={2} style={styles.h2}>
-                    {t('events.calendar.past')}
-                  </Text>
+                <View>
+                  <View style={styles.groupHead}>
+                    <Text accessibilityRole="header" aria-level={2} style={styles.groupTitle}>
+                      {t('events.calendar.past')}
+                    </Text>
+                  </View>
                   {pastListed.map((e) => (
                     <EventCard key={e.id} event={e} past />
                   ))}
                 </View>
               ) : null}
-            </View>
+            </>
           )
         ) : month ? (
-          <View style={{ gap: space.md }}>
+          <View style={{ gap: 20 }}>
             <View style={styles.monthBar}>
               <Pressable accessibilityRole="button" accessibilityLabel={t('events.calendar.prevMonth')} onPress={() => goMonth(-1)} style={styles.arrow}>
-                <Text style={styles.arrowText}>‹</Text>
+                <Text style={styles.arrowText}>←</Text>
               </Pressable>
-              <Text accessibilityRole="header" aria-level={2} style={styles.monthTitle}>
+              <Text accessibilityRole="header" aria-level={2} style={[styles.monthTitle, { fontSize: clamp(40, 4.5, 64, width) }]}>
                 {monthTitle(month, lang)}
               </Text>
               <Pressable accessibilityRole="button" accessibilityLabel={t('events.calendar.nextMonth')} onPress={() => goMonth(1)} style={styles.arrow}>
-                <Text style={styles.arrowText}>›</Text>
+                <Text style={styles.arrowText}>→</Text>
               </Pressable>
             </View>
             <View style={styles.grid}>
               <View style={styles.week}>
                 {weekdays.map((d) => (
-                  <Text key={d} style={styles.weekday}>
-                    {d}
-                  </Text>
+                  <View key={d} style={styles.weekdayCell}>
+                    <MonoLabel size={11} em={0.12}>
+                      {d}
+                    </MonoLabel>
+                  </View>
                 ))}
               </View>
               {buildMonthGrid(month.year, month.month0).map((week, wi) => (
                 <View key={wi} style={styles.week}>
-                  {week.map((day, di) =>
-                    day ? (
+                  {week.map((day, di) => {
+                    if (!day) return <View key={`pad-${di}`} style={[styles.day, styles.dayOut, { minHeight: cellHeight }]} />;
+                    const isToday = day === now?.today;
+                    const items = byDay.get(day) ?? [];
+                    return (
                       <Pressable
                         key={day}
                         accessibilityRole="button"
                         accessibilityLabel={day}
                         accessibilityState={{ selected: day === selected }}
                         onPress={() => setSelected(day)}
-                        style={[styles.day, day === now?.today && styles.today, day === selected && styles.daySelected]}
+                        style={[styles.day, { minHeight: cellHeight }, isToday && styles.today, day === selected && styles.daySelected]}
                       >
-                        <Text style={[styles.dayText, !!now && day < now.today && styles.dayPast, day === selected && styles.daySelectedText]}>
-                          {Number(day.slice(8))}
-                        </Text>
-                        {(byDay.get(day) ?? []).slice(0, MAX_CHIPS).map((e) => (
-                          <Text key={e.id} numberOfLines={1} style={{ ...styles.chip, ...chipColors(e.type) }}>
+                        <Text style={[styles.dayText, isToday && styles.todayText, !!now && day < now.today && styles.dayPast]}>{Number(day.slice(8))}</Text>
+                        {items.slice(0, MAX_CHIPS).map((e) => (
+                          <Text key={e.id} numberOfLines={2} style={cellChip(e)}>
                             {e.title}
                           </Text>
                         ))}
-                        {(byDay.get(day)?.length ?? 0) > MAX_CHIPS ? (
-                          <Text style={styles.more}>{`+${(byDay.get(day)?.length ?? 0) - MAX_CHIPS}`}</Text>
-                        ) : null}
+                        {items.length > MAX_CHIPS ? <MonoLabel size={10}>{`+${items.length - MAX_CHIPS}`}</MonoLabel> : null}
                       </Pressable>
-                    ) : (
-                      <View key={`pad-${di}`} style={styles.day} />
-                    ),
-                  )}
+                    );
+                  })}
+                </View>
+              ))}
+            </View>
+            <View style={styles.legend}>
+              {(['official_outing', 'event', 'meeting'] as const).map((k) => (
+                <View key={k} style={styles.legendItem}>
+                  <View style={[styles.swatch, k === 'official_outing' && { backgroundColor: colors.ink }, k === 'event' && { backgroundColor: colors.mustard }]} />
+                  <MonoLabel size={11}>{t(`events.calendar.legend.${k}`)}</MonoLabel>
                 </View>
               ))}
             </View>
             {selected === null ? (
-              <Text style={styles.p}>{t('events.calendar.pickDay')}</Text>
+              <MonoLabel tone="muted">{t('events.calendar.pickDay')}</MonoLabel>
             ) : dayEvents.length === 0 ? (
-              <Text style={styles.p}>{t('events.calendar.noEventsDay')}</Text>
+              <MonoLabel tone="muted">{t('events.calendar.noEventsDay')}</MonoLabel>
             ) : (
-              <View style={styles.list}>
+              <View style={styles.rule}>
                 {dayEvents.map((e) => (
                   <EventCard key={e.id} event={e} past={isPastEvent(e)} />
                 ))}
@@ -215,34 +238,41 @@ export default function CalendarScreen() {
             )}
           </View>
         ) : null}
-      </Section>
-    </ScrollView>
+      </SectionContainer>
+
+      <SectionContainer style={{ backgroundColor: colors.ink }} innerStyle={{ paddingVertical: clamp(56, 7, 96, width), flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: 32 }}>
+        <Headline line1={t('sortides.archiveTitle')} line2={t('sortides.archiveTitleAccent')} tone="ink" size="band" />
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, flexShrink: 1, maxWidth: '100%' }}>
+          <ButtonLink href="/sortides" label={t('sortides.archiveLink')} variant="paper" />
+          <ButtonLink href="/esdeveniments" label={t('esdeveniments.archiveLink')} variant="outlineLight" />
+        </View>
+      </SectionContainer>
+    </Page>
   );
 }
 
 const styles = StyleSheet.create({
-  band: { backgroundColor: colors.primary, paddingBottom: space.xl },
-  titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: space.md, marginTop: space.lg },
-  h1: { fontFamily: fonts.heading, fontSize: 40, lineHeight: 46, color: colors.onPrimary },
-  h2: { fontFamily: fonts.heading, fontSize: 24, lineHeight: 30, color: colors.primary },
-  content: { paddingVertical: space.xl },
-  controls: { gap: space.md },
-  p: { fontFamily: fonts.body, fontSize: 17, lineHeight: 26, color: colors.sub },
-  empty: { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1, borderRadius: radius.md, padding: space.xl },
-  list: { gap: space.md },
-  monthBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  monthTitle: { fontFamily: fonts.heading, fontSize: 24, color: colors.body },
-  arrow: { width: 44, height: 44, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1 },
-  arrowText: { fontFamily: fonts.bodySemiBold, fontSize: 24, lineHeight: 26, color: colors.primary },
-  grid: { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1, borderRadius: radius.md, padding: space.sm, gap: 2 },
+  filterBar: { backgroundColor: colors.paper, borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.ink },
+  filterInner: { paddingVertical: 12, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 16 },
+  empty: { fontFamily: fonts.serifItalic, fontSize: 36, lineHeight: 42, color: colors.ink, paddingVertical: 56 },
+  groupHead: { paddingTop: 24, paddingBottom: 16, borderBottomWidth: 2, borderBottomColor: colors.ink },
+  groupTitle: { fontFamily: fonts.serifItalic, fontSize: 44, lineHeight: 46, color: colors.ink },
+  rule: { borderTopWidth: 2, borderTopColor: colors.ink },
+  monthBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 16 },
+  monthTitle: { fontFamily: fonts.serifItalic, color: colors.ink, textAlign: 'center', flexShrink: 1 },
+  arrow: { width: 52, height: 52, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', borderColor: colors.ink, borderWidth: 1 },
+  arrowText: { fontSize: 20, color: colors.ink },
+  grid: { borderTopWidth: 2, borderTopColor: colors.ink, borderLeftWidth: 1, borderLeftColor: colors.ink },
   week: { flexDirection: 'row' },
-  weekday: { flex: 1, textAlign: 'center', fontFamily: fonts.bodyMedium, fontSize: 13, color: colors.sub, paddingVertical: space.xs },
-  day: { flex: 1, minHeight: 84, alignItems: 'stretch', justifyContent: 'flex-start', borderRadius: radius.sm, gap: 3, padding: 4, overflow: 'hidden' },
-  today: { borderWidth: 1, borderColor: colors.accent },
-  daySelected: { backgroundColor: colors.primary },
-  dayText: { fontFamily: fonts.bodyMedium, fontSize: 15, color: colors.body, textAlign: 'center' },
-  dayPast: { color: colors.sub, opacity: 0.6 },
-  daySelectedText: { color: colors.onPrimary, opacity: 1 },
-  chip: { fontFamily: fonts.bodyMedium, fontSize: 11, lineHeight: 15, borderRadius: 4, paddingHorizontal: 4, overflow: 'hidden' },
-  more: { fontFamily: fonts.bodyMedium, fontSize: 11, color: colors.sub },
+  weekdayCell: { flex: 1, paddingVertical: 10, paddingHorizontal: 8, borderRightWidth: 1, borderBottomWidth: 1, borderColor: colors.ink },
+  day: { flex: 1, minWidth: 0, padding: 6, gap: 4, borderRightWidth: 1, borderBottomWidth: 1, borderColor: colors.ink, overflow: 'hidden' },
+  dayOut: { opacity: 0.35 },
+  today: { backgroundColor: colors.paperRaised },
+  daySelected: { backgroundColor: colors.paperRaised, borderColor: colors.ink, borderWidth: 2 },
+  dayText: { fontFamily: fonts.display, fontSize: 26, lineHeight: 28, color: colors.ink },
+  todayText: { color: colors.mustardText },
+  dayPast: { opacity: 0.5 },
+  legend: { flexDirection: 'row', flexWrap: 'wrap', gap: 20 },
+  legendItem: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  swatch: { width: 14, height: 14, borderWidth: 1, borderColor: colors.ink },
 });

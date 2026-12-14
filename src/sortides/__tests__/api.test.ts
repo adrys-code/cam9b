@@ -17,24 +17,45 @@ const from = supabase.from as jest.Mock;
 
 beforeEach(() => jest.clearAllMocks());
 
-it('lists events with a report newest first, using the first photo or the event cover', async () => {
+it('lists outings with a report newest first, using the first photo or the event cover', async () => {
   const limit = jest.fn().mockResolvedValue({
     data: [
-      { id: 'e1', title: 'A', starts_at: '2026-12-12T07:00:00Z', cover_path: 'u/c.jpg', type: 'official_outing', outing_reports: { photos: ['/seed/a.jpg'] } },
-      { id: 'e2', title: 'B', starts_at: '2026-11-07T07:00:00Z', cover_path: 'u/c.jpg', type: 'event', outing_reports: [{ photos: [] }] },
+      { id: 'e1', title: 'A', starts_at: '2026-12-12T07:00:00Z', cover_path: 'u/c.jpg', type: 'official_outing', discipline: 'hiking', outing_reports: { photos: ['/seed/a.jpg', '/seed/b.jpg'] } },
+      { id: 'e2', title: 'B', starts_at: '2026-11-07T07:00:00Z', cover_path: 'u/c.jpg', type: 'private_outing', discipline: null, outing_reports: [{ photos: [] }] },
     ],
     error: null,
   });
   const order = jest.fn().mockReturnValue({ limit });
-  const select = jest.fn().mockReturnValue({ order });
+  const inType = jest.fn().mockReturnValue({ order });
+  const select = jest.fn().mockReturnValue({ in: inType });
   from.mockReturnValue({ select });
-  const reports = await listReports(3);
+  const reports = await listReports({ limit: 3 });
   expect(from).toHaveBeenCalledWith('events');
-  expect(select.mock.calls[0][0]).toContain('outing_reports!inner(photos)');
+  expect(select.mock.calls[0][0]).toContain('outing_reports!inner(photos');
   expect(order).toHaveBeenCalledWith('starts_at', { ascending: false });
   expect(limit).toHaveBeenCalledWith(3);
   expect(reports.map((r) => r.cover)).toEqual(['/seed/a.jpg', 'https://x/storage/v1/object/public/event-covers/u/c.jpg']);
-  expect(reports[1].type).toBe('event');
+  expect(reports[0]).toMatchObject({ discipline: 'hiking', photoCount: 2 });
+});
+
+it('keeps events (Rocobloc…) out of the outings archive: only outing types are asked for', async () => {
+  const order = jest.fn().mockResolvedValue({ data: [], error: null });
+  const inType = jest.fn().mockReturnValue({ order });
+  from.mockReturnValue({ select: jest.fn().mockReturnValue({ in: inType }) });
+  await listReports();
+  expect(inType).toHaveBeenCalledWith('type', ['official_outing', 'private_outing']);
+});
+
+it('lists the reports of events and meetings for the events archive', async () => {
+  const order = jest.fn().mockResolvedValue({
+    data: [{ id: 'r1', title: '8è Rocobloc', starts_at: '2026-06-13T14:00:00Z', cover_path: '/seed/rocobloc_2026.jpg', type: 'event', discipline: null, outing_reports: { photos: [] } }],
+    error: null,
+  });
+  const inType = jest.fn().mockReturnValue({ order });
+  from.mockReturnValue({ select: jest.fn().mockReturnValue({ in: inType }) });
+  const reports = await listReports({ kind: 'events' });
+  expect(inType).toHaveBeenCalledWith('type', ['event', 'meeting']);
+  expect(reports[0]).toMatchObject({ eventId: 'r1', type: 'event', cover: '/seed/rocobloc_2026.jpg' });
 });
 
 it('saves through the save_report function (which turns blank links into null)', async () => {

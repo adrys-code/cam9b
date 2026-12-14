@@ -41,6 +41,12 @@ const event = {
   ends_at: null,
   cover_path: null,
   created_by: 'org',
+  destination: 'Pedraforca',
+  location: '',
+  meeting_point: '',
+  difficulty: 'hard',
+  discipline: 'hiking',
+  description: '',
 };
 const report = {
   event_id: 'e1',
@@ -64,20 +70,37 @@ beforeEach(() => {
 describe('/sortides', () => {
   it('lists the reports newest first', async () => {
     (listReports as jest.Mock).mockResolvedValue([
-      { eventId: 'e2', title: 'CAM Pedraforca', startsAt: '2026-11-07T07:00:00Z', cover: null, type: 'official_outing' },
-      { eventId: 'e1', title: 'CAM Vallibierna–Russell', startsAt: '2026-12-12T07:00:00Z', cover: '/seed/v.jpg', type: 'official_outing' },
+      { eventId: 'e2', title: 'CAM Pedraforca', startsAt: '2026-11-07T07:00:00Z', cover: null, type: 'official_outing', discipline: 'climbing', photoCount: 2, excerpt: '' },
+      { eventId: 'e1', title: 'CAM Vallibierna–Russell', startsAt: '2026-12-12T07:00:00Z', cover: '/seed/v.jpg', type: 'official_outing', discipline: 'hiking', photoCount: 4, excerpt: 'Cim!' },
     ]);
     await render(<SortidesScreen />);
     await screen.findByText('CAM Pedraforca');
-    const titles = screen.getAllByText(/^CAM /).map((n) => n.props.children);
+    // The site footer also starts with "CAM 9B": only the report titles count here.
+    const titles = screen.getAllByText(/^CAM [^9]/).map((n) => n.props.children);
     expect(titles).toEqual(['CAM Vallibierna–Russell', 'CAM Pedraforca']);
     expect(screen.getByText('Sortides')).toBeTruthy();
+    expect(listReports).toHaveBeenCalledWith({ kind: 'outings' });
+  });
+
+  it('shows only the totals we can count, and filters by activity', async () => {
+    (listReports as jest.Mock).mockResolvedValue([
+      { eventId: 'e2', title: 'CAM Pedraforca', startsAt: '2026-11-07T07:00:00Z', cover: null, type: 'official_outing', discipline: 'climbing', photoCount: 2, excerpt: '' },
+      { eventId: 'e1', title: 'CAM Vallibierna–Russell', startsAt: '2026-12-12T07:00:00Z', cover: null, type: 'official_outing', discipline: 'hiking', photoCount: 4, excerpt: '' },
+    ]);
+    await render(<SortidesScreen />);
+    await screen.findByText('CAM Pedraforca');
+    expect(screen.getByText('6')).toBeTruthy(); // photos
+    expect(screen.queryByText(/Quilòmetres|Desnivell/)).toBeNull();
+    await fireEvent.press(screen.getByRole('radio', { name: 'Escalada' }));
+    expect(screen.queryByText('CAM Vallibierna–Russell')).toBeNull();
+    expect(screen.getByText('CAM Pedraforca')).toBeTruthy();
   });
 });
 
 describe('/sortides/<id>', () => {
   beforeEach(() => {
     (getReport as jest.Mock).mockResolvedValue(report);
+    (listReports as jest.Mock).mockResolvedValue([]);
     (listAttendees as jest.Mock).mockResolvedValue([{ user_id: 'u2', full_name: 'Marta Puig', avatar_path: null }]);
   });
 
@@ -99,7 +122,7 @@ describe('/sortides/<id>', () => {
     await render(<ReportScreen />);
     await screen.findByText('Una gran sortida.');
     expect(screen.queryByText('Marta Puig')).toBeNull();
-    expect(screen.queryByText('Hi van anar')).toBeNull();
+    expect(screen.queryByText(/Hi van anar/)).toBeNull();
     expect(listAttendees).not.toHaveBeenCalled();
   });
 
@@ -107,7 +130,7 @@ describe('/sortides/<id>', () => {
     mockedUseAuth.mockReturnValue({ role: 'member', session: { user: { id: 'x' } }, profile: null, loading: false });
     await render(<ReportScreen />);
     expect(await screen.findByText('Marta Puig')).toBeTruthy();
-    expect(screen.getByText('Hi van anar')).toBeTruthy();
+    expect(screen.getByText(/Hi van anar/)).toBeTruthy();
     expect(screen.getByText(/La cosina de la Marta/)).toBeTruthy();
   });
 

@@ -1,112 +1,71 @@
-import { router } from "expo-router";
-import { useTranslation } from "react-i18next";
-import { Image, StyleSheet, Text, View } from "react-native";
+import { router } from 'expo-router';
+import { useTranslation } from 'react-i18next';
+import { Image, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
-import { useAuth } from "@/auth/AuthProvider";
-import { colors, fonts } from "@/theme/tokens";
-import { Button } from "@/ui/Button";
-import { ContourLines } from "./ContourLines";
-import { PublicHeader } from "./PublicHeader";
-import { Section } from "./Section";
-import { useWide } from "./useWide";
+import { useAuth } from '@/auth/AuthProvider';
+import { clamp, colors, fonts } from '@/theme/tokens';
+import { Button } from '@/ui/Button';
+import { ButtonLink } from '@/ui/ButtonLink';
+import { Headline } from '@/ui/Headline';
+import { MonoLabel } from '@/ui/MonoLabel';
+import { Scrim } from '@/ui/Scrim';
+import { SectionContainer } from '@/ui/Section';
+import { Logo } from './Logo';
+import { SITE_PHOTOS } from './sitePhotos';
+import { useHydrated, useViewportWidth } from './useWide';
 
-export function Hero({ onOutings }: { onOutings: () => void }) {
+/** Full-bleed photo hero of the home page: H1, intro and the two CTAs. */
+export function Hero() {
   const { t } = useTranslation();
   const { role } = useAuth();
-  const wide = useWide();
+  const width = useViewportWidth();
+  const { height: windowHeight } = useWindowDimensions();
+  const hydrated = useHydrated();
+  const height = hydrated ? clamp(640, 90, 1000, windowHeight) : 640;
+  const gutter = clamp(20, 4, 56, width);
   return (
-    <Section style={styles.band}>
-      <ContourLines />
-      <PublicHeader />
-      <View
-        style={[
-          styles.row,
-          {
-            flexDirection: wide ? "row" : "column-reverse",
-            paddingTop: wide ? 80 : 40,
-            paddingBottom: wide ? 104 : 56,
-          },
-        ]}
-      >
-        <View style={styles.body}>
-          <Text style={styles.eyebrow}>{t("public.eyebrow")}</Text>
-          <Text
-            accessibilityRole="header"
-            aria-level={1}
-            style={[
-              styles.title,
-              { fontSize: wide ? 80 : 44, lineHeight: wide ? 84 : 48 },
-            ]}
-          >
-            {t("public.heroTitle")}
-          </Text>
-          <Text style={styles.text}>{t("public.heroText")}</Text>
+    <View nativeID="top" style={{ height, backgroundColor: colors.ink, overflow: 'hidden' }}>
+      <Image source={{ uri: SITE_PHOTOS.hero }} style={StyleSheet.absoluteFill} resizeMode="cover" accessibilityIgnoresInvertColors />
+      <Scrim stops={[[0, 0.25], [0.35, 0], [0.6, 0.2], [1, 0.82]]} />
+      <Logo
+        size={clamp(96, 11, 160, width)}
+        onDark
+        style={{ position: 'absolute', top: clamp(24, 4, 48, width), right: gutter, opacity: 0.92, transform: [{ rotate: '-8deg' }] }}
+      />
+      <SectionContainer style={{ position: 'absolute', left: 0, right: 0, bottom: 0 }} innerStyle={{ paddingBottom: clamp(36, 5, 64, width), gap: clamp(24, 3, 40, width) }}>
+        <MonoLabel tone="paper" em={0.16}>
+          {t('public.eyebrow')}
+        </MonoLabel>
+        <Headline line1={t('public.heroTitle')} line2={t('public.heroTitleAccent')} size="hero" tone="ink" level={1} />
+        <View style={styles.bottom}>
+          <Text style={styles.text}>{t('public.heroText')}</Text>
           <View style={styles.ctas}>
-            <Button
-              label={t("public.ctaOutings")}
-              variant="accent"
-              onPress={onOutings}
-            />
-            <Button
-              label={t("public.ctaJoin")}
-              variant="outlineLight"
-              onPress={() =>
-                router.push(role === "anon" ? "/register" : "/membership")
-              }
-            />
+            <ButtonLink href="/calendari" label={t('public.ctaOutings')} variant="paper" />
+            {role === 'member' || role === 'admin' ? null : (
+              <Button
+                label={t('public.ctaJoin')}
+                variant="outlineLight"
+                onPress={() => router.push(role === 'anon' ? '/register' : '/membership')}
+              />
+            )}
           </View>
         </View>
-        <View
-          style={[
-            styles.logoFrame,
-            wide ? styles.logoFrameWide : styles.logoFrameNarrow,
-          ]}
-        >
-          <Image
-            testID="hero-logo"
-            source={require("../../assets/logo.png")}
-            style={styles.logo}
-            aria-hidden
-          />
-        </View>
-      </View>
-    </Section>
+      </SectionContainer>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  band: { backgroundColor: colors.primary, overflow: "hidden" },
-  row: { gap: 40, alignItems: "center", justifyContent: "space-between" },
-  body: { gap: 20, maxWidth: 860, flexShrink: 1, alignSelf: "stretch" },
-  logoFrame: {
-    backgroundColor: colors.onPrimary,
-    borderRadius: 9999,
-    alignItems: "center",
-    justifyContent: "center",
-    flexShrink: 0,
+  bottom: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-end',
+    flexWrap: 'wrap',
+    gap: 24,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(236,237,228,0.45)',
+    paddingTop: 24,
   },
-  logoFrameWide: { width: 320, height: 320, padding: 36 },
-  logoFrameNarrow: {
-    width: 132,
-    height: 132,
-    padding: 16,
-    alignSelf: "flex-start",
-  },
-  logo: { width: "100%", height: "100%", resizeMode: "contain" },
-  eyebrow: {
-    fontFamily: fonts.headingMedium,
-    fontSize: 15,
-    letterSpacing: 1.5,
-    textTransform: "uppercase",
-    color: colors.mutedOnPrimary,
-  },
-  title: { fontFamily: fonts.heading, color: colors.onPrimary },
-  text: {
-    fontFamily: fonts.body,
-    fontSize: 20,
-    lineHeight: 32,
-    color: colors.mutedOnPrimary,
-    maxWidth: 600,
-  },
-  ctas: { flexDirection: "row", gap: 12, flexWrap: "wrap", marginTop: 12 },
+  text: { fontFamily: fonts.body, fontSize: 18, lineHeight: 27, color: colors.paper, maxWidth: 420 },
+  ctas: { flexDirection: 'row', gap: 12, flexWrap: 'wrap', flexShrink: 1, maxWidth: '100%' },
 });

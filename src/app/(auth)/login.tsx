@@ -1,8 +1,9 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Link, router } from 'expo-router';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
+import { View } from 'react-native';
 
 import { authErrorKey } from '@/auth/errors';
 import { GoogleButton } from '@/auth/GoogleButton';
@@ -11,7 +12,10 @@ import { loginSchema, type LoginInput } from '@/auth/schemas';
 import { supabase } from '@/lib/supabase';
 import { Button } from '@/ui/Button';
 import { Screen } from '@/ui/Screen';
-import { Body, Notice, Title } from '@/ui/Text';
+import { TextLink } from '@/ui/TextLink';
+import { Headline } from '@/ui/Headline';
+import { MonoLabel } from '@/ui/MonoLabel';
+import { Notice } from '@/ui/Text';
 import { TextField } from '@/ui/TextField';
 
 export default function LoginScreen() {
@@ -43,8 +47,11 @@ export default function LoginScreen() {
   };
 
   return (
-    <Screen>
-      <Title>{t('auth.loginTitle')}</Title>
+    <Screen card>
+      <View style={{ gap: 12 }}>
+        <MonoLabel size={11}>{t('auth.loginTitle')}</MonoLabel>
+        <Headline line1={t('auth.areaTitle')} line2={t('auth.areaTitleAccent')} size="small" level={1} />
+      </View>
       <Controller
         control={control}
         name="email"
@@ -82,14 +89,12 @@ export default function LoginScreen() {
       ) : null}
       {info ? <Notice tone="success">{info}</Notice> : null}
       <Button label={t('auth.loginButton')} onPress={() => onSubmit()} loading={formState.isSubmitting} />
-      <Body style={{ textAlign: 'center' }}>{t('auth.or')}</Body>
+      <MonoLabel tone="muted" style={{ textAlign: 'center' }}>{t('auth.or')}</MonoLabel>
       <GoogleButton onError={setErrorKey} />
-      <Link href="/forgot-password">
-        <Body>{t('auth.forgot')}</Body>
-      </Link>
-      <Link href="/register">
-        <Body>{t('auth.noAccount')}</Body>
-      </Link>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
+        <TextLink href="/forgot-password" label={t('auth.forgot')} />
+        <TextLink href="/register" label={t('auth.noAccount')} />
+      </View>
     </Screen>
   );
 }

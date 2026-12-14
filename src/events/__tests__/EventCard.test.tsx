@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react-native';
 
 import { EventCard } from '@/events/EventCard';
-import { EventDetails } from '@/events/EventDetails';
+import { GatheringDetail } from '@/events/EventLayouts';
 import type { EventRow } from '@/events/types';
 import { initI18n } from '@/i18n';
 import { ReportCard } from '@/sortides/ReportCard';
@@ -9,8 +9,8 @@ import { ReportCard } from '@/sortides/ReportCard';
 jest.mock('@/events/api', () => ({ coverUrl: () => null }));
 jest.mock('expo-router', () => ({
   Link: ({ children }: { children: React.ReactNode }) => {
-    const { View } = require('react-native');
-    return <View>{children}</View>;
+    const { Text, View } = require('react-native');
+    return <View>{typeof children === 'string' ? <Text>{children}</Text> : children}</View>;
   },
 }));
 
@@ -54,14 +54,16 @@ describe('event dates show the year only outside the current year', () => {
     await render(<EventCard event={event(inYear(thisYear))} />);
     expect(screen.queryByText(new RegExp(`${thisYear}`))).toBeNull();
   });
-  it('EventDetails', async () => {
-    await render(<EventDetails event={event(inYear(thisYear - 1))} counts={counts} lang="ca" />);
-    expect(screen.getByText(new RegExp(`${thisYear - 1}`))).toBeTruthy();
-    await render(<EventDetails event={event(inYear(thisYear))} counts={counts} lang="ca" />);
-    expect(screen.queryByText(new RegExp(`${thisYear}`))).toBeNull();
+  it('the event page date line (formatEventDate, under the title)', async () => {
+    const page = (e: EventRow) => <GatheringDetail event={e} past={false} counts={counts} lang="ca" actions={null} extras={null} more={[]} />;
+    const dateLines = () => screen.getAllByText(/\d{2}:\d{2}$/).map((n) => String(n.props.children));
+    await render(page(event(inYear(thisYear - 1))));
+    expect(dateLines().some((l) => l.includes(String(thisYear - 1)))).toBe(true);
+    await render(page(event(inYear(thisYear))));
+    expect(dateLines().filter((l) => l.includes('·')).some((l) => l.includes(String(thisYear)))).toBe(false);
   });
   it('ReportCard', async () => {
-    const report = { eventId: 'e1', title: 'Crònica', cover: null, type: 'official_outing' as const, startsAt: inYear(thisYear - 1) };
+    const report = { eventId: 'e1', title: 'Crònica', cover: null, type: 'official_outing' as const, discipline: null, photoCount: 0, excerpt: '', startsAt: inYear(thisYear - 1) };
     await render(<ReportCard report={report} />);
     expect(screen.getByText(new RegExp(`${thisYear - 1}`))).toBeTruthy();
     await render(<ReportCard report={{ ...report, startsAt: inYear(thisYear) }} />);

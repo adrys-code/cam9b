@@ -5,7 +5,7 @@ import { StyleSheet, View } from 'react-native';
 import { AdminTabs } from '@/admin/AdminTabs';
 import { approveRequest, listPendingRequests, MembershipError, rejectRequest } from '@/membership/api';
 import { useLoader } from '@/lib/useLoader';
-import { colors, radius } from '@/theme/tokens';
+import { colors, fonts, radius } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
 import { Screen } from '@/ui/Screen';
 import { Body, Notice, Title } from '@/ui/Text';
@@ -55,7 +55,7 @@ export default function RequestsScreen() {
 
 const styles = StyleSheet.create({
   card: { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1, borderRadius: radius.md, padding: 16, gap: 6 },
-  name: { fontWeight: '600' },
+  name: { fontFamily: fonts.bodySemiBold },
   sub: { color: colors.sub },
   actions: { flexDirection: 'row', gap: 8, flexWrap: 'wrap', marginTop: 8 },
 });

@@ -10,13 +10,15 @@ export function Toggle({ label, value, onChange }: { label: string; value: boole
         accessibilityLabel={label}
         value={value}
         onValueChange={onChange}
-        trackColor={{ true: colors.primary, false: colors.border }}
+        trackColor={{ true: colors.ink, false: colors.placeholder }}
+        thumbColor={value ? colors.mustard : colors.paperRaised}
+        {...({ activeThumbColor: colors.mustard } as object)}
       />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 44 },
-  label: { fontFamily: fonts.bodyMedium, fontSize: 16, color: colors.body, flex: 1 },
+  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 44, gap: 16 },
+  label: { fontFamily: fonts.body, fontSize: 16, color: colors.ink, flex: 1 },
 });

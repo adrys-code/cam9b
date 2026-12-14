@@ -20,8 +20,8 @@
       "favicon": "./assets/images/favicon.png",
       "name": "CAM 9B",
       "shortName": "CAM 9B",
-      "themeColor": "#1f3a2e",
-      "backgroundColor": "#eef2ee"
+      "themeColor": "#16291F",
+      "backgroundColor": "#ECEDE4"
     },
     "plugins": [
       "expo-router",

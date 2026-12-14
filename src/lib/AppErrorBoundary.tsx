@@ -30,7 +30,7 @@ export function AppErrorBoundary({ error, retry, reload, alreadyReloaded }: Prop
   }, [stale, reload]);
   if (stale) return null;
   return (
-    <Screen>
+    <Screen footer={false}>
       <Notice tone="error">{t('common.unexpectedError')}</Notice>
       <Button label={t('common.retry')} onPress={retry} />
     </Screen>
