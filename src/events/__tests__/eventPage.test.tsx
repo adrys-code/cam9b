@@ -307,6 +307,26 @@ it('hides the outing details the outing does not have', async () => {
   expect(screen.getByText('08:00 · Plaça Major')).toBeTruthy();
 });
 
+it('shows catalog gear in the reader\'s language and custom gear as typed, one row each', async () => {
+  auth('anon');
+  mocked.getEvent.mockResolvedValue({ ...outing, gear: '@headlamp\n@water\nCorda pròpia' });
+  await render(<EventPage />);
+  expect(await screen.findByText('(02) Què cal portar')).toBeTruthy();
+  expect(screen.getByText('Frontal')).toBeTruthy();
+  expect(screen.getByText('Aigua (1,5 L)')).toBeTruthy();
+  expect(screen.getByText('Corda pròpia')).toBeTruthy();
+  expect(screen.queryByText('@headlamp')).toBeNull();
+  expect(screen.getAllByTestId('gear-row')).toHaveLength(3);
+  initI18n('es');
+  try {
+    await render(<EventPage />);
+    expect(await screen.findByText('Agua (1,5 L)')).toBeTruthy();
+    expect(screen.getByText('Corda pròpia')).toBeTruthy();
+  } finally {
+    initI18n('ca');
+  }
+});
+
 it('says when the outing is full (waiting list)', async () => {
   auth('anon');
   mocked.getCounts.mockResolvedValue({ accepted: 10, pending: 2, going: 0 });

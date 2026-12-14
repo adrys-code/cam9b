@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { Image, Platform, StyleSheet, Text, View, type ViewStyle } from 'react-native';
 
 import { Logo } from '@/public/Logo';
 import { useViewportWidth } from '@/public/useWide';
@@ -20,6 +20,7 @@ import { Lead } from '@/ui/Text';
 import { coverUrl } from './api';
 import { dayParts, formatEventDate, shortDate, timeRange, utcToMadridParts } from './dates';
 import { EventCard } from './EventCard';
+import { gearLabel } from './gearCatalog';
 import { gearItems, itineraryItems, outingStats, placeOf, placesInfo, splitTitle } from './presentation';
 import { useNowYear } from './useNowYear';
 import { isOuting, type EventCounts, type EventRow } from './types';
@@ -38,6 +39,14 @@ type Common = {
 };
 
 const n = (i: number) => `(0${i})`;
+
+// "Què cal portar" as in the design: CSS grid repeat(auto-fill, minmax(min(100%, 240px), 1fr)),
+// column gap 32 on web; a wrapping row of 240px-basis items on native.
+const gearGrid = (
+  Platform.OS === 'web'
+    ? { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 240px), 1fr))', columnGap: 32 }
+    : { flexDirection: 'row', flexWrap: 'wrap', columnGap: 32 }
+) as unknown as ViewStyle;
 
 function DateBox({ event, lang }: { event: EventRow; lang: 'ca' | 'es' }) {
   const d = dayParts(event.starts_at, lang);
@@ -116,14 +125,14 @@ export function OutingDetail({ event, past, counts, lang, actions, extras, more,
             ) : null}
             {gear.length ? (
               <Block label={`${n(++block)} ${t('events.page.gearTitle')}`}>
-                <Grid gap={32} rowGap={0}>
+                <View style={gearGrid}>
                   {gear.map((g) => (
-                    <Cell key={g} basis={240} style={styles.gearRow}>
+                    <View key={g} style={styles.gearRow} testID="gear-row">
                       <View style={styles.box} />
-                      <Text style={styles.gearText}>{g}</Text>
-                    </Cell>
+                      <Text style={styles.gearText}>{gearLabel(g, t)}</Text>
+                    </View>
                   ))}
-                </Grid>
+                </View>
               </Block>
             ) : null}
             {wikilocUrl ? (
@@ -300,7 +309,7 @@ const styles = StyleSheet.create({
   heroTop: { flexDirection: 'row', justifyContent: 'space-between', flexWrap: 'wrap', gap: 16 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, flexShrink: 1, maxWidth: '100%' },
   dateLine: { fontFamily: fonts.serif, fontSize: 34, lineHeight: 36, color: colors.ink },
-  gearRow: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: 'rgba(22,41,31,0.25)' },
+  gearRow: { flexBasis: 240, flexGrow: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: 'rgba(22,41,31,0.25)' },
   box: { width: 14, height: 14, borderWidth: 1.5, borderColor: colors.ink },
   gearText: { flex: 1, fontFamily: fonts.body, fontSize: 17, lineHeight: 24, color: colors.ink },
   planList: { borderTopWidth: 2, borderTopColor: colors.ink },

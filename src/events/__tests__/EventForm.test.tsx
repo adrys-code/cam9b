@@ -105,7 +105,8 @@ describe('EventForm', () => {
     for (const l of ['Distància (km)', 'Desnivell positiu (m)', 'Durada', 'Nivell físic i tècnic', 'Preu socis', 'Preu no socis', 'Transport', 'Guia']) {
       expect(label(l)).toBeTruthy();
     }
-    expect(screen.getByText('Un element per línia.')).toBeTruthy();
+    expect(screen.getByText('Què cal portar')).toBeTruthy();
+    expect(screen.getByRole('checkbox', { name: 'Frontal' })).toBeTruthy();
   });
 
   it('hides the outing details for a meeting', async () => {
@@ -147,6 +148,30 @@ describe('EventForm', () => {
         null,
       ),
     );
+  });
+
+  it('"Què cal portar": picks from the catalog in pick order, with custom items', async () => {
+    const onSubmit = jest.fn().mockResolvedValue(undefined);
+    await render(<EventForm initialKind="sortida" onSubmit={onSubmit} />);
+    await fireEvent.press(screen.getByRole('radio', { name: 'Oficial' }));
+    await fireEvent.changeText(label('Títol'), 'Pedraforca');
+    await fireEvent.changeText(label('Data (AAAA-MM-DD)'), '2027-03-14');
+    await fireEvent.changeText(label('Hora (HH:MM)'), '08:00');
+    await fireEvent.press(screen.getByRole('checkbox', { name: 'Frontal' }));
+    await fireEvent.press(screen.getByRole('checkbox', { name: 'Casc' }));
+    expect(screen.getByRole('checkbox', { name: 'Frontal' }).props.accessibilityState).toMatchObject({ checked: true });
+    await fireEvent.press(screen.getByRole('checkbox', { name: 'Frontal' }));
+    expect(screen.getByRole('checkbox', { name: 'Frontal' }).props.accessibilityState).toMatchObject({ checked: false });
+    await fireEvent.changeText(label('Afegeix un altre'), '  Corda pròpia ');
+    await fireEvent.press(screen.getByRole('button', { name: 'Afegir' }));
+    expect(label('Afegeix un altre').props.value).toBe('');
+    await fireEvent.changeText(label('Afegeix un altre'), 'Mapa');
+    await fireEvent.press(screen.getByRole('button', { name: 'Afegir' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Treu Corda pròpia' }));
+    expect(screen.queryByRole('button', { name: 'Treu Corda pròpia' })).toBeNull();
+    await fireEvent.press(screen.getByRole('checkbox', { name: 'Crampons' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Publicar' }));
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ gear: '@helmet\nMapa\n@crampons' }), null));
   });
 
   it('shows errors for a negative distance and an itinerary time without text', async () => {
@@ -239,6 +264,15 @@ describe('edit event screen', () => {
         expect.objectContaining({ distance_km: 14.2, elevation_gain_m: 900, guide: 'Anna', itinerary: [{ time: '07:00', text: 'Sortida' }] }),
       ),
     );
+  });
+
+  it('loads older free-text gear as custom chips next to catalog picks', async () => {
+    (getEvent as jest.Mock).mockResolvedValue({ ...seeded, gear: 'Crampons vells\n@headlamp' });
+    await render(<EditEventScreen />);
+    expect(await screen.findByRole('button', { name: 'Treu Crampons vells' })).toBeTruthy();
+    expect(screen.getByRole('checkbox', { name: 'Frontal' }).props.accessibilityState).toMatchObject({ checked: true });
+    await fireEvent.press(screen.getByRole('button', { name: 'Desar' }));
+    await waitFor(() => expect(updateEvent).toHaveBeenCalledWith('e1', expect.objectContaining({ gear: 'Crampons vells\n@headlamp' })));
   });
 
   it('deletes the event after confirming and goes to the calendar', async () => {

@@ -15,6 +15,7 @@ import { TextField } from '@/ui/TextField';
 import { Toggle } from '@/ui/Toggle';
 
 import { EventError } from './api';
+import { GearPicker } from './GearPicker';
 import { KindChooser, type EventKind } from './KindChooser';
 import { DIFFICULTIES, DISCIPLINES, eventSchema, type EventFormValues } from './schema';
 import { isOuting, type EventType } from './types';
@@ -145,8 +146,11 @@ export function EventForm({
             <>
               {text('destination', 'events.form.destination')}
               {text('meetingPoint', 'events.form.meetingPoint')}
-              {text('gear', 'events.form.gear', { multiline: true, numberOfLines: 4, style: styles.multiline })}
-              <Body style={styles.help}>{t('events.form.gearHint')}</Body>
+              <Controller
+                control={control}
+                name="gear"
+                render={({ field }) => <GearPicker label={t('events.form.gear')} value={field.value} onChange={field.onChange} />}
+              />
               <Controller
                 control={control}
                 name="difficulty"

@@ -429,7 +429,6 @@
       "notAllowed": "No puedes editar este evento.",
       "delete": "Eliminar el evento",
       "confirmDelete": "¿Seguro que quieres eliminar este evento? No se puede deshacer.",
-      "gearHint": "Un elemento por línea.",
       "detailsTitle": "Detalles de la salida",
       "distance": "Distancia (km)",
       "elevation": "Desnivel positivo (m)",
@@ -447,7 +446,11 @@
       "priceHint": "Gratis, 5 €…",
       "transport": "Transporte",
       "transportHint": "Coches compartidos",
-      "guide": "Guía"
+      "guide": "Guía",
+      "gearCustom": "Añade otro",
+      "gearCustomHint": "Cuerda de 60 m, mapa…",
+      "gearAdd": "Añadir",
+      "gearRemove": "Quita {{item}}"
     },
     "difficulty": {
       "easy": "Fácil",
@@ -462,6 +465,44 @@
       "discipline": "Actividad",
       "distance": "Distancia",
       "elevation": "Desnivel"
+    },
+    "gearCatalog": {
+      "groups": {
+        "clothing": "Calzado y ropa",
+        "pack": "Mochila",
+        "safety": "Seguridad",
+        "technical": "Técnico",
+        "documents": "Documentos"
+      },
+      "items": {
+        "hikingBoots": "Botas de montaña",
+        "trailShoes": "Zapatillas de trail",
+        "windbreaker": "Cortavientos",
+        "rainJacket": "Impermeable",
+        "fleece": "Forro polar",
+        "gloves": "Guantes",
+        "hat": "Gorra o sombrero",
+        "backpack": "Mochila",
+        "hydrationPack": "Mochila de hidratación",
+        "water": "Agua (1,5 L)",
+        "food": "Comida o pícnic",
+        "gels": "Geles o barritas",
+        "headlamp": "Frontal",
+        "firstAid": "Botiquín",
+        "sunscreen": "Crema solar",
+        "sunglasses": "Gafas de sol",
+        "thermalBlanket": "Manta térmica",
+        "helmet": "Casco",
+        "harness": "Arnés",
+        "ropes": "Cuerdas",
+        "slings": "Cabos y cintas",
+        "crampons": "Crampones",
+        "iceAxe": "Piolet",
+        "snowshoes": "Raquetas de nieve",
+        "poles": "Bastones",
+        "idCard": "DNI",
+        "federationCard": "Tarjeta federativa"
+      }
     }
   },
   "sortides": {
