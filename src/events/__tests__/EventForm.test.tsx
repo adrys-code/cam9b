@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { Alert, type AlertButton } from 'react-native';
+import { NO_OUTING_DETAILS } from '@/test/events';
 
 import { initI18n } from '@/i18n';
 import EditEventScreen from '@/app/events/[id]/edit';
@@ -138,6 +139,7 @@ const seeded: EventRow = {
   updated_at: '2026-12-01T00:00:00Z',
   minutes_path: null,
   minutes_text: null,
+  ...NO_OUTING_DETAILS,
 };
 
 describe('edit event screen', () => {
