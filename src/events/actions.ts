@@ -39,8 +39,10 @@ export function availableActions(input: {
     } else if (isOuting(type)) {
       if (type === 'private_outing' && !isMember) actions.push('becomeMember');
       else if (myStatus === null) actions.push('join');
+      // A rejected participant can neither join again nor leave (leave_event keeps the rejection).
       else if (myStatus === 'pending' || myStatus === 'accepted') actions.push('leave');
-    } else if (!isMember && !isPublic) {
+    } else if (!isMember && (type === 'meeting' || !isPublic)) {
+      // Only members attend meetings; a public event is open to anyone signed in.
       actions.push('becomeMember');
     } else {
       if (myStatus !== 'going') actions.push('going');

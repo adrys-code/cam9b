@@ -1,0 +1,70 @@
+import { render, screen } from '@testing-library/react-native';
+
+import { EventCard } from '@/events/EventCard';
+import { EventDetails } from '@/events/EventDetails';
+import type { EventRow } from '@/events/types';
+import { initI18n } from '@/i18n';
+import { ReportCard } from '@/sortides/ReportCard';
+
+jest.mock('@/events/api', () => ({ coverUrl: () => null }));
+jest.mock('expo-router', () => ({
+  Link: ({ children }: { children: React.ReactNode }) => {
+    const { View } = require('react-native');
+    return <View>{children}</View>;
+  },
+}));
+
+const thisYear = new Date().getFullYear();
+// Mid-June: the same year in Madrid and UTC.
+const inYear = (y: number) => `${y}-06-13T14:00:00Z`;
+
+function event(startsAt: string): EventRow {
+  return {
+    id: 'e1',
+    title: 'Event',
+    type: 'event',
+    starts_at: startsAt,
+    ends_at: null,
+    location: '',
+    destination: '',
+    meeting_point: '',
+    description: '',
+    difficulty: '',
+    discipline: null,
+    gear: '',
+    is_public: true,
+    max_places: null,
+    cover_path: null,
+    minutes_path: null,
+    minutes_text: null,
+    created_by: null,
+    created_at: '2026-12-01T00:00:00Z',
+    updated_at: '2026-12-01T00:00:00Z',
+  };
+}
+
+const counts = { accepted: 0, pending: 0, going: 0 };
+
+beforeAll(() => initI18n('ca'));
+
+describe('event dates show the year only outside the current year', () => {
+  it('EventCard', async () => {
+    await render(<EventCard event={event(inYear(thisYear - 1))} />);
+    expect(screen.getByText(new RegExp(`${thisYear - 1}`))).toBeTruthy();
+    await render(<EventCard event={event(inYear(thisYear))} />);
+    expect(screen.queryByText(new RegExp(`${thisYear}`))).toBeNull();
+  });
+  it('EventDetails', async () => {
+    await render(<EventDetails event={event(inYear(thisYear - 1))} counts={counts} lang="ca" />);
+    expect(screen.getByText(new RegExp(`${thisYear - 1}`))).toBeTruthy();
+    await render(<EventDetails event={event(inYear(thisYear))} counts={counts} lang="ca" />);
+    expect(screen.queryByText(new RegExp(`${thisYear}`))).toBeNull();
+  });
+  it('ReportCard', async () => {
+    const report = { eventId: 'e1', title: 'Crònica', cover: null, type: 'official_outing' as const, startsAt: inYear(thisYear - 1) };
+    await render(<ReportCard report={report} />);
+    expect(screen.getByText(new RegExp(`${thisYear - 1}`))).toBeTruthy();
+    await render(<ReportCard report={{ ...report, startsAt: inYear(thisYear) }} />);
+    expect(screen.queryByText(new RegExp(`${thisYear}`))).toBeNull();
+  });
+});

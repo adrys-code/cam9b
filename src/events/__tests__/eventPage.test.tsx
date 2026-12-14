@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
 import { useAuth } from '@/auth/AuthProvider';
 import * as api from '@/events/api';
@@ -203,4 +203,36 @@ it('does not list participants to signed-in non-members', async () => {
   await render(<EventPage />);
   await screen.findByText('Pica d’Estats');
   expect(mocked.listParticipants).not.toHaveBeenCalled();
+});
+
+it('never shows "not found" to a member while the session loads', async () => {
+  const privateOuting = { ...outing, type: 'private_outing' as const, is_public: false, title: 'Cim secret' };
+  // Fetched as anon (auth still loading), RLS hides the event; as a member it is visible.
+  let resolveMember: (e: typeof privateOuting) => void = () => {};
+  mocked.getEvent
+    .mockResolvedValueOnce(null)
+    .mockReturnValueOnce(new Promise((r) => (resolveMember = r)));
+  useAuthMock.mockReturnValue({ role: 'anon', session: null, profile: null, loading: true });
+  const view = await render(<EventPage />);
+  await waitFor(() => expect(mocked.getEvent).toHaveBeenCalledTimes(1));
+  await act(async () => {});
+  expect(screen.queryByText('No hem trobat aquest esdeveniment.')).toBeNull();
+
+  auth('member', 'u1');
+  await view.rerender(<EventPage />);
+  await waitFor(() => expect(mocked.getEvent).toHaveBeenCalledTimes(2));
+  expect(screen.queryByText('No hem trobat aquest esdeveniment.')).toBeNull();
+  expect(screen.getByText('Carregant…')).toBeTruthy();
+
+  await act(async () => resolveMember(privateOuting));
+  expect(await screen.findByText('Cim secret')).toBeTruthy();
+});
+
+it('shows a rejected participant their status, with no join or leave', async () => {
+  auth('user', 'u1');
+  mocked.getMyStatus.mockResolvedValue('rejected');
+  await render(<EventPage />);
+  expect(await screen.findByText('Rebutjat')).toBeTruthy();
+  expect(screen.queryByRole('button', { name: "M'hi apunto" })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Em dono de baixa' })).toBeNull();
 });

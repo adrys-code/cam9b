@@ -1,4 +1,4 @@
-import { formatEventDate, isPast, madridToUtc, utcToMadridParts } from '../dates';
+import { formatEventDate, isPast, madridToUtc, madridYear, utcToMadridParts } from '../dates';
 
 describe('madridToUtc', () => {
   it('uses UTC+1 in winter', () => {
@@ -40,6 +40,31 @@ describe('formatEventDate', () => {
     const text = formatEventDate('2026-12-12T07:00:00Z', '2026-12-13T17:00:00Z', 'ca');
     expect(text).toContain('13');
     expect(text).toContain('18:00');
+  });
+});
+
+describe('formatEventDate year', () => {
+  it('includes the year when the current year is unknown (pre-render)', () => {
+    expect(formatEventDate('2025-06-13T14:00:00Z', null, 'ca')).toContain('2025');
+  });
+  it('includes the year for an event in another year', () => {
+    const ca = formatEventDate('2025-06-13T14:00:00Z', null, 'ca', 2026);
+    expect(ca).toContain('13 de juny 2025');
+    expect(ca).toContain('16:00');
+    expect(formatEventDate('2025-06-13T14:00:00Z', null, 'es', 2026)).toContain('13 jun 2025');
+  });
+  it('omits the year for an event in the current year', () => {
+    expect(formatEventDate('2026-06-13T14:00:00Z', null, 'ca', 2026)).not.toContain('2026');
+  });
+  it('includes the year when a multi-day event ends in another year', () => {
+    const text = formatEventDate('2026-12-31T10:00:00Z', '2027-01-01T10:00:00Z', 'ca', 2026);
+    expect(text).toContain('2027');
+  });
+});
+
+describe('madridYear', () => {
+  it('uses the Madrid year on New Year’s Eve night', () => {
+    expect(madridYear(Date.parse('2026-12-31T23:30:00Z'))).toBe(2027);
   });
 });
 

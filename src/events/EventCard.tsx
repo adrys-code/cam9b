@@ -5,6 +5,7 @@ import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { colors, fonts, radius, space } from '@/theme/tokens';
 import { coverUrl } from './api';
 import { formatEventDate } from './dates';
+import { useNowYear } from './useNowYear';
 import { isOuting, type EventRow, type EventType } from './types';
 
 function badgeColors(type: EventType): { bg: string; fg: string } {
@@ -17,6 +18,7 @@ function badgeColors(type: EventType): { bg: string; fg: string } {
 export function EventCard({ event, past = false }: { event: EventRow; past?: boolean }) {
   const { t, i18n } = useTranslation();
   const lang = i18n.language === 'es' ? 'es' : 'ca';
+  const nowYear = useNowYear();
   const cover = coverUrl(event.cover_path);
   const place = event.destination || event.location;
   const badge = badgeColors(event.type);
@@ -31,7 +33,7 @@ export function EventCard({ event, past = false }: { event: EventRow; past?: boo
           <Text style={styles.title} numberOfLines={2}>
             {event.title}
           </Text>
-          <Text style={styles.meta}>{formatEventDate(event.starts_at, event.ends_at, lang)}</Text>
+          <Text style={styles.meta}>{formatEventDate(event.starts_at, event.ends_at, lang, nowYear)}</Text>
           {place ? <Text style={styles.meta} numberOfLines={1}>{place}</Text> : null}
         </View>
       </Pressable>

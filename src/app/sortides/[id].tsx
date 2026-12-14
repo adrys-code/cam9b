@@ -5,6 +5,7 @@ import { Image, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'rea
 
 import { hasRole, useAuth } from '@/auth/AuthProvider';
 import { formatEventDate } from '@/events/dates';
+import { useNowYear } from '@/events/useNowYear';
 import { useLoader } from '@/lib/useLoader';
 import { getReport, listAttendees, type Attendee } from '@/sortides/api';
 import { photoUrl } from '@/sortides/photos';
@@ -17,6 +18,7 @@ const noAttendees = (): Promise<Attendee[]> => Promise.resolve([]);
 export default function ReportScreen() {
   const { t, i18n } = useTranslation();
   const lang = i18n.language === 'es' ? 'es' : 'ca';
+  const nowYear = useNowYear();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { role, session } = useAuth();
   const member = hasRole(role, 'member');
@@ -53,7 +55,7 @@ export default function ReportScreen() {
       <Text role="heading" aria-level={1} style={styles.h1}>
         {event.title}
       </Text>
-      <Text style={styles.date}>{formatEventDate(event.starts_at, event.ends_at, lang)}</Text>
+      <Text style={styles.date}>{formatEventDate(event.starts_at, event.ends_at, lang, nowYear)}</Text>
 
       {report.body ? <Text style={styles.p}>{report.body}</Text> : null}
 
