@@ -24,7 +24,7 @@ export function SegmentedChoice<T extends string>({
   return (
     <View style={inline ? styles.wrapInline : styles.wrap} accessibilityRole="radiogroup" accessibilityLabel={label}>
       <Text style={[styles.label, inline && styles.labelInline]}>{label}</Text>
-      <View style={styles.row}>
+      <View style={inline ? styles.rowInline : styles.row}>
         {options.map((o) => {
           const selected = o.value === value;
           return (
@@ -56,6 +56,8 @@ const styles = StyleSheet.create({
   label: { ...mono, fontSize: 11, color: colors.muted },
   labelInline: { marginRight: 6 },
   row: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
+  // Shrinks to the remaining width so the pills wrap instead of overflowing on phones.
+  rowInline: { flexDirection: 'row', gap: 8, flexWrap: 'wrap', flexShrink: 1, minWidth: 0 },
   option: {
     minHeight: 40,
     paddingHorizontal: 14,

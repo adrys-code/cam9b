@@ -34,6 +34,13 @@ Run lint and typecheck before declaring any task done.
 Use EAS to build, sign, and submit the app in the cloud (`eas build`, `eas submit`) and to ship over-the-air updates (`eas update`) — no local Xcode or Android Studio required. Run EAS CLI as `bunx eas-cli <command>` in Bun projects, or `npx eas-cli@latest <command>` otherwise; substitute that for bare `eas` in docs examples.
 Docs: https://docs.expo.dev/eas/index.md
 
+## UI and design system (mandatory)
+
+Before building or changing any screen, read `docs/DESIGN.md`. Every page uses the tokens in
+`src/theme/tokens.ts` and the shared components in `src/ui/` and `src/public/` (Page/Screen,
+Headline, MonoLabel, Button/ButtonLink, Chip, TextField, SegmentedChoice, PhotoCard...). No
+ad-hoc colours, font families, radii or shadows; extend the system and document it instead.
+
 ## Rules
 
 - If `ios/` and `android/` directories do not exist, they are generated (Continuous Native Generation). Never create or edit them by hand — configure native behavior in `app.json` and config plugins.

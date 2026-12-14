@@ -1,0 +1,162 @@
+# CAM 9B design system
+
+The web app follows one visual system: paper and ink, a mustard accent, condensed uppercase
+headlines with a serif italic second line, and mono labels. This file is the reference for
+every screen. Tokens live in `src/theme/tokens.ts`, shared components in `src/ui/` and
+`src/public/`.
+
+**Rule: every new page uses these components and tokens. No ad-hoc colours, font families,
+radii or shadows.** If a page needs something the system lacks, add it to `src/ui/` (or the
+tokens) and document it here, then use it.
+
+## Tokens (`src/theme/tokens.ts`)
+
+### Colours
+
+| Token | Value | Use |
+| --- | --- | --- |
+| `colors.paper` (`bg`) | `#ECEDE4` | Page background |
+| `colors.paperRaised` (`surface`) | `#F5F6EF` | Inputs, raised panels |
+| `colors.ink` (`primary`, `border`, `body`) | `#16291F` | Text, rules, dark bands, primary buttons |
+| `colors.ink2` | `#24382C` | Second dark tone (hover on ink) |
+| `colors.muted` (`sub`) | `#55604F` | Secondary text, mono labels on paper |
+| `colors.placeholder` (`tint`) | `#D6D9CC` | Image placeholders, empty states |
+| `colors.mustard` (`accent`) | `#E0B23A` | CTA backgrounds, active underline, join band |
+| `colors.mustardText` (`accentText`) | `#B07D0E` | Accent text on paper (headline line 2) |
+| `colors.mustardLight` | `#E9C766` | Accent text on ink |
+| `colors.onPrimary` / `mutedOnPrimary` | paper / paper 75 % | Text on ink |
+| `colors.hairline` / `hairlineOnInk` | ink 20 % / paper 25 % | Thin rules inside lists |
+| `colors.danger` / `success` | `#A3261B` / `#2E6B3F` | Errors, confirmations only |
+
+The legacy role names (`primary`, `bg`, `surface`, `accent`...) map onto the palette so older
+screens pick it up. New code may use either, never a hex literal.
+
+### Type
+
+| Token | Font | Use |
+| --- | --- | --- |
+| `fonts.display` | Archivo wdth 68 / wght 850 | Headline line 1, big numerals. Always uppercase |
+| `fonts.condensed` | Archivo wdth 75 / wght 800 | Wordmark, card and row titles |
+| `fonts.condensedBold` | Archivo wdth 75 / wght 700 | Ticker strip |
+| `fonts.serifItalic` | Instrument Serif italic | Headline line 2, month headers, lead text |
+| `fonts.serif` | Instrument Serif | Rare: roman serif text |
+| `fonts.mono` / `monoMedium` | IBM Plex Mono | Labels, nav, buttons, chips, meta. Uppercase, tracked |
+| `fonts.body` / `bodySemiBold` | Archivo | Running text, form values |
+
+Fonts are self-hosted in `assets/fonts/` (OFL, see its README) and loaded in
+`src/app/_layout.tsx`. Never import a Google Fonts package or reference another family.
+
+Type scale:
+
+- Headlines: `<Headline size=...>` only (sizes below). Never hand-size a display font.
+- Mono labels: 11–13 px, `letterSpacing: tracking(size, 0.1–0.16)`, uppercase.
+- Body: 16–18 px Archivo, line height ~1.5. Lead paragraphs: serif italic 22–28 px (`Lead`).
+- Card titles: condensed 22–30 px uppercase.
+
+### Shape, spacing, layout
+
+- `radius.sm` (2 px) for buttons and inputs, `radius.pill` for chips and pill filters,
+  `0` for cards, photos and panels. **No shadows.**
+- Rules are 1 px ink (`colors.ink`); list separators use `colors.hairline`.
+- `space.*` for gaps; `layout.maxWidth` 1480; gutter `clamp(20, 4vw, 56)`; section padding
+  `clamp(80, 10vw, 140)`.
+- `clamp(min, vw, max, width)` with `useViewportWidth()` gives fluid sizes. Before hydration
+  the width is 0 and you get the phone size, so static HTML matches the first render.
+
+## Responsive and hydration rules
+
+- Use `useWide()` / `useViewportWidth()` / `useHydrated()` from `src/public/useWide.ts`. Never
+  read `window` or `Dimensions` during render before hydration.
+- Lay out with flexbox: `Grid` + `Cell` (flexWrap with a basis) instead of fixed columns.
+- Check every page at 390 px and 1440 px. Nothing may overflow horizontally; long rows wrap.
+
+## Components
+
+### Layout (`src/ui/Screen.tsx`, `src/ui/Section.tsx`)
+
+- `Page` — full-width scrolling page with the site footer (`footer="full" | "compact" | "none"`).
+  Use for public and content pages. Supports `stickyHeaderIndices` (filter bars).
+- `Screen` — narrow centred column (`maxWidth`, default 480) for forms and account pages.
+  `card` draws the bordered login-style box with the logo.
+- `SectionContainer` (also exported as `Section` from `src/public/Section.tsx`) — max-width,
+  gutters and optional section padding (`padded`). One per band.
+- `Grid` / `Cell` — wrapping grid; `basis` is the minimum column width, `span` widens a cell.
+
+### Text
+
+- `Headline` — the two-line title on every page and band: `line1` condensed uppercase,
+  `line2` serif italic accent. Sizes: `hero` (home), `page` (archive pages), `section`
+  (home sections), `band` (dark/mustard bands), `detail` (event/outing pages), `cta`,
+  `small` (login box, panels). `tone` = background it sits on (`paper`, `ink`, `mustard`).
+- `MonoLabel` — eyebrows, field labels, meta. Section eyebrows are written `(LABEL)`.
+- `Title`, `Body`, `Lead`, `Notice` (`src/ui/Text.tsx`) — screen title, running text,
+  serif lead paragraph, info/error/success message.
+- `TextLink` — inline underlined mono link (internal route). `ExternalLink` for URLs.
+
+### Actions
+
+- `Button` — every pressable action. Variants: `primary` (ink), `accent`/`mustard`
+  (mustard CTA), `outline`, `outlineLight` (on ink), `paper` (on photos), `ghost` (header),
+  `danger`. `compact` for header/inline use.
+- `ButtonLink` — the same look as a link (`href`). Use for navigation, not `Button` + router.
+- `BackLink` — "← back" mono link at the top of detail pages.
+- Links: expo-router `Link` and `<Link asChild>` children take **one style object**, never
+  an array. Merge with `StyleSheet.flatten` or spread first.
+
+### Data display
+
+- `Chip` — pill tag (`ink`, `mustard`, `outline`, `outlineLight`, `mustardOutline`). Event
+  type, status, discipline. Use `chipKindFor` from `src/events/presentation.ts` for events.
+- `StatsStrip` — row of big numerals with mono labels, separated by ink rules. Only show
+  stats we actually have; never render a placeholder dash.
+- `Card` — plain bordered panel (square, 1 px ink). Keep it minimal.
+- `PhotoCard` — image card linking somewhere (archive grids, "more" rows): photo, optional
+  badge and eyebrow, condensed title.
+- `PhotoHero` + `Scrim` — full-bleed photo header with a dark gradient for legible text.
+  With no photo, use an ink band instead; never invent an image.
+- `EventCard` (`src/events/EventCard.tsx`) — event row (`list`, `home`, `compact`).
+  `MonthGroups` groups rows under serif month headers.
+
+### Detail pages (`src/ui/Detail.tsx`)
+
+- `DetailBody` — main column + sticky aside on wide screens, stacked on phones.
+- `Block` — numbered/labelled content section in the main column.
+- `Aside` / `AsideSection` / `Fact` — right column panels and label/value rows.
+
+### Forms
+
+- `TextField` — mono label above, paper-raised input, 1 px ink border, 2 px radius.
+- `SegmentedChoice` (`src/ui/Choice.tsx`) — pill radio group for filters and choices;
+  `inline` puts the label on the same row; options may show a `count`.
+- `Toggle` — boolean switch.
+
+### Site chrome (`src/public/`)
+
+- `SiteHeader` / `PublicHeader` — paper header, logo + wordmark, nav with mustard underline
+  on the active page, language radios, account and CTA. Below `HEADER_ONE_ROW` the nav gets
+  its own full-width row. Routes get it via `headerOptionsFor` in `src/app/_layout.tsx`.
+  Nav items come from `navItems(role, t, withAnchors)`: add new sections there.
+- `SiteFooter` — ink footer (`full` on home, `compact` elsewhere).
+- `Logo` — `assets/logo.png`; `onDark` tints it paper.
+- Photos: only `public/seed/*`, `public/activities/*` and uploaded covers/report photos.
+  Named photos live in `src/public/sitePhotos.ts` and `activityPhotos.ts`. No stock images.
+
+## Page patterns
+
+- **Archive / list page** (`/sortides`, `/esdeveniments`, `/calendari`): `Page` → section with
+  `MonoLabel` eyebrow + `Headline size="page"` → optional `StatsStrip` → filters
+  (`SegmentedChoice inline`) → rows (`EventCard`/`MonthGroups`) or a `PhotoCard` grid →
+  ink band linking related archives.
+- **Detail page** (`/events/[id]`, `/sortides/[id]`): `PhotoHero` (or ink band) with chips and
+  `Headline size="detail"` → `StatsStrip` of known facts → `DetailBody` with `Block`s and an
+  `Aside` (places, facts, actions) → "more" row of `PhotoCard`s or compact `EventCard`s.
+- **Form / account page** (auth, profile, membership, admin, editors): `Screen` (use `card`
+  for single-purpose auth forms) → `MonoLabel` + `Headline size="small"` or `Title` →
+  `TextField`s, `SegmentedChoice`, `Button`s → `TextLink`s for secondary routes.
+- **Home bands**: alternate paper, ink and mustard sections; each opens with an eyebrow and a
+  two-line `Headline` sized `section` or `band`.
+
+## Copy
+
+All UI strings go through i18next with keys in **both** `src/i18n/ca.json` and
+`src/i18n/es.json`. Hide sections whose data we don't have rather than showing filler.
