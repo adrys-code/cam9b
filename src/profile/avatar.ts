@@ -19,4 +19,10 @@ export async function uploadAvatar(userId: string, uri: string): Promise<string>
   return path;
 }
 
+/** Deletes a photo from the `avatars` bucket (own folder, or any folder for admins). */
+export async function removeAvatar(path: string): Promise<void> {
+  const { error } = await supabase.storage.from('avatars').remove([path]);
+  if (error) throw error;
+}
+
 export { avatarUrl } from './avatarUrl';

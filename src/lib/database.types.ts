@@ -335,10 +335,21 @@ isOneToOne: false
                 }
           }
           Functions: {
-            "admin_member_list":
+            "admin_get_member":
+{ Args: { "p_user": string,"p_year": number }; Returns: {
+              "avatar_path": string,"email": string,"fee_note": string,"fee_paid_on": string,"full_name": string,"id": string,"is_federated": boolean,"language": string,"licence_expires_on": string,"licence_number": string,"phone": string,"role": Database["public"]['Enums']["app_role"]
+            }[]
+                           },
+"admin_member_list":
 { Args: { "p_year": number }; Returns: {
               "avatar_path": string,"email": string,"fee_note": string,"fee_paid_on": string,"full_name": string,"id": string,"is_federated": boolean,"licence_expires_on": string,"phone": string,"role": Database["public"]['Enums']["app_role"]
             }[]
+                           },
+"admin_set_avatar":
+{ Args: { "p_path"?: string,"p_user": string }; Returns: undefined
+                           },
+"admin_update_profile":
+{ Args: { "p_full_name": string,"p_is_federated": boolean,"p_language": string,"p_licence_expires_on"?: string,"p_licence_number"?: string,"p_phone"?: string,"p_role": Database["public"]['Enums']["app_role"],"p_user": string }; Returns: undefined
                            },
 "approve_membership":
 { Args: { "request_id": string }; Returns: undefined
