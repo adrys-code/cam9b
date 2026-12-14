@@ -2,13 +2,14 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import CalendarScreen from '@/app/calendari';
 import { useAuth } from '@/auth/AuthProvider';
-import { listEvents, listUpcoming } from '@/events/api';
+import { listEvents, listPast, listUpcoming } from '@/events/api';
 import type { EventRow } from '@/events/types';
 import { initI18n } from '@/i18n';
 
 jest.mock('@/auth/AuthProvider', () => ({ useAuth: jest.fn() }));
 jest.mock('@/events/api', () => ({
   listUpcoming: jest.fn(),
+  listPast: jest.fn(),
   listEvents: jest.fn(),
   coverUrl: (p: string | null) => p,
 }));
@@ -22,6 +23,7 @@ jest.mock('expo-router', () => ({
 const mockedUseAuth = useAuth as jest.Mock;
 const mockedUpcoming = listUpcoming as jest.Mock;
 const mockedListEvents = listEvents as jest.Mock;
+const mockedPast = listPast as jest.Mock;
 
 function event(over: Partial<EventRow>): EventRow {
   return {
@@ -57,6 +59,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   mockedUseAuth.mockReturnValue({ role: 'anon' });
   mockedListEvents.mockResolvedValue([]);
+  mockedPast.mockResolvedValue([]);
 });
 
 describe('calendar page', () => {
@@ -82,11 +85,12 @@ describe('calendar page', () => {
     expect(await screen.findByText('Encara no hi ha esdeveniments programats.')).toBeTruthy();
   });
 
-  it('offers members a single create button (in the header)', async () => {
+  it('leaves the create button to the site header (no duplicate on the page)', async () => {
     mockedUpcoming.mockResolvedValue([]);
     mockedUseAuth.mockReturnValue({ role: 'member' });
     await render(<CalendarScreen />);
-    expect(await screen.findAllByText('+ Crear')).toHaveLength(1);
+    await screen.findByText('Encara no hi ha esdeveniments programats.');
+    expect(screen.queryByText('+ Crear')).toBeNull();
   });
 
   it('does not offer the create button to anonymous visitors', async () => {
@@ -108,4 +112,13 @@ describe('calendar page', () => {
     await fireEvent.press(await screen.findByLabelText(`${y}-${m}-15`));
     expect(await screen.findByText('Escalada a Montserrat')).toBeTruthy();
   });
+});
+
+it('lists past events under "Anteriors" so the club history shows', async () => {
+  mockedUpcoming.mockResolvedValue([]);
+  mockedPast.mockResolvedValue([event({ id: 'r1', title: '8è Rocobloc', starts_at: '2026-06-13T14:00:00Z' })]);
+  await render(<CalendarScreen />);
+  expect(await screen.findByText('8è Rocobloc')).toBeTruthy();
+  expect(screen.getByText('Anteriors')).toBeTruthy();
+  expect(screen.getByText('Encara no hi ha esdeveniments programats.')).toBeTruthy();
 });

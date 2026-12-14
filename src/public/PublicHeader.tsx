@@ -11,9 +11,9 @@ import { INSTAGRAM_URL } from './links';
 import { useWide } from './useWide';
 
 function Anchor({ to, label }: { to: string; label: string }) {
-  // Anchors only make sense on the web page.
+  // Home page sections; from another page they go back to the home page at that section.
   return (
-    <Text style={styles.nav} {...({ href: `#${to}` } as object)} accessibilityRole="link">
+    <Text style={styles.nav} {...({ href: `/#${to}` } as object)} accessibilityRole="link">
       {label}
     </Text>
   );

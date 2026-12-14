@@ -222,7 +222,8 @@
         "V",
         "S",
         "D"
-      ]
+      ],
+      "past": "Anteriores"
     },
     "types": {
       "meeting": "Reunión",

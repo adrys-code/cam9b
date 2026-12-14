@@ -2,13 +2,12 @@ import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { listEvents, listUpcoming } from '@/events/api';
+import { listEvents, listPast, listUpcoming } from '@/events/api';
 import { madridToUtc, utcToMadridParts } from '@/events/dates';
 import { EventCard } from '@/events/EventCard';
 import { buildMonthGrid, monthStart, shiftMonth } from '@/events/monthGrid';
 import { isOuting, type EventRow } from '@/events/types';
 import { useLoader } from '@/lib/useLoader';
-import { PublicHeader } from '@/public/PublicHeader';
 import { Section } from '@/public/Section';
 import { colors, fonts, radius, space } from '@/theme/tokens';
 import { SegmentedChoice } from '@/ui/Choice';
@@ -19,6 +18,8 @@ type Month = { year: number; month0: number };
 
 const UPCOMING_LIMIT = 50;
 const fetchUpcoming = () => listUpcoming(UPCOMING_LIMIT);
+const PAST_LIMIT = 20;
+const fetchPast = () => listPast(PAST_LIMIT);
 
 function matches(filter: Filter, e: EventRow): boolean {
   if (filter === 'outings') return isOuting(e.type);
@@ -54,6 +55,7 @@ export default function CalendarScreen() {
   const [selected, setSelected] = useState<string | null>(null);
 
   const { data: upcoming } = useLoader(fetchUpcoming);
+  const { data: pastEvents } = useLoader(fetchPast);
   const monthKey = month ? monthStart(month.year, month.month0) : null;
   const fetchMonthEvents = useCallback((): Promise<EventRow[]> => {
     if (!monthKey) return Promise.resolve([]);
@@ -85,6 +87,7 @@ export default function CalendarScreen() {
   const views: { value: View_; label: string }[] = (['list', 'month'] as const).map((v) => ({ value: v, label: t(`events.calendar.views.${v}`) }));
 
   const listed = (upcoming ?? []).filter((e) => matches(filter, e));
+  const pastListed = (pastEvents ?? []).filter((e) => matches(filter, e));
   const byDay = new Map<string, EventRow[]>();
   for (const e of monthEvents ?? []) {
     if (!matches(filter, e)) continue;
@@ -98,7 +101,6 @@ export default function CalendarScreen() {
   return (
     <ScrollView style={{ backgroundColor: colors.bg }}>
       <Section style={styles.band}>
-        <PublicHeader />
         <View style={styles.titleRow}>
           <Text accessibilityRole="header" aria-level={1} style={styles.h1}>
             {t('events.calendar.title')}
@@ -115,15 +117,29 @@ export default function CalendarScreen() {
         {view === 'list' ? (
           upcoming === undefined ? (
             <Text style={styles.p}>{t('common.loading')}</Text>
-          ) : listed.length === 0 ? (
-            <View style={styles.empty}>
-              <Text style={styles.p}>{t('events.calendar.empty')}</Text>
-            </View>
           ) : (
-            <View style={styles.list}>
-              {listed.map((e) => (
-                <EventCard key={e.id} event={e} />
-              ))}
+            <View style={{ gap: space.lg }}>
+              {listed.length === 0 ? (
+                <View style={styles.empty}>
+                  <Text style={styles.p}>{t('events.calendar.empty')}</Text>
+                </View>
+              ) : (
+                <View style={styles.list}>
+                  {listed.map((e) => (
+                    <EventCard key={e.id} event={e} />
+                  ))}
+                </View>
+              )}
+              {pastListed.length > 0 ? (
+                <View style={styles.list}>
+                  <Text accessibilityRole="header" aria-level={2} style={styles.h2}>
+                    {t('events.calendar.past')}
+                  </Text>
+                  {pastListed.map((e) => (
+                    <EventCard key={e.id} event={e} past />
+                  ))}
+                </View>
+              ) : null}
             </View>
           )
         ) : month ? (
@@ -193,6 +209,7 @@ const styles = StyleSheet.create({
   band: { backgroundColor: colors.primary, paddingBottom: space.xl },
   titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: space.md, marginTop: space.lg },
   h1: { fontFamily: fonts.heading, fontSize: 40, lineHeight: 46, color: colors.onPrimary },
+  h2: { fontFamily: fonts.heading, fontSize: 24, lineHeight: 30, color: colors.primary },
   content: { paddingVertical: space.xl },
   controls: { gap: space.md },
   p: { fontFamily: fonts.body, fontSize: 17, lineHeight: 26, color: colors.sub },

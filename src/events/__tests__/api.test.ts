@@ -1,4 +1,4 @@
-import { decideParticipant, EventError, getCounts, getEvent, joinOuting, leaveEvent, listUpcoming } from '../api';
+import { decideParticipant, EventError, getCounts, getEvent, joinOuting, leaveEvent, listPast, listUpcoming } from '../api';
 import { supabase } from '@/lib/supabase';
 
 jest.mock('@/lib/supabase', () => ({
@@ -105,5 +105,18 @@ describe('members-only minutes', () => {
 
     rpc.mockResolvedValueOnce({ data: [], error: null });
     expect(await getEvent('e1')).toMatchObject({ minutes_text: null, minutes_path: null });
+  });
+});
+
+describe('listPast', () => {
+  it('lists events that already started, newest first', async () => {
+    const limit = jest.fn().mockResolvedValue({ data: [{ id: 'r1' }], error: null });
+    const order = jest.fn().mockReturnValue({ limit });
+    const lt = jest.fn().mockReturnValue({ order });
+    (supabase.from as jest.Mock).mockReturnValue({ select: () => ({ lt }) });
+    expect(await listPast(20)).toMatchObject([{ id: 'r1', minutes_text: null }]);
+    expect(lt.mock.calls[0][0]).toBe('starts_at');
+    expect(order).toHaveBeenCalledWith('starts_at', { ascending: false });
+    expect(limit).toHaveBeenCalledWith(20);
   });
 });

@@ -1,0 +1,35 @@
+import { render, screen } from '@testing-library/react-native';
+
+import { headerOptionsFor, SiteHeader } from '@/public/SiteHeader';
+import { initI18n } from '@/i18n';
+import { useAuth } from '@/auth/AuthProvider';
+
+jest.mock('@/auth/AuthProvider', () => ({ useAuth: jest.fn() }));
+jest.mock('expo-router', () => ({
+  router: { push: jest.fn() },
+  Link: ({ children }: { children: React.ReactNode }) => {
+    const { Text } = require('react-native');
+    return typeof children === 'string' ? <Text>{children}</Text> : children;
+  },
+}));
+
+beforeAll(() => initI18n('ca'));
+beforeEach(() => (useAuth as jest.Mock).mockReturnValue({ role: 'anon', profile: null, session: null }));
+
+describe('site header', () => {
+  it('is shown on every page except the home page (which has its own hero)', () => {
+    expect(headerOptionsFor('(public)/index')).toEqual({ headerShown: false });
+    for (const route of ['sortides/index', 'sortides/[id]', 'events/[id]', 'calendari', 'login', 'profile']) {
+      const options = headerOptionsFor(route);
+      expect(options.headerShown).toBe(true);
+      expect(typeof options.header).toBe('function');
+    }
+  });
+
+  it('renders the logo, wordmark and menu', async () => {
+    await render(<SiteHeader />);
+    expect(screen.getByText('CAM 9 Barris')).toBeTruthy();
+    expect(screen.getByText('Esdeveniments')).toBeTruthy();
+    expect(screen.getByText('Sortides')).toBeTruthy();
+  });
+});

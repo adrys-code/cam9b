@@ -70,6 +70,18 @@ export async function listUpcoming(limit: number): Promise<EventRow[]> {
   return (data ?? []).map((e) => ({ ...e, ...NO_MINUTES }));
 }
 
+/** Events that already started, newest first (the club's history). */
+export async function listPast(limit: number): Promise<EventRow[]> {
+  const { data, error } = await supabase
+    .from('events')
+    .select(EVENT_COLUMNS)
+    .lt('starts_at', new Date().toISOString())
+    .order('starts_at', { ascending: false })
+    .limit(limit);
+  raise(error);
+  return (data ?? []).map((e) => ({ ...e, ...NO_MINUTES }));
+}
+
 /**
  * null when it does not exist, is not visible to the caller, or the id is not a uuid.
  * minutes_text/minutes_path are filled only for members (event_minutes returns nothing otherwise).

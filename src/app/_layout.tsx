@@ -10,6 +10,7 @@ import { Platform } from 'react-native';
 import { AuthProvider } from '@/auth/AuthProvider';
 import { initI18n, loadStoredLanguage, resolveLocale, startupLanguage } from '@/i18n';
 import { afterHydration, shouldHoldForFonts } from '@/lib/startup';
+import { headerOptionsFor } from '@/public/SiteHeader';
 
 export { RootErrorBoundary as ErrorBoundary } from '@/lib/AppErrorBoundary';
 
@@ -39,7 +40,7 @@ export default function RootLayout() {
   if (shouldHoldForFonts(Platform.OS, fontsLoaded)) return null;
   return (
     <AuthProvider>
-      <Stack screenOptions={{ headerShown: false }} />
+      <Stack screenOptions={({ route }) => headerOptionsFor(route.name)} />
     </AuthProvider>
   );
 }
