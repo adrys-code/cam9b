@@ -381,7 +381,15 @@
       "text": "Text de l'acta",
       "save": "Desa l'acta",
       "saved": "Acta desada",
-      "file": "Obre el fitxer de l'acta",
+      "view": "Veure l'acta",
+      "upload": "Pujar l'acta (PDF o foto)",
+      "photo": "Foto de la galeria",
+      "replace": "Substituir",
+      "remove": "Treure",
+      "uploaded": "Acta pujada",
+      "removed": "Acta treta",
+      "uploadError": "No s'ha pogut pujar l'acta. Torna-ho a provar.",
+      "badType": "L'acta ha de ser un PDF o una foto.",
       "empty": "Encara no hi ha acta."
     },
     "form": {

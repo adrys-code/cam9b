@@ -29,6 +29,8 @@ jest.mock('@/material/api', () => ({
   cancelReservation: jest.fn(),
 }));
 jest.mock('@/sortides/photos', () => ({ pickPhotos: jest.fn().mockResolvedValue([]) }));
+// AdminTabs counts the waiting membership requests.
+jest.mock('@/membership/api', () => ({ listPendingRequests: jest.fn(() => Promise.resolve([])) }));
 jest.mock('@/lib/supabase', () => ({
   supabase: { storage: { from: () => ({ getPublicUrl: () => ({ data: { publicUrl: '' } }) }) } },
 }));

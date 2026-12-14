@@ -15,13 +15,13 @@ import {
   leaveEvent,
   listUpcoming,
   listParticipants,
-  minutesFileUrl,
   rsvp,
 } from '@/events/api';
 import { isPast } from '@/events/dates';
 import { GatheringDetail, OutingDetail } from '@/events/EventLayouts';
 import { useGearLending } from '@/events/gearLending';
 import { buildIcs, downloadIcs, icsFileName } from '@/events/ics';
+import { minutesUrl } from '@/events/minutes';
 import { MinutesSection } from '@/events/MinutesSection';
 import { OrganizerPanel } from '@/events/OrganizerPanel';
 import { ParticipationPanel } from '@/events/ParticipationPanel';
@@ -46,7 +46,7 @@ type Loaded =
       hasReport: boolean;
       wikilocUrl: string | null;
       participants: Participant[];
-      minutesUrl: string | null;
+      minutesFileUrl: string | null;
     };
 
 /** The outing's crònica, if any (outing_reports is readable by whoever sees the event): its Wikiloc link for "Mapa i track". */
@@ -60,7 +60,7 @@ async function loadPage(id: string | undefined, userId: string | null, role: Rol
   if (!event) return { event: null };
   const canManage = !!userId && (event.created_by === userId || role === 'admin');
   const isMember = role === 'member' || role === 'admin';
-  const [myStatus, counts, whatsappUrl, report, participants, minutesUrl] = await Promise.all([
+  const [myStatus, counts, whatsappUrl, report, participants, minutesFileUrl] = await Promise.all([
     getMyStatus(event.id),
     getCounts(event.id),
     getWhatsappLink(event.id),
@@ -68,9 +68,9 @@ async function loadPage(id: string | undefined, userId: string | null, role: Rol
     // event_participant_list is not executable by anon: only call it with a session. Organizers get
     // everyone; members get only accepted/going (the database filters).
     canManage || (!!userId && isMember) ? listParticipants(event.id) : Promise.resolve([]),
-    event.minutes_path && isMember ? minutesFileUrl(event.minutes_path) : Promise.resolve(null),
+    event.minutes_path && isMember ? minutesUrl(event.minutes_path) : Promise.resolve(null),
   ]);
-  return { event, past: isPast(event.starts_at), myStatus, counts, whatsappUrl, hasReport: !!report, wikilocUrl: report?.wikiloc_url ?? null, participants, minutesUrl };
+  return { event, past: isPast(event.starts_at), myStatus, counts, whatsappUrl, hasReport: !!report, wikilocUrl: report?.wikiloc_url ?? null, participants, minutesFileUrl };
 }
 
 const fetchUpcoming = () => listUpcoming(6);
@@ -141,7 +141,7 @@ export default function EventPage() {
     );
   }
 
-  const { event, past, counts, whatsappUrl, hasReport, wikilocUrl, participants, minutesUrl } = data;
+  const { event, past, counts, whatsappUrl, hasReport, wikilocUrl, participants, minutesFileUrl } = data;
   const myStatus = statusOverride && statusOverride.userId === userId ? statusOverride.status : data.myStatus;
   const actions = availableActions({
     type: event.type,
@@ -183,7 +183,7 @@ export default function EventPage() {
     shareEvent(buildShareMessage(event, lang, env.siteUrl)).catch(() => setErrorKey('common.error'));
   };
 
-  const showMinutes = event.type === 'meeting' && isMember && (past || !!event.minutes_text || !!minutesUrl);
+  const showMinutes = event.type === 'meeting' && isMember && (past || !!event.minutes_text || !!minutesFileUrl);
 
   const addToCalendar = () => {
     downloadIcs(buildIcs(event, { url: eventUrl(env.siteUrl, event.id), now: Date.now() }), icsFileName(event.title));
@@ -222,9 +222,9 @@ export default function EventPage() {
         <MinutesSection
           eventId={event.id}
           text={event.minutes_text}
-          fileUrl={minutesUrl}
+          fileUrl={minutesFileUrl}
+          hasFile={!!event.minutes_path}
           canEdit={actions.includes('uploadMinutes')}
-          userId={userId}
           onSaved={reload}
         />
       ) : null}
