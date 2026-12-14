@@ -135,14 +135,14 @@ isOneToOne: false
                   ]
                 },"gear_items": {
                   Row: {
-                    "archived": boolean,"category": Database["public"]['Enums']["gear_category"],"created_at": string,"id": string,"name": string,"notes": string,"photo_path": string | null,"total_qty": number,"updated_at": string
+                    "archived": boolean,"catalog_key": string | null,"category": Database["public"]['Enums']["gear_category"],"created_at": string,"id": string,"name": string,"notes": string,"photo_path": string | null,"total_qty": number,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "archived"?: boolean,"category"?: Database["public"]['Enums']["gear_category"],"created_at"?: string,"id"?: string,"name": string,"notes"?: string,"photo_path"?: string | null,"total_qty": number,"updated_at"?: string
+                    "archived"?: boolean,"catalog_key"?: string | null,"category"?: Database["public"]['Enums']["gear_category"],"created_at"?: string,"id"?: string,"name": string,"notes"?: string,"photo_path"?: string | null,"total_qty": number,"updated_at"?: string
                   }
                   Update: {
-                    "archived"?: boolean,"category"?: Database["public"]['Enums']["gear_category"],"created_at"?: string,"id"?: string,"name"?: string,"notes"?: string,"photo_path"?: string | null,"total_qty"?: number,"updated_at"?: string
+                    "archived"?: boolean,"catalog_key"?: string | null,"category"?: Database["public"]['Enums']["gear_category"],"created_at"?: string,"id"?: string,"name"?: string,"notes"?: string,"photo_path"?: string | null,"total_qty"?: number,"updated_at"?: string
                   }
                   Relationships: [
                     

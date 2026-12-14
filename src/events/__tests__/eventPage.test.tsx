@@ -313,14 +313,14 @@ it('shows catalog gear in the reader\'s language and custom gear as typed, one r
   await render(<EventPage />);
   expect(await screen.findByText('(02) Què cal portar')).toBeTruthy();
   expect(screen.getByText('Frontal')).toBeTruthy();
-  expect(screen.getByText('Aigua (1,5 L)')).toBeTruthy();
+  expect(screen.getByText('Aigua')).toBeTruthy();
   expect(screen.getByText('Corda pròpia')).toBeTruthy();
   expect(screen.queryByText('@headlamp')).toBeNull();
   expect(screen.getAllByTestId('gear-row')).toHaveLength(3);
   initI18n('es');
   try {
     await render(<EventPage />);
-    expect(await screen.findByText('Agua (1,5 L)')).toBeTruthy();
+    expect(await screen.findByText('Agua')).toBeTruthy();
     expect(screen.getByText('Corda pròpia')).toBeTruthy();
   } finally {
     initI18n('ca');

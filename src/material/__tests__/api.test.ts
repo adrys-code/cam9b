@@ -134,9 +134,9 @@ describe('items', () => {
   it('creates an item with a trimmed name', async () => {
     const calls = query({ data: { id: 'i9' }, error: null });
     await expect(
-      createItem({ name: ' Corda ', category: 'rope', total_qty: 2, notes: '', photo_path: null }),
+      createItem({ name: ' Corda ', category: 'rope', total_qty: 2, notes: '', photo_path: null, catalog_key: null }),
     ).resolves.toBe('i9');
-    expect(calls).toContainEqual(['insert', [{ name: 'Corda', category: 'rope', total_qty: 2, notes: '', photo_path: null }]]);
+    expect(calls).toContainEqual(['insert', [{ name: 'Corda', category: 'rope', total_qty: 2, notes: '', photo_path: null, catalog_key: null }]]);
   });
 
   it('updates and archives an item', async () => {
@@ -150,7 +150,7 @@ describe('items', () => {
 
   it('explains when a non-admin edits the inventory', async () => {
     query({ data: null, error: { code: '42501', message: 'new row violates row-level security policy' } });
-    await expect(createItem({ name: 'x', category: 'other', total_qty: 1, notes: '', photo_path: null })).rejects.toEqual(
+    await expect(createItem({ name: 'x', category: 'other', total_qty: 1, notes: '', photo_path: null, catalog_key: null })).rejects.toEqual(
       new GearError('material.errors.notAllowed'),
     );
   });

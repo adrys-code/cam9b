@@ -53,6 +53,7 @@ const rope: GearItem = {
   archived: false,
   created_at: '2026-12-01T00:00:00Z',
   updated_at: '2026-12-01T00:00:00Z',
+  catalog_key: null,
 };
 const oldTent: GearItem = { ...rope, id: 'i2', name: 'Tenda vella', category: 'camping', archived: true };
 
@@ -115,6 +116,7 @@ describe('/admin/material inventory', () => {
         total_qty: 3,
         notes: 'Armari 2',
         photo_path: null,
+        catalog_key: null,
       }),
     );
     expect(listItems).toHaveBeenCalledTimes(2);
@@ -146,9 +148,36 @@ describe('/admin/material inventory', () => {
         total_qty: 4,
         notes: '',
         photo_path: null,
+        catalog_key: null,
       }),
     );
     expect(createItem).not.toHaveBeenCalled();
+  });
+
+  it('links an item to an outing gear catalog entry ("Element del catàleg")', async () => {
+    await render(<AdminMaterialScreen />);
+    await screen.findByText('Corda 60 m');
+    await fireEvent.press(screen.getByRole('button', { name: '+ Nou article' }));
+    expect(screen.getByText('Element del catàleg')).toBeTruthy();
+    await fireEvent.changeText(screen.getByLabelText('Nom'), 'Piolet');
+    await fireEvent.changeText(screen.getByLabelText('Quantitat'), '10');
+    await fireEvent.press(screen.getByRole('radio', { name: 'Piolet' }));
+    expect(screen.getByRole('radio', { name: 'Piolet' }).props.accessibilityState).toMatchObject({ checked: true });
+    await fireEvent.press(screen.getByRole('button', { name: 'Desa' }));
+    await waitFor(() => expect(createItem).toHaveBeenCalledWith(expect.objectContaining({ name: 'Piolet', total_qty: 10, catalog_key: 'iceAxe' })));
+  });
+
+  it('unlinks a linked item by pressing its catalog entry again', async () => {
+    (listItems as jest.Mock).mockResolvedValue([{ ...rope, catalog_key: 'ropes' }, oldTent]);
+    await render(<AdminMaterialScreen />);
+    await screen.findByText('Corda 60 m');
+    await fireEvent.press(screen.getByRole('button', { name: 'Editar Corda 60 m' }));
+    // "Cordes" is also a category (rendered first): the catalog entry is the last one.
+    const ropes = () => screen.getAllByRole('radio', { name: 'Cordes' }).at(-1)!;
+    expect(ropes().props.accessibilityState).toMatchObject({ checked: true });
+    await fireEvent.press(ropes());
+    await fireEvent.press(screen.getByRole('button', { name: 'Desa' }));
+    await waitFor(() => expect(updateItem).toHaveBeenCalledWith('i1', expect.objectContaining({ catalog_key: null })));
   });
 
   it('archives and recovers items', async () => {

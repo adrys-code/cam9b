@@ -468,25 +468,26 @@
     },
     "gearCatalog": {
       "groups": {
-        "clothing": "Calzado y ropa",
-        "pack": "Mochila",
+        "clothing": "Ropa y calzado",
+        "pack": "Mochila y noche",
+        "foodWater": "Agua y comida",
         "safety": "Seguridad",
-        "technical": "Técnico",
+        "technical": "Técnico y nieve",
         "documents": "Documentos"
       },
       "items": {
-        "hikingBoots": "Botas de montaña",
+        "hikingBoots": "Botas",
         "trailShoes": "Zapatillas de trail",
         "windbreaker": "Cortavientos",
         "rainJacket": "Impermeable",
         "fleece": "Forro polar",
         "gloves": "Guantes",
         "hat": "Gorra o sombrero",
-        "backpack": "Mochila",
+        "backpack": "Mochila (30/40 L)",
         "hydrationPack": "Mochila de hidratación",
-        "water": "Agua (1,5 L)",
-        "food": "Comida o pícnic",
-        "gels": "Geles o barritas",
+        "water": "Agua",
+        "food": "Comida (frutos secos, dátiles, fruta, barritas…)",
+        "gels": "Geles energéticos",
         "headlamp": "Frontal",
         "firstAid": "Botiquín",
         "sunscreen": "Crema solar",
@@ -501,7 +502,15 @@
         "snowshoes": "Raquetas de nieve",
         "poles": "Bastones",
         "idCard": "DNI",
-        "federationCard": "Tarjeta federativa"
+        "federationCard": "Tarjeta federativa",
+        "thickSocks": "2 pares de calcetines gruesos",
+        "thermalLayer": "Ropa térmica",
+        "downJacket": "Plumas / anorak",
+        "winterGloves": "Guantes de invierno",
+        "neckGaiter": "Braga (cuello)",
+        "beanie": "Gorro",
+        "sleepingBag": "Saco de dormir o saco sábana",
+        "gaiters": "Polainas"
       }
     }
   },
@@ -572,7 +581,8 @@
       "invalidDates": "Fechas no válidas: la recogida no puede ser en el pasado ni la devolución antes de la recogida.",
       "invalidQuantity": "La cantidad debe ser como mínimo 1.",
       "invalidState": "Esta reserva ya no se puede cambiar así.",
-      "archived": "Este artículo está archivado y no se puede reservar."
+      "archived": "Este artículo está archivado y no se puede reservar.",
+      "catalogKeyTaken": "Este elemento del catálogo ya está enlazado a otro artículo."
     },
     "categories": {
       "rope": "Cuerdas",
@@ -607,7 +617,9 @@
         "changePhoto": "Cambiar la foto",
         "removePhoto": "Quitar la foto",
         "nameRequired": "Pon un nombre al artículo.",
-        "quantityInvalid": "La cantidad debe ser un número entero, como mínimo 1."
+        "quantityInvalid": "La cantidad debe ser un número entero, como mínimo 1.",
+        "catalogKey": "Elemento del catálogo",
+        "catalogKeyHint": "Si lo enlazas a un elemento de «Qué hay que llevar», las salidas que lo pidan dirán a los socios que el club lo presta. Tócalo otra vez para quitar el enlace."
       },
       "open": {
         "title": "Reservas abiertas",

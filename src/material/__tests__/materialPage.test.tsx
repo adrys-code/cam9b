@@ -58,6 +58,7 @@ const rope: GearItem = {
   archived: false,
   created_at: '2026-12-01T00:00:00Z',
   updated_at: '2026-12-01T00:00:00Z',
+  catalog_key: null,
 };
 
 function reservation(over: Partial<GearReservation>): GearReservation {

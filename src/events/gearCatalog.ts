@@ -7,11 +7,16 @@ import { gearItems } from './presentation';
  * (`events.gearCatalog.items.<key>`). events.gear stores one item per line: a catalog item as
  * `@<key>` (shown in the reader's language), anything else as the organizer typed it.
  */
+// Keys are stored in events.gear: never rename one, only add. Order inside a group is the chip order.
 export const GEAR_GROUPS = [
-  { key: 'clothing', items: ['hikingBoots', 'trailShoes', 'windbreaker', 'rainJacket', 'fleece', 'gloves', 'hat'] },
-  { key: 'pack', items: ['backpack', 'hydrationPack', 'water', 'food', 'gels'] },
+  {
+    key: 'clothing',
+    items: ['hikingBoots', 'trailShoes', 'thickSocks', 'thermalLayer', 'fleece', 'windbreaker', 'downJacket', 'rainJacket', 'gloves', 'winterGloves', 'neckGaiter', 'beanie', 'hat'],
+  },
+  { key: 'pack', items: ['backpack', 'hydrationPack', 'sleepingBag'] },
+  { key: 'foodWater', items: ['water', 'food', 'gels'] },
   { key: 'safety', items: ['headlamp', 'firstAid', 'sunscreen', 'sunglasses', 'thermalBlanket'] },
-  { key: 'technical', items: ['helmet', 'harness', 'ropes', 'slings', 'crampons', 'iceAxe', 'snowshoes', 'poles'] },
+  { key: 'technical', items: ['helmet', 'harness', 'ropes', 'slings', 'iceAxe', 'crampons', 'gaiters', 'snowshoes', 'poles'] },
   { key: 'documents', items: ['idCard', 'federationCard'] },
 ] as const;
 
@@ -22,6 +27,9 @@ const KEYS: ReadonlySet<string> = new Set(GEAR_GROUPS.flatMap((g) => g.items));
 export const gearToken = (key: GearKey | string) => `@${key}`;
 
 export const isCatalogToken = (token: string) => token.startsWith('@') && KEYS.has(token.slice(1));
+
+/** "@iceAxe" → "iceAxe"; null for custom text or an unknown key. */
+export const catalogKeyOf = (token: string): GearKey | null => (isCatalogToken(token) ? (token.slice(1) as GearKey) : null);
 
 /** The label to show: the localized name of a catalog item, or the custom text as typed. */
 export function gearLabel(token: string, t: TFunction): string {

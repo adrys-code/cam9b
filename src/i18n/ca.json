@@ -468,25 +468,26 @@
     },
     "gearCatalog": {
       "groups": {
-        "clothing": "Calçat i roba",
-        "pack": "Motxilla",
+        "clothing": "Roba i calçat",
+        "pack": "Motxilla i nit",
+        "foodWater": "Aigua i menjar",
         "safety": "Seguretat",
-        "technical": "Tècnic",
+        "technical": "Tècnic i neu",
         "documents": "Documents"
       },
       "items": {
-        "hikingBoots": "Botes de muntanya",
+        "hikingBoots": "Botes",
         "trailShoes": "Sabatilles de trail",
-        "windbreaker": "Tallavents",
+        "windbreaker": "Paravents",
         "rainJacket": "Impermeable",
-        "fleece": "Folre polar",
+        "fleece": "Polar",
         "gloves": "Guants",
         "hat": "Gorra o barret",
-        "backpack": "Motxilla",
+        "backpack": "Motxilla (30/40 L)",
         "hydrationPack": "Motxilla d'hidratació",
-        "water": "Aigua (1,5 L)",
-        "food": "Menjar o pícnic",
-        "gels": "Gels o barretes",
+        "water": "Aigua",
+        "food": "Menjar (fruits secs, dàtils, fruita, barretes…)",
+        "gels": "Gels energètics",
         "headlamp": "Frontal",
         "firstAid": "Farmaciola",
         "sunscreen": "Crema solar",
@@ -501,7 +502,15 @@
         "snowshoes": "Raquetes de neu",
         "poles": "Bastons",
         "idCard": "DNI",
-        "federationCard": "Targeta federativa"
+        "federationCard": "Targeta federativa",
+        "thickSocks": "2 parells de mitjons gruixuts",
+        "thermalLayer": "Roba tèrmica",
+        "downJacket": "Plomes / anorac",
+        "winterGloves": "Guants d'hivern",
+        "neckGaiter": "Braga (coll)",
+        "beanie": "Gorro",
+        "sleepingBag": "Sac de dormir o sac de llençol",
+        "gaiters": "Polaines"
       }
     }
   },
@@ -572,7 +581,8 @@
       "invalidDates": "Dates no vàlides: la recollida no pot ser en el passat ni el retorn abans de la recollida.",
       "invalidQuantity": "La quantitat ha de ser com a mínim 1.",
       "invalidState": "Aquesta reserva ja no es pot canviar així.",
-      "archived": "Aquest article està arxivat i no es pot reservar."
+      "archived": "Aquest article està arxivat i no es pot reservar.",
+      "catalogKeyTaken": "Aquest element del catàleg ja està enllaçat a un altre article."
     },
     "categories": {
       "rope": "Cordes",
@@ -607,7 +617,9 @@
         "changePhoto": "Canvia la foto",
         "removePhoto": "Treu la foto",
         "nameRequired": "Posa un nom a l’article.",
-        "quantityInvalid": "La quantitat ha de ser un nombre enter, com a mínim 1."
+        "quantityInvalid": "La quantitat ha de ser un nombre enter, com a mínim 1.",
+        "catalogKey": "Element del catàleg",
+        "catalogKeyHint": "Si l'enllaces a un element de «Què cal portar», les sortides que el demanin diran als socis que el club en presta. Toca'l un altre cop per treure l'enllaç."
       },
       "open": {
         "title": "Reserves obertes",
