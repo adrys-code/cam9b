@@ -11,6 +11,8 @@ import { AuthProvider } from '@/auth/AuthProvider';
 import { initI18n, loadStoredLanguage, resolveLocale, startupLanguage } from '@/i18n';
 import { afterHydration, shouldHoldForFonts } from '@/lib/startup';
 
+export { RootErrorBoundary as ErrorBoundary } from '@/lib/AppErrorBoundary';
+
 const deviceLanguage = () => resolveLocale(getLocales().map((l) => l.languageTag));
 initI18n(startupLanguage(Platform.OS, getLocales().map((l) => l.languageTag)));
 SplashScreen.preventAutoHideAsync().catch(() => {});
