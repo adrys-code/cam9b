@@ -64,7 +64,8 @@ Modelo: tabla de roles/permisos extensible (p. ej. `member_roles`) para añadir 
 ### 3.3 Parte pública
 - Orden de la home: portada → **Qui som** (primera sección) → actividades (**Senderisme, Trail run, Escalada, Material**; sin Esquí) → calendario → On som.
 - Qué es el club (texto ca/es), ubicación (Masia de la Guineueta, con mapa/enlace a Google Maps), enlace a Instagram, logo.
-- Calendario de eventos **públicos** y detalle de cada uno.
+- Calendario de eventos **públicos** y la página dedicada de cada uno.
+- Ubicación: La Masia de la Guineueta, 41.4376132, 2.1693254 ([Google Maps](https://www.google.com/maps/place/La+Masia+de+la+Guineueta/@41.4376132,2.1693254,17z)).
 - CTA: registrarse / pedir alta / apuntarse a salida oficial.
 - Debe ser indexable y rápida en web (es la cara del club).
 
@@ -92,8 +93,10 @@ Campos extra de salidas: destino, fecha/hora salida y vuelta, punto de encuentro
 
 Calendario: vista mensual + lista de próximos; filtros por tipo.
 
+**Cada evento tiene su página dedicada** con URL propia (`/events/<id>`), que es la que se comparte por WhatsApp. Un evento público se ve sin login; uno privado pide entrar y ser socio. (Petición de Adrià, 2026-12-14.)
+
 ### 3.4b Salidas hechas (crónicas)
-Sección propia **"Sortides" / "Salidas"** (página `/sortides`, con entrada en el menú) donde se ven **todas las salidas que se han ido haciendo**, de la más reciente a la más antigua, cada una **enlazada a su evento del calendario**. Cada salida tiene su página de detalle. La home muestra solo las 3 últimas con un enlace "Veure totes les sortides".
+Sección propia **"Sortides" / "Salidas"** (página `/sortides`, con entrada en el menú) donde se ven **todas las salidas que se han ido haciendo**, de la más reciente a la más antigua, cada una **enlazada a su evento del calendario**. **Cada salida tiene su página dedicada** (`/sortides/<id>`), enlazada desde y hacia la página de su evento. La home muestra solo las 3 últimas con un enlace "Veure totes les sortides".
 - Campos: evento (obligatorio, una crónica por evento), descripción libre ("crónica"), enlace a la ruta de **Wikiloc**, **quién fue** (por defecto los aceptados del evento, editable), enlace al **álbum de fotos** (Google Photos, etc.) y unas pocas fotos subidas (máx. ~6, comprimidas).
 - La escribe el organizador del evento (o un admin); cualquier asistente podría añadir fotos *(propuesta)*.
 - Visibilidad: hereda la del evento. Las crónicas de **salidas oficiales** son públicas y salen en la sección pública Sortides (y las 3 últimas en la home) (sirven para darse a conocer); las de salidas privadas solo las ven socios. Los nombres de asistentes solo se muestran a socios *(propuesta, privacidad)*.

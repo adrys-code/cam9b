@@ -113,6 +113,9 @@ isOneToOne: false
 "is_member":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
+"ping":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
 "reject_membership":
 { Args: { "request_id": string }; Returns: undefined
                            },

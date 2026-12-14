@@ -5,7 +5,7 @@ import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
 import { authErrorKey } from '@/auth/errors';
-import { authRedirectUrl } from '@/auth/oauth';
+import { emailRedirectUrl } from '@/auth/oauth';
 import { forgotSchema, type ForgotInput } from '@/auth/schemas';
 import { supabase } from '@/lib/supabase';
 import { Button } from '@/ui/Button';
@@ -23,7 +23,7 @@ export default function ForgotPasswordScreen() {
 
   const onSubmit = handleSubmit(async ({ email }) => {
     const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: `${authRedirectUrl()}?next=/reset-password`,
+      redirectTo: emailRedirectUrl(),
     });
     setMessage(error ? { tone: 'error', text: t(authErrorKey(error)) } : { tone: 'success', text: t('auth.forgotSent') });
   });

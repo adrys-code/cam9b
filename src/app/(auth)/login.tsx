@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 
 import { authErrorKey } from '@/auth/errors';
 import { GoogleButton } from '@/auth/GoogleButton';
-import { authRedirectUrl } from '@/auth/oauth';
+import { emailRedirectUrl } from '@/auth/oauth';
 import { loginSchema, type LoginInput } from '@/auth/schemas';
 import { supabase } from '@/lib/supabase';
 import { Button } from '@/ui/Button';
@@ -37,7 +37,7 @@ export default function LoginScreen() {
     const { error } = await supabase.auth.resend({
       type: 'signup',
       email: email.data,
-      options: { emailRedirectTo: authRedirectUrl() },
+      options: { emailRedirectTo: emailRedirectUrl() },
     });
     setInfo(error ? t(authErrorKey(error)) : t('auth.resent'));
   };

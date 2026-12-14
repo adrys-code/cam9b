@@ -27,11 +27,11 @@ Todas las cuentas están a nombre de **Adrià** (titular). Ningún secreto vive 
 
 ## Configuración de Supabase (una vez)
 
-1. **Auth → URL Configuration:** Site URL `https://cam9b.pages.dev`; Redirect URLs: `https://cam9b.pages.dev/auth/callback`, `https://cam9b.pages.dev/**`, `cam9b://auth/callback`, `http://localhost:8081/auth/callback`.
+1. **Auth → URL Configuration:** Site URL `https://cam9b.pages.dev`; Redirect URLs: `https://cam9b.pages.dev/auth/callback`, `https://cam9b.pages.dev/**`, `cam9b://auth/callback`, `cam9b://auth/callback**`, `http://localhost:8081/auth/callback`.
 2. **Auth → Providers → Email:** "Confirm email" activado.
 3. **Auth → Providers → Google:** Client ID y Secret del cliente OAuth "Web application" de Google. En Google, *Authorized redirect URI*: `https://<PROJECT_REF>.supabase.co/auth/v1/callback`.
 4. **Auth → SMTP Settings:** host `smtp.gmail.com`, puerto `465`, usuario = la cuenta de Gmail, contraseña = contraseña de aplicación, remitente "CAM 9B".
-5. **Auth → Email Templates:** traducir "Confirm signup" y "Reset password" (ca/es en el mismo correo).
+5. **Auth → Email Templates:** pegar el contenido de `supabase/templates/confirm.html` en "Confirm signup" y el de `supabase/templates/recovery.html` en "Reset password" (asuntos: los de `supabase/config.jsonc`). Son enlaces `token_hash` que verifica `/auth/callback`: funcionan aunque el correo se abra en otro dispositivo, y desde la app Android también abren la web.
 6. **Edge Functions → Secrets:** `SITE_URL=https://cam9b.pages.dev`, `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=465`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM="CAM 9B <cuenta@gmail.com>"`. (Las Edge Functions bloquean los puertos 25 y 587: usar 465.)
 
 ## Despliegue

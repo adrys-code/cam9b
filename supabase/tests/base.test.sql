@@ -3,10 +3,10 @@ create extension if not exists pgtap with schema extensions;
 select plan(14);
 
 -- Fixtures: admin (seeded email), a member and a plain user.
-insert into auth.users (id, email, raw_user_meta_data) values
-  ('00000000-0000-0000-0000-00000000000a', 'adria.rebollo@gmail.com', '{"full_name":"Adrià"}'),
-  ('00000000-0000-0000-0000-00000000000b', 'member@test.cat', '{"full_name":"Marta Soci"}'),
-  ('00000000-0000-0000-0000-00000000000c', 'user@test.cat', '{"full_name":"Pere Usuari"}');
+insert into auth.users (id, email, raw_user_meta_data, email_confirmed_at) values
+  ('00000000-0000-0000-0000-00000000000a', 'adria.rebollo@gmail.com', '{"full_name":"Adrià"}', now()),
+  ('00000000-0000-0000-0000-00000000000b', 'member@test.cat', '{"full_name":"Marta Soci"}', now()),
+  ('00000000-0000-0000-0000-00000000000c', 'user@test.cat', '{"full_name":"Pere Usuari"}', now());
 
 select is(
   (select role::text from public.profiles where id = '00000000-0000-0000-0000-00000000000a'),

@@ -8,10 +8,11 @@ jobs:
   ping:
     runs-on: ubuntu-latest
     steps:
-      - name: Query the REST API
+      - name: Call the ping() RPC
         run: |
-          code=$(curl -s -o /dev/null -w "%{http_code}" \
-            "${{ secrets.EXPO_PUBLIC_SUPABASE_URL }}/rest/v1/profiles?select=id&limit=1" \
-            -H "apikey: ${{ secrets.EXPO_PUBLIC_SUPABASE_ANON_KEY }}")
+          code=$(curl -s -o /dev/null -w "%{http_code}" -X POST \
+            "${{ secrets.EXPO_PUBLIC_SUPABASE_URL }}/rest/v1/rpc/ping" \
+            -H "apikey: ${{ secrets.EXPO_PUBLIC_SUPABASE_ANON_KEY }}" \
+            -H "Content-Type: application/json" -d '{}')
           echo "status $code"
           test "$code" = "200"

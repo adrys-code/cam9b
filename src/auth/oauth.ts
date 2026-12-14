@@ -10,6 +10,12 @@ export function authRedirectUrl(): string {
   return Platform.OS === 'web' ? `${env.siteUrl}/auth/callback` : 'cam9b://auth/callback';
 }
 
+// Email links (confirm, reset) always open the web callback: it verifies a token_hash,
+// so they work even when opened on a different device than the one that asked.
+export function emailRedirectUrl(): string {
+  return `${env.siteUrl}/auth/callback`;
+}
+
 export async function signInWithGoogle(): Promise<{ error: unknown | null }> {
   const redirectTo = authRedirectUrl();
   if (Platform.OS === 'web') {

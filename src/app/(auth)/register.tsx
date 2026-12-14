@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 
 import { authErrorKey } from '@/auth/errors';
 import { GoogleButton } from '@/auth/GoogleButton';
-import { authRedirectUrl } from '@/auth/oauth';
+import { emailRedirectUrl } from '@/auth/oauth';
 import { registerSchema, type RegisterInput } from '@/auth/schemas';
 import i18n from 'i18next';
 import { supabase } from '@/lib/supabase';
@@ -29,7 +29,7 @@ export default function RegisterScreen() {
     const { data, error } = await supabase.auth.signUp({
       email,
       password,
-      options: { emailRedirectTo: authRedirectUrl(), data: { full_name: fullName, language: i18n.language } },
+      options: { emailRedirectTo: emailRedirectUrl(), data: { full_name: fullName, language: i18n.language } },
     });
     if (error) return setErrorKey(authErrorKey(error));
     // Supabase hides existing accounts: an empty identities list means the email is taken.
