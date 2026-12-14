@@ -1,5 +1,4 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Link } from 'expo-router';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
@@ -10,7 +9,8 @@ import { forgotSchema, type ForgotInput } from '@/auth/schemas';
 import { supabase } from '@/lib/supabase';
 import { Button } from '@/ui/Button';
 import { Screen } from '@/ui/Screen';
-import { Body, Notice, Title } from '@/ui/Text';
+import { TextLink } from '@/ui/TextLink';
+import { Notice, Title } from '@/ui/Text';
 import { TextField } from '@/ui/TextField';
 
 export default function ForgotPasswordScreen() {
@@ -29,7 +29,7 @@ export default function ForgotPasswordScreen() {
   });
 
   return (
-    <Screen>
+    <Screen card>
       <Title>{t('auth.forgotTitle')}</Title>
       <Controller
         control={control}
@@ -48,9 +48,7 @@ export default function ForgotPasswordScreen() {
       />
       {message ? <Notice tone={message.tone}>{message.text}</Notice> : null}
       <Button label={t('auth.forgotButton')} onPress={() => onSubmit()} loading={formState.isSubmitting} />
-      <Link href="/login">
-        <Body>{t('common.back')}</Body>
-      </Link>
+      <TextLink href="/login" label={t('common.back')} />
     </Screen>
   );
 }

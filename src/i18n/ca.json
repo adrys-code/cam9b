@@ -69,7 +69,9 @@
       "emailNotConfirmed": "Encara no has confirmat el correu.",
       "userExists": "Ja hi ha un compte amb aquest correu.",
       "rateLimited": "Massa intents. Espera una mica i torna-ho a provar."
-    }
+    },
+    "areaTitle": "Àrea de",
+    "areaTitleAccent": "socis"
   },
   "profile": {
     "title": "El meu perfil",

@@ -5,7 +5,7 @@ import { Alert, Platform, StyleSheet, View } from 'react-native';
 import { useAuth } from '@/auth/AuthProvider';
 import { listMembers, MembershipError, removeMember, setAdmin } from '@/membership/api';
 import { useLoader } from '@/lib/useLoader';
-import { colors, radius } from '@/theme/tokens';
+import { colors, fonts, radius } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
 import { Screen } from '@/ui/Screen';
 import { Body, Notice, Title } from '@/ui/Text';
@@ -43,7 +43,7 @@ export default function MembersScreen() {
       {errorKey ? <Notice tone="error">{t(errorKey)}</Notice> : null}
       {members?.map((m) => (
         <View key={m.id} style={styles.card}>
-          <Body style={{ fontWeight: '600' }}>
+          <Body style={{ fontFamily: fonts.bodySemiBold }}>
             {m.full_name || '—'} {m.role === 'admin' ? '· admin' : ''}
           </Body>
           <Body style={{ color: colors.sub }}>

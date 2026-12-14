@@ -105,11 +105,11 @@ const card = {
 
 const styles = StyleSheet.create({
   wrap: { gap: 12 },
-  question: { fontFamily: fonts.bodyMedium, fontSize: 16, color: colors.body },
+  question: { fontFamily: fonts.mono, fontSize: 11, lineHeight: 16, letterSpacing: 1.5, textTransform: 'uppercase', color: colors.ink },
   cards: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   card,
   cardSelected: { ...card, backgroundColor: colors.primary, borderColor: colors.primary },
-  cardTitle: { fontFamily: fonts.heading, fontSize: 20, color: colors.primary },
+  cardTitle: { fontFamily: fonts.condensed, fontSize: 26, lineHeight: 28, textTransform: 'uppercase', color: colors.ink },
   cardTitleSelected: { color: colors.onPrimary },
   cardHint: { fontFamily: fonts.body, fontSize: 14, color: colors.sub },
   cardHintSelected: { color: colors.onPrimary },

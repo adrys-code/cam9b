@@ -55,5 +55,5 @@ const styles = StyleSheet.create({
   wrap: { alignItems: 'center', gap: 12 },
   avatar: { width: 112, height: 112, borderRadius: 56 },
   placeholder: { backgroundColor: colors.tint, alignItems: 'center', justifyContent: 'center' },
-  initials: { fontFamily: fonts.heading, fontSize: 36, color: colors.primary },
+  initials: { fontFamily: fonts.display, fontSize: 40, color: colors.ink },
 });

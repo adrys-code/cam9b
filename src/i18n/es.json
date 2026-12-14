@@ -69,7 +69,9 @@
       "emailNotConfirmed": "Todavía no has confirmado el correo.",
       "userExists": "Ya existe una cuenta con este correo.",
       "rateLimited": "Demasiados intentos. Espera un poco y vuelve a intentarlo."
-    }
+    },
+    "areaTitle": "Área de",
+    "areaTitleAccent": "socios"
   },
   "profile": {
     "title": "Mi perfil",
