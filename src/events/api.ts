@@ -1,0 +1,260 @@
+import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
+
+import { supabase } from '@/lib/supabase';
+
+import type { EventInput } from './schema';
+import type { EventCounts, EventRow, Participant, ParticipantStatus } from './types';
+
+export class EventError extends Error {
+  constructor(public readonly key: string) {
+    super(key);
+    this.name = 'EventError';
+  }
+}
+
+type NotifyKind = 'signup' | 'accepted' | 'rejected' | 'left';
+
+// Emails are best-effort: the database state is the source of truth.
+async function notify(eventId: string, userId: string, kind: NotifyKind): Promise<void> {
+  try {
+    await supabase.functions.invoke('notify-event', { body: { eventId, userId, kind } });
+  } catch {
+    // ignore
+  }
+}
+
+function raise(error: { code?: string; message?: string } | null): void {
+  if (!error) return;
+  if (error.message?.includes('not allowed')) throw new EventError('events.errors.notAllowed');
+  if (error.message?.includes('event closed')) throw new EventError('events.errors.closed');
+  throw new EventError('common.error');
+}
+
+async function currentUserId(): Promise<string | null> {
+  const { data } = await supabase.auth.getUser();
+  return data.user?.id ?? null;
+}
+
+async function requireUserId(): Promise<string> {
+  const id = await currentUserId();
+  if (!id) throw new EventError('common.error');
+  return id;
+}
+
+// ---- Events ----
+
+/** Every readable column: the minutes are members-only and come from event_minutes(). */
+// prettier-ignore
+export const EVENT_COLUMNS = 'id, type, title, description, cover_path, starts_at, ends_at, location, destination, meeting_point, gear, difficulty, max_places, discipline, is_public, created_by, created_at, updated_at';
+const NO_MINUTES = { minutes_text: null, minutes_path: null } as const;
+
+export async function listEvents(from: Date, to: Date): Promise<EventRow[]> {
+  const { data, error } = await supabase
+    .from('events')
+    .select(EVENT_COLUMNS)
+    .gte('starts_at', from.toISOString())
+    .lt('starts_at', to.toISOString())
+    .order('starts_at', { ascending: true });
+  raise(error);
+  return (data ?? []).map((e) => ({ ...e, ...NO_MINUTES }));
+}
+
+export async function listUpcoming(limit: number): Promise<EventRow[]> {
+  const { data, error } = await supabase
+    .from('events')
+    .select(EVENT_COLUMNS)
+    .gte('starts_at', new Date().toISOString())
+    .order('starts_at', { ascending: true })
+    .limit(limit);
+  raise(error);
+  return (data ?? []).map((e) => ({ ...e, ...NO_MINUTES }));
+}
+
+/**
+ * null when it does not exist, is not visible to the caller, or the id is not a uuid.
+ * minutes_text/minutes_path are filled only for members (event_minutes returns nothing otherwise).
+ */
+export async function getEvent(id: string): Promise<EventRow | null> {
+  const [{ data, error }, minutes] = await Promise.all([
+    supabase.from('events').select(EVENT_COLUMNS).eq('id', id).maybeSingle(),
+    supabase.rpc('event_minutes', { p_event: id }),
+  ]);
+  if (error?.code === '22P02') return null; // invalid uuid in the URL
+  raise(error);
+  if (!data) return null;
+  const m = (minutes.data as { minutes_text: string | null; minutes_path: string | null }[] | null)?.[0];
+  return { ...data, minutes_text: m?.minutes_text ?? null, minutes_path: m?.minutes_path ?? null };
+}
+
+function splitInput(input: EventInput) {
+  const { whatsapp_url, ...event } = input;
+  return { event, whatsappUrl: whatsapp_url };
+}
+
+export async function createEvent(input: EventInput): Promise<string> {
+  const userId = await requireUserId();
+  const { event, whatsappUrl } = splitInput(input);
+  const { data, error } = await supabase
+    .from('events')
+    .insert({ ...event, created_by: userId })
+    .select('id')
+    .single();
+  raise(error);
+  if (!data) throw new EventError('common.error');
+  if (whatsappUrl) {
+    const { error: linkError } = await supabase.from('event_links').insert({ event_id: data.id, whatsapp_url: whatsappUrl });
+    raise(linkError);
+  }
+  return data.id;
+}
+
+export async function updateEvent(id: string, input: EventInput): Promise<void> {
+  const { event, whatsappUrl } = splitInput(input);
+  // id/created_at/updated_at are not updatable columns; the trigger sets updated_at.
+  const { id: _id, created_at: _createdAt, updated_at: _updatedAt, ...patch } = event;
+  const { error } = await supabase.from('events').update(patch).eq('id', id);
+  raise(error);
+  const { error: linkError } = whatsappUrl
+    ? await supabase.from('event_links').upsert({ event_id: id, whatsapp_url: whatsappUrl })
+    : await supabase.from('event_links').delete().eq('event_id', id);
+  raise(linkError);
+}
+
+export async function deleteEvent(id: string): Promise<void> {
+  const { error } = await supabase.from('events').delete().eq('id', id);
+  raise(error);
+}
+
+/** Only the organizer, admins and accepted participants get a value (RLS); everyone else null. */
+export async function getWhatsappLink(id: string): Promise<string | null> {
+  const { data } = await supabase.from('event_links').select('whatsapp_url').eq('event_id', id).maybeSingle();
+  return data?.whatsapp_url ?? null;
+}
+
+// ---- Participation ----
+
+/** null without a session (anon cannot read event_participants) or when not signed up. */
+export async function getMyStatus(id: string): Promise<ParticipantStatus | null> {
+  const userId = await currentUserId();
+  if (!userId) return null;
+  const { data } = await supabase
+    .from('event_participants')
+    .select('status')
+    .eq('event_id', id)
+    .eq('user_id', userId)
+    .maybeSingle();
+  return data?.status ?? null;
+}
+
+export async function getCounts(id: string): Promise<EventCounts> {
+  const { data, error } = await supabase.rpc('event_counts', { p_event: id });
+  raise(error);
+  return data?.[0] ?? { accepted: 0, pending: 0, going: 0 };
+}
+
+/**
+ * Requires a session: event_participant_list is not executable by anon, so callers must
+ * check the role before calling. Organizer/admin see everyone; members see accepted/going.
+ */
+export async function listParticipants(id: string): Promise<Participant[]> {
+  const { data, error } = await supabase.rpc('event_participant_list', { p_event: id });
+  raise(error);
+  return data ?? [];
+}
+
+export async function joinOuting(id: string): Promise<ParticipantStatus> {
+  const { data, error } = await supabase.rpc('join_outing', { p_event: id });
+  raise(error);
+  if (!data) throw new EventError('common.error');
+  // join_outing returns the existing status on a repeat join: only a pending row is a new sign-up.
+  if (data === 'pending') {
+    const userId = await currentUserId();
+    if (userId) await notify(id, userId, 'signup');
+  }
+  return data;
+}
+
+export async function rsvp(id: string, going: boolean): Promise<ParticipantStatus> {
+  const { data, error } = await supabase.rpc('rsvp', { p_event: id, p_going: going });
+  raise(error);
+  if (!data) throw new EventError('common.error');
+  return data;
+}
+
+export async function leaveEvent(id: string): Promise<void> {
+  const { data, error } = await supabase.rpc('leave_event', { p_event: id });
+  raise(error);
+  if (data === 'accepted') {
+    const userId = await currentUserId();
+    if (userId) await notify(id, userId, 'left');
+  }
+}
+
+export async function decideParticipant(id: string, userId: string, accept: boolean): Promise<void> {
+  const { error } = await supabase.rpc('decide_participant', { p_event: id, p_user: userId, p_accept: accept });
+  raise(error);
+  await notify(id, userId, accept ? 'accepted' : 'rejected');
+}
+
+// ---- Storage ----
+
+/** Compresses (width 1600 px, JPEG 0.7) and uploads under <userId>/ in event-covers. Returns the path. */
+export async function uploadEventCover(userId: string, uri: string): Promise<string> {
+  const context = ImageManipulator.manipulate(uri).resize({ width: 1600 });
+  const image = await context.renderAsync();
+  const saved = await image.saveAsync({ compress: 0.7, format: SaveFormat.JPEG });
+  const body = await (await fetch(saved.uri)).arrayBuffer();
+  // Unique per upload so a second event never overwrites the first one's cover.
+  const path = `${userId}/${Date.now()}.jpg`;
+  const { error } = await supabase.storage.from('event-covers').upload(path, body, { contentType: 'image/jpeg' });
+  raise(error);
+  return path;
+}
+
+/** Public URL of a cover. Absolute URLs and site paths (e.g. /seed/...) are returned as they are. */
+export function coverUrl(path: string | null): string | null {
+  if (!path) return null;
+  if (path.startsWith('/') || /^https?:\/\//.test(path)) return path;
+  return supabase.storage.from('event-covers').getPublicUrl(path).data.publicUrl;
+}
+
+const MIME_EXT: Record<string, string> = {
+  'application/pdf': 'pdf',
+  'image/jpeg': 'jpg',
+  'image/png': 'png',
+  'text/plain': 'txt',
+  'application/msword': 'doc',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document': 'docx',
+};
+
+function extensionOf(uri: string, mime: string): string {
+  const fromUri = /\.([a-z0-9]{1,5})(?:[?#].*)?$/i.exec(uri)?.[1];
+  if (fromUri && !uri.startsWith('data:') && !uri.startsWith('blob:')) return fromUri.toLowerCase();
+  return MIME_EXT[mime] ?? 'bin';
+}
+
+/** Saves the minutes text and/or a file (uploaded under <userId>/ in the private minutes bucket). */
+export async function saveMinutes(id: string, input: { text?: string; fileUri?: string; userId: string }): Promise<void> {
+  const patch: { minutes_text?: string | null; minutes_path?: string } = {};
+  if (input.text !== undefined) patch.minutes_text = input.text.trim() || null;
+  if (input.fileUri) {
+    // Response.arrayBuffer (as in avatar.ts): Blob.arrayBuffer is unreliable on React Native.
+    const res = await fetch(input.fileUri);
+    const contentType = res.headers.get('content-type')?.split(';')[0] || 'application/octet-stream';
+    const body = await res.arrayBuffer();
+    const path = `${input.userId}/${id}-${Date.now()}.${extensionOf(input.fileUri, contentType)}`;
+    const { error } = await supabase.storage.from('minutes').upload(path, body, { contentType });
+    raise(error);
+    patch.minutes_path = path;
+  }
+  if (Object.keys(patch).length === 0) return;
+  const { error } = await supabase.from('events').update(patch).eq('id', id);
+  raise(error);
+}
+
+/** Signed URL (1 hour) for a minutes file; members only. */
+export async function minutesFileUrl(path: string): Promise<string | null> {
+  const { data, error } = await supabase.storage.from('minutes').createSignedUrl(path, 60 * 60);
+  if (error) return null;
+  return data?.signedUrl ?? null;
+}

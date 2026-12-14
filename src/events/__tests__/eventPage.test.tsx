@@ -1,0 +1,206 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+
+import { useAuth } from '@/auth/AuthProvider';
+import * as api from '@/events/api';
+import { initI18n } from '@/i18n';
+import EventPage from '@/app/events/[id]';
+
+jest.mock('expo-router', () => {
+  const { Text } = jest.requireActual('react-native');
+  return {
+    useLocalSearchParams: () => ({ id: 'e1' }),
+    Link: ({ children }: { children: unknown }) => <Text>{children}</Text>,
+    router: { push: jest.fn() },
+  };
+});
+
+jest.mock('@/lib/supabase', () => {
+  const chain = { select: () => chain, eq: () => chain, maybeSingle: () => Promise.resolve({ data: null, error: null }) };
+  return { supabase: { from: () => chain } };
+});
+
+jest.mock('@/auth/AuthProvider', () => ({ useAuth: jest.fn() }));
+
+jest.mock('@/events/api', () => {
+  class EventError extends Error {
+    key: string;
+    constructor(k: string) {
+      super(k);
+      this.key = k;
+    }
+  }
+  return {
+    EventError,
+    getEvent: jest.fn(),
+    getMyStatus: jest.fn(),
+    getCounts: jest.fn(),
+    getWhatsappLink: jest.fn(),
+    listParticipants: jest.fn(),
+    joinOuting: jest.fn(),
+    rsvp: jest.fn(),
+    leaveEvent: jest.fn(),
+    decideParticipant: jest.fn(),
+    saveMinutes: jest.fn(),
+    minutesFileUrl: jest.fn(),
+    coverUrl: () => null,
+  };
+});
+
+const mocked = api as jest.Mocked<typeof api>;
+const useAuthMock = useAuth as jest.Mock;
+
+const outing = {
+  id: 'e1',
+  type: 'official_outing' as const,
+  title: 'Pica d’Estats',
+  description: 'Ascensió clàssica',
+  starts_at: '2099-07-01T06:00:00.000Z',
+  ends_at: null,
+  location: '',
+  destination: 'Vall Ferrera',
+  meeting_point: 'Plaça Major',
+  gear: '',
+  difficulty: '',
+  discipline: null,
+  max_places: 10,
+  is_public: true,
+  cover_path: null,
+  created_by: 'org',
+  created_at: '2026-12-01T00:00:00Z',
+  updated_at: '2026-12-01T00:00:00Z',
+  minutes_path: null,
+  minutes_text: null,
+};
+
+function auth(role: 'anon' | 'user' | 'member' | 'admin', userId?: string) {
+  useAuthMock.mockReturnValue({
+    role,
+    session: userId ? { user: { id: userId } } : null,
+    profile: userId ? { id: userId } : null,
+    loading: false,
+  });
+}
+
+beforeAll(() => initI18n('ca'));
+beforeEach(() => {
+  jest.clearAllMocks();
+  mocked.getEvent.mockResolvedValue(outing);
+  mocked.getMyStatus.mockResolvedValue(null);
+  mocked.getCounts.mockResolvedValue({ accepted: 3, pending: 1, going: 0 });
+  mocked.getWhatsappLink.mockResolvedValue(null);
+  mocked.listParticipants.mockResolvedValue([]);
+});
+
+it('shows a public outing to anon with a login button', async () => {
+  auth('anon');
+  await render(<EventPage />);
+  expect(await screen.findByText('Pica d’Estats')).toBeTruthy();
+  expect(screen.getByRole('button', { name: "Entra per apuntar-t'hi" })).toBeTruthy();
+  expect(screen.getByText('3/10 places')).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Compartir a WhatsApp' })).toBeTruthy();
+  expect(mocked.listParticipants).not.toHaveBeenCalled();
+});
+
+it('lets a user join and shows the pending status', async () => {
+  auth('user', 'u1');
+  mocked.joinOuting.mockResolvedValue('pending');
+  await render(<EventPage />);
+  await fireEvent.press(await screen.findByRole('button', { name: "M'hi apunto" }));
+  expect(mocked.joinOuting).toHaveBeenCalledWith('e1');
+  expect(await screen.findByText('Pendent')).toBeTruthy();
+});
+
+it('lets the organizer accept a participant', async () => {
+  auth('member', 'org');
+  mocked.listParticipants.mockResolvedValue([
+    {
+      user_id: 'u2',
+      full_name: 'Berta Serra',
+      avatar_path: '',
+      created_at: '2026-12-02T00:00:00Z',
+      is_member: false,
+      is_federated: true,
+      status: 'pending',
+    },
+  ]);
+  mocked.decideParticipant.mockResolvedValue();
+  await render(<EventPage />);
+  expect(await screen.findByText('Berta Serra')).toBeTruthy();
+  expect(screen.getByText('No soci')).toBeTruthy();
+  await fireEvent.press(screen.getByRole('button', { name: 'Acceptar' }));
+  await waitFor(() => expect(mocked.decideParticipant).toHaveBeenCalledWith('e1', 'u2', true));
+});
+
+it('shows the WhatsApp group link only when there is one', async () => {
+  auth('member', 'u1');
+  await render(<EventPage />);
+  await screen.findByRole('button', { name: 'Compartir a WhatsApp' });
+  expect(screen.queryByText('Grup de WhatsApp de la sortida')).toBeNull();
+});
+
+it('renders the WhatsApp group box for an accepted participant', async () => {
+  auth('member', 'u1');
+  mocked.getMyStatus.mockResolvedValue('accepted');
+  mocked.getWhatsappLink.mockResolvedValue('https://chat.whatsapp.com/AbC');
+  await render(<EventPage />);
+  expect(await screen.findByText('Grup de WhatsApp de la sortida')).toBeTruthy();
+  expect(screen.getByText('Acceptat')).toBeTruthy();
+});
+
+it('shows not found when the event does not exist', async () => {
+  auth('member', 'u1');
+  mocked.getEvent.mockResolvedValue(null);
+  await render(<EventPage />);
+  expect(await screen.findByText('No hem trobat aquest esdeveniment.')).toBeTruthy();
+});
+
+it('asks anon to log in when the event is not visible', async () => {
+  auth('anon');
+  mocked.getEvent.mockResolvedValue(null);
+  await render(<EventPage />);
+  expect(await screen.findByRole('button', { name: 'Entra' })).toBeTruthy();
+});
+
+it('tells a non-member the event may be members only', async () => {
+  auth('user', 'u1');
+  mocked.getEvent.mockResolvedValue(null);
+  await render(<EventPage />);
+  expect(await screen.findByText('Només per a socis.')).toBeTruthy();
+});
+
+it('shows the error and a retry button when loading fails', async () => {
+  auth('member', 'u1');
+  mocked.getCounts.mockRejectedValueOnce(new api.EventError('events.errors.notAllowed'));
+  await render(<EventPage />);
+  expect(await screen.findByText('No pots apuntar-te a aquest esdeveniment.')).toBeTruthy();
+  await fireEvent.press(screen.getByRole('button', { name: 'Torna-ho a provar' }));
+  expect(await screen.findByText('Pica d’Estats')).toBeTruthy();
+});
+
+it('shows members (not organizers) who is going, read-only', async () => {
+  auth('member', 'u1');
+  mocked.listParticipants.mockResolvedValue([
+    {
+      user_id: 'u2',
+      full_name: 'Berta Serra',
+      avatar_path: '',
+      created_at: '2026-12-02T00:00:00Z',
+      is_member: true,
+      is_federated: true,
+      status: 'accepted',
+    },
+  ]);
+  await render(<EventPage />);
+  expect(await screen.findByText('Berta Serra')).toBeTruthy();
+  expect(mocked.listParticipants).toHaveBeenCalledWith('e1');
+  expect(screen.getByText('Qui hi va')).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Acceptar' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Rebutjar' })).toBeNull();
+});
+
+it('does not list participants to signed-in non-members', async () => {
+  auth('user', 'u1');
+  await render(<EventPage />);
+  await screen.findByText('Pica d’Estats');
+  expect(mocked.listParticipants).not.toHaveBeenCalled();
+});

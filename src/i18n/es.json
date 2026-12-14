@@ -21,14 +21,16 @@
   "nav": {
     "about": "Quiénes somos",
     "activities": "Actividades",
-    "calendar": "Calendario",
     "location": "Dónde estamos",
     "instagram": "Instagram",
     "login": "Entrar",
     "profile": "Perfil",
     "membership": "Hacerme socio",
     "admin": "Administración",
-    "logout": "Cerrar sesión"
+    "logout": "Cerrar sesión",
+    "events": "Eventos",
+    "outings": "Salidas",
+    "create": "+ Crear"
   },
   "auth": {
     "email": "Correo electrónico",
@@ -139,7 +141,11 @@
     "locationName": "Masia de la Guineueta",
     "locationCity": "Nou Barris, Barcelona",
     "openMap": "Abrir el mapa",
-    "privacyLink": "Privacidad"
+    "privacyLink": "Privacidad",
+    "seeCalendar": "Ver todos los eventos",
+    "wordmark": "CAM 9 Barris",
+    "photoOf": "{{label}} · {{n}} de {{total}}",
+    "showPhoto": "Mostrar la foto {{n}}"
   },
   "privacy": {
     "title": "Política de privacidad",
@@ -170,5 +176,197 @@
         "p": "Puedes ver y cambiar tus datos desde el perfil. Para borrar la cuenta o cualquier consulta, escríbenos por Instagram (@cam9barris)."
       }
     ]
+  },
+  "events": {
+    "errors": {
+      "notAllowed": "No puedes apuntarte a este evento.",
+      "closed": "Las inscripciones están cerradas.",
+      "titleRequired": "Hace falta un título.",
+      "date": "Fecha no válida (AAAA-MM-DD).",
+      "time": "Hora no válida (HH:MM).",
+      "endTime": "Indica la hora de finalización.",
+      "endBeforeStart": "El final no puede ser antes del inicio.",
+      "maxPlaces": "Las plazas deben ser un número mayor que 0.",
+      "whatsappUrl": "Debe ser un enlace de grupo de WhatsApp (https://chat.whatsapp.com/…)."
+    },
+    "share": {
+      "destination": "Destino",
+      "meetingPoint": "Punto de encuentro",
+      "more": "Más información e inscripciones"
+    },
+    "calendar": {
+      "title": "Eventos",
+      "create": "+ Crear",
+      "filterLabel": "Tipo",
+      "viewLabel": "Vista",
+      "filters": {
+        "all": "Todos",
+        "outings": "Salidas",
+        "meetings": "Reuniones",
+        "events": "Eventos"
+      },
+      "views": {
+        "list": "Lista",
+        "month": "Mes"
+      },
+      "empty": "Todavía no hay eventos programados.",
+      "pickDay": "Toca un día para ver sus eventos.",
+      "noEventsDay": "Ningún evento este día.",
+      "prevMonth": "Mes anterior",
+      "nextMonth": "Mes siguiente",
+      "weekdays": [
+        "L",
+        "M",
+        "X",
+        "J",
+        "V",
+        "S",
+        "D"
+      ]
+    },
+    "types": {
+      "meeting": "Reunión",
+      "official_outing": "Salida oficial",
+      "private_outing": "Salida privada",
+      "event": "Evento"
+    },
+    "notFound": "No hemos encontrado este evento.",
+    "status": {
+      "label": "Tu estado",
+      "pending": "Pendiente",
+      "accepted": "Aceptado",
+      "rejected": "Rechazado",
+      "going": "Vas",
+      "not_going": "No vas"
+    },
+    "page": {
+      "login": "Entra para apuntarte",
+      "loginShort": "Entrar",
+      "becomeMember": "Hazte socio para apuntarte",
+      "join": "Me apunto",
+      "leave": "Me doy de baja",
+      "going": "Iré",
+      "notGoing": "No iré",
+      "edit": "Editar",
+      "writeReport": "Escribir la crónica",
+      "readReport": "Leer la crónica",
+      "editReport": "Editar la crónica",
+      "share": "Compartir en WhatsApp",
+      "whatsappGroup": "Grupo de WhatsApp de la salida",
+      "whatsappOpen": "Abrir el grupo de WhatsApp",
+      "places": "{{accepted}}/{{max}} plazas",
+      "signedUp": "{{count}} apuntados",
+      "goingCount": "{{count}} van",
+      "waitlist": "Plaza en espera",
+      "location": "Lugar",
+      "destination": "Destino",
+      "meetingPoint": "Punto de encuentro",
+      "gear": "Material",
+      "difficulty": "Dificultad",
+      "discipline": "Disciplina",
+      "disciplines": {
+        "hiking": "Senderismo",
+        "trail": "Trail",
+        "climbing": "Escalada",
+        "ski": "Esquí",
+        "other": "Otras"
+      },
+      "privateHint": "Si es un evento solo para socios, entra para verlo.",
+      "membersOnly": "Solo para socios.",
+      "participants": "Participantes",
+      "noParticipants": "Todavía no se ha apuntado nadie.",
+      "member": "Socio",
+      "nonMember": "No socio",
+      "federated": "Federado/a",
+      "accept": "Aceptar",
+      "reject": "Rechazar",
+      "whoGoes": "Quién va"
+    },
+    "minutes": {
+      "title": "Acta",
+      "text": "Texto del acta",
+      "save": "Guardar el acta",
+      "saved": "Acta guardada",
+      "file": "Abrir el archivo del acta",
+      "empty": "Todavía no hay acta."
+    },
+    "form": {
+      "newTitle": "Nuevo evento",
+      "editTitle": "Editar el evento",
+      "kindQuestion": "¿Qué quieres crear?",
+      "kindSortida": "Salida",
+      "kindSortidaHint": "Una actividad en la montaña",
+      "kindEsdeveniment": "Evento",
+      "kindEsdevenimentHint": "Una reunión u otra actividad del club",
+      "subtype": "Tipo",
+      "official": "Oficial",
+      "private": "Privada",
+      "meeting": "Reunión",
+      "other": "Otros",
+      "title": "Título",
+      "cover": "Portada",
+      "pickCover": "Elige una imagen de portada",
+      "changeCover": "Cambiar la portada",
+      "description": "Descripción",
+      "date": "Fecha (AAAA-MM-DD)",
+      "time": "Hora (HH:MM)",
+      "endDate": "Fecha de finalización (opcional)",
+      "endTime": "Hora de finalización (opcional)",
+      "location": "Lugar",
+      "destination": "Destino",
+      "meetingPoint": "Punto de encuentro",
+      "gear": "Material",
+      "difficulty": "Dificultad",
+      "maxPlaces": "Plazas máximas",
+      "maxPlacesHint": "Déjalo vacío si no hay límite.",
+      "discipline": "Disciplina",
+      "disciplines": {
+        "hiking": "Senderismo",
+        "trail": "Trail run",
+        "climbing": "Escalada",
+        "ski": "Esquí",
+        "other": "Otros"
+      },
+      "whatsapp": "Enlace del grupo de WhatsApp",
+      "whatsappHelp": "Crea el grupo de WhatsApp, copia el enlace de invitación y pégalo aquí. Solo lo verán las personas aceptadas.",
+      "isPublic": "Público",
+      "isPublicHint": "Visible para todo el mundo, no solo para los socios.",
+      "publish": "Publicar",
+      "save": "Guardar",
+      "notFound": "Este evento no existe.",
+      "notAllowed": "No puedes editar este evento.",
+      "delete": "Eliminar el evento",
+      "confirmDelete": "¿Seguro que quieres eliminar este evento? No se puede deshacer."
+    }
+  },
+  "sortides": {
+    "title": "Salidas",
+    "intro": "Las salidas que hemos hecho",
+    "empty": "Todavía no hay ninguna salida publicada.",
+    "seeAll": "Ver todas las salidas",
+    "seeEvent": "Ver el evento",
+    "wikiloc": "Ruta en Wikiloc",
+    "album": "Álbum de fotos",
+    "photos": "Fotos",
+    "photo": "Foto {{n}} de la salida",
+    "attendees": "Fueron",
+    "guests": "Invitados: {{guests}}",
+    "edit": "Editar la crónica",
+    "editTitle": "Crónica de la salida",
+    "body": "Crónica",
+    "wikilocUrl": "Enlace de Wikiloc",
+    "albumUrl": "Enlace del álbum de fotos",
+    "addPhotos": "Añadir fotos",
+    "removePhoto": "Quitar la foto {{n}}",
+    "maxPhotos": "Máximo 6 fotos.",
+    "attendeesHint": "Marca quién fue (por defecto, los inscritos aceptados).",
+    "noCandidates": "No hay participantes que marcar.",
+    "guestsLabel": "Invitados (no socios)",
+    "notFound": "No hemos encontrado esta salida.",
+    "notAllowed": "Solo el organizador o un administrador puede editar la crónica.",
+    "close": "Cerrar",
+    "errors": {
+      "url": "Debe ser un enlace (https://…)."
+    }
   }
 }

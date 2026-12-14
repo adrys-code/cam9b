@@ -1,0 +1,101 @@
+import { router, useLocalSearchParams } from 'expo-router';
+import { useCallback } from 'react';
+import { useTranslation } from 'react-i18next';
+
+import { useAuth } from '@/auth/AuthProvider';
+import { getEvent, listParticipants } from '@/events/api';
+import type { EventRow } from '@/events/types';
+import { useLoader } from '@/lib/useLoader';
+import { getReport, listAttendees, saveReport, type ReportInput } from '@/sortides/api';
+import { ReportForm, type AttendeeCandidate } from '@/sortides/ReportForm';
+import { Screen } from '@/ui/Screen';
+import { Body, Notice, Title } from '@/ui/Text';
+
+type Loaded =
+  | { kind: 'notFound' }
+  | { kind: 'notAllowed' }
+  | { kind: 'ok'; event: EventRow; initial: ReportInput; candidates: AttendeeCandidate[] };
+
+async function load(id: string, userId: string, isAdmin: boolean): Promise<Loaded> {
+  const event = await getEvent(id);
+  if (!event) return { kind: 'notFound' };
+  if (!isAdmin && event.created_by !== userId) return { kind: 'notAllowed' };
+  const [report, participants, attendees] = await Promise.all([
+    getReport(id),
+    listParticipants(id).catch(() => []),
+    listAttendees(id).catch(() => []),
+  ]);
+  // Default "who went": the accepted sign-ups (or "going" for events/meetings).
+  const accepted = participants.filter((p) => p.status === 'accepted' || p.status === 'going');
+  const candidates: AttendeeCandidate[] = accepted.map((p) => ({ user_id: p.user_id, full_name: p.full_name }));
+  // Keep people already in the report even if they are no longer accepted participants.
+  for (const a of attendees) {
+    if (!candidates.some((c) => c.user_id === a.user_id)) candidates.push({ user_id: a.user_id, full_name: a.full_name });
+  }
+  const saved = report?.attendee_ids ?? [];
+  return {
+    kind: 'ok',
+    event,
+    candidates,
+    initial: {
+      body: report?.body ?? '',
+      wikilocUrl: report?.wikiloc_url ?? null,
+      albumUrl: report?.album_url ?? null,
+      photos: report?.photos ?? [],
+      attendeeIds: saved.length ? saved : accepted.map((p) => p.user_id),
+      guests: report?.guests ?? '',
+    },
+  };
+}
+
+export default function EditReportScreen() {
+  const { t } = useTranslation();
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const { role, session, loading } = useAuth();
+  const userId = session?.user.id ?? null;
+  const isAdmin = role === 'admin';
+
+  const fetcher = useCallback(
+    (): Promise<Loaded | null> => (userId ? load(id, userId, isAdmin) : Promise.resolve(null)),
+    [id, userId, isAdmin],
+  );
+  const { data } = useLoader(fetcher);
+
+  if (loading || (userId && data === undefined)) {
+    return (
+      <Screen>
+        <Body>{t('common.loading')}</Body>
+      </Screen>
+    );
+  }
+  if (!userId || !data || data.kind === 'notAllowed') {
+    return (
+      <Screen>
+        <Notice tone="error">{t('sortides.notAllowed')}</Notice>
+      </Screen>
+    );
+  }
+  if (data.kind === 'notFound') {
+    return (
+      <Screen>
+        <Notice tone="error">{t('sortides.notFound')}</Notice>
+      </Screen>
+    );
+  }
+
+  return (
+    <Screen maxWidth={640}>
+      <Title>{t('sortides.editTitle')}</Title>
+      <Body>{data.event.title}</Body>
+      <ReportForm
+        userId={userId}
+        initial={data.initial}
+        candidates={data.candidates}
+        onSubmit={async (input) => {
+          await saveReport(data.event.id, input);
+          router.replace(`/sortides/${data.event.id}`);
+        }}
+      />
+    </Screen>
+  );
+}

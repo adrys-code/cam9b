@@ -23,3 +23,5 @@ supabase/.temp
 
 expo-env.d.ts
 # @end expo-cli
+# agent worktrees
+.claude/worktrees/

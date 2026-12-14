@@ -31,12 +31,21 @@ Todas las cuentas están a nombre de **Adrià** (titular). Ningún secreto vive 
 2. **Auth → Providers → Email:** "Confirm email" activado.
 3. **Auth → Providers → Google:** Client ID y Secret del cliente OAuth "Web application" de Google. En Google, *Authorized redirect URI*: `https://<PROJECT_REF>.supabase.co/auth/v1/callback`.
 4. **Auth → SMTP Settings:** host `smtp.gmail.com`, puerto `465`, usuario = la cuenta de Gmail, contraseña = contraseña de aplicación, remitente "CAM 9B".
-5. **Auth → Email Templates:** pegar el contenido de `supabase/templates/confirm.html` en "Confirm signup" y el de `supabase/templates/recovery.html` en "Reset password" (asuntos: los de `supabase/config.jsonc`). Son enlaces `token_hash` que verifica `/auth/callback`: funcionan aunque el correo se abra en otro dispositivo, y desde la app Android también abren la web.
+5. **Auth → Email Templates:** pegar el contenido de `supabase/templates/confirm.html` en "Confirm signup" y el de `supabase/templates/recovery.html` en "Reset password" (asuntos: los de `supabase/config.jsonc`). Son enlaces `token_hash` que verifica `/auth/callback`: funcionan aunque el correo se abra en otro dispositivo, y desde la app Android también abren la web. El logo de las plantillas (y de los emails de las Edge Functions) es `https://cam9b.pages.dev/email/logo.png`, servido desde `public/email/`: tiene que estar desplegado en Cloudflare Pages. **Cada vez que cambien las plantillas** hay que volver a subirlas: el proyecto de producción se configuró por API, así que basta con `PATCH /v1/projects/<ref>/config/auth` con `mailer_templates_confirmation_content` / `mailer_templates_recovery_content`:
+   ```bash
+   jq -n --rawfile c supabase/templates/confirm.html --rawfile r supabase/templates/recovery.html \
+     '{mailer_templates_confirmation_content: $c, mailer_templates_recovery_content: $r}' |
+   curl -X PATCH "https://api.supabase.com/v1/projects/<PROJECT_REF>/config/auth" \
+     -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H "Content-Type: application/json" --data @-
+   ```
 6. **Edge Functions → Secrets:** `SITE_URL=https://cam9b.pages.dev`, `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=465`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM="CAM 9B <cuenta@gmail.com>"`. (Las Edge Functions bloquean los puertos 25 y 587: usar 465.)
 
 ## Despliegue
 
 - **Web + BD:** automático en cada merge a `main` (`.github/workflows/deploy.yml`): tests → `supabase db push` + deploy de funciones → export web → Cloudflare Pages.
+- **Páginas con id (`/events/<id>`, `/sortides/<id>`, y sus `/edit`):** el export estático genera una sola página por ruta (`events/[id].html`); `public/_redirects` le dice a Cloudflare que sirva esa página para cualquier id (reescritura 200). `pnpm export:web` falla si se añade una ruta dinámica nueva sin su regla. Las rutas estáticas del mismo nivel (`/events/new`) van **antes** en `_redirects`, porque Cloudflare aplica las reglas aunque exista el fichero.
+- **Edge Functions:** `notify-membership` (solicitudes de socio) y `notify-event` (avisos de eventos: inscripción, aceptación, cambios). Las dos usan los mismos secretos SMTP.
+- **Storage (fase 2):** `event-covers` y `report-photos` son públicos (portadas y fotos de crónicas); `minutes` (actas) es privado, solo socios. Cada usuario sube solo bajo su carpeta `<user id>/`.
 - **Android:** `git tag v0.1.0 && git push origin v0.1.0` → `android-release.yml` compila el APK firmado y crea la release en GitHub con el `.apk` adjunto.
 - **Instalar el APK:** abrir el enlace de la release en el móvil → descargar `cam9b-vX.Y.Z.apk` → permitir "instalar apps desconocidas" para el navegador → instalar. Las versiones nuevas se instalan encima sin perder la sesión (misma firma).
 - **iPhone:** abrir `https://cam9b.pages.dev` en Safari → Compartir → "Añadir a pantalla de inicio".

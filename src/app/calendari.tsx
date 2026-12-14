@@ -1,0 +1,215 @@
+import { useCallback, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+
+import { listEvents, listUpcoming } from '@/events/api';
+import { madridToUtc, utcToMadridParts } from '@/events/dates';
+import { EventCard } from '@/events/EventCard';
+import { buildMonthGrid, monthStart, shiftMonth } from '@/events/monthGrid';
+import { isOuting, type EventRow } from '@/events/types';
+import { useLoader } from '@/lib/useLoader';
+import { PublicHeader } from '@/public/PublicHeader';
+import { Section } from '@/public/Section';
+import { colors, fonts, radius, space } from '@/theme/tokens';
+import { SegmentedChoice } from '@/ui/Choice';
+
+type Filter = 'all' | 'outings' | 'meetings' | 'events';
+type View_ = 'list' | 'month';
+type Month = { year: number; month0: number };
+
+const UPCOMING_LIMIT = 50;
+const fetchUpcoming = () => listUpcoming(UPCOMING_LIMIT);
+
+function matches(filter: Filter, e: EventRow): boolean {
+  if (filter === 'outings') return isOuting(e.type);
+  if (filter === 'meetings') return e.type === 'meeting';
+  if (filter === 'events') return e.type === 'event';
+  return true;
+}
+
+// Events whose Madrid start date falls in the month.
+function fetchMonth(m: Month): Promise<EventRow[]> {
+  const next = shiftMonth(m.year, m.month0, 1);
+  return listEvents(
+    new Date(madridToUtc(monthStart(m.year, m.month0), '00:00')),
+    new Date(madridToUtc(monthStart(next.year, next.month0), '00:00')),
+  );
+}
+
+function monthTitle(m: Month, lang: 'ca' | 'es'): string {
+  const s = new Intl.DateTimeFormat(lang === 'es' ? 'es-ES' : 'ca-ES', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(
+    new Date(Date.UTC(m.year, m.month0, 1)),
+  );
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
+export default function CalendarScreen() {
+  const { t, i18n } = useTranslation();
+  const lang = i18n.language === 'es' ? 'es' : 'ca';
+  const [filter, setFilter] = useState<Filter>('all');
+  const [view, setView] = useState<View_>('list');
+  // Set on the first switch to the month view: "now" must not be read while pre-rendering.
+  const [month, setMonth] = useState<Month | null>(null);
+  const [now, setNow] = useState<{ ms: number; today: string } | null>(null);
+  const [selected, setSelected] = useState<string | null>(null);
+
+  const { data: upcoming } = useLoader(fetchUpcoming);
+  const monthKey = month ? monthStart(month.year, month.month0) : null;
+  const fetchMonthEvents = useCallback((): Promise<EventRow[]> => {
+    if (!monthKey) return Promise.resolve([]);
+    const [y, m] = monthKey.split('-').map(Number);
+    return fetchMonth({ year: y, month0: m - 1 });
+  }, [monthKey]);
+  const { data: monthEvents } = useLoader(fetchMonthEvents);
+
+  const changeView = (v: View_) => {
+    setView(v);
+    if (v === 'month' && !month) {
+      const ms = Date.now();
+      const today = utcToMadridParts(new Date(ms).toISOString()).date;
+      const [y, m] = today.split('-').map(Number);
+      setNow({ ms, today });
+      setMonth({ year: y, month0: m - 1 });
+    }
+  };
+  const goMonth = (delta: number) => {
+    if (!month) return;
+    setMonth(shiftMonth(month.year, month.month0, delta));
+    setSelected(null);
+  };
+
+  const filters: { value: Filter; label: string }[] = (['all', 'outings', 'meetings', 'events'] as const).map((f) => ({
+    value: f,
+    label: t(`events.calendar.filters.${f}`),
+  }));
+  const views: { value: View_; label: string }[] = (['list', 'month'] as const).map((v) => ({ value: v, label: t(`events.calendar.views.${v}`) }));
+
+  const listed = (upcoming ?? []).filter((e) => matches(filter, e));
+  const byDay = new Map<string, EventRow[]>();
+  for (const e of monthEvents ?? []) {
+    if (!matches(filter, e)) continue;
+    const day = utcToMadridParts(e.starts_at).date;
+    byDay.set(day, [...(byDay.get(day) ?? []), e]);
+  }
+  const dayEvents = selected ? (byDay.get(selected) ?? []) : [];
+  const isPastEvent = (e: EventRow) => !!now && new Date(e.starts_at).getTime() < now.ms;
+  const weekdays = t('events.calendar.weekdays', { returnObjects: true }) as string[];
+
+  return (
+    <ScrollView style={{ backgroundColor: colors.bg }}>
+      <Section style={styles.band}>
+        <PublicHeader />
+        <View style={styles.titleRow}>
+          <Text accessibilityRole="header" aria-level={1} style={styles.h1}>
+            {t('events.calendar.title')}
+          </Text>
+        </View>
+      </Section>
+
+      <Section style={styles.content} innerStyle={{ gap: space.lg, maxWidth: 820 }}>
+        <View style={styles.controls}>
+          <SegmentedChoice label={t('events.calendar.filterLabel')} options={filters} value={filter} onChange={setFilter} />
+          <SegmentedChoice label={t('events.calendar.viewLabel')} options={views} value={view} onChange={changeView} />
+        </View>
+
+        {view === 'list' ? (
+          upcoming === undefined ? (
+            <Text style={styles.p}>{t('common.loading')}</Text>
+          ) : listed.length === 0 ? (
+            <View style={styles.empty}>
+              <Text style={styles.p}>{t('events.calendar.empty')}</Text>
+            </View>
+          ) : (
+            <View style={styles.list}>
+              {listed.map((e) => (
+                <EventCard key={e.id} event={e} />
+              ))}
+            </View>
+          )
+        ) : month ? (
+          <View style={{ gap: space.md }}>
+            <View style={styles.monthBar}>
+              <Pressable accessibilityRole="button" accessibilityLabel={t('events.calendar.prevMonth')} onPress={() => goMonth(-1)} style={styles.arrow}>
+                <Text style={styles.arrowText}>‹</Text>
+              </Pressable>
+              <Text accessibilityRole="header" aria-level={2} style={styles.monthTitle}>
+                {monthTitle(month, lang)}
+              </Text>
+              <Pressable accessibilityRole="button" accessibilityLabel={t('events.calendar.nextMonth')} onPress={() => goMonth(1)} style={styles.arrow}>
+                <Text style={styles.arrowText}>›</Text>
+              </Pressable>
+            </View>
+            <View style={styles.grid}>
+              <View style={styles.week}>
+                {weekdays.map((d) => (
+                  <Text key={d} style={styles.weekday}>
+                    {d}
+                  </Text>
+                ))}
+              </View>
+              {buildMonthGrid(month.year, month.month0).map((week, wi) => (
+                <View key={wi} style={styles.week}>
+                  {week.map((day, di) =>
+                    day ? (
+                      <Pressable
+                        key={day}
+                        accessibilityRole="button"
+                        accessibilityLabel={day}
+                        accessibilityState={{ selected: day === selected }}
+                        onPress={() => setSelected(day)}
+                        style={[styles.day, day === now?.today && styles.today, day === selected && styles.daySelected]}
+                      >
+                        <Text style={[styles.dayText, !!now && day < now.today && styles.dayPast, day === selected && styles.daySelectedText]}>
+                          {Number(day.slice(8))}
+                        </Text>
+                        <View style={[styles.dot, { backgroundColor: byDay.has(day) ? (day === selected ? colors.onPrimary : colors.accent) : 'transparent' }]} />
+                      </Pressable>
+                    ) : (
+                      <View key={`pad-${di}`} style={styles.day} />
+                    ),
+                  )}
+                </View>
+              ))}
+            </View>
+            {selected === null ? (
+              <Text style={styles.p}>{t('events.calendar.pickDay')}</Text>
+            ) : dayEvents.length === 0 ? (
+              <Text style={styles.p}>{t('events.calendar.noEventsDay')}</Text>
+            ) : (
+              <View style={styles.list}>
+                {dayEvents.map((e) => (
+                  <EventCard key={e.id} event={e} past={isPastEvent(e)} />
+                ))}
+              </View>
+            )}
+          </View>
+        ) : null}
+      </Section>
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  band: { backgroundColor: colors.primary, paddingBottom: space.xl },
+  titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: space.md, marginTop: space.lg },
+  h1: { fontFamily: fonts.heading, fontSize: 40, lineHeight: 46, color: colors.onPrimary },
+  content: { paddingVertical: space.xl },
+  controls: { gap: space.md },
+  p: { fontFamily: fonts.body, fontSize: 17, lineHeight: 26, color: colors.sub },
+  empty: { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1, borderRadius: radius.md, padding: space.xl },
+  list: { gap: space.md },
+  monthBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  monthTitle: { fontFamily: fonts.heading, fontSize: 24, color: colors.body },
+  arrow: { width: 44, height: 44, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1 },
+  arrowText: { fontFamily: fonts.bodySemiBold, fontSize: 24, lineHeight: 26, color: colors.primary },
+  grid: { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1, borderRadius: radius.md, padding: space.sm, gap: 2 },
+  week: { flexDirection: 'row' },
+  weekday: { flex: 1, textAlign: 'center', fontFamily: fonts.bodyMedium, fontSize: 13, color: colors.sub, paddingVertical: space.xs },
+  day: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: radius.sm, gap: 2 },
+  today: { borderWidth: 1, borderColor: colors.accent },
+  daySelected: { backgroundColor: colors.primary },
+  dayText: { fontFamily: fonts.bodyMedium, fontSize: 15, color: colors.body },
+  dayPast: { color: colors.sub, opacity: 0.6 },
+  daySelectedText: { color: colors.onPrimary, opacity: 1 },
+  dot: { width: 6, height: 6, borderRadius: 3 },
+});

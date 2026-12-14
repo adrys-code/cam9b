@@ -69,6 +69,10 @@
     ],
     "setupFiles": [
       "<rootDir>/src/test/setup.ts"
+    ],
+    "testPathIgnorePatterns": [
+      "/node_modules/",
+      "/.claude/"
     ]
   },
   "packageManager": "pnpm@9.15.9"

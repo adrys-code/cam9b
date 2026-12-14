@@ -21,14 +21,16 @@
   "nav": {
     "about": "Qui som",
     "activities": "Activitats",
-    "calendar": "Calendari",
     "location": "On som",
     "instagram": "Instagram",
     "login": "Entrar",
     "profile": "Perfil",
     "membership": "Fer-me soci",
     "admin": "Administració",
-    "logout": "Tancar sessió"
+    "logout": "Tancar sessió",
+    "events": "Esdeveniments",
+    "outings": "Sortides",
+    "create": "+ Crear"
   },
   "auth": {
     "email": "Correu electrònic",
@@ -139,7 +141,11 @@
     "locationName": "Masia de la Guineueta",
     "locationCity": "Nou Barris, Barcelona",
     "openMap": "Obrir el mapa",
-    "privacyLink": "Privacitat"
+    "privacyLink": "Privacitat",
+    "seeCalendar": "Veure tots els esdeveniments",
+    "wordmark": "CAM 9 Barris",
+    "photoOf": "{{label}} · {{n}} de {{total}}",
+    "showPhoto": "Mostra la foto {{n}}"
   },
   "privacy": {
     "title": "Política de privacitat",
@@ -170,5 +176,197 @@
         "p": "Pots veure i canviar les teves dades des del perfil. Per esborrar el compte o qualsevol consulta, escriu-nos per Instagram (@cam9barris)."
       }
     ]
+  },
+  "events": {
+    "errors": {
+      "notAllowed": "No pots apuntar-te a aquest esdeveniment.",
+      "closed": "Les inscripcions estan tancades.",
+      "titleRequired": "Cal un títol.",
+      "date": "Data no vàlida (AAAA-MM-DD).",
+      "time": "Hora no vàlida (HH:MM).",
+      "endTime": "Indica l'hora de finalització.",
+      "endBeforeStart": "El final no pot ser abans de l'inici.",
+      "maxPlaces": "Les places han de ser un nombre més gran que 0.",
+      "whatsappUrl": "Ha de ser un enllaç de grup de WhatsApp (https://chat.whatsapp.com/…)."
+    },
+    "share": {
+      "destination": "Destinació",
+      "meetingPoint": "Punt de trobada",
+      "more": "Més informació i inscripcions"
+    },
+    "calendar": {
+      "title": "Esdeveniments",
+      "create": "+ Crear",
+      "filterLabel": "Tipus",
+      "viewLabel": "Vista",
+      "filters": {
+        "all": "Tots",
+        "outings": "Sortides",
+        "meetings": "Reunions",
+        "events": "Esdeveniments"
+      },
+      "views": {
+        "list": "Llista",
+        "month": "Mes"
+      },
+      "empty": "Encara no hi ha esdeveniments programats.",
+      "pickDay": "Toca un dia per veure-hi els esdeveniments.",
+      "noEventsDay": "Cap esdeveniment aquest dia.",
+      "prevMonth": "Mes anterior",
+      "nextMonth": "Mes següent",
+      "weekdays": [
+        "Dl",
+        "Dt",
+        "Dc",
+        "Dj",
+        "Dv",
+        "Ds",
+        "Dg"
+      ]
+    },
+    "types": {
+      "meeting": "Reunió",
+      "official_outing": "Sortida oficial",
+      "private_outing": "Sortida privada",
+      "event": "Esdeveniment"
+    },
+    "notFound": "No hem trobat aquest esdeveniment.",
+    "status": {
+      "label": "El teu estat",
+      "pending": "Pendent",
+      "accepted": "Acceptat",
+      "rejected": "Rebutjat",
+      "going": "Hi vas",
+      "not_going": "No hi vas"
+    },
+    "page": {
+      "login": "Entra per apuntar-t'hi",
+      "loginShort": "Entra",
+      "becomeMember": "Fes-te soci per apuntar-t'hi",
+      "join": "M'hi apunto",
+      "leave": "Em dono de baixa",
+      "going": "Hi aniré",
+      "notGoing": "No hi aniré",
+      "edit": "Edita",
+      "writeReport": "Escriure la crònica",
+      "readReport": "Llegeix la crònica",
+      "editReport": "Edita la crònica",
+      "share": "Compartir a WhatsApp",
+      "whatsappGroup": "Grup de WhatsApp de la sortida",
+      "whatsappOpen": "Obre el grup de WhatsApp",
+      "places": "{{accepted}}/{{max}} places",
+      "signedUp": "{{count}} apuntats",
+      "goingCount": "{{count}} hi van",
+      "waitlist": "Plaça en espera",
+      "location": "Lloc",
+      "destination": "Destinació",
+      "meetingPoint": "Punt de trobada",
+      "gear": "Material",
+      "difficulty": "Dificultat",
+      "discipline": "Disciplina",
+      "disciplines": {
+        "hiking": "Senderisme",
+        "trail": "Trail",
+        "climbing": "Escalada",
+        "ski": "Esquí",
+        "other": "Altres"
+      },
+      "privateHint": "Si és un esdeveniment només per a socis, entra per veure'l.",
+      "membersOnly": "Només per a socis.",
+      "participants": "Participants",
+      "noParticipants": "Encara no s'hi ha apuntat ningú.",
+      "member": "Soci",
+      "nonMember": "No soci",
+      "federated": "Federat/da",
+      "accept": "Acceptar",
+      "reject": "Rebutjar",
+      "whoGoes": "Qui hi va"
+    },
+    "minutes": {
+      "title": "Acta",
+      "text": "Text de l'acta",
+      "save": "Desa l'acta",
+      "saved": "Acta desada",
+      "file": "Obre el fitxer de l'acta",
+      "empty": "Encara no hi ha acta."
+    },
+    "form": {
+      "newTitle": "Nou esdeveniment",
+      "editTitle": "Edita l'esdeveniment",
+      "kindQuestion": "Què vols crear?",
+      "kindSortida": "Sortida",
+      "kindSortidaHint": "Una activitat a la muntanya",
+      "kindEsdeveniment": "Esdeveniment",
+      "kindEsdevenimentHint": "Una reunió o una altra activitat del club",
+      "subtype": "Tipus",
+      "official": "Oficial",
+      "private": "Privada",
+      "meeting": "Reunió",
+      "other": "Altres",
+      "title": "Títol",
+      "cover": "Portada",
+      "pickCover": "Tria una imatge de portada",
+      "changeCover": "Canvia la portada",
+      "description": "Descripció",
+      "date": "Data (AAAA-MM-DD)",
+      "time": "Hora (HH:MM)",
+      "endDate": "Data de finalització (opcional)",
+      "endTime": "Hora de finalització (opcional)",
+      "location": "Lloc",
+      "destination": "Destinació",
+      "meetingPoint": "Punt de trobada",
+      "gear": "Material",
+      "difficulty": "Dificultat",
+      "maxPlaces": "Places màximes",
+      "maxPlacesHint": "Deixa-ho buit si no hi ha límit.",
+      "discipline": "Disciplina",
+      "disciplines": {
+        "hiking": "Senderisme",
+        "trail": "Trail run",
+        "climbing": "Escalada",
+        "ski": "Esquí",
+        "other": "Altres"
+      },
+      "whatsapp": "Enllaç del grup de WhatsApp",
+      "whatsappHelp": "Crea el grup de WhatsApp, copia l'enllaç d'invitació i enganxa'l aquí. Només el veuran les persones acceptades.",
+      "isPublic": "Públic",
+      "isPublicHint": "Visible per a tothom, no només per als socis.",
+      "publish": "Publicar",
+      "save": "Desar",
+      "notFound": "Aquest esdeveniment no existeix.",
+      "notAllowed": "No pots editar aquest esdeveniment.",
+      "delete": "Eliminar l'esdeveniment",
+      "confirmDelete": "Segur que vols eliminar aquest esdeveniment? No es pot desfer."
+    }
+  },
+  "sortides": {
+    "title": "Sortides",
+    "intro": "Les sortides que hem fet",
+    "empty": "Encara no hi ha cap sortida publicada.",
+    "seeAll": "Veure totes les sortides",
+    "seeEvent": "Veure l'esdeveniment",
+    "wikiloc": "Ruta a Wikiloc",
+    "album": "Àlbum de fotos",
+    "photos": "Fotos",
+    "photo": "Foto {{n}} de la sortida",
+    "attendees": "Hi van anar",
+    "guests": "Convidats: {{guests}}",
+    "edit": "Edita la crònica",
+    "editTitle": "Crònica de la sortida",
+    "body": "Crònica",
+    "wikilocUrl": "Enllaç de Wikiloc",
+    "albumUrl": "Enllaç de l'àlbum de fotos",
+    "addPhotos": "Afegeix fotos",
+    "removePhoto": "Treu la foto {{n}}",
+    "maxPhotos": "Màxim 6 fotos.",
+    "attendeesHint": "Marca qui hi va anar (per defecte, els inscrits acceptats).",
+    "noCandidates": "No hi ha participants per marcar.",
+    "guestsLabel": "Convidats (no socis)",
+    "notFound": "No hem trobat aquesta sortida.",
+    "notAllowed": "Només l'organitzador o un administrador pot editar la crònica.",
+    "close": "Tanca",
+    "errors": {
+      "url": "Ha de ser un enllaç (https://…)."
+    }
   }
 }

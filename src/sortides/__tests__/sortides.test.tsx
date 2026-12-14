@@ -1,0 +1,156 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+
+import SortidesScreen from '@/app/sortides/index';
+import ReportScreen from '@/app/sortides/[id]';
+import { useAuth } from '@/auth/AuthProvider';
+import { initI18n } from '@/i18n';
+import { getReport, listAttendees, listReports } from '@/sortides/api';
+import { ReportForm } from '@/sortides/ReportForm';
+
+jest.mock('@/auth/AuthProvider', () => ({
+  useAuth: jest.fn(),
+  hasRole: jest.requireActual('@/auth/AuthProvider').hasRole,
+}));
+jest.mock('@/sortides/api', () => ({
+  listReports: jest.fn(),
+  getReport: jest.fn(),
+  listAttendees: jest.fn(),
+  saveReport: jest.fn(),
+}));
+jest.mock('@/sortides/photos', () => ({
+  ...jest.requireActual('@/sortides/photos'),
+  pickPhotos: jest.fn().mockResolvedValue([]),
+  compressAndUpload: jest.fn(),
+}));
+jest.mock('@/lib/supabase', () => ({ supabase: { storage: { from: () => ({ getPublicUrl: () => ({ data: { publicUrl: '' } }) }) } } }));
+jest.mock('expo-router', () => ({
+  router: { push: jest.fn(), replace: jest.fn(), back: jest.fn() },
+  useLocalSearchParams: () => ({ id: 'e1' }),
+  Link: ({ children }: { children: React.ReactNode }) => {
+    const { Text, View } = require('react-native');
+    return typeof children === 'string' ? <Text>{children}</Text> : <View>{children}</View>;
+  },
+}));
+
+const mockedUseAuth = useAuth as jest.Mock;
+const event = {
+  id: 'e1',
+  type: 'official_outing',
+  title: 'CAM Pedraforca',
+  starts_at: '2026-11-07T07:00:00Z',
+  ends_at: null,
+  cover_path: null,
+  created_by: 'org',
+};
+const report = {
+  event_id: 'e1',
+  body: 'Una gran sortida.',
+  wikiloc_url: 'https://www.wikiloc.com/x',
+  album_url: 'https://photos.app.goo.gl/y',
+  photos: ['/seed/a.jpg'],
+  attendee_ids: ['u2'],
+  guests: 'La cosina de la Marta',
+  updated_by: null,
+  updated_at: '2026-11-08T00:00:00Z',
+  event,
+};
+
+beforeAll(() => initI18n('ca'));
+beforeEach(() => {
+  jest.clearAllMocks();
+  mockedUseAuth.mockReturnValue({ role: 'anon', session: null, profile: null, loading: false });
+});
+
+describe('/sortides', () => {
+  it('lists the reports newest first', async () => {
+    (listReports as jest.Mock).mockResolvedValue([
+      { eventId: 'e2', title: 'CAM Pedraforca', startsAt: '2026-11-07T07:00:00Z', cover: null, type: 'official_outing' },
+      { eventId: 'e1', title: 'CAM Vallibierna–Russell', startsAt: '2026-12-12T07:00:00Z', cover: '/seed/v.jpg', type: 'official_outing' },
+    ]);
+    await render(<SortidesScreen />);
+    await screen.findByText('CAM Pedraforca');
+    const titles = screen.getAllByText(/^CAM /).map((n) => n.props.children);
+    expect(titles).toEqual(['CAM Vallibierna–Russell', 'CAM Pedraforca']);
+    expect(screen.getByText('Sortides')).toBeTruthy();
+  });
+});
+
+describe('/sortides/<id>', () => {
+  beforeEach(() => {
+    (getReport as jest.Mock).mockResolvedValue(report);
+    (listAttendees as jest.Mock).mockResolvedValue([{ user_id: 'u2', full_name: 'Marta Puig', avatar_path: null }]);
+  });
+
+  it('shows the Wikiloc and album links', async () => {
+    await render(<ReportScreen />);
+    expect(await screen.findByText('Una gran sortida.')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Ruta a Wikiloc' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: "Àlbum de fotos" })).toBeTruthy();
+  });
+
+  it.each(['anon', 'user'])('hides who went from %s', async (role) => {
+    mockedUseAuth.mockReturnValue({ role, session: role === 'anon' ? null : { user: { id: 'x' } }, profile: null, loading: false });
+    await render(<ReportScreen />);
+    await screen.findByText('Una gran sortida.');
+    expect(screen.queryByText('Marta Puig')).toBeNull();
+    expect(screen.queryByText('Hi van anar')).toBeNull();
+    expect(listAttendees).not.toHaveBeenCalled();
+  });
+
+  it('shows who went to members', async () => {
+    mockedUseAuth.mockReturnValue({ role: 'member', session: { user: { id: 'x' } }, profile: null, loading: false });
+    await render(<ReportScreen />);
+    expect(await screen.findByText('Marta Puig')).toBeTruthy();
+    expect(screen.getByText('Hi van anar')).toBeTruthy();
+    expect(screen.getByText(/La cosina de la Marta/)).toBeTruthy();
+  });
+
+  it('offers editing only to the organizer', async () => {
+    await render(<ReportScreen />);
+    await screen.findByText('Una gran sortida.');
+    expect(screen.queryByRole('button', { name: 'Edita la crònica' })).toBeNull();
+    mockedUseAuth.mockReturnValue({ role: 'member', session: { user: { id: 'org' } }, profile: null, loading: false });
+    await render(<ReportScreen />);
+    expect(await screen.findByRole('button', { name: 'Edita la crònica' })).toBeTruthy();
+  });
+});
+
+describe('ReportForm', () => {
+  it('refuses a 7th photo', async () => {
+    const photos = ['/1.jpg', '/2.jpg', '/3.jpg', '/4.jpg', '/5.jpg', '/6.jpg'];
+    await render(
+      <ReportForm
+        userId="org"
+        initial={{ body: '', wikilocUrl: null, albumUrl: null, photos, attendeeIds: [], guests: '' }}
+        candidates={[]}
+        onSubmit={jest.fn()}
+      />,
+    );
+    const add = screen.getByRole('button', { name: 'Afegeix fotos' });
+    expect(add).toBeDisabled();
+    expect(screen.getByText('Màxim 6 fotos.')).toBeTruthy();
+  });
+
+  it('saves the checked attendees and the links', async () => {
+    const onSubmit = jest.fn().mockResolvedValue(undefined);
+    await render(
+      <ReportForm
+        userId="org"
+        initial={{ body: 'Hola', wikilocUrl: null, albumUrl: null, photos: [], attendeeIds: ['u1'], guests: '' }}
+        candidates={[
+          { user_id: 'u1', full_name: 'Ada' },
+          { user_id: 'u2', full_name: 'Bet' },
+        ]}
+        onSubmit={onSubmit}
+      />,
+    );
+    await fireEvent.press(screen.getByRole('checkbox', { name: 'Bet' }));
+    await fireEvent.changeText(screen.getByLabelText('Enllaç de Wikiloc'), 'https://www.wikiloc.com/r');
+    await fireEvent.press(screen.getByRole('button', { name: 'Desa' }));
+    await waitFor(() =>
+      expect(onSubmit).toHaveBeenCalledWith(
+        expect.objectContaining({ body: 'Hola', wikilocUrl: 'https://www.wikiloc.com/r', albumUrl: null, attendeeIds: ['u1', 'u2'] }),
+      ),
+    );
+  });
+});
