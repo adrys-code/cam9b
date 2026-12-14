@@ -2,7 +2,7 @@ import type { TFunction } from 'i18next';
 import { NO_OUTING_DETAILS } from '@/test/events';
 
 import { dayParts, durationHours } from '../dates';
-import { chipKindFor, gearItems, outingStats, placesInfo } from '../presentation';
+import { chipKindFor, gearItems, itineraryItems, outingMeta, outingStats, placesInfo } from '../presentation';
 import type { EventRow } from '../types';
 
 const t = ((k: string, o?: Record<string, unknown>) => (o ? `${k}:${JSON.stringify(o)}` : k)) as unknown as TFunction;
@@ -52,23 +52,50 @@ describe('chipKindFor', () => {
 describe('outingStats', () => {
   it('shows only the stats the outing has: no dashes for km, desnivell…', () => {
     const stats = outingStats(event({}), 'ca', t);
-    expect(stats.map((s) => s.label)).toEqual(['events.stats.date', 'events.stats.time']);
+    expect(stats.map((s) => s.label)).toEqual(['events.stats.date']);
     expect(stats.every((s) => s.value !== '—' && s.value.trim() !== '')).toBe(true);
   });
-  it('adds difficulty, duration and discipline when they are set', () => {
+  it('shows Data, Dificultat, Distància, Desnivell, Durada when set', () => {
     const stats = outingStats(
-      event({ difficulty: 'hard', ends_at: '2026-12-12T15:00:00Z', discipline: 'hiking' }),
+      event({ difficulty: 'hard', distance_km: 12.5, elevation_gain_m: 1100, duration_text: '6 h', ends_at: '2026-12-12T15:00:00Z' }),
       'ca',
       t,
     );
     expect(stats.map((s) => s.label)).toEqual([
       'events.stats.date',
-      'events.stats.time',
       'events.stats.difficulty',
+      'events.stats.distance',
+      'events.stats.elevation',
       'events.stats.duration',
-      'events.stats.discipline',
     ]);
+    expect(stats.slice(2).map((s) => s.value)).toEqual(['12,5 km', '+1.100 m', '6 h']);
+  });
+  it('falls back to the start/end length for the duration, and shows a zero distance', () => {
+    const stats = outingStats(event({ ends_at: '2026-12-12T15:00:00Z', distance_km: 0 }), 'es', t);
     expect(stats.find((s) => s.label === 'events.stats.duration')?.value).toBe('8 h');
+    expect(stats.find((s) => s.label === 'events.stats.distance')?.value).toBe('0 km');
+  });
+});
+
+describe('outingMeta', () => {
+  it('is "km · +m" with what the outing has', () => {
+    expect(outingMeta(event({ distance_km: 14, elevation_gain_m: 950 }))).toBe('14 km · +950 m');
+    expect(outingMeta(event({ elevation_gain_m: 2300 }))).toBe('+2.300 m');
+    expect(outingMeta(event({}))).toBe('');
+  });
+  it('is empty for meetings and events', () => {
+    expect(outingMeta(event({ type: 'meeting', distance_km: 3 }))).toBe('');
+  });
+});
+
+describe('itineraryItems', () => {
+  it('reads { time, text } rows and skips anything malformed', () => {
+    expect(itineraryItems([{ time: ' 07:00 ', text: ' Sortida ' }, { text: 'Cim' }, { time: '9' }, 'x', null])).toEqual([
+      { time: '07:00', text: 'Sortida' },
+      { time: '', text: 'Cim' },
+    ]);
+    expect(itineraryItems({ time: '1', text: 'a' })).toEqual([]);
+    expect(itineraryItems(undefined)).toEqual([]);
   });
 });
 
@@ -83,9 +110,12 @@ describe('placesInfo', () => {
 });
 
 describe('gearItems', () => {
-  it('splits the gear text into a checklist', () => {
-    expect(gearItems('Crampons, piolet\nCasc;  frontal ')).toEqual(['Crampons', 'piolet', 'Casc', 'frontal']);
+  it('makes one checklist item per non-empty line', () => {
+    expect(gearItems('Crampons, piolet\n\n  Casc; frontal \nAigua')).toEqual(['Crampons, piolet', 'Casc; frontal', 'Aigua']);
     expect(gearItems('   ')).toEqual([]);
+  });
+  it('still splits an older single-line list on commas and semicolons', () => {
+    expect(gearItems('Crampons, piolet; casc')).toEqual(['Crampons', 'piolet', 'casc']);
   });
 });
 

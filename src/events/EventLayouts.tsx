@@ -18,9 +18,9 @@ import { StatsStrip } from '@/ui/StatsStrip';
 import { Lead } from '@/ui/Text';
 
 import { coverUrl } from './api';
-import { dayParts, formatEventDate, shortDate, timeRange } from './dates';
+import { dayParts, formatEventDate, shortDate, timeRange, utcToMadridParts } from './dates';
 import { EventCard } from './EventCard';
-import { gearItems, outingStats, placeOf, placesInfo, splitTitle } from './presentation';
+import { gearItems, itineraryItems, outingStats, placeOf, placesInfo, splitTitle } from './presentation';
 import { useNowYear } from './useNowYear';
 import { isOuting, type EventCounts, type EventRow } from './types';
 
@@ -60,6 +60,16 @@ export function OutingDetail({ event, past, counts, lang, actions, extras, more,
   const place = placeOf(event);
   const places = placesInfo(event.max_places, counts.accepted);
   const gear = gearItems(event.gear);
+  const itinerary = itineraryItems(event.itinerary);
+  // The meeting time is the start time: "08:00 · Plaça Major".
+  const meeting = [utcToMadridParts(event.starts_at).time, event.meeting_point.trim()].filter(Boolean).join(' · ');
+  const facts = [
+    { label: t('events.page.level'), value: event.level_notes },
+    { label: t('events.page.transport'), value: event.transport },
+    { label: t('events.page.guide'), value: event.guide },
+    { label: t('events.page.priceMember'), value: event.price_member },
+    { label: t('events.page.priceGuest'), value: event.price_guest },
+  ].filter((f): f is { label: string; value: string } => !!f.value?.trim());
   const activity = event.discipline ? t(`events.page.disciplines.${event.discipline}`, { defaultValue: event.discipline }) : t(`events.types.${event.type}`);
   const status = past ? t('sortides.done') : places?.full ? t('events.page.waitlist') : t('events.page.open');
   let block = 0;
@@ -90,6 +100,18 @@ export function OutingDetail({ event, past, counts, lang, actions, extras, more,
             {event.description.trim() ? (
               <Block label={`${n(++block)} ${t('events.page.aboutOuting')}`}>
                 <Lead size={clamp(26, 2.6, 38, width)}>{event.description}</Lead>
+              </Block>
+            ) : null}
+            {itinerary.length ? (
+              <Block label={`${n(++block)} ${t('events.page.itineraryTitle')}`}>
+                <View style={styles.planList}>
+                  {itinerary.map((p, i) => (
+                    <View key={`${i}-${p.time}-${p.text}`} style={styles.planRow}>
+                      <Text style={styles.planTime}>{p.time}</Text>
+                      <Text style={styles.planText}>{p.text}</Text>
+                    </View>
+                  ))}
+                </View>
               </Block>
             ) : null}
             {gear.length ? (
@@ -137,7 +159,10 @@ export function OutingDetail({ event, past, counts, lang, actions, extras, more,
                 ) : null}
               </AsideSection>
             ) : null}
-            {event.meeting_point.trim() ? <Fact label={t('events.page.meetingPoint')} value={event.meeting_point} /> : null}
+            <Fact label={t('events.page.meeting')} value={meeting} />
+            {facts.map((f) => (
+              <Fact key={f.label} label={f.label} value={f.value.trim()} />
+            ))}
             {event.destination.trim() ? <Fact label={t('events.page.destination')} value={event.destination} /> : null}
             {event.location.trim() ? <Fact label={t('events.page.location')} value={event.location} /> : null}
             <AsideSection last>
@@ -278,6 +303,10 @@ const styles = StyleSheet.create({
   gearRow: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: 'rgba(22,41,31,0.25)' },
   box: { width: 14, height: 14, borderWidth: 1.5, borderColor: colors.ink },
   gearText: { flex: 1, fontFamily: fonts.body, fontSize: 17, lineHeight: 24, color: colors.ink },
+  planList: { borderTopWidth: 2, borderTopColor: colors.ink },
+  planRow: { flexDirection: 'row', alignItems: 'baseline', gap: 24, paddingVertical: 18, borderBottomWidth: 1, borderBottomColor: colors.ink },
+  planTime: { width: 96, fontFamily: fonts.display, fontSize: 32, lineHeight: 34, color: colors.ink, textTransform: 'uppercase' },
+  planText: { flex: 1, minWidth: 0, fontFamily: fonts.body, fontSize: 18, lineHeight: 25, color: colors.ink },
   trackLink: {
     alignSelf: 'flex-start',
     fontFamily: fonts.monoMedium,

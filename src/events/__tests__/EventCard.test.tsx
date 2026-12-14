@@ -72,3 +72,15 @@ describe('event dates show the year only outside the current year', () => {
     expect(screen.queryByText(new RegExp(`${thisYear}`))).toBeNull();
   });
 });
+
+describe('EventCard meta', () => {
+  it('adds "km · +m" to an outing row when it has them', async () => {
+    await render(<EventCard event={{ ...event(inYear(thisYear)), type: 'official_outing', destination: 'Pedraforca', distance_km: 14, elevation_gain_m: 950 }} />);
+    expect(screen.getByText(/Pedraforca · 14 km · \+950 m$/)).toBeTruthy();
+  });
+  it('leaves the meta alone without them', async () => {
+    await render(<EventCard event={{ ...event(inYear(thisYear)), type: 'official_outing', destination: 'Pedraforca' }} />);
+    expect(screen.queryByText(/km/)).toBeNull();
+    expect(screen.getByText(/Pedraforca$/)).toBeTruthy();
+  });
+});

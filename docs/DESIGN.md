@@ -122,6 +122,10 @@ Type scale:
 - `DetailBody` — main column + sticky aside on wide screens, stacked on phones.
 - `Block` — numbered/labelled content section in the main column.
 - `Aside` / `AsideSection` / `Fact` — right column panels and label/value rows.
+- Sortida detail (`OutingDetail` in `src/events/EventLayouts.tsx`): "(0n) Itinerari" rows are a
+  display-font time | body-text step between ink rules; "Què cal portar" is a checklist with one
+  item per line of the gear field. Facts (Trobada, Nivell, Transport, Guia, Socis, No socis) only
+  when set.
 
 ### Forms
 

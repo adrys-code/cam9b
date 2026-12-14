@@ -252,6 +252,61 @@ it('shows only the outing stats we have, the free places and the gear checklist'
   expect(screen.queryByText(/Distància|Desnivell/)).toBeNull();
 });
 
+it('shows the outing details we have: stats, itinerary, checklist and facts', async () => {
+  auth('anon');
+  mocked.getEvent.mockResolvedValue({
+    ...outing,
+    difficulty: 'moderate',
+    gear: 'Botes\nCasc, frontal\n\n  Aigua (2 l) ',
+    distance_km: 12.5,
+    elevation_gain_m: 1100,
+    duration_text: '6 h',
+    level_notes: 'Bona forma física',
+    itinerary: [{ time: '07:00', text: 'Sortida de Gósol' }, { time: '', text: 'Cim' }],
+    price_member: 'Gratuït',
+    price_guest: '5 €',
+    transport: 'Cotxes compartits',
+    guide: 'Anna',
+  });
+  await render(<EventPage />);
+  expect(await screen.findByText('12,5 km')).toBeTruthy();
+  expect(screen.getByText('Distància')).toBeTruthy();
+  expect(screen.getByText('+1.100 m')).toBeTruthy();
+  expect(screen.getByText('Desnivell')).toBeTruthy();
+  expect(screen.getByText('6 h')).toBeTruthy();
+  expect(screen.getByText('(02) Itinerari')).toBeTruthy();
+  expect(screen.getByText('07:00')).toBeTruthy();
+  expect(screen.getByText('Sortida de Gósol')).toBeTruthy();
+  expect(screen.getByText('Cim')).toBeTruthy();
+  expect(screen.getByText('(03) Què cal portar')).toBeTruthy();
+  // One checklist item per line: commas inside a line stay.
+  expect(screen.getByText('Casc, frontal')).toBeTruthy();
+  expect(screen.getByText('Aigua (2 l)')).toBeTruthy();
+  expect(screen.getByText('Trobada')).toBeTruthy();
+  expect(screen.getByText('08:00 · Plaça Major')).toBeTruthy();
+  expect(screen.getByText('Nivell')).toBeTruthy();
+  expect(screen.getByText('Bona forma física')).toBeTruthy();
+  expect(screen.getByText('Cotxes compartits')).toBeTruthy();
+  expect(screen.getByText('Anna')).toBeTruthy();
+  expect(screen.getByText('Socis')).toBeTruthy();
+  expect(screen.getByText('Gratuït')).toBeTruthy();
+  expect(screen.getByText('No socis')).toBeTruthy();
+  expect(screen.getByText('5 €')).toBeTruthy();
+});
+
+it('hides the outing details the outing does not have', async () => {
+  auth('anon');
+  await render(<EventPage />);
+  expect(await screen.findByText('Pica d’Estats')).toBeTruthy();
+  expect(screen.queryByText(/Itinerari/)).toBeNull();
+  expect(screen.queryByText(/Què cal portar/)).toBeNull();
+  for (const l of ['Distància', 'Desnivell', 'Durada', 'Nivell', 'Transport', 'Guia', 'Socis', 'No socis']) {
+    expect(screen.queryByText(l)).toBeNull();
+  }
+  // The meeting time is the start time, with or without a meeting point.
+  expect(screen.getByText('08:00 · Plaça Major')).toBeTruthy();
+});
+
 it('says when the outing is full (waiting list)', async () => {
   auth('anon');
   mocked.getCounts.mockResolvedValue({ accepted: 10, pending: 2, going: 0 });
