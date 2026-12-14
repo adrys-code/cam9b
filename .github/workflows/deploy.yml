@@ -41,6 +41,9 @@ jobs:
       - run: supabase db push --remote --yes
       - run: supabase functions deploy notify-membership --project-ref "$SUPABASE_PROJECT_REF" --yes
       - run: supabase functions deploy notify-event --project-ref "$SUPABASE_PROJECT_REF" --yes
+      - run: supabase functions deploy notify-gear --project-ref "$SUPABASE_PROJECT_REF" --yes
+      # Public on purpose (called daily by keepalive.yml): see docs/RUNBOOK.md.
+      - run: supabase functions deploy gear-overdue --project-ref "$SUPABASE_PROJECT_REF" --no-verify-jwt --yes
 
   web:
     needs: db

@@ -1,0 +1,178 @@
+import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
+
+import { supabase } from '@/lib/supabase';
+
+import { OPEN_STATUSES, type GearItem, type GearItemInput, type GearReservation, type GearStatus } from './types';
+
+export class GearError extends Error {
+  constructor(public readonly key: string) {
+    super(key);
+    this.name = 'GearError';
+  }
+}
+
+const ERRORS: [string, string][] = [
+  ['not allowed', 'material.errors.notAllowed'],
+  ['not enough', 'material.errors.notEnough'],
+  ['invalid dates', 'material.errors.invalidDates'],
+  ['invalid quantity', 'material.errors.invalidQuantity'],
+  ['invalid state', 'material.errors.invalidState'],
+  ['archived', 'material.errors.archived'],
+];
+
+function raise(error: { code?: string; message?: string } | null): void {
+  if (!error) return;
+  const match = ERRORS.find(([message]) => error.message === message);
+  if (match) throw new GearError(match[1]);
+  if (error.code === '42501') throw new GearError('material.errors.notAllowed');
+  throw new GearError('common.error');
+}
+
+// Emails are best-effort: the database state is the source of truth.
+async function notify(reservationId: string, kind: 'reserved' | 'incident'): Promise<void> {
+  try {
+    await supabase.functions.invoke('notify-gear', { body: { reservationId, kind } });
+  } catch {
+    // ignore
+  }
+}
+
+// ---- Inventory ----
+
+// prettier-ignore
+export const ITEM_COLUMNS = 'id, name, category, photo_path, total_qty, notes, archived, created_at, updated_at';
+
+/** Members only (RLS): anyone else gets an empty list. Archived items only when asked (admin). */
+export async function listItems(includeArchived = false): Promise<GearItem[]> {
+  let q = supabase.from('gear_items').select(ITEM_COLUMNS);
+  if (!includeArchived) q = q.eq('archived', false);
+  const { data, error } = await q.order('category', { ascending: true }).order('name', { ascending: true });
+  raise(error);
+  return data ?? [];
+}
+
+/** Free units per item id for a date range (YYYY-MM-DD, inclusive). Empty for non-members. */
+export async function getAvailability(from: string, to: string): Promise<Record<string, number>> {
+  const { data, error } = await supabase.rpc('gear_availability', { p_from: from, p_to: to });
+  raise(error);
+  return Object.fromEntries((data ?? []).map((r) => [r.item_id, r.available]));
+}
+
+export async function createItem(input: GearItemInput): Promise<string> {
+  const { data, error } = await supabase
+    .from('gear_items')
+    .insert({ ...input, name: input.name.trim() })
+    .select('id')
+    .single();
+  raise(error);
+  if (!data) throw new GearError('common.error');
+  return data.id;
+}
+
+export async function updateItem(id: string, patch: Partial<GearItemInput>): Promise<void> {
+  const row = patch.name === undefined ? patch : { ...patch, name: patch.name.trim() };
+  const { error } = await supabase.from('gear_items').update(row).eq('id', id);
+  raise(error);
+}
+
+export async function archiveItem(id: string, archived: boolean): Promise<void> {
+  const { error } = await supabase.from('gear_items').update({ archived }).eq('id', id);
+  raise(error);
+}
+
+/** Compresses (width 1600 px, JPEG 0.7) and uploads under <userId>/ in gear-photos (admins only). */
+export async function uploadGearPhoto(userId: string, uri: string): Promise<string> {
+  const context = ImageManipulator.manipulate(uri).resize({ width: 1600 });
+  const image = await context.renderAsync();
+  const saved = await image.saveAsync({ compress: 0.7, format: SaveFormat.JPEG });
+  const body = await (await fetch(saved.uri)).arrayBuffer();
+  const path = `${userId}/${Date.now()}.jpg`;
+  const { error } = await supabase.storage.from('gear-photos').upload(path, body, { contentType: 'image/jpeg' });
+  raise(error);
+  return path;
+}
+
+/** Public URL of a gear photo. Absolute URLs and site paths are returned as they are. */
+export function gearPhotoUrl(path: string | null): string | null {
+  if (!path) return null;
+  if (path.startsWith('/') || /^https?:\/\//.test(path)) return path;
+  return supabase.storage.from('gear-photos').getPublicUrl(path).data.publicUrl;
+}
+
+// ---- Reservations ----
+
+/** Reserves units for [from, to] (YYYY-MM-DD) and tells the admins. Returns the reservation id. */
+export async function reserveGear(itemId: string, qty: number, from: string, to: string): Promise<string> {
+  const { data, error } = await supabase.rpc('reserve_gear', { p_item: itemId, p_qty: qty, p_from: from, p_to: to });
+  raise(error);
+  if (!data) throw new GearError('common.error');
+  await notify(data, 'reserved');
+  return data;
+}
+
+// Readable columns only: the notified_* / last_reminded_at bookkeeping is not granted to clients.
+// prettier-ignore
+const MY_RESERVATION_COLUMNS = 'id, item_id, user_id, qty, pickup_date, return_date, status, incident, picked_up_at, returned_at, created_at, gear_items(name)';
+// prettier-ignore
+const OPEN_RESERVATION_COLUMNS = 'id, item_id, user_id, qty, pickup_date, return_date, status, incident, picked_up_at, returned_at, created_at, gear_items(name), profiles(full_name)';
+
+type Embedded = {
+  gear_items: { name: string } | null;
+  profiles?: { full_name: string } | null;
+};
+
+function flatten<T extends Embedded>({ gear_items, profiles, ...r }: T): Omit<T, keyof Embedded> & {
+  item_name: string;
+  member_name: string | null;
+} {
+  return { ...r, item_name: gear_items?.name ?? '', member_name: profiles?.full_name ?? null };
+}
+
+/** The caller's reservations, open ones first (status enum order), then by pickup date. */
+export async function listMyReservations(): Promise<GearReservation[]> {
+  const { data: auth } = await supabase.auth.getUser();
+  const userId = auth.user?.id;
+  if (!userId) return [];
+  const { data, error } = await supabase
+    .from('gear_reservations')
+    .select(MY_RESERVATION_COLUMNS)
+    .eq('user_id', userId)
+    .order('status', { ascending: true })
+    .order('pickup_date', { ascending: false });
+  raise(error);
+  return (data ?? []).map(flatten);
+}
+
+/** Admin: every reserved or picked-up reservation with item and member, by return date. */
+export async function listOpenReservations(): Promise<GearReservation[]> {
+  const { data, error } = await supabase
+    .from('gear_reservations')
+    .select(OPEN_RESERVATION_COLUMNS)
+    .in('status', OPEN_STATUSES)
+    .order('return_date', { ascending: true });
+  raise(error);
+  return (data ?? []).map(flatten);
+}
+
+export async function pickUp(id: string): Promise<void> {
+  const { error } = await supabase.rpc('pick_up_gear', { p_res: id });
+  raise(error);
+}
+
+/** Marks as returned; a non-empty incident is saved and emailed to the admins. */
+export async function returnGear(id: string, incident: string | null): Promise<void> {
+  const text = incident?.trim() || null;
+  const { error } = await supabase.rpc('return_gear', { p_res: id, p_incident: text as string });
+  raise(error);
+  if (text) await notify(id, 'incident');
+}
+
+export async function cancelReservation(id: string): Promise<void> {
+  const { error } = await supabase.rpc('cancel_gear', { p_res: id });
+  raise(error);
+}
+
+/** Still out (reserved or picked up) after its return date. `today` is YYYY-MM-DD. */
+export function isOverdue(r: { status: GearStatus; return_date: string }, today: string): boolean {
+  return OPEN_STATUSES.includes(r.status) && r.return_date < today;
+}

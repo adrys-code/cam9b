@@ -1,0 +1,144 @@
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { StyleSheet, View } from 'react-native';
+
+import { colors, radius, space } from '@/theme/tokens';
+import { Button } from '@/ui/Button';
+import { Body, Notice } from '@/ui/Text';
+import { TextField } from '@/ui/TextField';
+import { cancelReservation, GearError, isOverdue, pickUp, returnGear } from './api';
+import type { GearReservation } from './types';
+
+const LOCALES = { ca: 'ca-ES', es: 'es-ES' } as const;
+
+// Plain calendar dates (YYYY-MM-DD): formatted in UTC so the day never shifts.
+function formatDay(date: string, lang: 'ca' | 'es'): string {
+  return new Intl.DateTimeFormat(LOCALES[lang], { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(
+    new Date(`${date}T00:00:00Z`),
+  );
+}
+
+/** Overdue first; otherwise the order given (return date ascending from the API). */
+export function sortOpenReservations(list: GearReservation[], today: string | null): GearReservation[] {
+  if (!today) return list;
+  return [...list.filter((r) => isOverdue(r, today)), ...list.filter((r) => !isOverdue(r, today))];
+}
+
+type Props = {
+  reservations: GearReservation[];
+  /** Today's Madrid date (YYYY-MM-DD), or null before hydration. */
+  today: string | null;
+  onChanged: () => void;
+};
+
+export function OpenReservations({ reservations, today, onChanged }: Props) {
+  const { t, i18n } = useTranslation();
+  const lang = i18n.language === 'es' ? 'es' : 'ca';
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [returningId, setReturningId] = useState<string | null>(null);
+  const [incident, setIncident] = useState('');
+  const [errorKey, setErrorKey] = useState<string | null>(null);
+
+  const act = async (id: string, fn: () => Promise<void>) => {
+    setBusyId(id);
+    setErrorKey(null);
+    try {
+      await fn();
+      setReturningId(null);
+      setIncident('');
+      onChanged();
+    } catch (e) {
+      setErrorKey(e instanceof GearError ? e.key : 'common.error');
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  if (reservations.length === 0) return <Body>{t('material.admin.open.none')}</Body>;
+
+  return (
+    <View style={styles.list}>
+      {errorKey ? <Notice tone="error">{t(errorKey)}</Notice> : null}
+      {sortOpenReservations(reservations, today).map((r) => {
+        const overdue = today !== null && isOverdue(r, today);
+        const busy = busyId === r.id;
+        return (
+          <View key={r.id} testID="open-reservation" style={overdue ? styles.overdueCard : styles.card}>
+            <View style={styles.header}>
+              <Body style={styles.name}>
+                {r.item_name} · {t('material.admin.units', { count: r.qty })}
+              </Body>
+              {overdue ? (
+                <Notice tone="error" style={styles.badge}>
+                  {t('material.admin.open.overdue')}
+                </Notice>
+              ) : null}
+            </View>
+            <Body>{r.member_name ?? '—'}</Body>
+            <Body style={styles.sub}>
+              {t('material.admin.open.dates', { from: formatDay(r.pickup_date, lang), to: formatDay(r.return_date, lang) })}
+            </Body>
+            <Body style={styles.sub}>{t(`material.admin.status.${r.status}`)}</Body>
+            {returningId === r.id ? (
+              <View style={styles.returnBox}>
+                <TextField label={t('material.admin.open.incident')} value={incident} onChangeText={setIncident} multiline />
+                <View style={styles.actions}>
+                  <Button
+                    label={t('material.admin.open.confirmReturn')}
+                    onPress={() => act(r.id, () => returnGear(r.id, incident.trim() || null))}
+                    loading={busy}
+                  />
+                  <Button label={t('common.cancel')} variant="ghost" onPress={() => setReturningId(null)} disabled={busy} />
+                </View>
+              </View>
+            ) : (
+              <View style={styles.actions}>
+                {r.status === 'reserved' ? (
+                  <Button label={t('material.admin.open.pickUp')} onPress={() => act(r.id, () => pickUp(r.id))} loading={busy} />
+                ) : null}
+                <Button
+                  label={t('material.admin.open.return')}
+                  variant="outline"
+                  onPress={() => {
+                    setIncident('');
+                    setReturningId(r.id);
+                  }}
+                  disabled={busy}
+                />
+                {r.status === 'reserved' ? (
+                  <Button
+                    label={t('material.admin.open.cancel')}
+                    variant="ghost"
+                    onPress={() => act(r.id, () => cancelReservation(r.id))}
+                    disabled={busy}
+                  />
+                ) : null}
+              </View>
+            )}
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
+const card = {
+  backgroundColor: colors.surface,
+  borderColor: colors.border,
+  borderWidth: 1,
+  borderRadius: radius.md,
+  padding: space.md,
+  gap: space.xs,
+} as const;
+
+const styles = StyleSheet.create({
+  list: { gap: space.md },
+  card,
+  overdueCard: { ...card, borderColor: colors.danger, borderWidth: 2 },
+  header: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: space.sm },
+  name: { fontWeight: '600' },
+  badge: { fontWeight: '600' },
+  sub: { color: colors.sub },
+  returnBox: { gap: space.sm, marginTop: space.sm },
+  actions: { flexDirection: 'row', gap: space.sm, flexWrap: 'wrap', marginTop: space.sm },
+});

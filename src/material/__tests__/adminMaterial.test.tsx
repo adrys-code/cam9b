@@ -1,0 +1,205 @@
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
+
+import AdminMaterialScreen from '@/app/admin/material';
+import { useAuth } from '@/auth/AuthProvider';
+import { initI18n } from '@/i18n';
+import {
+  archiveItem,
+  cancelReservation,
+  createItem,
+  listItems,
+  listOpenReservations,
+  pickUp,
+  returnGear,
+  updateItem,
+} from '@/material/api';
+import type { GearItem, GearReservation } from '@/material/types';
+
+jest.mock('@/auth/AuthProvider', () => ({ useAuth: jest.fn() }));
+jest.mock('@/material/api', () => ({
+  ...jest.requireActual('@/material/api'),
+  listItems: jest.fn(),
+  createItem: jest.fn(),
+  updateItem: jest.fn(),
+  archiveItem: jest.fn(),
+  uploadGearPhoto: jest.fn(),
+  listOpenReservations: jest.fn(),
+  pickUp: jest.fn(),
+  returnGear: jest.fn(),
+  cancelReservation: jest.fn(),
+}));
+jest.mock('@/sortides/photos', () => ({ pickPhotos: jest.fn().mockResolvedValue([]) }));
+jest.mock('@/lib/supabase', () => ({
+  supabase: { storage: { from: () => ({ getPublicUrl: () => ({ data: { publicUrl: '' } }) }) } },
+}));
+// 2026-12-14 10:00 in Madrid.
+jest.mock('@/lib/useNow', () => ({ useNow: () => Date.UTC(2026, 11, 14, 9, 0) }));
+jest.mock('expo-router', () => ({
+  router: { push: jest.fn(), replace: jest.fn(), back: jest.fn() },
+  usePathname: () => '/admin/material',
+  Link: ({ children }: { children: React.ReactNode }) => {
+    const { Text, View } = require('react-native');
+    return typeof children === 'string' ? <Text>{children}</Text> : <View>{children}</View>;
+  },
+}));
+
+const rope: GearItem = {
+  id: 'i1',
+  name: 'Corda 60 m',
+  category: 'rope',
+  photo_path: null,
+  total_qty: 2,
+  notes: '',
+  archived: false,
+  created_at: '2026-12-01T00:00:00Z',
+  updated_at: '2026-12-01T00:00:00Z',
+};
+const oldTent: GearItem = { ...rope, id: 'i2', name: 'Tenda vella', category: 'camping', archived: true };
+
+function reservation(over: Partial<GearReservation>): GearReservation {
+  return {
+    id: 'r',
+    item_id: 'i1',
+    user_id: 'u2',
+    qty: 1,
+    pickup_date: '2026-12-10',
+    return_date: '2026-12-20',
+    status: 'reserved',
+    incident: null,
+    picked_up_at: null,
+    returned_at: null,
+    created_at: '2026-12-01T00:00:00Z',
+    item_name: 'Corda 60 m',
+    member_name: 'Marta Puig',
+    ...over,
+  };
+}
+
+beforeAll(() => initI18n('ca'));
+beforeEach(() => {
+  jest.clearAllMocks();
+  (useAuth as jest.Mock).mockReturnValue({ role: 'admin', profile: { id: 'admin1' }, session: {}, loading: false });
+  (listItems as jest.Mock).mockResolvedValue([rope, oldTent]);
+  (listOpenReservations as jest.Mock).mockResolvedValue([]);
+  (createItem as jest.Mock).mockResolvedValue('new-id');
+  (updateItem as jest.Mock).mockResolvedValue(undefined);
+  (archiveItem as jest.Mock).mockResolvedValue(undefined);
+  (pickUp as jest.Mock).mockResolvedValue(undefined);
+  (returnGear as jest.Mock).mockResolvedValue(undefined);
+  (cancelReservation as jest.Mock).mockResolvedValue(undefined);
+});
+
+describe('/admin/material inventory', () => {
+  it('lists every item, archived ones marked, asking the API for archived too', async () => {
+    await render(<AdminMaterialScreen />);
+    expect(await screen.findByText('Corda 60 m')).toBeTruthy();
+    expect(screen.getByText('Tenda vella')).toBeTruthy();
+    expect(listItems).toHaveBeenCalledWith(true);
+    expect(screen.getAllByText('Arxivat')).toHaveLength(1);
+    expect(screen.getByRole('button', { name: 'Recuperar Tenda vella' })).toBeTruthy();
+  });
+
+  it('creates an item with the values entered', async () => {
+    await render(<AdminMaterialScreen />);
+    await screen.findByText('Corda 60 m');
+    await fireEvent.press(screen.getByRole('button', { name: '+ Nou article' }));
+    await fireEvent.changeText(screen.getByLabelText('Nom'), '  Piolet  ');
+    await fireEvent.press(screen.getByRole('radio', { name: 'Neu' }));
+    await fireEvent.changeText(screen.getByLabelText('Quantitat'), '3');
+    await fireEvent.changeText(screen.getByLabelText('Notes'), 'Armari 2');
+    await fireEvent.press(screen.getByRole('button', { name: 'Desa' }));
+    await waitFor(() =>
+      expect(createItem).toHaveBeenCalledWith({
+        name: 'Piolet',
+        category: 'snow',
+        total_qty: 3,
+        notes: 'Armari 2',
+        photo_path: null,
+      }),
+    );
+    expect(listItems).toHaveBeenCalledTimes(2);
+  });
+
+  it('blocks submit with messages for an empty name and a zero quantity', async () => {
+    await render(<AdminMaterialScreen />);
+    await screen.findByText('Corda 60 m');
+    await fireEvent.press(screen.getByRole('button', { name: '+ Nou article' }));
+    await fireEvent.changeText(screen.getByLabelText('Quantitat'), '0');
+    await fireEvent.press(screen.getByRole('button', { name: 'Desa' }));
+    expect(await screen.findByText('Posa un nom a l’article.')).toBeTruthy();
+    expect(screen.getByText('La quantitat ha de ser un nombre enter, com a mínim 1.')).toBeTruthy();
+    expect(createItem).not.toHaveBeenCalled();
+  });
+
+  it('edits an existing item with updateItem', async () => {
+    await render(<AdminMaterialScreen />);
+    await screen.findByText('Corda 60 m');
+    await fireEvent.press(screen.getByRole('button', { name: 'Editar Corda 60 m' }));
+    const qty = screen.getByLabelText('Quantitat');
+    expect(qty.props.value).toBe('2');
+    await fireEvent.changeText(qty, '4');
+    await fireEvent.press(screen.getByRole('button', { name: 'Desa' }));
+    await waitFor(() =>
+      expect(updateItem).toHaveBeenCalledWith('i1', {
+        name: 'Corda 60 m',
+        category: 'rope',
+        total_qty: 4,
+        notes: '',
+        photo_path: null,
+      }),
+    );
+    expect(createItem).not.toHaveBeenCalled();
+  });
+
+  it('archives and recovers items', async () => {
+    await render(<AdminMaterialScreen />);
+    await screen.findByText('Corda 60 m');
+    await fireEvent.press(screen.getByRole('button', { name: 'Arxivar Corda 60 m' }));
+    await waitFor(() => expect(archiveItem).toHaveBeenCalledWith('i1', true));
+    await fireEvent.press(screen.getByRole('button', { name: 'Recuperar Tenda vella' }));
+    await waitFor(() => expect(archiveItem).toHaveBeenCalledWith('i2', false));
+  });
+});
+
+describe('/admin/material open reservations', () => {
+  it('lists overdue reservations first and marks them', async () => {
+    (listOpenReservations as jest.Mock).mockResolvedValue([
+      reservation({ id: 'r1', member_name: 'Bet Soler', return_date: '2026-12-20' }),
+      reservation({ id: 'r2', member_name: 'Joan Vila', status: 'picked_up', pickup_date: '2026-12-05', return_date: '2026-12-12' }),
+    ]);
+    await render(<AdminMaterialScreen />);
+    await screen.findByText(/Joan Vila/);
+    const members = screen.getAllByText(/Bet Soler|Joan Vila/).map((n) => String(n.props.children));
+    expect(members[0]).toMatch(/Joan Vila/);
+    expect(members[1]).toMatch(/Bet Soler/);
+    const overdue = screen.getAllByText('Vençuda');
+    expect(overdue).toHaveLength(1);
+    const first = screen.getAllByTestId('open-reservation')[0];
+    expect(within(first).getByText('Vençuda')).toBeTruthy();
+    expect(within(first).getByText('Recollida')).toBeTruthy();
+  });
+
+  it('lets the admin pick up, return with an incident and cancel', async () => {
+    (listOpenReservations as jest.Mock).mockResolvedValue([
+      reservation({ id: 'r1', member_name: 'Bet Soler' }),
+      reservation({ id: 'r2', member_name: 'Joan Vila', status: 'picked_up' }),
+    ]);
+    await render(<AdminMaterialScreen />);
+    await screen.findByText(/Bet Soler/);
+    const [bet, joan] = screen.getAllByTestId('open-reservation');
+    // Only reserved can be picked up or cancelled.
+    expect(within(joan).queryByRole('button', { name: 'Recollit' })).toBeNull();
+    expect(within(joan).queryByRole('button', { name: 'Cancel·lar' })).toBeNull();
+
+    await fireEvent.press(within(bet).getByRole('button', { name: 'Recollit' }));
+    await waitFor(() => expect(pickUp).toHaveBeenCalledWith('r1'));
+
+    await fireEvent.press(within(bet).getByRole('button', { name: 'Cancel·lar' }));
+    await waitFor(() => expect(cancelReservation).toHaveBeenCalledWith('r1'));
+
+    await fireEvent.press(within(joan).getByRole('button', { name: 'Retornat' }));
+    await fireEvent.changeText(screen.getByLabelText('Incidència (opcional)'), 'Corda pelada');
+    await fireEvent.press(screen.getByRole('button', { name: 'Confirma el retorn' }));
+    await waitFor(() => expect(returnGear).toHaveBeenCalledWith('r2', 'Corda pelada'));
+  });
+});

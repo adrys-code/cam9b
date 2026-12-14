@@ -133,6 +133,104 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"gear_items": {
+                  Row: {
+                    "archived": boolean,"category": Database["public"]['Enums']["gear_category"],"created_at": string,"id": string,"name": string,"notes": string,"photo_path": string | null,"total_qty": number,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "archived"?: boolean,"category"?: Database["public"]['Enums']["gear_category"],"created_at"?: string,"id"?: string,"name": string,"notes"?: string,"photo_path"?: string | null,"total_qty": number,"updated_at"?: string
+                  }
+                  Update: {
+                    "archived"?: boolean,"category"?: Database["public"]['Enums']["gear_category"],"created_at"?: string,"id"?: string,"name"?: string,"notes"?: string,"photo_path"?: string | null,"total_qty"?: number,"updated_at"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"gear_reservations": {
+                  Row: {
+                    "created_at": string,"id": string,"incident": string | null,"item_id": string,"last_reminded_at": string | null,"notified_incident_at": string | null,"notified_reserved_at": string | null,"picked_up_at": string | null,"pickup_date": string,"qty": number,"return_date": string,"returned_at": string | null,"status": Database["public"]['Enums']["gear_status"],"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"incident"?: string | null,"item_id": string,"last_reminded_at"?: string | null,"notified_incident_at"?: string | null,"notified_reserved_at"?: string | null,"picked_up_at"?: string | null,"pickup_date": string,"qty": number,"return_date": string,"returned_at"?: string | null,"status"?: Database["public"]['Enums']["gear_status"],"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"incident"?: string | null,"item_id"?: string,"last_reminded_at"?: string | null,"notified_incident_at"?: string | null,"notified_reserved_at"?: string | null,"picked_up_at"?: string | null,"pickup_date"?: string,"qty"?: number,"return_date"?: string,"returned_at"?: string | null,"status"?: Database["public"]['Enums']["gear_status"],"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "gear_reservations_item_id_fkey"
+      columns: ["item_id"]
+isOneToOne: false
+      referencedRelation: "gear_items"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "gear_reservations_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "member_directory"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "gear_reservations_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"membership_fee_years": {
+                  Row: {
+                    "amount_cents": number,"created_at": string,"year": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount_cents": number,"created_at"?: string,"year": number
+                  }
+                  Update: {
+                    "amount_cents"?: number,"created_at"?: string,"year"?: number
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"membership_fees": {
+                  Row: {
+                    "created_at": string,"note": string,"paid_on": string,"recorded_by": string | null,"user_id": string,"year": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"note"?: string,"paid_on": string,"recorded_by"?: string | null,"user_id": string,"year": number
+                  }
+                  Update: {
+                    "created_at"?: string,"note"?: string,"paid_on"?: string,"recorded_by"?: string | null,"user_id"?: string,"year"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "membership_fees_recorded_by_fkey"
+      columns: ["recorded_by"]
+isOneToOne: false
+      referencedRelation: "member_directory"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "membership_fees_recorded_by_fkey"
+      columns: ["recorded_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "membership_fees_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "member_directory"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "membership_fees_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"membership_requests": {
                   Row: {
                     "created_at": string,"decided_at": string | null,"decided_by": string | null,"full_name": string,"id": string,"is_federated": boolean,"motivation": string,"phone": string,"status": Database["public"]['Enums']["request_status"],"user_id": string
@@ -237,7 +335,12 @@ isOneToOne: false
                 }
           }
           Functions: {
-            "approve_membership":
+            "admin_member_list":
+{ Args: { "p_year": number }; Returns: {
+              "avatar_path": string,"email": string,"fee_note": string,"fee_paid_on": string,"full_name": string,"id": string,"is_federated": boolean,"licence_expires_on": string,"phone": string,"role": Database["public"]['Enums']["app_role"]
+            }[]
+                           },
+"approve_membership":
 { Args: { "request_id": string }; Returns: undefined
                            },
 "assert_admin":
@@ -248,6 +351,9 @@ isOneToOne: false
                            },
 "can_see_event":
 { Args: { "p_event": string }; Returns: boolean
+                           },
+"cancel_gear":
+{ Args: { "p_res": string }; Returns: undefined
                            },
 "current_role_of":
 { Args: { "uid": string }; Returns: Database["public"]['Enums']["app_role"]
@@ -270,6 +376,37 @@ isOneToOne: false
               "avatar_path": string,"created_at": string,"full_name": string,"is_federated": boolean,"is_member": boolean,"status": Database["public"]['Enums']["participant_status"],"user_id": string
             }[]
                            },
+"gear_availability":
+{ Args: { "p_from": string,"p_to": string }; Returns: {
+              "available": number,"item_id": string
+            }[]
+                           },
+"gear_reservation_for_update":
+{ Args: { "p_res": string }; Returns: {
+              "created_at": string,
+"id": string,
+"incident": string | null,
+"item_id": string,
+"last_reminded_at": string | null,
+"notified_incident_at": string | null,
+"notified_reserved_at": string | null,
+"picked_up_at": string | null,
+"pickup_date": string,
+"qty": number,
+"return_date": string,
+"returned_at": string | null,
+"status": Database["public"]['Enums']["gear_status"],
+"user_id": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "gear_reservations"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"gear_used":
+{ Args: { "p_from": string,"p_item": string,"p_to": string }; Returns: number
+                           },
 "is_accepted_participant":
 { Args: { "p_event": string }; Returns: boolean
                            },
@@ -287,6 +424,9 @@ isOneToOne: false
                            },
 "leave_event":
 { Args: { "p_event": string }; Returns: Database["public"]['Enums']["participant_status"]
+                           },
+"pick_up_gear":
+{ Args: { "p_res": string }; Returns: undefined
                            },
 "ping":
 { Args: Record<PropertyKey, never>; Returns: number
@@ -307,6 +447,12 @@ isOneToOne: false
               "attendee_ids": (string)[],"guests": string
             }[]
                            },
+"reserve_gear":
+{ Args: { "p_from": string,"p_item": string,"p_qty": number,"p_to": string }; Returns: string
+                           },
+"return_gear":
+{ Args: { "p_incident": string,"p_res": string }; Returns: undefined
+                           },
 "rsvp":
 { Args: { "p_event": string,"p_going": boolean }; Returns: Database["public"]['Enums']["participant_status"]
                            },
@@ -315,10 +461,16 @@ isOneToOne: false
                            },
 "set_admin":
 { Args: { "user_id": string,"value": boolean }; Returns: undefined
+                           },
+"set_fee":
+{ Args: { "p_note"?: string,"p_paid": boolean,"p_paid_on"?: string,"p_user": string,"p_year": number }; Returns: undefined
+                           },
+"set_fee_year":
+{ Args: { "p_amount_cents": number,"p_year": number }; Returns: undefined
                            }
           }
           Enums: {
-            "app_role": "user"|"member"|"admin","event_type": "meeting"|"official_outing"|"private_outing"|"event","participant_status": "pending"|"accepted"|"rejected"|"going"|"not_going","request_status": "pending"|"approved"|"rejected"
+            "app_role": "user"|"member"|"admin","event_type": "meeting"|"official_outing"|"private_outing"|"event","gear_category": "rope"|"hardware"|"protection"|"snow"|"camping"|"other","gear_status": "reserved"|"picked_up"|"returned"|"cancelled","participant_status": "pending"|"accepted"|"rejected"|"going"|"not_going","request_status": "pending"|"approved"|"rejected"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -438,7 +590,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "app_role": ["user", "member", "admin"],"event_type": ["meeting", "official_outing", "private_outing", "event"],"participant_status": ["pending", "accepted", "rejected", "going", "not_going"],"request_status": ["pending", "approved", "rejected"]
+            "app_role": ["user", "member", "admin"],"event_type": ["meeting", "official_outing", "private_outing", "event"],"gear_category": ["rope", "hardware", "protection", "snow", "camping", "other"],"gear_status": ["reserved", "picked_up", "returned", "cancelled"],"participant_status": ["pending", "accepted", "rejected", "going", "not_going"],"request_status": ["pending", "approved", "rejected"]
           }
         }
 } as const

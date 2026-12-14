@@ -1,0 +1,79 @@
+import { render, screen } from '@testing-library/react-native';
+import { router } from 'expo-router';
+
+import { AdminTabs } from '@/admin/AdminTabs';
+import AdminLayout from '@/app/admin/_layout';
+import { useAuth } from '@/auth/AuthProvider';
+import { initI18n } from '@/i18n';
+
+let mockPathname = '/admin/material';
+jest.mock('@/lib/supabase', () => ({ supabase: {} }));
+jest.mock('@/auth/AuthProvider', () => ({
+  useAuth: jest.fn(),
+  hasRole: jest.requireActual('@/auth/AuthProvider').hasRole,
+}));
+jest.mock('expo-router', () => {
+  const { Text } = require('react-native');
+  return {
+    router: { push: jest.fn(), replace: jest.fn(), back: jest.fn() },
+    usePathname: () => mockPathname,
+    Stack: () => <Text>admin content</Text>,
+    Link: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => (
+      <Text {...rest} accessibilityHint={href}>
+        {children}
+      </Text>
+    ),
+  };
+});
+
+beforeAll(() => initI18n('ca'));
+beforeEach(() => jest.clearAllMocks());
+
+describe('AdminTabs', () => {
+  it('renders the three sections with their hrefs, the current one selected', async () => {
+    mockPathname = '/admin/material';
+    await render(<AdminTabs />);
+    const tabs = [
+      ['members', 'Socis', '/admin/members'],
+      ['requests', 'Sol·licituds', '/admin/requests'],
+      ['material', 'Material', '/admin/material'],
+    ];
+    for (const [key, label, href] of tabs) {
+      const tab = screen.getByTestId(`admin-tab-${key}`);
+      expect(tab.props.children).toBe(label);
+      expect(tab.props.accessibilityHint).toBe(href);
+      expect(tab.props['aria-selected']).toBe(key === 'material');
+      // A single style object (expo-router Link on web cannot take an array).
+      expect(Array.isArray(tab.props.style)).toBe(false);
+    }
+  });
+
+  it('treats /admin itself as the members section', async () => {
+    mockPathname = '/admin';
+    await render(<AdminTabs />);
+    expect(screen.getByTestId('admin-tab-members').props['aria-selected']).toBe(true);
+  });
+});
+
+describe('admin layout', () => {
+  it('blocks members who are not admins', async () => {
+    (useAuth as jest.Mock).mockReturnValue({ role: 'member', loading: false });
+    await render(<AdminLayout />);
+    expect(screen.queryByText('admin content')).toBeNull();
+    expect(router.replace).toHaveBeenCalledWith('/');
+  });
+
+  it('sends signed-out visitors to the login', async () => {
+    (useAuth as jest.Mock).mockReturnValue({ role: 'anon', loading: false });
+    await render(<AdminLayout />);
+    expect(screen.queryByText('admin content')).toBeNull();
+    expect(router.replace).toHaveBeenCalledWith('/login');
+  });
+
+  it('lets admins in', async () => {
+    (useAuth as jest.Mock).mockReturnValue({ role: 'admin', loading: false });
+    await render(<AdminLayout />);
+    expect(screen.getByText('admin content')).toBeTruthy();
+    expect(router.replace).not.toHaveBeenCalled();
+  });
+});

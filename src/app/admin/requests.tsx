@@ -1,8 +1,8 @@
-import { Link } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
+import { AdminTabs } from '@/admin/AdminTabs';
 import { approveRequest, listPendingRequests, MembershipError, rejectRequest } from '@/membership/api';
 import { useLoader } from '@/lib/useLoader';
 import { colors, fonts, radius } from '@/theme/tokens';
@@ -31,10 +31,8 @@ export default function RequestsScreen() {
 
   return (
     <Screen maxWidth={720}>
+      <AdminTabs />
       <Title>{t('admin.requestsTitle')}</Title>
-      <Link href="/admin/members">
-        <Body>{t('admin.membersTitle')} →</Body>
-      </Link>
       {errorKey ? <Notice tone="error">{t(errorKey)}</Notice> : null}
       {requests?.length === 0 ? <Body>{t('admin.noRequests')}</Body> : null}
       {requests?.map((r) => (
