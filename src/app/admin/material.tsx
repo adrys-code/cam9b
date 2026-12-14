@@ -10,6 +10,7 @@ import { useNow } from '@/lib/useNow';
 import { archiveItem, createItem, gearPhotoUrl, GearError, listItems, listOpenReservations, updateItem } from '@/material/api';
 import { ItemForm } from '@/material/ItemForm';
 import { groupByItem, ItemHolders } from '@/material/ItemHolders';
+import { MaterialCalendar } from '@/material/MaterialCalendar';
 import { OpenReservations } from '@/material/OpenReservations';
 import type { GearItem, GearItemInput } from '@/material/types';
 import { colors, radius, space } from '@/theme/tokens';
@@ -58,6 +59,11 @@ export default function AdminMaterialScreen() {
     <Screen maxWidth={720}>
       <AdminTabs />
       <Title>{t('material.admin.title')}</Title>
+
+      <Body accessibilityRole="header" style={styles.section}>
+        {t('material.admin.calendar.title')}
+      </Body>
+      {reservations && today ? <MaterialCalendar reservations={reservations} today={today} /> : null}
 
       <Body accessibilityRole="header" style={styles.section}>
         {t('material.admin.open.title')}
