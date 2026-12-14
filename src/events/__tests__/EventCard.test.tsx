@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react-native';
+import { NO_OUTING_DETAILS } from '@/test/events';
 
 import { EventCard } from '@/events/EventCard';
 import { GatheringDetail } from '@/events/EventLayouts';
@@ -37,6 +38,7 @@ function event(startsAt: string): EventRow {
     cover_path: null,
     minutes_path: null,
     minutes_text: null,
+    ...NO_OUTING_DETAILS,
     created_by: null,
     created_at: '2026-12-01T00:00:00Z',
     updated_at: '2026-12-01T00:00:00Z',
@@ -68,5 +70,17 @@ describe('event dates show the year only outside the current year', () => {
     expect(screen.getByText(new RegExp(`${thisYear - 1}`))).toBeTruthy();
     await render(<ReportCard report={{ ...report, startsAt: inYear(thisYear) }} />);
     expect(screen.queryByText(new RegExp(`${thisYear}`))).toBeNull();
+  });
+});
+
+describe('EventCard meta', () => {
+  it('adds "km · +m" to an outing row when it has them', async () => {
+    await render(<EventCard event={{ ...event(inYear(thisYear)), type: 'official_outing', destination: 'Pedraforca', distance_km: 14, elevation_gain_m: 950 }} />);
+    expect(screen.getByText(/Pedraforca · 14 km · \+950 m$/)).toBeTruthy();
+  });
+  it('leaves the meta alone without them', async () => {
+    await render(<EventCard event={{ ...event(inYear(thisYear)), type: 'official_outing', destination: 'Pedraforca' }} />);
+    expect(screen.queryByText(/km/)).toBeNull();
+    expect(screen.getByText(/Pedraforca$/)).toBeTruthy();
   });
 });

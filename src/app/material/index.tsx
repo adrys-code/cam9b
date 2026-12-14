@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
@@ -67,10 +67,12 @@ export default function MaterialPage() {
 
 function MemberMaterial() {
   const { t } = useTranslation();
-  const [from, setFrom] = useState('');
-  const [to, setTo] = useState('');
+  // An outing's "El club en presta" link opens /material?item=…&from=…&to=… with the form ready.
+  const params = useLocalSearchParams<{ item?: string; from?: string; to?: string }>();
+  const [from, setFrom] = useState(typeof params.from === 'string' && isValidDay(params.from) ? params.from : '');
+  const [to, setTo] = useState(typeof params.to === 'string' && isValidDay(params.to) ? params.to : '');
   const [filter, setFilter] = useState<Filter>('all');
-  const [openItem, setOpenItem] = useState<string | null>(null);
+  const [openItem, setOpenItem] = useState<string | null>(typeof params.item === 'string' ? params.item : null);
   const [success, setSuccess] = useState(false);
 
   const today = useMadridToday();

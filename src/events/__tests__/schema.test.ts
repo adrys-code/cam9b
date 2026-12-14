@@ -1,4 +1,7 @@
-import { eventSchema, toEventInsert, type EventFormValues } from '../schema';
+import { NO_OUTING_DETAILS } from '@/test/events';
+
+import { eventSchema, toEventFormValues, toEventInsert, type EventFormValues } from '../schema';
+import type { EventRow } from '../types';
 
 const base: EventFormValues = {
   type: 'official_outing',
@@ -17,6 +20,15 @@ const base: EventFormValues = {
   discipline: '',
   isPublic: true,
   whatsappUrl: '',
+  distanceKm: '',
+  elevationGainM: '',
+  durationText: '',
+  levelNotes: '',
+  itinerary: [],
+  priceMember: '',
+  priceGuest: '',
+  transport: '',
+  guide: '',
 };
 const ok = (over: Partial<EventFormValues>) => eventSchema.safeParse({ ...base, ...over }).success;
 
@@ -48,6 +60,94 @@ describe('eventSchema', () => {
   });
 });
 
+describe('eventSchema: outing details', () => {
+  it('accepts distance and elevation as non-negative numbers (comma or dot decimals)', () => {
+    expect(ok({ distanceKm: '12,5', elevationGainM: '1100' })).toBe(true);
+    expect(ok({ distanceKm: '12.5' })).toBe(true);
+    expect(ok({ distanceKm: '0', elevationGainM: '0' })).toBe(true);
+  });
+  it('rejects negative or non-numeric distance and elevation', () => {
+    expect(ok({ distanceKm: '-3' })).toBe(false);
+    expect(ok({ distanceKm: 'dotze' })).toBe(false);
+    expect(ok({ elevationGainM: '-100' })).toBe(false);
+    expect(ok({ elevationGainM: '10,5' })).toBe(false);
+  });
+  it('keeps the distance within numeric(6,1): one decimal, five digits', () => {
+    expect(ok({ distanceKm: '99999,9' })).toBe(true);
+    expect(ok({ distanceKm: '12,55' })).toBe(false);
+    expect(ok({ distanceKm: '100000' })).toBe(false);
+  });
+  it('needs a text on every itinerary row that has a time; fully empty rows are fine', () => {
+    expect(ok({ itinerary: [{ time: '07:00', text: 'Sortida' }, { time: '', text: '' }] })).toBe(true);
+    expect(ok({ itinerary: [{ time: '', text: 'Cim' }] })).toBe(true);
+    const r = eventSchema.safeParse({ ...base, itinerary: [{ time: '07:00', text: '  ' }] });
+    expect(r.success).toBe(false);
+    expect(r.error?.issues[0]).toMatchObject({ path: ['itinerary', 0, 'text'], message: 'events.errors.itineraryText' });
+  });
+});
+
+describe('toEventInsert: outing details', () => {
+  it('maps the details, dropping empty itinerary rows and blanking empty text to null', () => {
+    const v = toEventInsert({
+      ...base,
+      distanceKm: '12,5',
+      elevationGainM: '1100',
+      durationText: ' 6 h ',
+      levelNotes: 'Bona forma física',
+      itinerary: [{ time: ' 07:00 ', text: ' Sortida de Gósol ' }, { time: '', text: '' }, { time: '', text: 'Cim' }],
+      priceMember: 'Gratuït',
+      priceGuest: '5 €',
+      transport: 'Cotxes compartits',
+      guide: '  ',
+    });
+    expect(v).toMatchObject({
+      distance_km: 12.5,
+      elevation_gain_m: 1100,
+      duration_text: '6 h',
+      level_notes: 'Bona forma física',
+      itinerary: [{ time: '07:00', text: 'Sortida de Gósol' }, { time: '', text: 'Cim' }],
+      price_member: 'Gratuït',
+      price_guest: '5 €',
+      transport: 'Cotxes compartits',
+      guide: null,
+    });
+  });
+  it('does not store outing details on meetings and events', () => {
+    const v = toEventInsert({ ...base, type: 'meeting', distanceKm: '12', guide: 'Anna', itinerary: [{ time: '', text: 'x' }] });
+    expect(v).toMatchObject(NO_OUTING_DETAILS);
+  });
+});
+
+describe('toEventFormValues', () => {
+  const row: EventRow = {
+    id: 'e1', type: 'official_outing', title: 'Pedraforca', description: '', cover_path: null,
+    starts_at: '2026-07-01T06:00:00Z', ends_at: null, location: '', destination: '', meeting_point: 'Gósol',
+    gear: 'Casc', difficulty: 'hard', max_places: 10, discipline: 'hiking', is_public: true, minutes_text: null,
+    minutes_path: null, created_by: null, created_at: '2026-06-01T00:00:00Z', updated_at: '2026-06-01T00:00:00Z',
+    ...NO_OUTING_DETAILS,
+  };
+  it('turns a row back into form values', () => {
+    const v = toEventFormValues(
+      { ...row, distance_km: 12.5, elevation_gain_m: 1100, duration_text: '6 h', itinerary: [{ time: '07:00', text: 'Sortida' }], guide: 'Anna' },
+      'https://chat.whatsapp.com/AbC',
+    );
+    expect(v).toMatchObject({
+      date: '2026-07-01', time: '08:00', meetingPoint: 'Gósol', maxPlaces: 10, discipline: 'hiking',
+      whatsappUrl: 'https://chat.whatsapp.com/AbC', distanceKm: '12,5', elevationGainM: '1100', durationText: '6 h',
+      itinerary: [{ time: '07:00', text: 'Sortida' }], guide: 'Anna', priceMember: '', transport: '',
+    });
+  });
+  it('round-trips through toEventInsert', () => {
+    const full = { ...row, distance_km: 8, elevation_gain_m: 450, level_notes: 'Pas de grau II', price_guest: '5 €', itinerary: [{ time: '', text: 'Cim' }] };
+    expect(toEventInsert(toEventFormValues(full, null))).toMatchObject({
+      distance_km: 8, elevation_gain_m: 450, level_notes: 'Pas de grau II', price_guest: '5 €', itinerary: [{ time: '', text: 'Cim' }],
+    });
+  });
+  it('ignores a malformed itinerary', () => {
+    expect(toEventFormValues({ ...row, itinerary: { nope: true } }, null).itinerary).toEqual([]);
+  });
+});
+
 describe('toEventInsert', () => {
   it('converts Madrid date/time to UTC and blanks to null', () => {
     expect(toEventInsert(base)).toEqual({
@@ -65,6 +165,7 @@ describe('toEventInsert', () => {
       discipline: null,
       is_public: true,
       whatsapp_url: null,
+      ...NO_OUTING_DETAILS,
     });
   });
   it('fills the optional fields when present', () => {

@@ -1,9 +1,11 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { NO_OUTING_DETAILS } from '@/test/events';
 
 import { useAuth } from '@/auth/AuthProvider';
 import * as api from '@/events/api';
 import * as minutes from '@/events/minutes';
 import { initI18n } from '@/i18n';
+import * as material from '@/material/api';
 import EventPage from '@/app/events/[id]';
 
 jest.mock('expo-router', () => {
@@ -47,6 +49,7 @@ jest.mock('@/events/api', () => {
   };
 });
 
+jest.mock('@/material/api', () => ({ listItems: jest.fn(), getAvailability: jest.fn() }));
 jest.mock('@/events/minutes', () => ({
   pickMinutesFile: jest.fn(),
   pickMinutesPhoto: jest.fn(),
@@ -56,6 +59,7 @@ jest.mock('@/events/minutes', () => ({
 }));
 
 const mocked = api as jest.Mocked<typeof api>;
+const gear = material as jest.Mocked<typeof material>;
 const mockedMinutes = minutes as jest.Mocked<typeof minutes>;
 const useAuthMock = useAuth as jest.Mock;
 
@@ -80,6 +84,7 @@ const outing = {
   updated_at: '2026-12-01T00:00:00Z',
   minutes_path: null,
   minutes_text: null,
+  ...NO_OUTING_DETAILS,
 };
 
 function auth(role: 'anon' | 'user' | 'member' | 'admin', userId?: string) {
@@ -257,6 +262,109 @@ it('shows only the outing stats we have, the free places and the gear checklist'
   expect(screen.getByText('Difícil')).toBeTruthy();
   expect(screen.queryByText('—')).toBeNull();
   expect(screen.queryByText(/Distància|Desnivell/)).toBeNull();
+});
+
+it('shows the outing details we have: stats, itinerary, checklist and facts', async () => {
+  auth('anon');
+  mocked.getEvent.mockResolvedValue({
+    ...outing,
+    difficulty: 'moderate',
+    gear: 'Botes\nCasc, frontal\n\n  Aigua (2 l) ',
+    distance_km: 12.5,
+    elevation_gain_m: 1100,
+    duration_text: '6 h',
+    level_notes: 'Bona forma física',
+    itinerary: [{ time: '07:00', text: 'Sortida de Gósol' }, { time: '', text: 'Cim' }],
+    price_member: 'Gratuït',
+    price_guest: '5 €',
+    transport: 'Cotxes compartits',
+    guide: 'Anna',
+  });
+  await render(<EventPage />);
+  expect(await screen.findByText('12,5 km')).toBeTruthy();
+  expect(screen.getByText('Distància')).toBeTruthy();
+  expect(screen.getByText('+1.100 m')).toBeTruthy();
+  expect(screen.getByText('Desnivell')).toBeTruthy();
+  expect(screen.getByText('6 h')).toBeTruthy();
+  expect(screen.getByText('(02) Itinerari')).toBeTruthy();
+  expect(screen.getByText('07:00')).toBeTruthy();
+  expect(screen.getByText('Sortida de Gósol')).toBeTruthy();
+  expect(screen.getByText('Cim')).toBeTruthy();
+  expect(screen.getByText('(03) Què cal portar')).toBeTruthy();
+  // One checklist item per line: commas inside a line stay.
+  expect(screen.getByText('Casc, frontal')).toBeTruthy();
+  expect(screen.getByText('Aigua (2 l)')).toBeTruthy();
+  expect(screen.getByText('Trobada')).toBeTruthy();
+  expect(screen.getByText('08:00 · Plaça Major')).toBeTruthy();
+  expect(screen.getByText('Nivell')).toBeTruthy();
+  expect(screen.getByText('Bona forma física')).toBeTruthy();
+  expect(screen.getByText('Cotxes compartits')).toBeTruthy();
+  expect(screen.getByText('Anna')).toBeTruthy();
+  expect(screen.getByText('Socis')).toBeTruthy();
+  expect(screen.getByText('Gratuït')).toBeTruthy();
+  expect(screen.getByText('No socis')).toBeTruthy();
+  expect(screen.getByText('5 €')).toBeTruthy();
+});
+
+it('hides the outing details the outing does not have', async () => {
+  auth('anon');
+  await render(<EventPage />);
+  expect(await screen.findByText('Pica d’Estats')).toBeTruthy();
+  expect(screen.queryByText(/Itinerari/)).toBeNull();
+  expect(screen.queryByText(/Què cal portar/)).toBeNull();
+  for (const l of ['Distància', 'Desnivell', 'Durada', 'Nivell', 'Transport', 'Guia', 'Socis', 'No socis']) {
+    expect(screen.queryByText(l)).toBeNull();
+  }
+  // The meeting time is the start time, with or without a meeting point.
+  expect(screen.getByText('08:00 · Plaça Major')).toBeTruthy();
+});
+
+it('shows catalog gear in the reader\'s language and custom gear as typed, one row each', async () => {
+  auth('anon');
+  mocked.getEvent.mockResolvedValue({ ...outing, gear: '@headlamp\n@water\nCorda pròpia' });
+  await render(<EventPage />);
+  expect(await screen.findByText('(02) Què cal portar')).toBeTruthy();
+  expect(screen.getByText('Frontal')).toBeTruthy();
+  expect(screen.getByText('Aigua')).toBeTruthy();
+  expect(screen.getByText('Corda pròpia')).toBeTruthy();
+  expect(screen.queryByText('@headlamp')).toBeNull();
+  expect(screen.getAllByTestId('gear-row')).toHaveLength(3);
+  initI18n('es');
+  try {
+    await render(<EventPage />);
+    expect(await screen.findByText('Agua')).toBeTruthy();
+    expect(screen.getByText('Corda pròpia')).toBeTruthy();
+  } finally {
+    initI18n('ca');
+  }
+});
+
+describe('club lending on the gear checklist', () => {
+  const piolet = {
+    id: 'g1', name: 'Piolet', category: 'snow' as const, photo_path: null, total_qty: 10, notes: '', archived: false,
+    created_at: '2026-12-01T00:00:00Z', updated_at: '2026-12-01T00:00:00Z', catalog_key: 'iceAxe',
+  };
+  beforeEach(() => {
+    mocked.getEvent.mockResolvedValue({ ...outing, gear: '@iceAxe\n@headlamp\nCorda pròpia', ends_at: '2099-07-02T16:00:00.000Z' });
+    gear.listItems.mockResolvedValue([piolet, { ...piolet, id: 'g2', name: 'Fogonet', catalog_key: null }]);
+    gear.getAvailability.mockResolvedValue({ g1: 7, g2: 1 });
+  });
+
+  it('tells members the club lends a linked item, with free units for the outing dates', async () => {
+    auth('member', 'm1');
+    await render(<EventPage />);
+    expect(await screen.findByText('El club en presta · 7 disponibles')).toBeTruthy();
+    expect(screen.getAllByText(/El club en presta/)).toHaveLength(1);
+    expect(gear.getAvailability).toHaveBeenCalledWith('2099-07-01', '2099-07-02');
+  });
+
+  it.each(['anon', 'user'] as const)('shows %s the plain checklist and never asks the inventory', async (role) => {
+    auth(role, role === 'anon' ? undefined : 'u1');
+    await render(<EventPage />);
+    expect(await screen.findByText('Piolet')).toBeTruthy();
+    expect(screen.queryByText(/El club en presta/)).toBeNull();
+    expect(gear.listItems).not.toHaveBeenCalled();
+  });
 });
 
 it('says when the outing is full (waiting list)', async () => {

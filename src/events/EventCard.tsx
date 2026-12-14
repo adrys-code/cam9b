@@ -8,7 +8,7 @@ import { Chip } from '@/ui/Chip';
 import { MonoLabel } from '@/ui/MonoLabel';
 
 import { dayParts, formatEventDate } from './dates';
-import { chipKindFor, placeOf } from './presentation';
+import { chipKindFor, outingMeta, placeOf } from './presentation';
 import { useNowYear } from './useNowYear';
 import type { EventRow } from './types';
 
@@ -26,7 +26,7 @@ export function EventCard({ event, past = false, variant = 'list', href }: { eve
   const width = useViewportWidth();
   const d = dayParts(event.starts_at, lang);
   const place = placeOf(event);
-  const meta = [formatEventDate(event.starts_at, event.ends_at, lang, nowYear), place].filter(Boolean).join(' · ');
+  const meta = [formatEventDate(event.starts_at, event.ends_at, lang, nowYear), place, outingMeta(event)].filter(Boolean).join(' · ');
   const kindLabel = t(`events.types.${event.type}`);
   const daySize = variant === 'home' ? 64 : variant === 'compact' ? 52 : 60;
   const titleSize = variant === 'compact' ? clamp(24, 2.4, 32, width) : clamp(26, 2.6, 38, width);

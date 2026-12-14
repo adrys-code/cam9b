@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react-native';
+import { NO_OUTING_DETAILS } from '@/test/events';
 
 import EventsScreen from '@/app/esdeveniments';
 import { useAuth } from '@/auth/AuthProvider';
@@ -25,7 +26,7 @@ function event(over: Partial<EventRow>): EventRow {
   return {
     id: 'e1', title: 'Event', type: 'event', starts_at: '2099-01-16T07:00:00Z', ends_at: null, location: '', destination: '',
     meeting_point: '', description: '', difficulty: '', discipline: null, gear: '', is_public: true, max_places: null,
-    cover_path: null, minutes_path: null, minutes_text: null, created_by: null, created_at: '2026-12-01T00:00:00Z',
+    cover_path: null, minutes_path: null, minutes_text: null, ...NO_OUTING_DETAILS, created_by: null, created_at: '2026-12-01T00:00:00Z',
     updated_at: '2026-12-01T00:00:00Z', ...over,
   };
 }

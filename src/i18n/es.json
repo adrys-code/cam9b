@@ -256,7 +256,10 @@
       "endTime": "Indica la hora de finalización.",
       "endBeforeStart": "El final no puede ser antes del inicio.",
       "maxPlaces": "Las plazas deben ser un número mayor que 0.",
-      "whatsappUrl": "Debe ser un enlace de grupo de WhatsApp (https://chat.whatsapp.com/…)."
+      "whatsappUrl": "Debe ser un enlace de grupo de WhatsApp (https://chat.whatsapp.com/…).",
+      "distance": "Debe ser un número de kilómetros, 0 o más.",
+      "elevation": "Debe ser un número entero de metros, 0 o más.",
+      "itineraryText": "Cada paso con hora necesita un texto."
     },
     "share": {
       "destination": "Destino",
@@ -373,7 +376,16 @@
       "directions": "Cómo llegar",
       "alsoTitle": "También",
       "alsoTitleAccent": "en el calendario",
-      "addToCalendar": "Añadir al calendario"
+      "addToCalendar": "Añadir al calendario",
+      "itineraryTitle": "Itinerario",
+      "level": "Nivel",
+      "meeting": "Encuentro",
+      "transport": "Transporte",
+      "guide": "Guía",
+      "priceMember": "Socios",
+      "priceGuest": "No socios",
+      "clubLends_one": "El club lo presta · {{count}} disponible",
+      "clubLends_other": "El club lo presta · {{count}} disponibles"
     },
     "minutes": {
       "title": "Acta",
@@ -416,7 +428,7 @@
       "location": "Lugar",
       "destination": "Destino",
       "meetingPoint": "Punto de encuentro",
-      "gear": "Material",
+      "gear": "Qué hay que llevar",
       "difficulty": "Dificultad",
       "maxPlaces": "Plazas máximas",
       "maxPlacesHint": "Déjalo vacío si no hay límite.",
@@ -437,7 +449,29 @@
       "notFound": "Este evento no existe.",
       "notAllowed": "No puedes editar este evento.",
       "delete": "Eliminar el evento",
-      "confirmDelete": "¿Seguro que quieres eliminar este evento? No se puede deshacer."
+      "confirmDelete": "¿Seguro que quieres eliminar este evento? No se puede deshacer.",
+      "detailsTitle": "Detalles de la salida",
+      "distance": "Distancia (km)",
+      "elevation": "Desnivel positivo (m)",
+      "duration": "Duración",
+      "durationHint": "6 h",
+      "levelNotes": "Nivel físico y técnico",
+      "levelNotesHint": "Buena forma física, paso de grado II",
+      "itinerary": "Itinerario",
+      "itineraryTime": "Hora del paso {{n}}",
+      "itineraryText": "Paso {{n}}",
+      "addStep": "Añade un paso",
+      "removeStep": "Quita el paso {{n}}",
+      "priceMember": "Precio socios",
+      "priceGuest": "Precio no socios",
+      "priceHint": "Gratis, 5 €…",
+      "transport": "Transporte",
+      "transportHint": "Coches compartidos",
+      "guide": "Guía",
+      "gearCustom": "Añade otro",
+      "gearCustomHint": "Cuerda de 60 m, mapa…",
+      "gearAdd": "Añadir",
+      "gearRemove": "Quita {{item}}"
     },
     "difficulty": {
       "easy": "Fácil",
@@ -449,7 +483,56 @@
       "time": "Hora",
       "difficulty": "Dificultad",
       "duration": "Duración",
-      "discipline": "Actividad"
+      "discipline": "Actividad",
+      "distance": "Distancia",
+      "elevation": "Desnivel"
+    },
+    "gearCatalog": {
+      "groups": {
+        "clothing": "Ropa y calzado",
+        "pack": "Mochila y noche",
+        "foodWater": "Agua y comida",
+        "safety": "Seguridad",
+        "technical": "Técnico y nieve",
+        "documents": "Documentos"
+      },
+      "items": {
+        "hikingBoots": "Botas",
+        "trailShoes": "Zapatillas de trail",
+        "windbreaker": "Cortavientos",
+        "rainJacket": "Impermeable",
+        "fleece": "Forro polar",
+        "gloves": "Guantes",
+        "hat": "Gorra o sombrero",
+        "backpack": "Mochila (30/40 L)",
+        "hydrationPack": "Mochila de hidratación",
+        "water": "Agua",
+        "food": "Comida (frutos secos, dátiles, fruta, barritas…)",
+        "gels": "Geles energéticos",
+        "headlamp": "Frontal",
+        "firstAid": "Botiquín",
+        "sunscreen": "Crema solar",
+        "sunglasses": "Gafas de sol",
+        "thermalBlanket": "Manta térmica",
+        "helmet": "Casco",
+        "harness": "Arnés",
+        "ropes": "Cuerdas",
+        "slings": "Cabos y cintas",
+        "crampons": "Crampones",
+        "iceAxe": "Piolet",
+        "snowshoes": "Raquetas de nieve",
+        "poles": "Bastones",
+        "idCard": "DNI",
+        "federationCard": "Tarjeta federativa",
+        "thickSocks": "2 pares de calcetines gruesos",
+        "thermalLayer": "Ropa térmica",
+        "downJacket": "Plumas / anorak",
+        "winterGloves": "Guantes de invierno",
+        "neckGaiter": "Braga (cuello)",
+        "beanie": "Gorro",
+        "sleepingBag": "Saco de dormir o saco sábana",
+        "gaiters": "Polainas"
+      }
     }
   },
   "sortides": {
@@ -519,7 +602,8 @@
       "invalidDates": "Fechas no válidas: la recogida no puede ser en el pasado ni la devolución antes de la recogida.",
       "invalidQuantity": "La cantidad debe ser como mínimo 1.",
       "invalidState": "Esta reserva ya no se puede cambiar así.",
-      "archived": "Este artículo está archivado y no se puede reservar."
+      "archived": "Este artículo está archivado y no se puede reservar.",
+      "catalogKeyTaken": "Este elemento del catálogo ya está enlazado a otro artículo."
     },
     "categories": {
       "rope": "Cuerdas",
@@ -554,7 +638,9 @@
         "changePhoto": "Cambiar la foto",
         "removePhoto": "Quitar la foto",
         "nameRequired": "Pon un nombre al artículo.",
-        "quantityInvalid": "La cantidad debe ser un número entero, como mínimo 1."
+        "quantityInvalid": "La cantidad debe ser un número entero, como mínimo 1.",
+        "catalogKey": "Elemento del catálogo",
+        "catalogKeyHint": "Si lo enlazas a un elemento de «Qué hay que llevar», las salidas que lo pidan dirán a los socios que el club lo presta. Tócalo otra vez para quitar el enlace."
       },
       "open": {
         "title": "Reservas abiertas",
