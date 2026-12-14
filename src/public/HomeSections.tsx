@@ -228,7 +228,7 @@ const styles = StyleSheet.create({
     color: colors.paper,
     paddingVertical: 16,
     paddingHorizontal: 24,
-    borderRadius: 2,
+    borderRadius: radius.control,
     overflow: 'hidden',
   },
 });

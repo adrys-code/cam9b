@@ -100,7 +100,7 @@ const button = {
   color: colors.ink,
   borderWidth: 1,
   borderColor: colors.ink,
-  borderRadius: 2,
+  borderRadius: radius.control,
   paddingVertical: 14,
   paddingHorizontal: 20,
 } as const;
@@ -108,7 +108,7 @@ const button = {
 const styles = StyleSheet.create({
   mapBox: { backgroundColor: colors.placeholder, borderWidth: 1, borderColor: colors.ink, borderRadius: radius.media, overflow: 'hidden' },
   center: { alignItems: 'center', justifyContent: 'center' },
-  card: { borderWidth: 1, borderColor: colors.ink, backgroundColor: colors.paperRaised, padding: 24, gap: 14, alignItems: 'flex-start' },
+  card: { borderWidth: 1, borderColor: colors.ink, borderRadius: radius.panel, backgroundColor: colors.paperRaised, padding: 24, gap: 14, alignItems: 'flex-start' },
   links: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, alignItems: 'center' },
   button: { ...button },
   meta: { fontFamily: fonts.mono, fontSize: 12, letterSpacing: 1.2, textTransform: 'uppercase', color: colors.muted },

@@ -219,7 +219,7 @@ const styles = StyleSheet.create({
   week: { flexDirection: 'row' },
   weekday: { flex: 1, alignItems: 'center', paddingVertical: 6 },
   cell: { flex: 1, aspectRatio: 1, maxHeight: 48, margin: 1 },
-  day: { alignItems: 'center', justifyContent: 'center', borderRadius: radius.sm, borderWidth: 1, borderColor: 'transparent' },
+  day: { alignItems: 'center', justifyContent: 'center', borderRadius: radius.control, borderWidth: 1, borderColor: 'transparent' },
   dayHover: { borderColor: colors.ink },
   today: { backgroundColor: colors.paperRaised },
   selected: { backgroundColor: colors.ink, borderColor: colors.ink },

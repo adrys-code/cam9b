@@ -339,9 +339,9 @@ const styles = StyleSheet.create({
   moreBand: { borderTopWidth: 1, borderTopColor: colors.ink },
   moreHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: 24 },
   coverBox: { backgroundColor: colors.ink2, borderRadius: radius.media, overflow: 'hidden' },
-  dateTab: { position: 'absolute', top: 0, right: 0, backgroundColor: colors.mustard, paddingVertical: 14, paddingHorizontal: 18, alignItems: 'center' },
+  dateTab: { position: 'absolute', top: 0, right: 0, borderBottomLeftRadius: radius.card, backgroundColor: colors.mustard, paddingVertical: 14, paddingHorizontal: 18, alignItems: 'center' },
   dateTabDay: { fontFamily: fonts.display, fontSize: 56, lineHeight: 50, color: colors.ink },
   noPhoto: { flexDirection: 'row', alignItems: 'flex-end', gap: 24 },
-  bigDate: { borderWidth: 1, borderColor: colors.paper, paddingVertical: 20, paddingHorizontal: 28, alignItems: 'center', gap: 10 },
+  bigDate: { borderWidth: 1, borderColor: colors.paper, borderRadius: radius.panel, paddingVertical: 20, paddingHorizontal: 28, alignItems: 'center', gap: 10 },
   bigDateDay: { fontFamily: fonts.display, color: colors.paper },
 });

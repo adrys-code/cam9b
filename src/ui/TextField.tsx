@@ -34,7 +34,7 @@ export const fieldInput = {
   minHeight: 50,
   borderWidth: 1,
   borderColor: colors.ink,
-  borderRadius: radius.sm,
+  borderRadius: radius.control,
   paddingHorizontal: 12,
   paddingVertical: 12,
   backgroundColor: colors.paperRaised,

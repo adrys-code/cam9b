@@ -97,7 +97,7 @@ const card = {
   minHeight: 96,
   padding: 16,
   gap: 4,
-  borderRadius: radius.md,
+  borderRadius: radius.panel,
   borderWidth: 1,
   borderColor: colors.border,
   backgroundColor: colors.surface,

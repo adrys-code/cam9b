@@ -136,7 +136,7 @@ const styles = StyleSheet.create({
     minHeight: 40,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: radius.sm,
+    borderRadius: radius.control,
     borderWidth: 1,
     borderColor: colors.hairline,
   },

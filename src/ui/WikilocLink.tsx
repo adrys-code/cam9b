@@ -1,6 +1,6 @@
 import { Image, Linking, Pressable, StyleSheet, Text } from 'react-native';
 
-import { colors, fonts } from '@/theme/tokens';
+import { colors, fonts, radius } from '@/theme/tokens';
 
 /**
  * Link to an outing's Wikiloc track with Wikiloc's own round mark (their site icon, see
@@ -39,7 +39,7 @@ const styles = StyleSheet.create({
     gap: 10,
     borderWidth: 1,
     borderColor: colors.ink,
-    borderRadius: 2,
+    borderRadius: radius.control,
     paddingVertical: 11,
     paddingHorizontal: 18,
     flexShrink: 1,
