@@ -11,6 +11,7 @@ import { FeeYearPanel } from '@/membership/FeeYearPanel';
 import { listFeeYears, listMembersWithFees, setFee, setFeeYear, type MemberWithFee } from '@/membership/fees';
 import { useLoader } from '@/lib/useLoader';
 import { colors, fonts, radius } from '@/theme/tokens';
+import { Avatar } from '@/ui/Avatar';
 import { Button } from '@/ui/Button';
 import { Screen } from '@/ui/Screen';
 import { Body, Notice, Title } from '@/ui/Text';
@@ -80,10 +81,15 @@ export default function MembersScreen() {
       {shown?.length === 0 ? <Notice>{t('membership.fees.noMembers')}</Notice> : null}
       {shown?.map((m) => (
         <View key={m.id} style={styles.card}>
-          <Body style={{ fontFamily: fonts.bodySemiBold }}>
-            {m.full_name || '—'} {m.role === 'admin' ? '· admin' : ''}
-          </Body>
-          <Body style={{ color: colors.sub }}>{`${m.email} · ${m.phone ?? '—'}`}</Body>
+          <View style={styles.who}>
+            <Avatar path={m.avatar_path} name={m.full_name} email={m.email} size={48} testID={`member-avatar-photo-${m.id}`} />
+            <View style={styles.whoText}>
+              <Body style={{ fontFamily: fonts.bodySemiBold }}>
+                {m.full_name || '—'} {m.role === 'admin' ? '· admin' : ''}
+              </Body>
+              <Body style={{ color: colors.sub }}>{`${m.email} · ${m.phone ?? '—'}`}</Body>
+            </View>
+          </View>
           <Body style={{ color: colors.sub }}>
             {t(m.is_federated ? 'admin.federated' : 'admin.notFederated')}
             {m.licence_expires_on ? ` (${m.licence_expires_on})` : ''}
@@ -120,6 +126,8 @@ export default function MembersScreen() {
 }
 
 const styles = StyleSheet.create({
+  who: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  whoText: { flex: 1, gap: 2 },
   card: { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1, borderRadius: radius.md, padding: 16, gap: 6 },
   actions: { flexDirection: 'row', gap: 8, flexWrap: 'wrap', marginTop: 8 },
 });

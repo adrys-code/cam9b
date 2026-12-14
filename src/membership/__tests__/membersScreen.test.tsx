@@ -158,3 +158,12 @@ it('unmarks a paid fee', async () => {
   await fireEvent.press(screen.getByRole('button', { name: 'Desmarcar' }));
   await waitFor(() => expect(setFee).toHaveBeenCalledWith('u1', 2026, false));
 });
+
+it("shows each member's profile photo, or their initials without one", async () => {
+  mockedList.mockResolvedValue([member({ avatar_path: 'u1/avatar.jpg' }), bernat]);
+  await render(<MembersScreen />);
+  await screen.findByText('Anna Sòcia');
+  const photo = screen.getByTestId('member-avatar-photo-u1', { includeHiddenElements: true });
+  expect(photo.props.source).toEqual({ uri: expect.stringMatching(/\/storage\/v1\/object\/public\/avatars\/u1\/avatar\.jpg$/) });
+  expect(screen.getByText('BS', { includeHiddenElements: true })).toBeTruthy();
+});
