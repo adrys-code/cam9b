@@ -14,7 +14,9 @@
       "es": "Castellano"
     },
     "yes": "Sí",
-    "no": "No"
+    "no": "No",
+    "unexpectedError": "Algo ha fallado. Vuelve a intentarlo.",
+    "retry": "Vuelve a intentarlo"
   },
   "nav": {
     "about": "Quiénes somos",
