@@ -735,13 +735,33 @@
         "title": "Historial de reserves",
         "none": "Encara no hi ha cap reserva tancada.",
         "noMatch": "Cap reserva coincideix amb el filtre.",
-        "item": "Article",
-        "allItems": "Tots",
-        "search": "Cerca per nom",
+        "search": "Cerca per material o persona",
         "searchButton": "Cercar",
         "loadMore": "Carregar més",
         "returnedOn": "Retornat el {{date}}"
-      }
+      },
+      "sections": {
+        "label": "Seccions de material",
+        "calendar": "Calendari",
+        "open": "Reserves",
+        "history": "Historial",
+        "byItem": "Per material",
+        "inventory": "Inventari",
+        "overdue_one": "{{label}}, {{count}} vençuda",
+        "overdue_other": "{{label}}, {{count}} vençudes"
+      },
+      "byItem": {
+        "title": "Reserves per material",
+        "search": "Cerca un article",
+        "item": "Article",
+        "pick": "Escriu per cercar un article i tria’l.",
+        "none": "Aquest article no s’ha reservat mai.",
+        "noItemMatch": "Cap article coincideix amb la cerca.",
+        "archivedOption": "{{name}} (arxivat)",
+        "link": "Veure reserves",
+        "linkLabel": "Veure les reserves de {{name}}"
+      },
+      "showArchived": "Mostrar arxivats"
     },
     "title": "Material del club",
     "intro": "Consulta què hi ha a la Masia i reserva-ho per a les teves dates.",

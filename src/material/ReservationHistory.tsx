@@ -6,15 +6,14 @@ import { utcToMadridParts } from '@/events/dates';
 import { useLoader } from '@/lib/useLoader';
 import { colors, fonts, space } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
-import { SegmentedChoice } from '@/ui/Choice';
-import { Chip } from '@/ui/Chip';
+import { Chip, type ChipKind } from '@/ui/Chip';
 import { toLang, type Lang } from '@/ui/dateFormat';
 import { Body, Notice } from '@/ui/Text';
 import { TextField } from '@/ui/TextField';
 
-import { GearError, listReservationHistory, type HistoryPage } from './api';
+import { GearError, isOverdue, listReservationHistory, type HistoryPage } from './api';
 import { MemberLine } from './MemberLine';
-import type { GearItem, GearReservation } from './types';
+import type { GearReservation, GearStatus } from './types';
 
 export const HISTORY_PAGE = 20;
 
@@ -38,29 +37,16 @@ function periodLabel(from: string, to: string, lang: Lang): string {
   return `${start} → ${formatDay(to, lang)}`;
 }
 
-type Filters = { itemId: string | null; name: string };
-
-type Props = {
-  /** Every item (archived too) for the item filter. */
-  items: GearItem[];
-  /** Bump to fetch again (after a return or cancellation elsewhere on the page). */
-  refreshKey: number;
-};
+const noPage = () => Promise.resolve(null);
 
 /**
- * Admin: finished reservations (returned and cancelled), newest first, 20 at a time, filtered by
- * item and by part of the member's name.
+ * Pages of reservations, `HISTORY_PAGE` at a time: the first page comes from `fetchPage(0)`, later
+ * ones are appended by `loadMore`. A new `fetchPage` (new filters, a refresh) starts over. Pass a
+ * memoised fetcher, or null to fetch nothing yet.
  */
-export function ReservationHistory({ items, refreshKey }: Props) {
-  const { t, i18n } = useTranslation();
-  const lang = toLang(i18n.language);
-  const [filters, setFilters] = useState<Filters>({ itemId: null, name: '' });
-  const [nameDraft, setNameDraft] = useState('');
-  const fetchFirst = useMemo(() => {
-    void refreshKey; // a new key means a new fetcher, so useLoader fetches again
-    return () => listReservationHistory({ offset: 0, limit: HISTORY_PAGE, ...filters });
-  }, [filters, refreshKey]);
-  const { data: first } = useLoader<HistoryPage>(fetchFirst);
+export function useReservationPages(fetchPage: ((offset: number) => Promise<HistoryPage>) | null) {
+  const fetchFirst = useMemo(() => (fetchPage ? () => fetchPage(0) : noPage), [fetchPage]);
+  const { data: first } = useLoader<HistoryPage | null>(fetchFirst);
   // Later pages belong to the first page's fetcher: new filters or a refresh drop them.
   const [more, setMore] = useState<{ owner: typeof fetchFirst; page: HistoryPage } | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -69,14 +55,13 @@ export function ReservationHistory({ items, refreshKey }: Props) {
   const extra = more && more.owner === fetchFirst ? more.page : null;
   const rows = first ? [...first.rows, ...(extra?.rows ?? [])] : null;
   const hasMore = extra ? extra.hasMore : !!first?.hasMore;
-  const filtered = filters.itemId !== null || filters.name !== '';
 
   const loadMore = async () => {
-    if (!rows) return;
+    if (!rows || !fetchPage) return;
     setLoadingMore(true);
     setErrorKey(null);
     try {
-      const page = await listReservationHistory({ offset: rows.length, limit: HISTORY_PAGE, ...filters });
+      const page = await fetchPage(rows.length);
       setMore({ owner: fetchFirst, page: { rows: [...(extra?.rows ?? []), ...page.rows], hasMore: page.hasMore } });
     } catch (e) {
       setErrorKey(e instanceof GearError ? e.key : 'common.error');
@@ -85,46 +70,54 @@ export function ReservationHistory({ items, refreshKey }: Props) {
     }
   };
 
-  const itemOptions = [
-    { value: '', label: t('material.admin.history.allItems') },
-    ...items.map((item) => ({ value: item.id, label: item.name })),
-  ];
+  return { rows, hasMore, loadMore, loadingMore, errorKey };
+}
+
+
+
+type Props = {
+  /** Bump to fetch again (after a return or cancellation elsewhere on the page). */
+  refreshKey: number;
+};
+
+/**
+ * Admin: finished reservations (returned and cancelled), newest first, 20 at a time, filtered by
+ * one search over item and member names.
+ */
+export function ReservationHistory({ refreshKey }: Props) {
+  const { t, i18n } = useTranslation();
+  const lang = toLang(i18n.language);
+  const [search, setSearch] = useState('');
+  const [draft, setDraft] = useState('');
+  const fetchPage = useMemo(() => {
+    void refreshKey; // a new key means a new fetcher, so the first page is fetched again
+    return (offset: number) => listReservationHistory({ offset, limit: HISTORY_PAGE, search });
+  }, [search, refreshKey]);
+  const { rows, hasMore, loadMore, loadingMore, errorKey } = useReservationPages(fetchPage);
+  const filtered = search !== '';
 
   return (
     <View style={styles.root} testID="reservation-history">
-      <View style={styles.filters}>
-        <SegmentedChoice
-          label={t('material.admin.history.item')}
-          inline
-          options={itemOptions}
-          value={filters.itemId ?? ''}
-          onChange={(v) => setFilters({ ...filters, itemId: v || null })}
-        />
-        <View style={styles.search}>
-          <View style={styles.searchField}>
-            <TextField
-              label={t('material.admin.history.search')}
-              value={nameDraft}
-              onChangeText={setNameDraft}
-              onSubmitEditing={() => setFilters({ ...filters, name: nameDraft.trim() })}
-              returnKeyType="search"
-              autoCapitalize="none"
-              autoCorrect={false}
-            />
-          </View>
-          <Button
-            label={t('material.admin.history.searchButton')}
-            variant="outline"
-            onPress={() => setFilters({ ...filters, name: nameDraft.trim() })}
+      <View style={styles.search}>
+        <View style={styles.searchField}>
+          <TextField
+            label={t('material.admin.history.search')}
+            value={draft}
+            onChangeText={setDraft}
+            onSubmitEditing={() => setSearch(draft.trim())}
+            returnKeyType="search"
+            autoCapitalize="none"
+            autoCorrect={false}
           />
         </View>
+        <Button label={t('material.admin.history.searchButton')} variant="outline" onPress={() => setSearch(draft.trim())} />
       </View>
 
       {rows && rows.length === 0 ? (
         <Body style={styles.sub}>{t(filtered ? 'material.admin.history.noMatch' : 'material.admin.history.none')}</Body>
       ) : null}
       {rows?.map((r) => (
-        <HistoryRow key={r.id} r={r} lang={lang} />
+        <ReservationRow key={r.id} r={r} lang={lang} testID={`history-row-${r.id}`} avatarTestID={`avatar-history-${r.id}`} />
       ))}
       {errorKey ? <Notice tone="error">{t(errorKey)}</Notice> : null}
       {hasMore ? (
@@ -136,16 +129,49 @@ export function ReservationHistory({ items, refreshKey }: Props) {
   );
 }
 
-function HistoryRow({ r, lang }: { r: GearReservation; lang: Lang }) {
+/** Status chips: done = success, out = ink, waiting = mustard, cancelled = outline. */
+const STATUS_CHIP: Record<GearStatus, ChipKind> = {
+  reserved: 'mustard',
+  picked_up: 'ink',
+  returned: 'success',
+  cancelled: 'outline',
+};
+
+/**
+ * One reservation between hairline rules: member, status chip (and "Vençuda" when still out after
+ * its return date, given `today`), item and units, the period, the return day and the incident.
+ */
+export function ReservationRow({
+  r,
+  lang,
+  testID,
+  avatarTestID,
+  today = null,
+}: {
+  r: GearReservation;
+  lang: Lang;
+  testID: string;
+  avatarTestID: string;
+  /** Today's Madrid date (YYYY-MM-DD) to mark overdue open reservations; null = never. */
+  today?: string | null;
+}) {
   const { t } = useTranslation();
   const returned = r.status === 'returned';
+  const overdue = today !== null && isOverdue(r, today);
   return (
-    <View testID={`history-row-${r.id}`} style={styles.row}>
+    <View testID={testID} style={styles.row}>
       <View style={styles.header}>
-        <MemberLine name={r.member_name} avatarPath={r.member_avatar_path} avatarTestID={`avatar-history-${r.id}`}>
+        <MemberLine name={r.member_name} avatarPath={r.member_avatar_path} avatarTestID={avatarTestID}>
           <Body style={styles.name}>{r.member_name ?? '—'}</Body>
         </MemberLine>
-        <Chip label={t(`material.admin.status.${r.status}`)} kind={returned ? 'success' : 'outline'} />
+        <View style={styles.chips}>
+          {overdue ? (
+            <Notice tone="error" style={styles.incident}>
+              {t('material.admin.open.overdue')}
+            </Notice>
+          ) : null}
+          <Chip label={t(`material.admin.status.${r.status}`)} kind={STATUS_CHIP[r.status]} />
+        </View>
       </View>
       <Body>
         {r.item_name} · {t('material.admin.units', { count: r.qty })}
@@ -167,10 +193,10 @@ function HistoryRow({ r, lang }: { r: GearReservation; lang: Lang }) {
 
 const styles = StyleSheet.create({
   root: { gap: space.sm },
-  filters: { gap: space.sm },
   search: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', gap: space.sm },
   searchField: { flexGrow: 1, flexBasis: 220, minWidth: 0 },
   row: { gap: space.xs, borderTopWidth: 1, borderTopColor: colors.hairline, paddingVertical: space.sm },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm },
   header: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: space.sm },
   name: { fontFamily: fonts.bodySemiBold },
   sub: { color: colors.sub },
