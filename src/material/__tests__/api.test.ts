@@ -1,7 +1,9 @@
 import {
   archiveItem,
   cancelReservation,
+  countItemReservations,
   createItem,
+  deleteItemForever,
   GearError,
   getAvailability,
   isOverdue,
@@ -24,6 +26,7 @@ jest.mock('@/lib/supabase', () => ({
   supabase: {
     from: jest.fn(),
     rpc: jest.fn(),
+    storage: { from: jest.fn() },
     functions: { invoke: jest.fn().mockResolvedValue({ error: null }) },
     auth: { getUser: jest.fn().mockResolvedValue({ data: { user: { id: 'u1' } } }) },
   },
@@ -32,11 +35,12 @@ jest.mock('@/lib/supabase', () => ({
 const rpc = supabase.rpc as jest.Mock;
 const from = supabase.from as jest.Mock;
 const invoke = supabase.functions.invoke as jest.Mock;
+const storageFrom = supabase.storage.from as jest.Mock;
 
 beforeEach(() => jest.clearAllMocks());
 
 /** A chainable query builder that resolves to `result` and records every call. */
-function query(result: { data: unknown; error: unknown }) {
+function query(result: { data: unknown; error: unknown; count?: number }) {
   const calls: [string, unknown[]][] = [];
   const builder: Record<string, unknown> = {};
   for (const m of ['select', 'insert', 'update', 'eq', 'in', 'order', 'single', 'range', 'ilike', 'lte', 'or']) {
@@ -157,6 +161,57 @@ describe('items', () => {
     await expect(createItem({ name: 'x', category: 'other', total_qty: 1, notes: '', photo_path: null, catalog_key: null })).rejects.toEqual(
       new GearError('material.errors.notAllowed'),
     );
+  });
+});
+
+describe('deleting an item forever', () => {
+  const remove = jest.fn();
+  beforeEach(() => {
+    remove.mockResolvedValue({ data: [], error: null });
+    storageFrom.mockReturnValue({ remove });
+  });
+
+  it('counts every reservation of an item, past ones included', async () => {
+    const calls = query({ data: null, count: 3, error: null });
+    await expect(countItemReservations('i1')).resolves.toBe(3);
+    expect(from).toHaveBeenCalledWith('gear_reservations');
+    expect(calls).toEqual([
+      ['select', ['id', { count: 'exact', head: true }]],
+      ['eq', ['item_id', 'i1']],
+    ]);
+  });
+
+  it('deletes through the database, then removes the photo it returns', async () => {
+    rpc.mockResolvedValue({ data: 'admin1/casc.jpg', error: null });
+    await deleteItemForever('i1');
+    expect(rpc).toHaveBeenCalledWith('admin_delete_gear_item', { p_item: 'i1' });
+    expect(storageFrom).toHaveBeenCalledWith('gear-photos');
+    expect(remove).toHaveBeenCalledWith(['admin1/casc.jpg']);
+  });
+
+  it('leaves storage alone without a photo, or for site paths and URLs', async () => {
+    for (const data of [null, '/material/casc.jpg', 'https://example.com/casc.jpg']) {
+      rpc.mockResolvedValue({ data, error: null });
+      await deleteItemForever('i1');
+    }
+    expect(remove).not.toHaveBeenCalled();
+  });
+
+  it('still succeeds when the photo cannot be removed', async () => {
+    rpc.mockResolvedValue({ data: 'admin1/casc.jpg', error: null });
+    remove.mockRejectedValue(new Error('network'));
+    await expect(deleteItemForever('i1')).resolves.toBeUndefined();
+  });
+
+  it.each([
+    ['open reservations', 'material.errors.openReservations'],
+    ['not archived', 'material.errors.notArchived'],
+    ['not found', 'material.errors.notFound'],
+    ['not allowed', 'material.errors.notAllowed'],
+  ])('explains a refusal (%s) and keeps the photo', async (message, key) => {
+    rpc.mockResolvedValue({ data: null, error: { message } });
+    await expect(deleteItemForever('i1')).rejects.toEqual(new GearError(key));
+    expect(remove).not.toHaveBeenCalled();
   });
 });
 

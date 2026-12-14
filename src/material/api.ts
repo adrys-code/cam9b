@@ -19,6 +19,9 @@ const ERRORS: [string, string][] = [
   ['invalid quantity', 'material.errors.invalidQuantity'],
   ['invalid state', 'material.errors.invalidState'],
   ['archived', 'material.errors.archived'],
+  ['open reservations', 'material.errors.openReservations'],
+  ['not archived', 'material.errors.notArchived'],
+  ['not found', 'material.errors.notFound'],
 ];
 
 function raise(error: { code?: string; message?: string } | null): void {
@@ -81,6 +84,32 @@ export async function updateItem(id: string, patch: Partial<GearItemInput>): Pro
 export async function archiveItem(id: string, archived: boolean): Promise<void> {
   const { error } = await supabase.from('gear_items').update({ archived }).eq('id', id);
   raise(error);
+}
+
+/** Every reservation of an item, past ones included (admins read them all). */
+export async function countItemReservations(id: string): Promise<number> {
+  const { count, error } = await supabase
+    .from('gear_reservations')
+    .select('id', { count: 'exact', head: true })
+    .eq('item_id', id);
+  raise(error);
+  return count ?? 0;
+}
+
+/**
+ * Deletes an archived item forever with its reservation history (admins only; refused while it has
+ * open reservations). Then removes its photo from storage, best-effort: the item is already gone.
+ */
+export async function deleteItemForever(id: string): Promise<void> {
+  const { data: photoPath, error } = await supabase.rpc('admin_delete_gear_item', { p_item: id });
+  raise(error);
+  // Site paths and URLs (seeded items) are not objects in the bucket.
+  if (!photoPath || photoPath.startsWith('/') || /^https?:\/\//.test(photoPath)) return;
+  try {
+    await supabase.storage.from('gear-photos').remove([photoPath]);
+  } catch {
+    // ignore: an orphaned photo is harmless
+  }
 }
 
 /** Compresses (width 1600 px, JPEG 0.7) and uploads under <userId>/ in gear-photos (admins only). */

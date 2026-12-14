@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 
 import AdminMaterialScreen from '@/app/admin/material';
 import { useAuth } from '@/auth/AuthProvider';
@@ -6,7 +6,10 @@ import { initI18n } from '@/i18n';
 import {
   archiveItem,
   cancelReservation,
+  countItemReservations,
   createItem,
+  deleteItemForever,
+  GearError,
   listItemReservations,
   listItems,
   listOpenReservations,
@@ -17,6 +20,7 @@ import {
   updateItem,
 } from '@/material/api';
 import type { GearItem, GearReservation } from '@/material/types';
+import { confirm } from '@/ui/confirm';
 
 jest.mock('@/auth/AuthProvider', () => ({ useAuth: jest.fn() }));
 jest.mock('@/material/api', () => ({
@@ -26,6 +30,8 @@ jest.mock('@/material/api', () => ({
   createItem: jest.fn(),
   updateItem: jest.fn(),
   archiveItem: jest.fn(),
+  countItemReservations: jest.fn(),
+  deleteItemForever: jest.fn(),
   uploadGearPhoto: jest.fn(),
   listOpenReservations: jest.fn(),
   listReservationHistory: jest.fn(),
@@ -34,6 +40,7 @@ jest.mock('@/material/api', () => ({
   returnGear: jest.fn(),
   cancelReservation: jest.fn(),
 }));
+jest.mock('@/ui/confirm', () => ({ confirm: jest.fn() }));
 jest.mock('@/sortides/photos', () => ({ pickPhotos: jest.fn().mockResolvedValue([]) }));
 // AdminTabs counts the waiting membership requests.
 jest.mock('@/membership/api', () => ({ listPendingRequests: jest.fn(() => Promise.resolve([])) }));
@@ -136,6 +143,9 @@ beforeEach(() => {
   (createItem as jest.Mock).mockResolvedValue('new-id');
   (updateItem as jest.Mock).mockResolvedValue(undefined);
   (archiveItem as jest.Mock).mockResolvedValue(undefined);
+  (countItemReservations as jest.Mock).mockResolvedValue(3);
+  (deleteItemForever as jest.Mock).mockResolvedValue(undefined);
+  (confirm as jest.Mock).mockResolvedValue(true);
   (pickUp as jest.Mock).mockResolvedValue(undefined);
   (returnGear as jest.Mock).mockResolvedValue(undefined);
   (cancelReservation as jest.Mock).mockResolvedValue(undefined);
@@ -272,6 +282,96 @@ describe('/admin/material inventory', () => {
     await fireEvent.press(await screen.findByRole('button', { name: 'Editar Tenda vella' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Recuperar Tenda vella' }));
     await waitFor(() => expect(archiveItem).toHaveBeenCalledWith('i2', false));
+  });
+});
+
+describe('/admin/material delete forever', () => {
+  beforeEach(() => openAt({ s: 'inventari' }));
+
+  const openTent = async () => {
+    await render(<AdminMaterialScreen />);
+    await screen.findByRole('button', { name: 'Editar Corda 60 m' });
+    await fireEvent(screen.getByLabelText('Mostrar arxivats'), 'valueChange', true);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Editar Tenda vella' }));
+  };
+
+  it('offers it only for archived items', async () => {
+    await render(<AdminMaterialScreen />);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Editar Corda 60 m' }));
+    expect(screen.queryByText('Eliminar definitivament')).toBeNull();
+    await fireEvent(screen.getByLabelText('Mostrar arxivats'), 'valueChange', true);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Editar Tenda vella' }));
+    expect(screen.getByRole('button', { name: 'Eliminar definitivament Tenda vella' })).toBeTruthy();
+  });
+
+  it('asks first, saying how many reservations go with it, then deletes and refreshes', async () => {
+    await openTent();
+    const loads = (listItems as jest.Mock).mock.calls.length;
+    const openLoads = (listOpenReservations as jest.Mock).mock.calls.length;
+    await fireEvent.press(screen.getByRole('button', { name: 'Eliminar definitivament Tenda vella' }));
+    await waitFor(() => expect(deleteItemForever).toHaveBeenCalledWith('i2'));
+    expect(countItemReservations).toHaveBeenCalledWith('i2');
+    expect(confirm).toHaveBeenCalledWith(
+      'S’eliminarà l’article i el seu historial de 3 reserves. No es pot desfer.',
+    );
+    await waitFor(() => expect((listItems as jest.Mock).mock.calls.length).toBeGreaterThan(loads));
+    expect((listOpenReservations as jest.Mock).mock.calls.length).toBeGreaterThan(openLoads);
+    expect(screen.queryByTestId('item-panel-i2')).toBeNull();
+  });
+
+  it('says it in the singular for one reservation', async () => {
+    (countItemReservations as jest.Mock).mockResolvedValue(1);
+    await openTent();
+    await fireEvent.press(screen.getByRole('button', { name: 'Eliminar definitivament Tenda vella' }));
+    await waitFor(() =>
+      expect(confirm).toHaveBeenCalledWith(
+        'S’eliminarà l’article i el seu historial d’1 reserva. No es pot desfer.',
+      ),
+    );
+  });
+
+  it('does nothing when the admin cancels', async () => {
+    (confirm as jest.Mock).mockResolvedValue(false);
+    await openTent();
+    await fireEvent.press(screen.getByRole('button', { name: 'Eliminar definitivament Tenda vella' }));
+    await waitFor(() => expect(confirm).toHaveBeenCalled());
+    expect(deleteItemForever).not.toHaveBeenCalled();
+    expect(screen.getByTestId('item-panel-i2')).toBeTruthy();
+  });
+
+  it('refuses without asking while the item has open reservations', async () => {
+    (listOpenReservations as jest.Mock).mockResolvedValue([
+      reservation({ id: 'r1', item_id: 'i2', item_name: 'Tenda vella', status: 'picked_up' }),
+    ]);
+    await openTent();
+    await fireEvent.press(screen.getByRole('button', { name: 'Eliminar definitivament Tenda vella' }));
+    expect(
+      await screen.findByText('No es pot eliminar: l’article té reserves obertes (reservades o recollides). Tanca-les primer.'),
+    ).toBeTruthy();
+    expect(confirm).not.toHaveBeenCalled();
+    expect(deleteItemForever).not.toHaveBeenCalled();
+    // The message belongs to that item: opening another panel clears it.
+    await fireEvent.press(screen.getByRole('button', { name: 'Editar Corda 60 m' }));
+    expect(screen.queryByText(/No es pot eliminar/)).toBeNull();
+  });
+
+  it('shows the refusal from the database too', async () => {
+    (deleteItemForever as jest.Mock).mockRejectedValue(new GearError('material.errors.openReservations'));
+    await openTent();
+    await fireEvent.press(screen.getByRole('button', { name: 'Eliminar definitivament Tenda vella' }));
+    expect(
+      await screen.findByText('No es pot eliminar: l’article té reserves obertes (reservades o recollides). Tanca-les primer.'),
+    ).toBeTruthy();
+  });
+
+  it('drops the deleted item from "Per material"', async () => {
+    await openTent();
+    await act(() => {
+      params.set({ s: 'inventari', item: 'i2' });
+    });
+    await fireEvent.press(screen.getByRole('button', { name: 'Eliminar definitivament Tenda vella' }));
+    await waitFor(() => expect(deleteItemForever).toHaveBeenCalledWith('i2'));
+    await waitFor(() => expect(params.get().item).toBeUndefined());
   });
 });
 

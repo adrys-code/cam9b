@@ -259,7 +259,9 @@ Type scale:
   at 0), then one `pill` "Editar" (ink while its panel is open) and a ghost compact "Veure
   reserves" (opens "Per material" with the item). "Editar" opens one `radius.card` panel under the
   card's row (as the catalogue's reserve panel) with the item form, who has it (`ItemHolders`) and
-  "Arxivar" / "Recuperar"; "+ Nou article" opens the same panel above the grid. Archived items are
+  "Arxivar" / "Recuperar"; an archived item's panel adds a `danger` "Eliminar definitivament"
+  (browser `confirm` naming how many past reservations go with it; refused with a `Notice` while it
+  has open reservations). "+ Nou article" opens the same panel above the grid. Archived items are
   hidden until the "Mostrar arxivats" `Toggle`.
 - `TimeField` (`src/ui/TimeField.tsx`) — `'HH:MM'` (24 h). Quick picker: hour grid 00–23, then
   minutes in quarter-hour steps (00, 15, 30, 45) (picking the minute closes it; an off-step minute like 08:07 is

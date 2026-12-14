@@ -651,7 +651,10 @@
       "invalidQuantity": "La cantidad debe ser como mínimo 1.",
       "invalidState": "Esta reserva ya no se puede cambiar así.",
       "archived": "Este artículo está archivado y no se puede reservar.",
-      "catalogKeyTaken": "Este elemento del catálogo ya está enlazado a otro artículo."
+      "catalogKeyTaken": "Este elemento del catálogo ya está enlazado a otro artículo.",
+      "openReservations": "No se puede eliminar: el artículo tiene reservas abiertas (reservadas o recogidas). Ciérralas primero.",
+      "notArchived": "Solo se pueden eliminar los artículos archivados.",
+      "notFound": "Este artículo ya no existe."
     },
     "categories": {
       "climbing": "Escalada",
@@ -678,6 +681,11 @@
       "archiveLabel": "Archivar {{name}}",
       "unarchive": "Recuperar",
       "unarchiveLabel": "Recuperar {{name}}",
+      "deleteForever": "Eliminar definitivamente",
+      "deleteForeverLabel": "Eliminar definitivamente {{name}}",
+      "deleteForeverConfirm_zero": "Se eliminará el artículo (no tiene ninguna reserva en el historial). No se puede deshacer.",
+      "deleteForeverConfirm_one": "Se eliminará el artículo y su historial de {{count}} reserva. No se puede deshacer.",
+      "deleteForeverConfirm_other": "Se eliminará el artículo y su historial de {{count}} reservas. No se puede deshacer.",
       "form": {
         "newTitle": "Nuevo artículo",
         "editTitle": "Editar artículo",

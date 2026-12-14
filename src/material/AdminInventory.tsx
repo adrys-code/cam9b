@@ -6,11 +6,12 @@ import { useViewportWidth } from '@/public/useWide';
 import { colors, radius, space } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
 import { CARD_GAP, gridColumns, rowsOf } from '@/ui/cardGrid';
+import { confirm } from '@/ui/confirm';
 import { Body, Notice } from '@/ui/Text';
 import { Toggle } from '@/ui/Toggle';
 
 import { AdminItemCard } from './AdminItemCard';
-import { archiveItem, createItem, GearError, updateItem } from './api';
+import { archiveItem, countItemReservations, createItem, deleteItemForever, GearError, updateItem } from './api';
 import { ItemForm } from './ItemForm';
 import { groupByItem, ItemHolders } from './ItemHolders';
 import type { GearItem, GearItemInput, GearReservation } from './types';
@@ -29,6 +30,8 @@ type Props = {
   /** The admin's id (photo uploads go under it). */
   userId: string | undefined;
   onItemsChanged: () => void;
+  /** An archived item was deleted forever, with its reservation history. */
+  onItemDeleted: (itemId: string) => void;
   /** "Veure reserves": the page opens "Per material" with this item. */
   onShowReservations: (itemId: string) => void;
 };
@@ -38,15 +41,20 @@ type Editing = string | 'new' | null;
 
 /**
  * Admin "Inventari": items as small cards (archived ones hidden until "Mostrar arxivats"), and one
- * panel at a time under a card's row with its form, who has it and archive / recover. "+ Nou article"
- * opens the same panel above the grid.
+ * panel at a time under a card's row with its form, who has it and archive / recover; archived items
+ * can also be deleted forever. "+ Nou article" opens the same panel above the grid.
  */
-export function AdminInventory({ items, reservations, today, userId, onItemsChanged, onShowReservations }: Props) {
+export function AdminInventory({ items, reservations, today, userId, onItemsChanged, onItemDeleted, onShowReservations }: Props) {
   const { t } = useTranslation();
   const [showArchived, setShowArchived] = useState(false);
-  const [editing, setEditing] = useState<Editing>(null);
+  const [editing, setEditingState] = useState<Editing>(null);
   const [busy, setBusy] = useState(false);
   const [errorKey, setErrorKey] = useState<string | null>(null);
+  /** Opening or closing a panel drops the previous item's message. */
+  const setEditing = (next: Editing) => {
+    setErrorKey(null);
+    setEditingState(next);
+  };
   const byItem = useMemo(() => groupByItem(reservations ?? []), [reservations]);
   const columns = gridColumns(useViewportWidth(), MAX_WIDTH, CARD_MIN);
   const shown = showArchived ? items : items.filter((item) => !item.archived);
@@ -75,6 +83,28 @@ export function AdminInventory({ items, reservations, today, userId, onItemsChan
       await archiveItem(item.id, !item.archived);
       setEditing(null);
       onItemsChanged();
+    } catch (e) {
+      setErrorKey(e instanceof GearError ? e.key : 'common.error');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  /** Archived items only, after a confirm that says how much history goes with it. */
+  const deleteForever = async (item: GearItem) => {
+    setErrorKey(null);
+    // Open reservations are already loaded: refuse without asking (the database refuses too).
+    if ((byItem.get(item.id) ?? []).length > 0) {
+      setErrorKey('material.errors.openReservations');
+      return;
+    }
+    setBusy(true);
+    try {
+      const count = await countItemReservations(item.id);
+      if (!(await confirm(t('material.admin.deleteForeverConfirm', { count })))) return;
+      await deleteItemForever(item.id);
+      setEditing(null);
+      onItemDeleted(item.id);
     } catch (e) {
       setErrorKey(e instanceof GearError ? e.key : 'common.error');
     } finally {
@@ -139,6 +169,15 @@ export function AdminInventory({ items, reservations, today, userId, onItemsChan
                       onPress={() => toggleArchived(openHere)}
                       loading={busy}
                     />
+                    {openHere.archived ? (
+                      <Button
+                        label={t('material.admin.deleteForever')}
+                        accessibilityLabel={t('material.admin.deleteForeverLabel', { name: openHere.name })}
+                        variant="danger"
+                        onPress={() => deleteForever(openHere)}
+                        disabled={busy}
+                      />
+                    ) : null}
                   </View>
                 </View>
               ) : null}

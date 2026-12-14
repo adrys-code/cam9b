@@ -335,7 +335,10 @@ isOneToOne: false
                 }
           }
           Functions: {
-            "admin_get_member":
+            "admin_delete_gear_item":
+{ Args: { "p_item": string }; Returns: string | null
+                           },
+"admin_get_member":
 { Args: { "p_user": string,"p_year": number }; Returns: {
               "avatar_path": string,"email": string,"fee_note": string,"fee_paid_on": string,"full_name": string,"id": string,"is_federated": boolean,"language": string,"licence_expires_on": string,"licence_number": string,"phone": string,"role": Database["public"]['Enums']["app_role"]
             }[]
