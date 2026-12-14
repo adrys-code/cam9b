@@ -6,7 +6,7 @@ import { useAuth } from '@/auth/AuthProvider';
 import { initI18n } from '@/i18n';
 import * as api from '@/material/api';
 import type { GearItem, GearReservation } from '@/material/types';
-import { colors } from '@/theme/tokens';
+import { colors, fonts } from '@/theme/tokens';
 
 jest.mock('expo-router', () => {
   const { Text } = jest.requireActual('react-native');
@@ -170,8 +170,9 @@ it('shows each item as a card: placeholder photo, stock chip and a disabled pill
   auth('member');
   await render(<MaterialPage />);
   const chip = await screen.findByLabelText('Disponibles ara: 1 de 3');
-  // "Ara" next to a short chip (cards are ~165 px), green while some are free.
-  expect(screen.getByText('Ara')).toBeTruthy();
+  // A bold "Stock" line over a short chip (cards are ~165 px), green while some are free.
+  expect(screen.getByText('Stock')).toHaveStyle({ fontFamily: fonts.bodySemiBold });
+  expect(screen.queryByText('Ara')).toBeNull();
   expect(screen.getByText('1 de 3')).toBeTruthy();
   expect(chip).toHaveStyle({ backgroundColor: colors.success });
   expect(screen.getByTestId('item-photo-placeholder-i1')).toBeTruthy();
@@ -190,7 +191,7 @@ it('shows availability once both dates are valid', async () => {
   expect(mocked.getAvailability).toHaveBeenCalledWith('2026-12-19', '2026-12-21');
   expect(screen.getByRole('button', { name: 'Reservar' })).toBeEnabled();
   expect(screen.queryByText('Tria les dates per reservar.')).toBeNull();
-  // The current stock stays visible next to the stock for the chosen dates.
+  // The current stock stays visible above the stock for the chosen dates.
   expect(screen.getByLabelText('Disponibles ara: 1 de 3')).toBeTruthy();
 });
 

@@ -759,7 +759,7 @@
     "empty": "No hay material en esta categoría.",
     "total": "Total: {{n}}",
     "availableNow": "Disponibles ahora: {{n}} de {{total}}",
-    "nowLabel": "Ahora",
+    "stockLabel": "Stock",
     "stockChip": "{{n}} de {{total}}",
     "availableForDates": "Del {{from}} al {{to}}: {{n}} de {{total}} disponibles",
     "photo": "Foto de {{name}}",
