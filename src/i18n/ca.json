@@ -188,5 +188,35 @@
       "meetingPoint": "Punt de trobada",
       "more": "Més informació i inscripcions"
     }
+  },
+  "sortides": {
+    "title": "Sortides",
+    "intro": "Les sortides que hem fet",
+    "empty": "Encara no hi ha cap sortida publicada.",
+    "seeAll": "Veure totes les sortides",
+    "seeEvent": "Veure l'esdeveniment",
+    "wikiloc": "Ruta a Wikiloc",
+    "album": "Àlbum de fotos",
+    "photos": "Fotos",
+    "photo": "Foto {{n}} de la sortida",
+    "attendees": "Hi van anar",
+    "guests": "Convidats: {{guests}}",
+    "edit": "Edita la crònica",
+    "editTitle": "Crònica de la sortida",
+    "body": "Crònica",
+    "wikilocUrl": "Enllaç de Wikiloc",
+    "albumUrl": "Enllaç de l'àlbum de fotos",
+    "addPhotos": "Afegeix fotos",
+    "removePhoto": "Treu la foto {{n}}",
+    "maxPhotos": "Màxim 6 fotos.",
+    "attendeesHint": "Marca qui hi va anar (per defecte, els inscrits acceptats).",
+    "noCandidates": "No hi ha participants per marcar.",
+    "guestsLabel": "Convidats (no socis)",
+    "notFound": "No hem trobat aquesta sortida.",
+    "notAllowed": "Només l'organitzador o un administrador pot editar la crònica.",
+    "close": "Tanca",
+    "errors": {
+      "url": "Ha de ser un enllaç (https://…)."
+    }
   }
 }

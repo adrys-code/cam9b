@@ -3,6 +3,7 @@ import { ScrollView, View, type ScrollViewInstance } from 'react-native';
 
 import { Hero } from '@/public/Hero';
 import { AboutSection, ActivitiesBand, CalendarPreview, LocationSection, PublicFooter } from '@/public/HomeSections';
+import { SortidesPreview } from '@/sortides/SortidesPreview';
 import { colors } from '@/theme/tokens';
 
 export default function HomeScreen() {
@@ -16,6 +17,7 @@ export default function HomeScreen() {
       <View onLayout={(e) => (calendarY.current = e.nativeEvent.layout.y)}>
         <CalendarPreview />
       </View>
+      <SortidesPreview />
       <LocationSection />
       <PublicFooter />
     </ScrollView>

@@ -188,5 +188,35 @@
       "meetingPoint": "Punto de encuentro",
       "more": "Más información e inscripciones"
     }
+  },
+  "sortides": {
+    "title": "Salidas",
+    "intro": "Las salidas que hemos hecho",
+    "empty": "Todavía no hay ninguna salida publicada.",
+    "seeAll": "Ver todas las salidas",
+    "seeEvent": "Ver el evento",
+    "wikiloc": "Ruta en Wikiloc",
+    "album": "Álbum de fotos",
+    "photos": "Fotos",
+    "photo": "Foto {{n}} de la salida",
+    "attendees": "Fueron",
+    "guests": "Invitados: {{guests}}",
+    "edit": "Editar la crónica",
+    "editTitle": "Crónica de la salida",
+    "body": "Crónica",
+    "wikilocUrl": "Enlace de Wikiloc",
+    "albumUrl": "Enlace del álbum de fotos",
+    "addPhotos": "Añadir fotos",
+    "removePhoto": "Quitar la foto {{n}}",
+    "maxPhotos": "Máximo 6 fotos.",
+    "attendeesHint": "Marca quién fue (por defecto, los inscritos aceptados).",
+    "noCandidates": "No hay participantes que marcar.",
+    "guestsLabel": "Invitados (no socios)",
+    "notFound": "No hemos encontrado esta salida.",
+    "notAllowed": "Solo el organizador o un administrador puede editar la crónica.",
+    "close": "Cerrar",
+    "errors": {
+      "url": "Debe ser un enlace (https://…)."
+    }
   }
 }
