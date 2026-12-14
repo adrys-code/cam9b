@@ -1,9 +1,10 @@
 import {
   coverImageUrl,
-  eventQueryUrl,
+  eventPreviewRequest,
   eventShareMeta,
   formatEventDate,
   isUuid,
+  parsePreviewRows,
   trimDescription,
 } from '../eventShare.ts';
 
@@ -21,11 +22,26 @@ describe('isUuid', () => {
   });
 });
 
-describe('eventQueryUrl', () => {
-  it('reads only the preview fields of one event', () => {
-    expect(eventQueryUrl(`${SUPABASE}/`, '00000000-0000-4000-8000-000000001214')).toBe(
-      `${SUPABASE}/rest/v1/events?id=eq.00000000-0000-4000-8000-000000001214&select=title,description,starts_at,cover_path`,
-    );
+describe('eventPreviewRequest', () => {
+  it('calls the event_share_preview RPC with the anon key and the id', () => {
+    const { url, init } = eventPreviewRequest(`${SUPABASE}/`, 'anon-key', '00000000-0000-4000-8000-000000001214');
+    expect(url).toBe(`${SUPABASE}/rest/v1/rpc/event_share_preview`);
+    expect(init.method).toBe('POST');
+    expect(init.headers).toMatchObject({ apikey: 'anon-key', Authorization: 'Bearer anon-key' });
+    expect(JSON.parse(init.body as string)).toEqual({ p_id: '00000000-0000-4000-8000-000000001214' });
+  });
+});
+
+describe('parsePreviewRows', () => {
+  const row = { title: 'Sopar', description: null, starts_at: '2026-12-20T19:00:00+00:00', cover_path: null };
+  it('returns the first row', () => {
+    expect(parsePreviewRows([row])).toEqual(row);
+  });
+  it('returns null for no rows or unexpected data', () => {
+    expect(parsePreviewRows([])).toBeNull();
+    expect(parsePreviewRows({ message: 'error' })).toBeNull();
+    expect(parsePreviewRows([{ title: 1, starts_at: 'x' }])).toBeNull();
+    expect(parsePreviewRows(null)).toBeNull();
   });
 });
 

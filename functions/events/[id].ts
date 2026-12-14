@@ -1,9 +1,10 @@
 // Link previews for /events/<id> (and /sortides/<id>, which re-exports this). The static
 // export has a single events/[id].html with generic tags, filled client-side, and crawlers
 // (WhatsApp, Telegram...) don't run JS. Here we swap in the event's title, date, description
-// and cover. Anything unexpected (bad id, private or missing event, Supabase down or slow)
+// and cover, public or private events alike (RPC event_share_preview, title/date/description/
+// cover only). Anything unexpected (bad id, missing event, Supabase down or slow)
 // returns the page untouched, so the generic preview is the worst case.
-import { eventQueryUrl, eventShareMeta, isUuid, type EventShareMeta, type ShareEvent } from '../../scripts/eventShare.ts';
+import { eventPreviewRequest, eventShareMeta, isUuid, parsePreviewRows, type EventShareMeta, type ShareEvent } from '../../scripts/eventShare.ts';
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from '../../scripts/functionsConfig';
 
 type Env = { ASSETS: Fetcher; SUPABASE_URL?: string; SUPABASE_ANON_KEY?: string };
@@ -14,14 +15,10 @@ async function fetchEvent(url: string, key: string, id: string): Promise<ShareEv
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
   try {
-    const res = await fetch(eventQueryUrl(url, id), {
-      headers: { apikey: key, Authorization: `Bearer ${key}`, Accept: 'application/json' },
-      signal: controller.signal,
-    });
+    const { url: rpcUrl, init } = eventPreviewRequest(url, key, id);
+    const res = await fetch(rpcUrl, { ...init, signal: controller.signal });
     if (!res.ok) return null;
-    const rows = (await res.json()) as ShareEvent[];
-    const row = rows[0];
-    return row && typeof row.title === 'string' && typeof row.starts_at === 'string' ? row : null;
+    return parsePreviewRows(await res.json());
   } catch {
     return null;
   } finally {

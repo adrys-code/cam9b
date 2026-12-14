@@ -25,10 +25,38 @@ export type EventShareMeta = {
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const isUuid = (s: string) => UUID.test(s);
 
-/** Supabase REST URL that reads the fields of one event (RLS: anon only sees public events). */
-export function eventQueryUrl(supabaseUrl: string, id: string): string {
-  const base = supabaseUrl.replace(/\/+$/, '');
-  return `${base}/rest/v1/events?id=eq.${encodeURIComponent(id)}&select=title,description,starts_at,cover_path`;
+/**
+ * Supabase RPC call for the preview fields of one event, public or private: the security
+ * definer function event_share_preview returns only title, description, starts_at, cover_path.
+ */
+export function eventPreviewRequest(supabaseUrl: string, anonKey: string, id: string): { url: string; init: RequestInit } {
+  return {
+    url: `${supabaseUrl.replace(/\/+$/, '')}/rest/v1/rpc/event_share_preview`,
+    init: {
+      method: 'POST',
+      headers: {
+        apikey: anonKey,
+        Authorization: `Bearer ${anonKey}`,
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify({ p_id: id }),
+    },
+  };
+}
+
+/** The event from the RPC's JSON rows, or null if there is none or it looks wrong. */
+export function parsePreviewRows(rows: unknown): ShareEvent | null {
+  const row: unknown = Array.isArray(rows) ? rows[0] : null;
+  if (!row || typeof row !== 'object') return null;
+  const r = row as Record<string, unknown>;
+  if (typeof r.title !== 'string' || typeof r.starts_at !== 'string') return null;
+  return {
+    title: r.title,
+    starts_at: r.starts_at,
+    description: typeof r.description === 'string' ? r.description : null,
+    cover_path: typeof r.cover_path === 'string' ? r.cover_path : null,
+  };
 }
 
 const WEEKDAYS = ['diumenge', 'dilluns', 'dimarts', 'dimecres', 'dijous', 'divendres', 'dissabte'];
