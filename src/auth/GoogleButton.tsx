@@ -6,7 +6,16 @@ import { Button } from '@/ui/Button';
 import { safeNext } from './callback';
 import { signInWithGoogle } from './oauth';
 
-export function GoogleButton({ onError, next }: { onError: (key: string) => void; next?: string }) {
+export function GoogleButton({
+  onError,
+  next,
+  onStart,
+}: {
+  onError: (key: string) => void;
+  next?: string;
+  /** Runs right before leaving for Google (e.g. to keep a form draft). */
+  onStart?: () => void;
+}) {
   const { t } = useTranslation();
   const [busy, setBusy] = useState(false);
   return (
@@ -16,6 +25,7 @@ export function GoogleButton({ onError, next }: { onError: (key: string) => void
       loading={busy}
       onPress={async () => {
         setBusy(true);
+        onStart?.();
         const { error, signedIn } = await signInWithGoogle(next);
         setBusy(false);
         if (error) onError('common.error');

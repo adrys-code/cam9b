@@ -96,3 +96,26 @@ describe('join in one step (?join=1)', () => {
     expect(screen.getByTestId('link:/login?next=%2Fmembership')).toBeTruthy();
   });
 });
+
+describe('join with Google', () => {
+  it('keeps the request fields for /membership before leaving for Google', async () => {
+    mockParams = { join: '1' };
+    const saved: Record<string, string> = {};
+    (globalThis as { sessionStorage?: unknown }).sessionStorage = {
+      getItem: (k: string) => saved[k] ?? null,
+      setItem: (k: string, v: string) => void (saved[k] = v),
+      removeItem: (k: string) => void delete saved[k],
+    };
+    (supabase.auth.signInWithOAuth as jest.Mock).mockResolvedValue({ data: {}, error: null });
+    await render(<RegisterScreen />);
+    await fireEvent.changeText(screen.getByLabelText('Telèfon'), '600111222');
+    await fireEvent.press(screen.getByRole('button', { name: 'Continua amb Google' }));
+    await waitFor(() =>
+      expect(supabase.auth.signInWithOAuth).toHaveBeenCalledWith(
+        expect.objectContaining({ options: expect.objectContaining({ redirectTo: expect.stringContaining('next=%2Fmembership') }) }),
+      ),
+    );
+    expect(JSON.parse(saved['cam9b.joinDraft'])).toEqual({ phone: '600111222', isFederated: false, motivation: '' });
+    delete (globalThis as { sessionStorage?: unknown }).sessionStorage;
+  });
+});

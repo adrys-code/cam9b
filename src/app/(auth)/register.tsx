@@ -10,6 +10,7 @@ import { emailRedirectUrl } from '@/auth/oauth';
 import { joinSchema, registerSchema, type JoinInput } from '@/auth/schemas';
 import i18n from 'i18next';
 import { supabase } from '@/lib/supabase';
+import { saveRequestDraft } from '@/membership/requestDraft';
 import { RequestFields } from '@/membership/RequestFields';
 import { Button } from '@/ui/Button';
 import { MonoLabel } from '@/ui/MonoLabel';
@@ -131,8 +132,12 @@ export default function RegisterScreen() {
         loading={formState.isSubmitting}
       />
       <MonoLabel tone="muted" style={{ textAlign: 'center' }}>{t('auth.or')}</MonoLabel>
-      {/* Google can't carry the request fields: it comes back to /membership to finish there. */}
-      <GoogleButton onError={setErrorKey} next={join ? '/membership' : undefined} />
+      {/* Google can't carry the request fields: it comes back to /membership, prefilled, to finish there. */}
+      <GoogleButton
+        onError={setErrorKey}
+        next={join ? '/membership' : undefined}
+        onStart={join ? () => saveRequestDraft({ phone: request[0], isFederated: request[1], motivation: request[2] }) : undefined}
+      />
       <TextLink href={loginHref} label={t('auth.haveAccount')} />
     </Screen>
   );

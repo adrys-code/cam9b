@@ -9,6 +9,7 @@ import {
   submitMembershipRequest,
   type MembershipRequest,
 } from '@/membership/api';
+import { clearRequestDraft, readRequestDraft } from '@/membership/requestDraft';
 import { RequestFields } from '@/membership/RequestFields';
 import { requestFieldsSchema, type RequestFieldsInput } from '@/membership/requestSchema';
 import { useLoader } from '@/lib/useLoader';
@@ -21,11 +22,14 @@ export default function MembershipScreen() {
   const { t } = useTranslation();
   const { profile, role } = useAuth();
   const [fullName, setFullName] = useState(profile?.full_name ?? '');
-  const [fields, setFields] = useState<RequestFieldsInput>({
+  // Prefilled from the profile, and from the join form when it came back from Google.
+  const [fields, setFields] = useState<RequestFieldsInput>(() => ({
     phone: profile?.phone ?? '',
     isFederated: profile?.is_federated ?? false,
     motivation: '',
-  });
+    ...readRequestDraft(),
+  }));
+  useEffect(() => clearRequestDraft(), []);
   const [errorKey, setErrorKey] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
