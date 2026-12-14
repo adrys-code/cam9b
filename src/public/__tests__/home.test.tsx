@@ -114,7 +114,7 @@ describe('public home (ca)', () => {
   it('shows the profile avatar when logged in', async () => {
     mockedUseAuth.mockReturnValue({ role: 'member', profile: { full_name: 'Ada', avatar_path: null }, session: {} });
     await render(<PublicHeader />);
-    expect(screen.getByRole('link', { name: 'Perfil · Ada' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Perfil · Ada' })).toBeTruthy();
   });
 });
 

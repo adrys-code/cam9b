@@ -1,6 +1,7 @@
 import { Link, router, usePathname, type Href } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { Image, Platform, Pressable, StyleSheet, Text, View, type TextStyle } from 'react-native';
+import { useState } from 'react';
+import { Image, Platform, Pressable, StyleSheet, Text, View, type TextStyle, type ViewProps } from 'react-native';
 
 import { useAuth } from '@/auth/AuthProvider';
 import { type Language } from '@/i18n';
@@ -39,26 +40,59 @@ function Anchor({ to, label }: { to: string; label: string }) {
 }
 
 /**
- * Signed-in account control: a round avatar (photo, or initials on ink) linking to the profile.
+ * Signed-in account control: a round avatar (photo, or initials on ink) that opens a small menu with
+ * Perfil and Tancar sessió — on mouse hover (web) or on tap/click/keyboard (everywhere).
  * Only rendered once auth has hydrated (role !== 'anon'), so the static HTML still shows Entrar.
- * The browser's own focus ring shows on keyboard focus, as on the other header controls.
  */
 function HeaderAvatar() {
   const { t } = useTranslation();
-  const { profile, session } = useAuth();
+  const { profile, session, signOut } = useAuth();
+  const [open, setOpen] = useState(false);
   const email = session?.user?.email ?? null;
   const name = profile?.full_name?.trim() || email || '';
   const url = avatarUrl(profile?.avatar_path ?? null);
+  const hover = { onPointerEnter: () => setOpen(true), onPointerLeave: () => setOpen(false) } as unknown as ViewProps;
+  const keys = {
+    onKeyDown: (e: { key?: string; nativeEvent?: { key?: string } }) => {
+      if ((e.key ?? e.nativeEvent?.key) === 'Escape') setOpen(false);
+    },
+  } as unknown as ViewProps;
   return (
-    <Link href="/profile" asChild>
-      <Pressable accessibilityRole="link" accessibilityLabel={name ? t('nav.profileOf', { name }) : t('nav.profile')} style={styles.avatar}>
+    <View testID="header-account" style={styles.account} {...hover} {...keys}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={name ? t('nav.profileOf', { name }) : t('nav.profile')}
+        accessibilityState={{ expanded: open }}
+        onPress={() => setOpen((v) => !v)}
+        style={styles.avatar}
+      >
         {url ? (
           <Image testID="header-avatar-photo" source={{ uri: url }} style={styles.avatarPhoto} resizeMode="cover" accessibilityIgnoresInvertColors />
         ) : (
           <Text style={styles.avatarInitials}>{initialsFor(profile?.full_name, email) || '?'}</Text>
         )}
       </Pressable>
-    </Link>
+      {open ? (
+        <View testID="header-menu" accessibilityRole="menu" style={styles.menu}>
+          <Link href="/profile" asChild>
+            <Pressable accessibilityRole="menuitem" onPress={() => setOpen(false)} style={styles.menuItem}>
+              <Text style={styles.menuText}>{t('nav.profile')}</Text>
+            </Pressable>
+          </Link>
+          <Pressable
+            accessibilityRole="menuitem"
+            onPress={async () => {
+              setOpen(false);
+              await signOut();
+              router.replace('/');
+            }}
+            style={styles.menuItemLast}
+          >
+            <Text style={styles.menuText}>{t('nav.logout')}</Text>
+          </Pressable>
+        </View>
+      ) : null}
+    </View>
   );
 }
 
@@ -185,5 +219,18 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   avatarPhoto: { width: AVATAR, height: AVATAR },
+  // The menu hangs from the avatar; paddingTop bridges the gap so the pointer never "leaves" on the way down.
+  account: { position: 'relative', zIndex: 20 },
+  menu: {
+    position: 'absolute',
+    top: AVATAR,
+    right: 0,
+    paddingTop: 8,
+    minWidth: 180,
+    zIndex: 30,
+  },
+  menuItem: { backgroundColor: colors.surface, borderWidth: 1, borderBottomWidth: 0, borderColor: colors.ink, paddingVertical: 12, paddingHorizontal: 16 },
+  menuItemLast: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.ink, paddingVertical: 12, paddingHorizontal: 16 },
+  menuText: { fontFamily: fonts.mono, fontSize: 12, letterSpacing: tracking(12, 0.12), textTransform: 'uppercase', color: colors.ink },
   avatarInitials: { fontFamily: fonts.monoMedium, fontSize: 13, letterSpacing: tracking(13, 0.06), color: colors.paper, textTransform: 'uppercase' },
 });
