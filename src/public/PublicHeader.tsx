@@ -1,102 +1,150 @@
-import { Link, router } from 'expo-router';
+import { Link, router, usePathname, type Href } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { Image, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, View, type TextStyle } from 'react-native';
 
 import { useAuth } from '@/auth/AuthProvider';
 import { setLanguage, type Language } from '@/i18n';
-import { colors, fonts, radius } from '@/theme/tokens';
+import { colors, fonts, radius, tracking } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
-import { ExternalLink } from '@/ui/ExternalLink';
-import { INSTAGRAM_URL } from './links';
+import { SectionContainer } from '@/ui/Section';
+import { Logo } from './Logo';
 import { useWide } from './useWide';
+
+/** Below this width the links go on their own full-width row (phones and small tablets). */
+export const HEADER_ONE_ROW = 1180;
+
+const navText: TextStyle = {
+  fontFamily: fonts.mono,
+  fontSize: 12,
+  lineHeight: 18,
+  letterSpacing: tracking(12, 0.12),
+  textTransform: 'uppercase',
+  color: colors.ink,
+  textDecorationLine: 'none',
+  paddingVertical: 6,
+  borderBottomWidth: 2,
+};
+
+// One style object per link, never an array: expo-router's Link writes web styles straight to the <a>.
+const navStyle = (active: boolean): TextStyle => ({ ...navText, borderBottomColor: active ? colors.mustard : 'transparent' });
 
 function Anchor({ to, label }: { to: string; label: string }) {
   // Home page sections; from another page they go back to the home page at that section.
   return (
-    <Text style={styles.nav} {...({ href: `/#${to}` } as object)} accessibilityRole="link">
+    <Text style={navStyle(false)} {...({ href: `/#${to}` } as object)} accessibilityRole="link">
       {label}
     </Text>
   );
 }
 
+type NavItem = { key: string; label: string; href?: string; anchor?: string };
+
+export function navItems(role: string, t: (k: string) => string, withAnchors: boolean): NavItem[] {
+  const items: NavItem[] = [];
+  if (withAnchors) items.push({ key: 'about', label: t('nav.about'), anchor: 'qui-som' });
+  items.push(
+    { key: 'calendar', label: t('nav.calendar'), href: '/calendari' },
+    { key: 'outings', label: t('nav.outings'), href: '/sortides' },
+    { key: 'events', label: t('nav.events'), href: '/esdeveniments' },
+  );
+  if (role === 'member' || role === 'admin') items.push({ key: 'material', label: t('nav.material'), href: '/material' });
+  if (role === 'admin') items.push({ key: 'admin', label: t('nav.admin'), href: '/admin' });
+  if (withAnchors) items.push({ key: 'location', label: t('nav.location'), anchor: 'on-som' });
+  return items;
+}
+
+/**
+ * Sticky paper header: logo + CAM 9B, the menu, CA/ES, Entrar/Perfil and the CTA.
+ * On phones the menu takes its own full-width row so nothing overlaps the language switch.
+ */
 export function PublicHeader() {
   const { t, i18n } = useTranslation();
   const { role } = useAuth();
+  const oneRow = useWide(HEADER_ONE_ROW);
   const wide = useWide();
+  const pathname = usePathname() ?? '';
   const lang = (i18n.language === 'es' ? 'es' : 'ca') as Language;
+  const member = role === 'member' || role === 'admin';
+  const items = navItems(role, t, wide && Platform.OS === 'web');
 
-  return (
-    <View style={[styles.row, !wide && styles.rowNarrow]}>
-      <Link href="/" asChild>
-        <Pressable accessibilityRole="link" accessibilityLabel={t('public.wordmark')} style={styles.brand}>
-          <View style={styles.logoWrap}>
-            <Image source={require('../../assets/logo.png')} style={styles.logo} accessibilityLabel="CAM 9B" />
-          </View>
-          <Text style={[styles.wordmark, { fontSize: wide ? 26 : 20 }]}>{t('public.wordmark')}</Text>
-        </Pressable>
-      </Link>
-      <View style={styles.navRow}>
-        {wide && Platform.OS === 'web' ? (
-          <>
-            <Anchor to="qui-som" label={t('nav.about')} />
-            <Anchor to="activitats" label={t('nav.activities')} />
-          </>
-        ) : null}
-        <Link href="/calendari" style={styles.nav}>
-          {t('nav.events')}
-        </Link>
-        <Link href="/sortides" style={styles.nav}>
-          {t('nav.outings')}
-        </Link>
-        {wide && Platform.OS === 'web' ? (
-          <>
-            <Anchor to="on-som" label={t('nav.location')} />
-            <ExternalLink url={INSTAGRAM_URL} style={styles.nav}>
-              {t('nav.instagram')}
-            </ExternalLink>
-          </>
-        ) : null}
-      </View>
-      {role === 'member' || role === 'admin' ? (
-        <Button label={t('nav.create')} variant="outlineLight" onPress={() => router.push('/events/new')} />
-      ) : null}
-      <View style={styles.langs} accessibilityRole="radiogroup" accessibilityLabel={t('common.language')}>
-        {(['ca', 'es'] as const).map((l) => (
-          <Pressable
-            key={l}
-            accessibilityRole="radio"
-            accessibilityLabel={t(`common.languages.${l}`)}
-            accessibilityState={{ checked: lang === l }}
-            onPress={() => setLanguage(l)}
-            style={[styles.lang, lang === l && styles.langOn]}
-          >
-            <Text style={[styles.langText, lang === l && styles.langTextOn]}>{l.toUpperCase()}</Text>
-          </Pressable>
-        ))}
-      </View>
-      {role === 'anon' ? (
-        <Button label={t('nav.login')} variant="accent" onPress={() => router.push('/login')} />
-      ) : (
-        <Button label={t('nav.profile')} variant="accent" onPress={() => router.push('/profile')} />
+  const nav = (
+    <View testID="site-nav" style={oneRow ? styles.nav : styles.navFull}>
+      {items.map((item) =>
+        item.anchor ? (
+          <Anchor key={item.key} to={item.anchor} label={item.label} />
+        ) : (
+          <Link key={item.key} href={item.href as Href} style={navStyle(pathname.startsWith(item.href ?? '-'))}>
+            {item.label}
+          </Link>
+        ),
       )}
     </View>
+  );
+
+  const cta = member ? (
+    <Button label={t('nav.create')} variant="outline" compact onPress={() => router.push('/events/new')} />
+  ) : (
+    <Button label={t('public.ctaJoin')} variant="accent" compact onPress={() => router.push(role === 'anon' ? '/register' : '/membership')} />
+  );
+
+  return (
+    <SectionContainer style={styles.band} innerStyle={styles.inner}>
+      <View testID="header-top" style={styles.top}>
+        <Link href="/" asChild>
+          <Pressable accessibilityRole="link" accessibilityLabel={t('public.wordmark')} style={styles.brand}>
+            <Logo size={48} label="CAM 9B" />
+            <Text style={styles.wordmark}>{t('common.appName')}</Text>
+          </Pressable>
+        </Link>
+        {oneRow ? nav : null}
+        <View style={styles.right}>
+          <View style={styles.langs} accessibilityRole="radiogroup" accessibilityLabel={t('common.language')}>
+            {(['ca', 'es'] as const).map((l) => (
+              <Pressable
+                key={l}
+                accessibilityRole="radio"
+                accessibilityLabel={t(`common.languages.${l}`)}
+                accessibilityState={{ checked: lang === l }}
+                onPress={() => setLanguage(l)}
+                style={lang === l ? styles.langOn : styles.lang}
+              >
+                <Text style={[styles.langText, lang === l && styles.langTextOn]}>{l.toUpperCase()}</Text>
+              </Pressable>
+            ))}
+          </View>
+          {role === 'anon' ? (
+            <Button label={t('nav.login')} variant="ghost" compact onPress={() => router.push('/login')} style={styles.textButton} />
+          ) : (
+            <Button label={t('nav.profile')} variant="ghost" compact onPress={() => router.push('/profile')} style={styles.textButton} />
+          )}
+          {wide ? cta : null}
+        </View>
+      </View>
+      {oneRow ? null : (
+        <View style={styles.bottom}>
+          {nav}
+          {wide ? null : <View style={styles.ctaRow}>{cta}</View>}
+        </View>
+      )}
+    </SectionContainer>
   );
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingVertical: 20, flexWrap: 'wrap' },
-  // Phones: the 64 px logo + wordmark, languages and the login button don't fit one line, so
-  // "Entrar" wraps; keep both rows tight.
-  rowNarrow: { paddingVertical: 12, columnGap: 12, rowGap: 8 },
+  band: { backgroundColor: colors.paper, borderBottomWidth: 1, borderBottomColor: colors.ink },
+  inner: { paddingVertical: 10, gap: 8 },
+  top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 20 },
   brand: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  logoWrap: { width: 64, height: 64, borderRadius: 32, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
-  logo: { width: 58, height: 58 },
-  wordmark: { fontFamily: fonts.heading, color: colors.onPrimary, letterSpacing: 0.2 },
-  navRow: { flex: 1, flexDirection: 'row', columnGap: 24, rowGap: 8, flexWrap: 'wrap', alignItems: 'center' },
-  nav: { fontFamily: fonts.bodyMedium, fontSize: 16, color: colors.onPrimary, textDecorationLine: 'none' },
-  langs: { flexDirection: 'row', borderWidth: 1, borderColor: colors.mutedOnPrimary, borderRadius: radius.pill, overflow: 'hidden' },
-  lang: { minHeight: 44, minWidth: 44, paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center' },
-  langOn: { backgroundColor: colors.onPrimary },
-  langText: { fontFamily: fonts.bodySemiBold, fontSize: 14, color: colors.onPrimary },
-  langTextOn: { color: colors.primary },
+  wordmark: { fontFamily: fonts.condensed, fontSize: 20, lineHeight: 22, letterSpacing: 0.4, textTransform: 'uppercase', color: colors.ink },
+  nav: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', columnGap: 28, rowGap: 4, flexShrink: 1 },
+  navFull: { width: '100%', flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', columnGap: 20, rowGap: 2 },
+  bottom: { gap: 8, paddingBottom: 2 },
+  ctaRow: { flexDirection: 'row' },
+  right: { flexDirection: 'row', alignItems: 'center', gap: 10, flexShrink: 0 },
+  langs: { flexDirection: 'row', gap: 2, borderWidth: 1, borderColor: colors.ink, borderRadius: radius.pill, padding: 2 },
+  lang: { minHeight: 32, minWidth: 36, paddingHorizontal: 10, alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill },
+  langOn: { minHeight: 32, minWidth: 36, paddingHorizontal: 10, alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill, backgroundColor: colors.ink },
+  langText: { fontFamily: fonts.mono, fontSize: 12, letterSpacing: tracking(12, 0.12), color: colors.ink },
+  langTextOn: { color: colors.paper },
+  textButton: { paddingHorizontal: 6, minHeight: 40 },
 });

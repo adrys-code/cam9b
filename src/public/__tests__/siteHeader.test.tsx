@@ -7,6 +7,7 @@ import { useAuth } from '@/auth/AuthProvider';
 jest.mock('@/auth/AuthProvider', () => ({ useAuth: jest.fn() }));
 jest.mock('expo-router', () => ({
   router: { push: jest.fn() },
+  usePathname: () => '/calendari',
   Link: ({ children }: { children: React.ReactNode }) => {
     const { Text } = require('react-native');
     return typeof children === 'string' ? <Text>{children}</Text> : children;
@@ -28,8 +29,9 @@ describe('site header', () => {
 
   it('renders the logo, wordmark and menu', async () => {
     await render(<SiteHeader />);
-    expect(screen.getByText('CAM 9 Barris')).toBeTruthy();
-    expect(screen.getByText('Esdeveniments')).toBeTruthy();
+    expect(screen.getByText('CAM 9B')).toBeTruthy();
+    expect(screen.getByText('Calendari')).toBeTruthy();
     expect(screen.getByText('Sortides')).toBeTruthy();
+    expect(screen.getByText('Esdeveniments')).toBeTruthy();
   });
 });
