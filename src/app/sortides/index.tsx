@@ -10,7 +10,7 @@ import { ReportCard, sortNewestFirst } from '@/sortides/ReportCard';
 import { clamp, colors, fonts } from '@/theme/tokens';
 import { ButtonLink } from '@/ui/ButtonLink';
 import { SegmentedChoice } from '@/ui/Choice';
-import { Headline } from '@/ui/Headline';
+import { PageHeader } from '@/ui/PageTop';
 import { MonoLabel } from '@/ui/MonoLabel';
 import { Page } from '@/ui/Screen';
 import { Cell, Grid, SectionContainer } from '@/ui/Section';
@@ -38,13 +38,12 @@ export default function SortidesScreen() {
 
   return (
     <Page>
-      <SectionContainer innerStyle={{ paddingTop: clamp(48, 7, 104, width), paddingBottom: 40, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: 32 }}>
-        <Cell basis={320} testID="sortides-title" style={{ gap: 20 }}>
-          <MonoLabel em={0.16}>{t('sortides.label')}</MonoLabel>
-          <Headline line1={t('sortides.archiveTitle')} line2={t('sortides.archiveTitleAccent')} size="page" level={1} />
-        </Cell>
-        <ButtonLink href="/calendari" label={`${t('public.ctaOutings')} →`} variant="primary" />
-      </SectionContainer>
+      <PageHeader
+        testID="sortides-title"
+        eyebrow={t('sortides.label')}
+        title={{ line1: t('sortides.archiveTitle'), line2: t('sortides.archiveTitleAccent') }}
+        action={<ButtonLink href="/calendari" label={`${t('public.ctaOutings')} →`} variant="primary" />}
+      />
       <StatsStrip stats={stats} size="lg" />
       {disciplines.length > 0 ? (
         <SectionContainer innerStyle={{ paddingVertical: 20 }}>

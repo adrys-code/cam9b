@@ -24,7 +24,7 @@ import { Aside, AsideSection, Block, DetailBody, Fact } from '@/ui/Detail';
 import { ExternalLink } from '@/ui/ExternalLink';
 import { Headline } from '@/ui/Headline';
 import { MonoLabel } from '@/ui/MonoLabel';
-import { PhotoHero } from '@/ui/PhotoHero';
+import { PageHero } from '@/ui/PageTop';
 import { Page } from '@/ui/Screen';
 import { Cell, Grid, SectionContainer } from '@/ui/Section';
 import { StatsStrip } from '@/ui/StatsStrip';
@@ -101,21 +101,22 @@ export default function ReportScreen() {
 
   return (
     <Page>
-      <PhotoHero
+      <PageHero
         image={heroImage}
+        title={{ line1: titleA, line2: titleB || undefined }}
         top={
           <View style={styles.heroTop}>
             <BackLink href={back.href} label={back.label} />
             {place ? <MonoLabel tone="paper">{place}</MonoLabel> : null}
           </View>
         }
-      >
-        <View style={styles.chips}>
-          <Chip label={activity} kind="mustard" size="md" />
-          <Chip label={t(outing ? 'sortides.done' : 'esdeveniments.done')} kind="outlineLight" size="md" />
-        </View>
-        <Headline line1={titleA} line2={titleB || undefined} tone="ink" size="detail" level={1} />
-      </PhotoHero>
+        eyebrow={
+          <View style={styles.chips}>
+            <Chip label={activity} kind="mustard" size="md" />
+            <Chip label={t(outing ? 'sortides.done' : 'esdeveniments.done')} kind="outlineLight" size="md" />
+          </View>
+        }
+      />
       <StatsStrip stats={outingStats(event, lang, t)} />
 
       <DetailBody

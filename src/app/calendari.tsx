@@ -17,6 +17,7 @@ import { ButtonLink } from '@/ui/ButtonLink';
 import { SegmentedChoice } from '@/ui/Choice';
 import { chipStyle } from '@/ui/Chip';
 import { Headline } from '@/ui/Headline';
+import { PageHeader } from '@/ui/PageTop';
 import { MonoLabel } from '@/ui/MonoLabel';
 import { Page } from '@/ui/Screen';
 import { SectionContainer } from '@/ui/Section';
@@ -133,10 +134,7 @@ export default function CalendarScreen() {
 
   return (
     <Page stickyHeaderIndices={[1]}>
-      <SectionContainer innerStyle={{ paddingTop: clamp(48, 7, 104, width), paddingBottom: 32, gap: 20 }}>
-        <MonoLabel em={0.16}>{t('events.calendar.label')}</MonoLabel>
-        <Headline line1={t('events.calendar.title')} line2={t('events.calendar.titleAccent')} size="page" level={1} />
-      </SectionContainer>
+      <PageHeader eyebrow={t('events.calendar.label')} title={{ line1: t('events.calendar.title'), line2: t('events.calendar.titleAccent') }} />
 
       <SectionContainer style={styles.filterBar} innerStyle={styles.filterInner}>
         <SegmentedChoice inline label={t('events.calendar.filterLabel')} options={filters} value={filter} onChange={setFilter} />

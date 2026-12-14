@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Logo } from '@/public/Logo';
 import { SiteFooter } from '@/public/SiteFooter';
-import { colors, space } from '@/theme/tokens';
+import { colors, radius, space } from '@/theme/tokens';
 
 /**
  * Page shell for forms and utility pages: paper background, a centred column (`maxWidth`) and the
@@ -48,5 +48,5 @@ const styles = StyleSheet.create({
   body: { flexGrow: 1, paddingHorizontal: space.lg, paddingTop: space.xxl, paddingBottom: 72, alignItems: 'center' },
   inner: { width: '100%', gap: space.lg },
   // Auth pages: the design's "Àrea de socis" box.
-  card: { borderWidth: 1, borderColor: colors.ink, backgroundColor: colors.paper, padding: 36 },
+  card: { borderWidth: 1, borderColor: colors.ink, borderRadius: radius.panel, backgroundColor: colors.paper, padding: 36 },
 });

@@ -127,7 +127,7 @@ const card = {
   backgroundColor: colors.surface,
   borderColor: colors.border,
   borderWidth: 1,
-  borderRadius: radius.md,
+  borderRadius: radius.panel,
   padding: space.md,
   gap: space.xs,
 } as const;

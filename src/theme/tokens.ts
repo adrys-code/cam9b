@@ -62,11 +62,12 @@ export const fonts = {
 } as const;
 
 /**
- * 2 px buttons and inputs, pills round, panels square. `media` (12 px) rounds photos and maps:
- * photo cards, galleries, the Instagram grid and every map. `card` (12 px) rounds small profile
- * cards (admin member grid). No shadows anywhere.
+ * 2 px buttons and inputs, pills round. `media` (12 px) rounds photos and maps: photo cards,
+ * galleries, the Instagram grid and every map. `card` (12 px) rounds small cards (admin member
+ * grid, catalogue items). `panel` (12 px) rounds every bordered box: detail-page asides, `Card`,
+ * the login box, panels inside asides, admin/list cards. Full-bleed bands stay square. No shadows.
  */
-export const radius = { sm: 2, md: 0, lg: 0, media: 12, card: 12, pill: 9999 } as const;
+export const radius = { sm: 2, md: 0, lg: 0, media: 12, card: 12, panel: 12, pill: 9999 } as const;
 export const space = { xs: 4, sm: 8, md: 16, lg: 24, xl: 32, xxl: 48 } as const;
 
 /** Mono label letter spacing: 0.1–0.16 em of the font size. */
@@ -84,6 +85,34 @@ export const layout = {
 } as const;
 
 /**
+ * The top of every page (docs/DESIGN.md, "Page tops"): `PageHero` (photo) and `PageHeader`
+ * (title only) read their sizes from here, so changing a value here changes every page.
+ * Triples are clamp(min, vw-or-vh %, max).
+ */
+export const pageTop = {
+  /** Photo hero min height, a % of the window HEIGHT: about half a 900 px desktop viewport. */
+  heroMinHeight: [420, 50, 560] as const,
+  /** Photo hero: padding above the top row and below the content (of the viewport width). */
+  heroPadTop: [16, 3, 40] as const,
+  heroPadBottom: [28, 3.5, 48] as const,
+  /** Gap between the hero's rows (top row, eyebrow, headline, bottom row). */
+  heroGap: [16, 1.8, 24] as const,
+  /** Gap between the hero's text column and its aside (date tab, CTA) on wide screens. */
+  heroAsideGap: [24, 4, 64] as const,
+  /**
+   * Height of a picture shown beside the text instead of behind it (event posters: covers with
+   * text of their own), of the viewport width; 4:3 on wide screens, full width on phones.
+   */
+  heroMediaHeight: [180, 22, 320] as const,
+  /** Dark gradient over hero photos: [offset, opacity] from top to bottom. */
+  heroScrim: [[0, 0.45], [0.3, 0.05], [0.55, 0.2], [1, 0.86]] as [number, number][],
+  /** Title-only header (list and archive pages): top and bottom padding. */
+  headerPadTop: [32, 4, 64] as const,
+  headerPadBottom: [24, 2.5, 40] as const,
+  headerGap: 16,
+} as const;
+
+/**
  * CSS clamp(min, vw, max) for a viewport `width`. Pass 0 before hydration (see useViewportWidth)
  * and it returns `min`, the phone size, so the static HTML and the first client render agree.
  */
@@ -91,5 +120,5 @@ export function clamp(min: number, vw: number, max: number, width: number): numb
   return Math.round(Math.min(max, Math.max(min, (vw * width) / 100)));
 }
 
-export const tokens = { colors, fonts, radius, space, layout };
+export const tokens = { colors, fonts, radius, space, layout, pageTop };
 export type Tokens = typeof tokens;

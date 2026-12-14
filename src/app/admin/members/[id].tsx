@@ -165,5 +165,5 @@ const styles = StyleSheet.create({
   center: { textAlign: 'center' },
   facts: { gap: space.xs },
   actions: { flexDirection: 'row', gap: space.sm, flexWrap: 'wrap' },
-  panel: { borderColor: colors.border, borderWidth: 1, borderRadius: radius.md, padding: space.md, backgroundColor: colors.surface },
+  panel: { borderColor: colors.border, borderWidth: 1, borderRadius: radius.panel, padding: space.md, backgroundColor: colors.surface },
 });

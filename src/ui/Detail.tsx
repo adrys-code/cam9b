@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { Platform, Text, View, type ViewStyle } from 'react-native';
 
 import { useViewportWidth } from '@/public/useWide';
-import { clamp, colors, fonts } from '@/theme/tokens';
+import { clamp, colors, fonts, radius } from '@/theme/tokens';
 import { MonoLabel } from './MonoLabel';
 import { Cell, Grid, SectionContainer } from './Section';
 
@@ -37,9 +37,16 @@ export function Block({ label, children, id }: { label: string; children: ReactN
   );
 }
 
-/** Paper-raised aside with a 1px ink border; children are AsideSection / Fact rows. */
+/**
+ * Paper-raised aside with a 1px ink border and `radius.panel` corners (overflow hidden, so rows
+ * and maps inside clip to them); children are AsideSection / Fact rows.
+ */
 export function Aside({ children }: { children: ReactNode }) {
-  return <View style={{ borderWidth: 1, borderColor: colors.ink, backgroundColor: colors.paperRaised }}>{children}</View>;
+  return (
+    <View style={{ borderWidth: 1, borderColor: colors.ink, borderRadius: radius.panel, overflow: 'hidden', backgroundColor: colors.paperRaised }}>
+      {children}
+    </View>
+  );
 }
 
 export function AsideSection({ children, last = false, style }: { children: ReactNode; last?: boolean; style?: ViewStyle }) {

@@ -3,15 +3,15 @@ import { useTranslation } from 'react-i18next';
 import { Image, Platform, StyleSheet, Text, View, type ViewStyle } from 'react-native';
 
 import { Logo } from '@/public/Logo';
-import { useViewportWidth } from '@/public/useWide';
-import { clamp, colors, fonts, radius } from '@/theme/tokens';
+import { useViewportWidth, useWide } from '@/public/useWide';
+import { clamp, colors, fonts, pageTop, radius } from '@/theme/tokens';
 import { BackLink } from '@/ui/BackLink';
 import { Chip } from '@/ui/Chip';
 import { Aside, AsideSection, Block, DetailBody, Fact } from '@/ui/Detail';
 import { Headline } from '@/ui/Headline';
 import { MonoLabel } from '@/ui/MonoLabel';
 import { PhotoCard } from '@/ui/PhotoCard';
-import { PhotoHero } from '@/ui/PhotoHero';
+import { PageHero } from '@/ui/PageTop';
 import { Cell, Grid, SectionContainer } from '@/ui/Section';
 import { StatsStrip } from '@/ui/StatsStrip';
 import { TextLink } from '@/ui/TextLink';
@@ -109,21 +109,22 @@ export function OutingDetail({
 
   return (
     <>
-      <PhotoHero
+      <PageHero
         image={coverUrl(event.cover_path)}
+        title={{ line1: titleA, line2: titleB || undefined }}
         top={
           <View style={styles.heroTop}>
             <BackLink href={back.href} label={back.label} />
             {place ? <MonoLabel tone="paper">{place}</MonoLabel> : null}
           </View>
         }
-      >
-        <View style={styles.chips}>
-          <Chip label={activity} kind="mustard" size="md" />
-          <Chip label={status} kind="outlineLight" size="md" />
-        </View>
-        <Headline line1={titleA} line2={titleB || undefined} tone="ink" size="detail" level={1} />
-      </PhotoHero>
+        eyebrow={
+          <View style={styles.chips}>
+            <Chip label={activity} kind="mustard" size="md" />
+            <Chip label={status} kind="outlineLight" size="md" />
+          </View>
+        }
+      />
       <StatsStrip stats={outingStats(event, lang, t)} />
       <DetailBody
         main={
@@ -235,48 +236,50 @@ export function GatheringDetail({ event, past, lang, actions, extras, more, coun
   const meeting = event.type === 'meeting';
   const cover = coverUrl(event.cover_path);
   const d = dayParts(event.starts_at, lang);
-  const titleSize = clamp(52, 7, 120, width);
+  const [titleA, titleB] = splitTitle(event.title);
+  const bigDay = clamp(72, 8, 128, width);
+  const wide = useWide();
+  const mediaHeight = clamp(pageTop.heroMediaHeight[0], pageTop.heroMediaHeight[1], pageTop.heroMediaHeight[2], width);
   const back = past ? { href: '/esdeveniments', label: t('nav.events') } : { href: '/calendari', label: t('nav.calendar') };
   const membersOnly = meeting || !event.is_public;
 
   return (
     <>
-      <SectionContainer style={{ backgroundColor: colors.ink }} innerStyle={{ paddingTop: 24, paddingBottom: clamp(48, 6, 88, width), gap: clamp(40, 6, 88, width) }}>
-        <BackLink href={back.href} label={back.label} />
-        <Grid gap={clamp(32, 5, 72, width)} style={{ alignItems: 'flex-end' }}>
-          <Cell basis={420} style={{ gap: 28 }}>
-            <View style={styles.chips}>
-              <Chip label={t(`events.types.${event.type}`)} kind={meeting ? 'mustardOutline' : 'mustard'} size="md" />
-              <Chip label={t(membersOnly ? 'events.page.forMembers' : 'events.page.openToAll')} kind="outlineLight" size="md" />
+      <PageHero
+        image={null}
+        title={{ line1: titleA, line2: titleB || undefined }}
+        top={<BackLink href={back.href} label={back.label} />}
+        eyebrow={
+          <View style={styles.chips}>
+            <Chip label={t(`events.types.${event.type}`)} kind={meeting ? 'mustardOutline' : 'mustard'} size="md" />
+            <Chip label={t(membersOnly ? 'events.page.forMembers' : 'events.page.openToAll')} kind="outlineLight" size="md" />
+          </View>
+        }
+        aside={
+          cover ? (
+            // Covers are often posters with their own text: beside the title, never behind it.
+            <View style={[styles.coverBox, wide ? { height: mediaHeight, width: Math.round((mediaHeight * 4) / 3) } : { height: mediaHeight, width: '100%' }]}>
+              <Image source={{ uri: cover }} style={StyleSheet.absoluteFill} resizeMode="cover" accessibilityIgnoresInvertColors />
+              <View style={styles.dateTab}>
+                <Text style={styles.dateTabDay}>{d.day}</Text>
+                <MonoLabel size={11}>{d.month}</MonoLabel>
+              </View>
             </View>
-            <Text accessibilityRole="header" aria-level={1} style={{ fontFamily: fonts.serif, fontSize: titleSize, lineHeight: Math.round(titleSize * 0.98), color: colors.paper }}>
-              {event.title}
-            </Text>
-            <MonoLabel size={13} tone="mustardLight">
-              {formatEventDate(event.starts_at, event.ends_at, lang, nowYear)}
-            </MonoLabel>
-          </Cell>
-          <Cell basis={420} style={{ alignItems: cover ? 'stretch' : 'flex-end' }}>
-            {cover ? (
-              <View style={styles.coverBox}>
-                <Image source={{ uri: cover }} style={styles.fill} resizeMode="cover" accessibilityIgnoresInvertColors />
-                <View style={styles.dateTab}>
-                  <Text style={styles.dateTabDay}>{d.day}</Text>
-                  <MonoLabel size={11}>{d.month}</MonoLabel>
-                </View>
+          ) : (
+            <View style={styles.noPhoto}>
+              <Logo size={clamp(72, 7, 120, width)} onDark style={{ opacity: 0.9, transform: [{ rotate: '-8deg' }] }} />
+              <View style={styles.bigDate}>
+                <Text style={[styles.bigDateDay, { fontSize: bigDay, lineHeight: Math.round(bigDay * 0.85) }]}>{d.day}</Text>
+                <MonoLabel size={13} tone="paper" em={0.16}>{`${d.monthName} ${d.year}`}</MonoLabel>
               </View>
-            ) : (
-              <View style={styles.noPhoto}>
-                <Logo size={120} onDark style={{ opacity: 0.9, transform: [{ rotate: '-8deg' }] }} />
-                <View style={styles.bigDate}>
-                  <Text style={[styles.bigDateDay, { fontSize: clamp(96, 11, 176, width), lineHeight: Math.round(clamp(96, 11, 176, width) * 0.85) }]}>{d.day}</Text>
-                  <MonoLabel size={13} tone="paper" em={0.16}>{`${d.monthName} ${d.year}`}</MonoLabel>
-                </View>
-              </View>
-            )}
-          </Cell>
-        </Grid>
-      </SectionContainer>
+            </View>
+          )
+        }
+      >
+        <MonoLabel size={13} tone="mustardLight">
+          {formatEventDate(event.starts_at, event.ends_at, lang, nowYear)}
+        </MonoLabel>
+      </PageHero>
       <DetailBody
         main={
           <>
@@ -335,9 +338,8 @@ const styles = StyleSheet.create({
   bar: { height: 8, backgroundColor: colors.ink },
   moreBand: { borderTopWidth: 1, borderTopColor: colors.ink },
   moreHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: 24 },
-  coverBox: { width: '100%', aspectRatio: 4 / 3, backgroundColor: colors.ink2, borderRadius: radius.media, overflow: 'hidden' },
-  fill: { position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' },
-  dateTab: { position: 'absolute', top: -1, right: -1, backgroundColor: colors.mustard, paddingVertical: 14, paddingHorizontal: 18, alignItems: 'center' },
+  coverBox: { backgroundColor: colors.ink2, borderRadius: radius.media, overflow: 'hidden' },
+  dateTab: { position: 'absolute', top: 0, right: 0, backgroundColor: colors.mustard, paddingVertical: 14, paddingHorizontal: 18, alignItems: 'center' },
   dateTabDay: { fontFamily: fonts.display, fontSize: 56, lineHeight: 50, color: colors.ink },
   noPhoto: { flexDirection: 'row', alignItems: 'flex-end', gap: 24 },
   bigDate: { borderWidth: 1, borderColor: colors.paper, paddingVertical: 20, paddingHorizontal: 28, alignItems: 'center', gap: 10 },

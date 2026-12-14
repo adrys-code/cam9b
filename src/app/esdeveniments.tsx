@@ -12,6 +12,7 @@ import { listReports } from '@/sortides/api';
 import { clamp, colors, fonts } from '@/theme/tokens';
 import { ButtonLink } from '@/ui/ButtonLink';
 import { Headline } from '@/ui/Headline';
+import { PageHeader } from '@/ui/PageTop';
 import { MonoLabel } from '@/ui/MonoLabel';
 import { PhotoCard } from '@/ui/PhotoCard';
 import { Page } from '@/ui/Screen';
@@ -38,9 +39,7 @@ export default function EventsScreen() {
 
   return (
     <Page>
-      <SectionContainer innerStyle={{ paddingTop: clamp(48, 7, 104, width), paddingBottom: 32 }}>
-        <Headline line1={t('esdeveniments.title')} line2={t('esdeveniments.titleAccent')} size="page" level={1} />
-      </SectionContainer>
+      <PageHeader title={{ line1: t('esdeveniments.title'), line2: t('esdeveniments.titleAccent') }} />
 
       <SectionContainer innerStyle={{ paddingBottom: clamp(56, 7, 104, width) }}>
         {upcoming === undefined ? (

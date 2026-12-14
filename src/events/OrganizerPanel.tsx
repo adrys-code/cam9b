@@ -62,7 +62,7 @@ const styles = StyleSheet.create({
   wrap: {
     gap: space.sm,
     padding: space.md,
-    borderRadius: radius.md,
+    borderRadius: radius.panel,
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,

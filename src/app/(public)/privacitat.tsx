@@ -3,8 +3,7 @@ import { useTranslation } from 'react-i18next';
 
 import { useViewportWidth } from '@/public/useWide';
 import { clamp, colors, fonts } from '@/theme/tokens';
-import { Headline } from '@/ui/Headline';
-import { MonoLabel } from '@/ui/MonoLabel';
+import { PageHeader } from '@/ui/PageTop';
 import { Page } from '@/ui/Screen';
 import { SectionContainer } from '@/ui/Section';
 
@@ -17,11 +16,8 @@ export default function PrivacyScreen() {
   const sections = t('privacy.sections', { returnObjects: true }) as Section[];
   return (
     <Page>
-      <SectionContainer innerStyle={{ paddingTop: clamp(48, 7, 104, width), paddingBottom: clamp(80, 10, 140, width), maxWidth: 960, gap: 40 }}>
-        <View style={{ gap: 20 }}>
-          <MonoLabel em={0.16}>{t('privacy.updated')}</MonoLabel>
-          <Headline line1={t('privacy.title')} size="band" level={1} />
-        </View>
+      <PageHeader eyebrow={t('privacy.updated')} title={{ line1: t('privacy.title') }} maxWidth={960} />
+      <SectionContainer innerStyle={{ paddingTop: 16, paddingBottom: clamp(80, 10, 140, width), maxWidth: 960 }}>
         <View style={styles.list}>
           {sections.map((s, i) => (
             <View key={s.h} style={styles.row}>
