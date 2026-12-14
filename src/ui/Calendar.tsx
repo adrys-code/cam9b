@@ -177,7 +177,7 @@ export function Calendar({
                       between && styles.between,
                       edge && styles.selected,
                       st.hovered && !edge && !disabled && styles.dayHover,
-                      st.focused && styles.focused,
+                      st.focused && (between ? styles.focusedOnAccent : styles.focused),
                       disabled && styles.disabled,
                     ]);
                   }}
@@ -225,6 +225,8 @@ const styles = StyleSheet.create({
   selected: { backgroundColor: colors.ink, borderColor: colors.ink },
   between: { backgroundColor: colors.mustard, borderColor: colors.mustard },
   focused: { borderColor: colors.mustard, borderWidth: 2 },
+  // Days inside a range are mustard already: their focus ring is ink so it stays visible.
+  focusedOnAccent: { borderColor: colors.ink, borderWidth: 2 },
   disabled: { opacity: 0.3 },
   num: { fontFamily: fonts.bodySemiBold, fontSize: 15, color: colors.ink },
   numToday: { color: colors.mustardText },
