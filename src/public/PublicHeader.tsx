@@ -1,9 +1,10 @@
 import { Link, router, usePathname, type Href } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { Platform, Pressable, StyleSheet, Text, View, type TextStyle } from 'react-native';
+import { Image, Platform, Pressable, StyleSheet, Text, View, type TextStyle } from 'react-native';
 
 import { useAuth } from '@/auth/AuthProvider';
 import { type Language } from '@/i18n';
+import { avatarUrl, initialsFor } from '@/profile/avatarUrl';
 import { colors, fonts, radius, tracking } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
 import { SectionContainer } from '@/ui/Section';
@@ -37,6 +38,30 @@ function Anchor({ to, label }: { to: string; label: string }) {
   );
 }
 
+/**
+ * Signed-in account control: a round avatar (photo, or initials on ink) linking to the profile.
+ * Only rendered once auth has hydrated (role !== 'anon'), so the static HTML still shows Entrar.
+ * The browser's own focus ring shows on keyboard focus, as on the other header controls.
+ */
+function HeaderAvatar() {
+  const { t } = useTranslation();
+  const { profile, session } = useAuth();
+  const email = session?.user?.email ?? null;
+  const name = profile?.full_name?.trim() || email || '';
+  const url = avatarUrl(profile?.avatar_path ?? null);
+  return (
+    <Link href="/profile" asChild>
+      <Pressable accessibilityRole="link" accessibilityLabel={name ? t('nav.profileOf', { name }) : t('nav.profile')} style={styles.avatar}>
+        {url ? (
+          <Image testID="header-avatar-photo" source={{ uri: url }} style={styles.avatarPhoto} resizeMode="cover" accessibilityIgnoresInvertColors />
+        ) : (
+          <Text style={styles.avatarInitials}>{initialsFor(profile?.full_name, email) || '?'}</Text>
+        )}
+      </Pressable>
+    </Link>
+  );
+}
+
 type NavItem = { key: string; label: string; href?: string; anchor?: string };
 
 export function navItems(role: string, t: (k: string) => string, withAnchors: boolean): NavItem[] {
@@ -54,7 +79,7 @@ export function navItems(role: string, t: (k: string) => string, withAnchors: bo
 }
 
 /**
- * Sticky paper header: logo + CAM 9B, the menu, CA/ES, Entrar/Perfil and the CTA.
+ * Sticky paper header: logo + CAM 9B, the menu, CA/ES, Entrar or the profile avatar, and the CTA.
  * On phones the menu takes its own full-width row so nothing overlaps the language switch.
  */
 export function PublicHeader() {
@@ -115,7 +140,7 @@ export function PublicHeader() {
           {role === 'anon' ? (
             <Button label={t('nav.login')} variant="ghost" compact onPress={() => router.push('/login')} style={styles.textButton} />
           ) : (
-            <Button label={t('nav.profile')} variant="ghost" compact onPress={() => router.push('/profile')} style={styles.textButton} />
+            <HeaderAvatar />
           )}
           {wide ? cta : null}
         </View>
@@ -129,6 +154,9 @@ export function PublicHeader() {
     </SectionContainer>
   );
 }
+
+/** Avatar diameter: between the 32 px language pills and the 40 px compact buttons. */
+const AVATAR = 36;
 
 const styles = StyleSheet.create({
   band: { backgroundColor: colors.paper, borderBottomWidth: 1, borderBottomColor: colors.ink },
@@ -147,4 +175,15 @@ const styles = StyleSheet.create({
   langText: { fontFamily: fonts.mono, fontSize: 12, letterSpacing: tracking(12, 0.12), color: colors.ink },
   langTextOn: { color: colors.paper },
   textButton: { paddingHorizontal: 6, minHeight: 40 },
+  avatar: {
+    width: AVATAR,
+    height: AVATAR,
+    borderRadius: radius.pill,
+    backgroundColor: colors.ink,
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+  },
+  avatarPhoto: { width: AVATAR, height: AVATAR },
+  avatarInitials: { fontFamily: fonts.monoMedium, fontSize: 13, letterSpacing: tracking(13, 0.06), color: colors.paper, textTransform: 'uppercase' },
 });

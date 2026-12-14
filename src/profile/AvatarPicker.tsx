@@ -9,6 +9,7 @@ import { colors, fonts } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
 import { Notice } from '@/ui/Text';
 import { avatarUrl, pickImage, uploadAvatar } from './avatar';
+import { initialsFor } from './avatarUrl';
 
 export function AvatarPicker({ profile, onChanged }: { profile: Profile; onChanged: () => void }) {
   const { t } = useTranslation();
@@ -16,7 +17,7 @@ export function AvatarPicker({ profile, onChanged }: { profile: Profile; onChang
   const [failed, setFailed] = useState(false);
   const [version, setVersion] = useState(0);
   const url = avatarUrl(profile.avatar_path, version ? String(version) : undefined);
-  const initials = profile.full_name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]?.toUpperCase()).join('');
+  const initials = initialsFor(profile.full_name);
 
   const change = async () => {
     const uri = await pickImage();

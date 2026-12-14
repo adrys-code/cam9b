@@ -19,8 +19,4 @@ export async function uploadAvatar(userId: string, uri: string): Promise<string>
   return path;
 }
 
-export function avatarUrl(path: string | null, version?: string): string | null {
-  if (!path) return null;
-  const { data } = supabase.storage.from('avatars').getPublicUrl(path);
-  return version ? `${data.publicUrl}?v=${encodeURIComponent(version)}` : data.publicUrl;
-}
+export { avatarUrl } from './avatarUrl';
