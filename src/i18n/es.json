@@ -21,14 +21,16 @@
   "nav": {
     "about": "Quiénes somos",
     "activities": "Actividades",
-    "calendar": "Calendario",
     "location": "Dónde estamos",
     "instagram": "Instagram",
     "login": "Entrar",
     "profile": "Perfil",
     "membership": "Hacerme socio",
     "admin": "Administración",
-    "logout": "Cerrar sesión"
+    "logout": "Cerrar sesión",
+    "events": "Eventos",
+    "outings": "Salidas",
+    "create": "+ Crear"
   },
   "auth": {
     "email": "Correo electrónico",

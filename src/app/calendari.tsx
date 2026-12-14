@@ -1,9 +1,7 @@
-import { Link, type Href } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { useAuth } from '@/auth/AuthProvider';
 import { listEvents, listUpcoming } from '@/events/api';
 import { madridToUtc, utcToMadridParts } from '@/events/dates';
 import { EventCard } from '@/events/EventCard';
@@ -48,7 +46,6 @@ function monthTitle(m: Month, lang: 'ca' | 'es'): string {
 export default function CalendarScreen() {
   const { t, i18n } = useTranslation();
   const lang = i18n.language === 'es' ? 'es' : 'ca';
-  const { role } = useAuth();
   const [filter, setFilter] = useState<Filter>('all');
   const [view, setView] = useState<View_>('list');
   // Set on the first switch to the month view: "now" must not be read while pre-rendering.
@@ -106,11 +103,6 @@ export default function CalendarScreen() {
           <Text accessibilityRole="header" aria-level={1} style={styles.h1}>
             {t('events.calendar.title')}
           </Text>
-          {role === 'member' || role === 'admin' ? (
-            <Link href={'/events/new' as Href} style={styles.create}>
-              {t('events.calendar.create')}
-            </Link>
-          ) : null}
         </View>
       </Section>
 
@@ -201,19 +193,6 @@ const styles = StyleSheet.create({
   band: { backgroundColor: colors.primary, paddingBottom: space.xl },
   titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: space.md, marginTop: space.lg },
   h1: { fontFamily: fonts.heading, fontSize: 40, lineHeight: 46, color: colors.onPrimary },
-  // One style object, not an array: expo-router's Link writes web styles straight to the <a>.
-  create: {
-    fontFamily: fonts.bodySemiBold,
-    fontSize: 16,
-    color: colors.onAccent,
-    backgroundColor: colors.accent,
-    borderRadius: radius.pill,
-    paddingLeft: 18,
-    paddingRight: 18,
-    paddingTop: 10,
-    paddingBottom: 10,
-    overflow: 'hidden',
-  },
   content: { paddingVertical: space.xl },
   controls: { gap: space.md },
   p: { fontFamily: fonts.body, fontSize: 17, lineHeight: 26, color: colors.sub },

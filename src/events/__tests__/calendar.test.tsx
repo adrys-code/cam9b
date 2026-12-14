@@ -82,11 +82,11 @@ describe('calendar page', () => {
     expect(await screen.findByText('Encara no hi ha esdeveniments programats.')).toBeTruthy();
   });
 
-  it('offers members a create button', async () => {
+  it('offers members a single create button (in the header)', async () => {
     mockedUpcoming.mockResolvedValue([]);
     mockedUseAuth.mockReturnValue({ role: 'member' });
     await render(<CalendarScreen />);
-    expect(await screen.findByText('+ Crear')).toBeTruthy();
+    expect(await screen.findAllByText('+ Crear')).toHaveLength(1);
   });
 
   it('does not offer the create button to anonymous visitors', async () => {

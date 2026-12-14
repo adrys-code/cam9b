@@ -40,7 +40,16 @@ export function PublicHeader() {
           <>
             <Anchor to="qui-som" label={t('nav.about')} />
             <Anchor to="activitats" label={t('nav.activities')} />
-            <Anchor to="calendari" label={t('nav.calendar')} />
+          </>
+        ) : null}
+        <Link href="/calendari" style={styles.nav}>
+          {t('nav.events')}
+        </Link>
+        <Link href="/sortides" style={styles.nav}>
+          {t('nav.outings')}
+        </Link>
+        {wide && Platform.OS === 'web' ? (
+          <>
             <Anchor to="on-som" label={t('nav.location')} />
             <ExternalLink url={INSTAGRAM_URL} style={styles.nav}>
               {t('nav.instagram')}
@@ -48,6 +57,9 @@ export function PublicHeader() {
           </>
         ) : null}
       </View>
+      {role === 'member' || role === 'admin' ? (
+        <Button label={t('nav.create')} variant="outlineLight" onPress={() => router.push('/events/new')} />
+      ) : null}
       <View style={styles.langs} accessibilityRole="radiogroup" accessibilityLabel={t('common.language')}>
         {(['ca', 'es'] as const).map((l) => (
           <Pressable
@@ -80,7 +92,7 @@ const styles = StyleSheet.create({
   logoWrap: { width: 64, height: 64, borderRadius: 32, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
   logo: { width: 58, height: 58 },
   wordmark: { fontFamily: fonts.heading, color: colors.onPrimary, letterSpacing: 0.2 },
-  navRow: { flex: 1, flexDirection: 'row', gap: 24, flexWrap: 'wrap' },
+  navRow: { flex: 1, flexDirection: 'row', columnGap: 24, rowGap: 8, flexWrap: 'wrap', alignItems: 'center' },
   nav: { fontFamily: fonts.bodyMedium, fontSize: 16, color: colors.onPrimary, textDecorationLine: 'none' },
   langs: { flexDirection: 'row', borderWidth: 1, borderColor: colors.mutedOnPrimary, borderRadius: radius.pill, overflow: 'hidden' },
   lang: { minHeight: 44, minWidth: 44, paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center' },

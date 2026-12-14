@@ -8,10 +8,10 @@ jest.mock('@/auth/AuthProvider', () => ({ useAuth: jest.fn() }));
 jest.mock('expo-router', () => ({
   router: { push: jest.fn(), replace: jest.fn() },
   Link: ({ children, href, ...rest }: { children: React.ReactNode; href: string }) => {
-    const { View } = require('react-native');
+    const { Text, View } = require('react-native');
     return (
       <View testID={`link:${href}`} {...rest}>
-        {children}
+        {typeof children === 'string' ? <Text>{children}</Text> : children}
       </View>
     );
   },
@@ -33,5 +33,20 @@ describe('PublicHeader', () => {
     expect(screen.getByText('CAM 9 Barris')).toBeTruthy();
     expect(home).toContainElement(screen.getByText('CAM 9 Barris'));
     expect(home).toContainElement(screen.getByLabelText('CAM 9B'));
+  });
+
+  it('links Esdeveniments and Sortides pages instead of the Calendari anchor', async () => {
+    await render(<PublicHeader />);
+    expect(screen.getByTestId('link:/calendari')).toContainElement(screen.getByText('Esdeveniments'));
+    expect(screen.getByTestId('link:/sortides')).toContainElement(screen.getByText('Sortides'));
+    expect(screen.queryByText('Calendari')).toBeNull();
+  });
+
+  it('shows "+ Crear" only to members', async () => {
+    await render(<PublicHeader />);
+    expect(screen.queryByText('+ Crear')).toBeNull();
+    (useAuth as jest.Mock).mockReturnValue({ role: 'member', profile: null, session: {} });
+    await render(<PublicHeader />);
+    expect(screen.getByText('+ Crear')).toBeTruthy();
   });
 });

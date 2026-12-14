@@ -21,14 +21,16 @@
   "nav": {
     "about": "Qui som",
     "activities": "Activitats",
-    "calendar": "Calendari",
     "location": "On som",
     "instagram": "Instagram",
     "login": "Entrar",
     "profile": "Perfil",
     "membership": "Fer-me soci",
     "admin": "Administració",
-    "logout": "Tancar sessió"
+    "logout": "Tancar sessió",
+    "events": "Esdeveniments",
+    "outings": "Sortides",
+    "create": "+ Crear"
   },
   "auth": {
     "email": "Correu electrònic",
