@@ -93,13 +93,13 @@ Campos extra de salidas: destino, fecha/hora salida y vuelta, punto de encuentro
 Calendario: vista mensual + lista de próximos; filtros por tipo.
 
 ### 3.4b Salidas hechas (crónicas)
-Sección **"Sortides" / "Salidas"** con las salidas que ya se han hecho, cada una **enlazada a su evento del calendario**.
+Sección propia **"Sortides" / "Salidas"** (página `/sortides`, con entrada en el menú) donde se ven **todas las salidas que se han ido haciendo**, de la más reciente a la más antigua, cada una **enlazada a su evento del calendario**. Cada salida tiene su página de detalle. La home muestra solo las 3 últimas con un enlace "Veure totes les sortides".
 - Campos: evento (obligatorio, una crónica por evento), descripción libre ("crónica"), enlace a la ruta de **Wikiloc**, **quién fue** (por defecto los aceptados del evento, editable), enlace al **álbum de fotos** (Google Photos, etc.) y unas pocas fotos subidas (máx. ~6, comprimidas).
 - La escribe el organizador del evento (o un admin); cualquier asistente podría añadir fotos *(propuesta)*.
-- Visibilidad: hereda la del evento. Las crónicas de **salidas oficiales** son públicas y salen en la web como "Últimes sortides" (sirven para darse a conocer); las de salidas privadas solo las ven socios. Los nombres de asistentes solo se muestran a socios *(propuesta, privacidad)*.
+- Visibilidad: hereda la del evento. Las crónicas de **salidas oficiales** son públicas y salen en la sección pública Sortides (y las 3 últimas en la home) (sirven para darse a conocer); las de salidas privadas solo las ven socios. Los nombres de asistentes solo se muestran a socios *(propuesta, privacidad)*.
 - Datos iniciales (eventos pasados reales):
   - 2026-12-12 · **CAM Vallibierna–Russell** · foto `assets/seed/20261212_vallibierna.jpg`
-  - 2026-11-07 · **CAM Pedraforca** · foto pendiente (no está en Descargas)
+  - 2026-11-07 · **CAM Pedraforca** · foto `assets/seed/20261107_pedraforca.jpg`
 - Se construye en la **fase 2**, junto con los eventos.
 
 ### 3.5 Material (inventario)
