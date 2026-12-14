@@ -162,3 +162,25 @@ it('groups the list by month with a count, and counts each type on the filter pi
   expect(screen.getByRole('radio', { name: 'Tots' })).toHaveTextContent('Tots 3');
   expect(screen.getByRole('radio', { name: 'Reunions' })).toHaveTextContent('Reunions 1');
 });
+
+it('on the month view counts the types shown in that month, past events included', async () => {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  // Nothing upcoming, but the month already had activities.
+  mockedUpcoming.mockResolvedValue([]);
+  mockedListEvents.mockResolvedValue([
+    event({ id: 'a', title: 'Pica d’Estats', type: 'official_outing', starts_at: `${y}-${m}-10T07:00:00Z` }),
+    event({ id: 'b', title: 'Junta', type: 'meeting', starts_at: `${y}-${m}-12T17:00:00Z` }),
+  ]);
+  await render(<CalendarScreen />);
+  await screen.findByText('Junta');
+  expect(screen.getByRole('radio', { name: 'Tots' })).toHaveTextContent('Tots 2');
+  expect(screen.getByRole('radio', { name: 'Reunions' })).toHaveTextContent('Reunions 1');
+  expect(screen.getByRole('radio', { name: 'Esdeveniments' })).toHaveTextContent('Esdeveniments 0');
+
+  // The list view goes back to counting what it lists: the upcoming items.
+  await fireEvent.press(screen.getByRole('radio', { name: 'Llista' }));
+  expect(await screen.findByText('Encara no hi ha esdeveniments programats.')).toBeTruthy();
+  expect(screen.getByRole('radio', { name: 'Tots' })).toHaveTextContent('Tots 0');
+});
