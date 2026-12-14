@@ -735,13 +735,33 @@
         "title": "Historial de reservas",
         "none": "Todavía no hay ninguna reserva cerrada.",
         "noMatch": "Ninguna reserva coincide con el filtro.",
-        "item": "Artículo",
-        "allItems": "Todos",
-        "search": "Buscar por nombre",
+        "search": "Busca por material o persona",
         "searchButton": "Buscar",
         "loadMore": "Cargar más",
         "returnedOn": "Devuelto el {{date}}"
-      }
+      },
+      "sections": {
+        "label": "Secciones de material",
+        "calendar": "Calendario",
+        "open": "Reservas",
+        "history": "Historial",
+        "byItem": "Por material",
+        "inventory": "Inventario",
+        "overdue_one": "{{label}}, {{count}} vencida",
+        "overdue_other": "{{label}}, {{count}} vencidas"
+      },
+      "byItem": {
+        "title": "Reservas por material",
+        "search": "Busca un artículo",
+        "item": "Artículo",
+        "pick": "Escribe para buscar un artículo y elígelo.",
+        "none": "Este artículo no se ha reservado nunca.",
+        "noItemMatch": "Ningún artículo coincide con la búsqueda.",
+        "archivedOption": "{{name}} (archivado)",
+        "link": "Ver reservas",
+        "linkLabel": "Ver las reservas de {{name}}"
+      },
+      "showArchived": "Mostrar archivados"
     },
     "title": "Material del club",
     "intro": "Consulta qué hay en la Masia y resérvalo para tus fechas.",

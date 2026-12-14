@@ -5,6 +5,7 @@ import {
   GearError,
   getAvailability,
   isOverdue,
+  listItemReservations,
   listItems,
   listMyReservations,
   listOpenReservations,
@@ -224,13 +225,71 @@ describe('listReservationHistory', () => {
     expect(calls).toContainEqual(['range', [20, 40]]);
   });
 
-  it('filters by item and by part of the member name (inner join, wildcards escaped)', async () => {
+  it('filters by item', async () => {
     const calls = query({ data: [], error: null });
-    await listReservationHistory({ offset: 0, limit: 20, itemId: 'i1', name: ' 50%_an ' });
+    await listReservationHistory({ offset: 0, limit: 20, itemId: 'i1' });
     expect(calls).toContainEqual(['eq', ['item_id', 'i1']]);
-    expect(calls).toContainEqual(['ilike', ['profiles.full_name', '%50\\%\\_an%']]);
+  });
+
+  it('searches item and member names, ignoring accents and case', async () => {
+    const calls: [string, unknown[]][] = [];
+    const tables: Record<string, unknown[]> = {
+      gear_items: [
+        { id: 'i1', name: 'Casc Petzl' },
+        { id: 'i2', name: 'Corda' },
+      ],
+      profiles: [
+        { id: 'u1', full_name: 'Anna Sòcia' },
+        { id: 'u2', full_name: 'Joan Vila' },
+      ],
+      gear_reservations: [row('a')],
+    };
+    from.mockImplementation((table: string) => {
+      const builder: Record<string, unknown> = {};
+      for (const m of ['select', 'eq', 'in', 'order', 'range', 'or', 'limit']) {
+        builder[m] = (...args: unknown[]) => {
+          calls.push([`${table}.${m}`, args]);
+          return builder;
+        };
+      }
+      builder.then = (resolve: (v: unknown) => unknown) => Promise.resolve({ data: tables[table], error: null }).then(resolve);
+      return builder;
+    });
+    await listReservationHistory({ offset: 0, limit: 20, search: ' SOCIA ' });
+    // Only members with reservations are matched, so the id list stays short.
+    expect(calls).toContainEqual(['profiles.select', ['id, full_name, gear_reservations!inner(id)']]);
+    expect(calls).toContainEqual(['gear_reservations.or', ['user_id.in.(u1)']]);
+    await listReservationHistory({ offset: 0, limit: 20, search: 'c' });
+    expect(calls).toContainEqual(['gear_reservations.or', ['item_id.in.(i1,i2),user_id.in.(u1)']]);
+  });
+
+  it('returns nothing without querying reservations when no item or member matches', async () => {
+    from.mockImplementation(() => {
+      const builder: Record<string, unknown> = { select: () => builder, limit: () => builder };
+      builder.then = (resolve: (v: unknown) => unknown) => Promise.resolve({ data: [], error: null }).then(resolve);
+      return builder;
+    });
+    await expect(listReservationHistory({ offset: 0, limit: 20, search: 'zzz' })).resolves.toEqual({ rows: [], hasMore: false });
+    expect(from).not.toHaveBeenCalledWith('gear_reservations');
+  });
+});
+
+describe('listItemReservations', () => {
+  it('lists every reservation of one item, open and closed, newest first, one page plus a peek', async () => {
+    const row = (id: string) => ({ id, gear_items: { name: 'Casc' }, profiles: { full_name: 'Anna', avatar_path: 'u/a.jpg' } });
+    const calls = query({ data: [row('a'), row('b')], error: null });
+    await expect(listItemReservations({ itemId: 'i1', offset: 20, limit: 1 })).resolves.toEqual({
+      rows: [{ id: 'a', item_name: 'Casc', member_name: 'Anna', member_avatar_path: 'u/a.jpg' }],
+      hasMore: true,
+    });
+    expect(calls).toContainEqual(['eq', ['item_id', 'i1']]);
+    expect(calls).toContainEqual(['in', ['status', ['reserved', 'picked_up', 'returned', 'cancelled']]]);
+    expect(calls).toContainEqual(['order', ['pickup_date', { ascending: false }]]);
+    expect(calls).toContainEqual(['range', [20, 21]]);
     const columns = calls.find(([m]) => m === 'select')?.[1][0] as string;
-    expect(columns).toContain('profiles!inner(full_name, avatar_path)');
+    expect(columns).toContain('profiles(full_name, avatar_path)');
+    expect(columns).toContain('incident');
+    expect(columns).toContain('returned_at');
   });
 });
 

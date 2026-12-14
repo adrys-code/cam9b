@@ -185,6 +185,14 @@ Type scale:
   `inline` puts the label on the same row; options may show a `count`.
   `pillStyle(selected)` from the same file is that pill as one flat style object, for links
   that look like filter pills (e.g. the admin `AdminTabs`).
+- `SubTabs` (`src/ui/SubTabs.tsx`) — a page's own section switcher, one level below `AdminTabs`
+  and clearly secondary to its pills: no pill, just mono 12 px uppercase labels on a 1 px `hairline`
+  rule, muted when idle, ink (`monoMedium`) with the header nav's 2 px mustard underline when active;
+  44 px tall touch targets, `space.lg` between labels, wrapping onto a second row on phones.
+  `role="tablist"`/`tab` with the selected state. A tab may carry a `badge` count that needs
+  attention (a small `danger` pill with paper numerals) plus a spoken `badgeLabel`. The page keeps
+  the choice in a search param (`router.setParams`) so reload and back keep it, and renders only the
+  chosen section. Used by `/admin/material`.
 - `Toggle` — boolean switch.
 - `DateField` (`src/ui/DateField.tsx`) — every date input. Never a text box for dates.
   `value`/`onChange` are a `'YYYY-MM-DD'` string (`''` = empty), so schemas and APIs keep
@@ -219,12 +227,40 @@ Type scale:
   their units show on days with no open load as a muted count in a dashed `muted` pill ("2 u.",
   "…: 2 u. ja retornades" for screen readers), never in the open/overdue count, and the day list
   adds them below the open ones in muted text with an outline "Retornat" `Chip`.
+- `/admin/material` sections (`SubTabs`, `?s=`): Calendari (`calendari`) · Reserves (`reserves`,
+  the default: open reservations are what needs doing; the tab counts overdue returns) · Historial
+  (`historial`) · Per material (`material`, `&item=<id>`) · Inventari (`inventari`). An unknown `s`
+  falls back to Reserves. Page-level data (items, open reservations, the calendar month's returns)
+  stays loaded across sections, so pickups/returns/cancellations still refresh everything.
 - `ReservationHistory` (`src/material/ReservationHistory.tsx`, "Historial de reserves" on
   `/admin/material`) — returned and cancelled reservations, newest first (pickup date), 20 at a time
-  with an outline "Carregar més". Filters: item pills (`SegmentedChoice inline`, "Tots" + every item)
-  and a name `TextField` with an outline "Cercar". Rows between `hairline` rules: `MemberLine`,
-  status `Chip` (`success` Retornat / `outline` Cancel·lada), "Corda · 2 u.", the period
+  with an outline "Carregar més". One filter only: a "Cerca per material o persona" `TextField` with
+  an outline "Cercar", matching item or member names, case- and accent-insensitive (`fold` /
+  `matches` in `src/material/search.ts`; only members who ever reserved are matched, so the id list stays short). Rows between `hairline` rules: `MemberLine`,
+  status `Chip`, "Corda · 2 u.", the period
   ("25 de des. → 27 de des. del 2026"), "Retornat el …" and the incident as an error `Notice`.
+  The row is `ReservationRow` and the paging `useReservationPages`, both exported for reuse. Status
+  chips: `mustard` Reservada, `ink` Recollida, `success` Retornat, `outline` Cancel·lada; with
+  `today`, an open reservation past its return date adds an error `Notice` "Vençuda".
+- `ItemReservations` (`src/material/ItemReservations.tsx`, "Per material" on `/admin/material`) —
+  every reservation of one item, open and past, newest first (`listItemReservations`), 20 at a time
+  with "Carregar més", in `ReservationRow`s (so the incident stands out): who had the helmet before
+  it came back cracked. The item is picked by typing in "Cerca un article" (accent-insensitive): at
+  most seven matching items appear as `SegmentedChoice` pills (archived ones as "Casc (arxivat)"),
+  the chosen one stays as the first, selected pill; the choice goes to `?item=`.
+- **Filter rule (admin):** no section shows more than ~7 pills. With a long list (the inventory has
+  dozens of items) filter with one search box, or type-ahead suggestions capped at seven, never a
+  pill per item.
+- `AdminInventory` + `AdminItemCard` (`src/material/`, "Inventari" on `/admin/material`) — the
+  items as small cards in the catalogue's language (`ItemCard`, `smallCardStyle`, `gridColumns` /
+  `rowsOf`, min 150 px: 4 per row in the 720 px column, 2 on phones): photo or initial, name,
+  category, an outline "Arxivat" chip when archived (card at 75 % opacity), bold "Stock" over a
+  "1 de 3" chip (units at the Masia now = total minus picked-up units; `success` above 0, `mustard`
+  at 0), then one `pill` "Editar" (ink while its panel is open) and a ghost compact "Veure
+  reserves" (opens "Per material" with the item). "Editar" opens one `radius.card` panel under the
+  card's row (as the catalogue's reserve panel) with the item form, who has it (`ItemHolders`) and
+  "Arxivar" / "Recuperar"; "+ Nou article" opens the same panel above the grid. Archived items are
+  hidden until the "Mostrar arxivats" `Toggle`.
 - `TimeField` (`src/ui/TimeField.tsx`) — `'HH:MM'` (24 h). Quick picker: hour grid 00–23, then
   minutes in quarter-hour steps (00, 15, 30, 45) (picking the minute closes it; an off-step minute like 08:07 is
   kept when only the hour changes).

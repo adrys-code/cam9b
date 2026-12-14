@@ -2,6 +2,7 @@ import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 
 import { supabase } from '@/lib/supabase';
 
+import { matches } from './search';
 import { CLOSED_STATUSES, OPEN_STATUSES, type GearItem, type GearItemInput, type GearReservation, type GearStatus } from './types';
 
 export class GearError extends Error {
@@ -170,28 +171,59 @@ export type HistoryQuery = {
   limit: number;
   /** Only this item; null or omitted = every item. */
   itemId?: string | null;
-  /** Part of the member's name (case-insensitive); empty = everyone. */
-  name?: string;
+  /** Part of the item's or the member's name (case- and accent-insensitive); empty = all. */
+  search?: string;
+  /** Which statuses to list; the finished ones (returned, cancelled) by default. */
+  statuses?: GearStatus[];
 };
 
 export type HistoryPage = { rows: GearReservation[]; hasMore: boolean };
 
-const escapeLike = (s: string) => s.replace(/[\\%_]/g, (c) => `\\${c}`);
+/**
+ * Items and members whose name contains `search`, folded on the client: Postgres `ilike` is not
+ * accent-insensitive and the club is small (a few dozen items, a few hundred members).
+ */
+async function matchingIds(search: string): Promise<{ items: string[]; people: string[] }> {
+  const [items, people] = await Promise.all([
+    supabase.from('gear_items').select('id, name'),
+    // Only members who ever reserved: keeps the `user_id.in.(…)` list (and the URL) short.
+    supabase
+      .from('profiles')
+      .select('id, full_name, gear_reservations!inner(id)')
+      .limit(1, { referencedTable: 'gear_reservations' }),
+  ]);
+  raise(items.error);
+  raise(people.error);
+  return {
+    items: (items.data ?? []).filter((i) => matches(i.name, search)).map((i) => i.id),
+    people: (people.data ?? []).filter((p) => matches(p.full_name, search)).map((p) => p.id),
+  };
+}
 
 /**
  * Admin: returned and cancelled reservations, newest first (pickup date; cancelled ones keep no
  * timestamp), `limit` at a time from `offset`. One extra row is asked for to know if there are more.
  */
-export async function listReservationHistory({ offset, limit, itemId, name }: HistoryQuery): Promise<HistoryPage> {
-  const search = name?.trim() ?? '';
-  // An inner join drops the rows whose member does not match; a plain embed would only null it.
-  const profiles = search ? 'profiles!inner(full_name, avatar_path)' : 'profiles(full_name, avatar_path)';
+export async function listReservationHistory({
+  offset,
+  limit,
+  itemId,
+  search = '',
+  statuses = CLOSED_STATUSES,
+}: HistoryQuery): Promise<HistoryPage> {
+  let or: string | null = null;
+  if (search.trim()) {
+    const { items, people } = await matchingIds(search);
+    if (items.length === 0 && people.length === 0) return { rows: [], hasMore: false };
+    const parts = [items.length ? `item_id.in.(${items.join(',')})` : '', people.length ? `user_id.in.(${people.join(',')})` : ''];
+    or = parts.filter(Boolean).join(',');
+  }
   let q = supabase
     .from('gear_reservations')
-    .select(`${HISTORY_COLUMNS}, ${profiles}`)
-    .in('status', CLOSED_STATUSES);
+    .select(`${HISTORY_COLUMNS}, profiles(full_name, avatar_path)`)
+    .in('status', statuses);
   if (itemId) q = q.eq('item_id', itemId);
-  if (search) q = q.ilike('profiles.full_name', `%${escapeLike(search)}%`);
+  if (or) q = q.or(or);
   const { data, error } = await q
     .order('pickup_date', { ascending: false })
     .order('created_at', { ascending: false })
@@ -200,6 +232,22 @@ export async function listReservationHistory({ offset, limit, itemId, name }: Hi
   raise(error);
   const rows = ((data ?? []) as unknown as Parameters<typeof flatten>[0][]).map(flatten) as GearReservation[];
   return { rows: rows.slice(0, limit), hasMore: rows.length > limit };
+}
+
+/**
+ * Admin "Per material": every reservation of one item, open and finished, newest first (pickup
+ * date), `limit` at a time from `offset`: who had it, and when, if the gear comes back damaged.
+ */
+export function listItemReservations({
+  itemId,
+  offset,
+  limit,
+}: {
+  itemId: string;
+  offset: number;
+  limit: number;
+}): Promise<HistoryPage> {
+  return listReservationHistory({ offset, limit, itemId, statuses: [...OPEN_STATUSES, ...CLOSED_STATUSES] });
 }
 
 /** The day before a 'YYYY-MM-DD' day. */
