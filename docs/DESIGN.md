@@ -135,7 +135,8 @@ Type scale:
 ### Site chrome (`src/public/`)
 
 - `SiteHeader` / `PublicHeader` — paper header, logo + wordmark, nav with mustard underline
-  on the active page, language radios, account and CTA. Below `HEADER_ONE_ROW` the nav gets
+  on the active page, language radios, account (Entrar, or a 36 px round avatar linking to the
+  profile once signed in: photo, or initials in paper on ink) and CTA. Below `HEADER_ONE_ROW` the nav gets
   its own full-width row. Routes get it via `headerOptionsFor` in `src/app/_layout.tsx`.
   Nav items come from `navItems(role, t, withAnchors)`: add new sections there.
 - `SiteFooter` — ink footer (`full` on home, `compact` elsewhere).

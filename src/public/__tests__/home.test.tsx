@@ -101,10 +101,10 @@ describe('public home (ca)', () => {
     expect(screen.getByRole('button', { name: 'Entrar' })).toBeTruthy();
   });
 
-  it('shows the profile button when logged in', async () => {
-    mockedUseAuth.mockReturnValue({ role: 'member', profile: { full_name: 'Ada' }, session: {} });
+  it('shows the profile avatar when logged in', async () => {
+    mockedUseAuth.mockReturnValue({ role: 'member', profile: { full_name: 'Ada', avatar_path: null }, session: {} });
     await render(<PublicHeader />);
-    expect(screen.getByRole('button', { name: 'Perfil' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Perfil · Ada' })).toBeTruthy();
   });
 });
 

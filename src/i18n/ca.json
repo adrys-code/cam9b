@@ -25,6 +25,7 @@
     "instagram": "Instagram",
     "login": "Entrar",
     "profile": "Perfil",
+    "profileOf": "Perfil · {{name}}",
     "membership": "Fer-me soci",
     "admin": "Admin",
     "logout": "Tancar sessió",
