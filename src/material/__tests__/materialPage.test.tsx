@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import { router } from 'expo-router';
 
 import MaterialPage from '@/app/material';
@@ -148,6 +148,22 @@ it('shows the inventory to a member', async () => {
   expect(screen.queryByText('Total: 3')).toBeNull();
   expect(mocked.getAvailability).toHaveBeenCalledTimes(1);
   expect(mocked.getAvailability).toHaveBeenCalledWith('2026-12-14', '2026-12-14');
+});
+
+it('offers the club categories as filter pills, in order, and filters by them', async () => {
+  auth('member');
+  mocked.listItems.mockResolvedValue([rope, { ...rope, id: 'i2', name: 'Samarreta M', category: 'tshirts', notes: '' }]);
+  await render(<MaterialPage />);
+  await screen.findByText('Samarreta M');
+  const group = screen.getByLabelText('Categoria');
+  const pills = within(group).getAllByRole('radio').map((r) => r.props.accessibilityLabel);
+  expect(pills).toEqual(['Tot', 'Escalada', 'Excursionisme', 'Neu', 'Samarretes', 'Material per equipar', 'Altres']);
+  // Old categories are not offered, but their items still show the old label.
+  expect(within(group).queryByRole('radio', { name: 'Cordes' })).toBeNull();
+  expect(screen.getAllByText('Cordes').length).toBeGreaterThan(0);
+  await fireEvent.press(within(group).getByRole('radio', { name: 'Samarretes' }));
+  expect(screen.getByText('Samarreta M')).toBeTruthy();
+  expect(screen.queryByText('Corda 60 m')).toBeNull();
 });
 
 it('shows each item as a card: placeholder photo, stock chip and a disabled pill until there are dates', async () => {

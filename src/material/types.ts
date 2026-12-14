@@ -21,7 +21,17 @@ export type GearReservation = Omit<ReservationRow, 'notified_reserved_at' | 'not
   member_avatar_path: string | null;
 };
 
-export const CATEGORIES: GearCategory[] = ['rope', 'hardware', 'protection', 'snow', 'camping', 'other'];
+/** The club's categories, in display order: the only ones offered in the item form and the filter pills. */
+export const CATEGORIES: GearCategory[] = ['climbing', 'hiking', 'snow', 'tshirts', 'bolting', 'other'];
+
+/**
+ * Categories from before the club's own list: still valid in the database (old items keep them and
+ * still show their label) but no longer offered.
+ */
+export const LEGACY_CATEGORIES: GearCategory[] = ['rope', 'hardware', 'protection', 'camping'];
+
+/** Every value of the enum: current categories first, then the legacy ones. */
+export const ALL_CATEGORIES: GearCategory[] = [...CATEGORIES, ...LEGACY_CATEGORIES];
 
 /** Statuses in which a reservation still holds its units. */
 export const OPEN_STATUSES: GearStatus[] = ['reserved', 'picked_up'];

@@ -654,6 +654,10 @@
       "catalogKeyTaken": "Aquest element del catàleg ja està enllaçat a un altre article."
     },
     "categories": {
+      "climbing": "Escalada",
+      "hiking": "Excursionisme",
+      "tshirts": "Samarretes",
+      "bolting": "Material per equipar",
       "rope": "Cordes",
       "hardware": "Ferralla (mosquetons, cintes…)",
       "protection": "Protecció",
