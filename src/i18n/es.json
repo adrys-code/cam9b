@@ -97,6 +97,32 @@
     "alreadyMember": "Ya eres socio del club.",
     "errors": {
       "alreadyPending": "Ya tienes una solicitud pendiente."
+    },
+    "fees": {
+      "title": "Cuota {{year}}",
+      "titleAmount": "Cuota {{year}} ({{amount}})",
+      "paid": "pagada",
+      "paidOn": "pagada ({{date}})",
+      "pending": "pendiente",
+      "markPaid": "Marcar pagada",
+      "unmark": "Desmarcar",
+      "year": "Año",
+      "onlyPending": "Solo pendientes",
+      "count": "{{paid}} de {{total}} pagadas",
+      "noAmount": "sin importe",
+      "amount": "Importe (€)",
+      "editAmount": "Cambiar el importe",
+      "saveAmount": "Guardar el importe",
+      "openYear": "Abrir {{year}}",
+      "paidOnLabel": "Fecha de pago (AAAA-MM-DD)",
+      "note": "Nota (opcional)",
+      "savePayment": "Guardar el pago",
+      "noMembers": "No hay socios para mostrar.",
+      "errors": {
+        "notMember": "Esta persona no es socia.",
+        "date": "Escribe una fecha válida (AAAA-MM-DD).",
+        "amount": "Escribe un importe válido en euros."
+      }
     }
   },
   "admin": {

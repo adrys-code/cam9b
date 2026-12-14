@@ -179,6 +179,58 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"membership_fee_years": {
+                  Row: {
+                    "amount_cents": number,"created_at": string,"year": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount_cents": number,"created_at"?: string,"year": number
+                  }
+                  Update: {
+                    "amount_cents"?: number,"created_at"?: string,"year"?: number
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"membership_fees": {
+                  Row: {
+                    "created_at": string,"note": string,"paid_on": string,"recorded_by": string | null,"user_id": string,"year": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"note"?: string,"paid_on": string,"recorded_by"?: string | null,"user_id": string,"year": number
+                  }
+                  Update: {
+                    "created_at"?: string,"note"?: string,"paid_on"?: string,"recorded_by"?: string | null,"user_id"?: string,"year"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "membership_fees_recorded_by_fkey"
+      columns: ["recorded_by"]
+isOneToOne: false
+      referencedRelation: "member_directory"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "membership_fees_recorded_by_fkey"
+      columns: ["recorded_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "membership_fees_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "member_directory"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "membership_fees_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"membership_requests": {
                   Row: {
                     "created_at": string,"decided_at": string | null,"decided_by": string | null,"full_name": string,"id": string,"is_federated": boolean,"motivation": string,"phone": string,"status": Database["public"]['Enums']["request_status"],"user_id": string
@@ -283,7 +335,12 @@ isOneToOne: false
                 }
           }
           Functions: {
-            "approve_membership":
+            "admin_member_list":
+{ Args: { "p_year": number }; Returns: {
+              "avatar_path": string,"email": string,"fee_note": string,"fee_paid_on": string,"full_name": string,"id": string,"is_federated": boolean,"licence_expires_on": string,"phone": string,"role": Database["public"]['Enums']["app_role"]
+            }[]
+                           },
+"approve_membership":
 { Args: { "request_id": string }; Returns: undefined
                            },
 "assert_admin":
@@ -404,6 +461,12 @@ isOneToOne: false
                            },
 "set_admin":
 { Args: { "user_id": string,"value": boolean }; Returns: undefined
+                           },
+"set_fee":
+{ Args: { "p_note"?: string,"p_paid": boolean,"p_paid_on"?: string,"p_user": string,"p_year": number }; Returns: undefined
+                           },
+"set_fee_year":
+{ Args: { "p_amount_cents": number,"p_year": number }; Returns: undefined
                            }
           }
           Enums: {

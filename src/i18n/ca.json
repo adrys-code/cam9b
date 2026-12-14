@@ -97,6 +97,32 @@
     "alreadyMember": "Ja ets soci del club.",
     "errors": {
       "alreadyPending": "Ja tens una sol·licitud pendent."
+    },
+    "fees": {
+      "title": "Quota {{year}}",
+      "titleAmount": "Quota {{year}} ({{amount}})",
+      "paid": "pagada",
+      "paidOn": "pagada ({{date}})",
+      "pending": "pendent",
+      "markPaid": "Marcar pagada",
+      "unmark": "Desmarcar",
+      "year": "Any",
+      "onlyPending": "Només pendents",
+      "count": "{{paid}} de {{total}} pagades",
+      "noAmount": "sense import",
+      "amount": "Import (€)",
+      "editAmount": "Canvia l'import",
+      "saveAmount": "Desa l'import",
+      "openYear": "Obrir {{year}}",
+      "paidOnLabel": "Data de pagament (AAAA-MM-DD)",
+      "note": "Nota (opcional)",
+      "savePayment": "Desa el pagament",
+      "noMembers": "No hi ha socis per mostrar.",
+      "errors": {
+        "notMember": "Aquesta persona no és sòcia.",
+        "date": "Escriu una data vàlida (AAAA-MM-DD).",
+        "amount": "Escriu un import vàlid en euros."
+      }
     }
   },
   "admin": {

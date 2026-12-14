@@ -1,0 +1,154 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+
+import MembersScreen from '@/app/admin/members';
+import { useAuth } from '@/auth/AuthProvider';
+import { initI18n } from '@/i18n';
+import { removeMember, setAdmin } from '@/membership/api';
+import { listFeeYears, listMembersWithFees, setFee, setFeeYear, type MemberWithFee } from '@/membership/fees';
+
+jest.mock('@/lib/supabase', () => ({ supabase: {} }));
+jest.mock('@/auth/AuthProvider', () => ({ useAuth: jest.fn() }));
+jest.mock('@/events/useNowYear', () => ({ useNowYear: () => 2026 }));
+jest.mock('@/membership/api', () => ({
+  ...jest.requireActual('@/membership/api'),
+  removeMember: jest.fn(),
+  setAdmin: jest.fn(),
+}));
+jest.mock('@/membership/fees', () => ({
+  ...jest.requireActual('@/membership/fees'),
+  listMembersWithFees: jest.fn(),
+  listFeeYears: jest.fn(),
+  setFee: jest.fn(),
+  setFeeYear: jest.fn(),
+}));
+
+const mockedList = listMembersWithFees as jest.Mock;
+const mockedYears = listFeeYears as jest.Mock;
+
+function member(over: Partial<MemberWithFee>): MemberWithFee {
+  return {
+    id: 'u1',
+    full_name: 'Anna Sòcia',
+    email: 'anna@test.cat',
+    phone: '600111222',
+    avatar_path: null,
+    is_federated: true,
+    licence_expires_on: '2026-12-31',
+    role: 'member',
+    fee_paid_on: null,
+    fee_note: null,
+    ...over,
+  };
+}
+
+const anna = member({ fee_paid_on: '2026-01-10', fee_note: 'Bizum' });
+const bernat = member({ id: 'u2', full_name: 'Bernat Soci', email: 'bernat@test.cat', phone: null, is_federated: false, licence_expires_on: null });
+
+beforeAll(() => initI18n('ca'));
+beforeEach(() => {
+  jest.clearAllMocks();
+  (useAuth as jest.Mock).mockReturnValue({ profile: { id: 'admin' }, refreshProfile: jest.fn() });
+  mockedList.mockResolvedValue([anna, bernat]);
+  mockedYears.mockResolvedValue([{ year: 2026, amountCents: 4000 }]);
+  (setFee as jest.Mock).mockResolvedValue(undefined);
+  (setFeeYear as jest.Mock).mockResolvedValue(undefined);
+  (setAdmin as jest.Mock).mockResolvedValue(undefined);
+  (removeMember as jest.Mock).mockResolvedValue(undefined);
+});
+
+it('shows each member with email, phone and the fee of the current year', async () => {
+  await render(<MembersScreen />);
+  expect(await screen.findByText('anna@test.cat · 600111222')).toBeTruthy();
+  expect(screen.getByText('bernat@test.cat · —')).toBeTruthy();
+  expect(screen.getByText('Quota 2026: pagada (2026-01-10)')).toBeTruthy();
+  expect(screen.getByText('Quota 2026: pendent')).toBeTruthy();
+  expect(screen.getByText('1 de 2 pagades')).toBeTruthy();
+  expect(screen.getByText('Quota 2026: 40 €')).toBeTruthy();
+  expect(mockedList).toHaveBeenCalledWith(2026);
+});
+
+it('keeps the role actions', async () => {
+  await render(<MembersScreen />);
+  await screen.findByText('Anna Sòcia');
+  await fireEvent.press(screen.getAllByRole('button', { name: 'Fer admin' })[0]);
+  await waitFor(() => expect(setAdmin).toHaveBeenCalledWith('u1', true));
+});
+
+it('queries the chosen year', async () => {
+  mockedYears.mockResolvedValue([
+    { year: 2025, amountCents: 3500 },
+    { year: 2026, amountCents: 4000 },
+  ]);
+  await render(<MembersScreen />);
+  await screen.findByText('Anna Sòcia');
+  await fireEvent.press(screen.getByRole('radio', { name: '2025' }));
+  await waitFor(() => expect(mockedList).toHaveBeenLastCalledWith(2025));
+  expect(await screen.findByText('Quota 2025: 35 €')).toBeTruthy();
+});
+
+it('opens next year by setting its amount', async () => {
+  await render(<MembersScreen />);
+  await screen.findByText('Anna Sòcia');
+  await fireEvent.press(screen.getByRole('button', { name: 'Obrir 2027' }));
+  await waitFor(() => expect(mockedList).toHaveBeenLastCalledWith(2027));
+  await fireEvent.changeText(screen.getByLabelText('Import (€)'), '45');
+  await fireEvent.press(screen.getByRole('button', { name: "Desa l'import" }));
+  await waitFor(() => expect(setFeeYear).toHaveBeenCalledWith(2027, 4500));
+});
+
+it('rejects an invalid amount', async () => {
+  await render(<MembersScreen />);
+  await screen.findByText('Anna Sòcia');
+  await fireEvent.press(screen.getByRole('button', { name: "Canvia l'import" }));
+  await fireEvent.changeText(screen.getByLabelText('Import (€)'), 'molt');
+  await fireEvent.press(screen.getByRole('button', { name: "Desa l'import" }));
+  expect(await screen.findByText('Escriu un import vàlid en euros.')).toBeTruthy();
+  expect(setFeeYear).not.toHaveBeenCalled();
+});
+
+it('filters to pending members only', async () => {
+  await render(<MembersScreen />);
+  await screen.findByText('Anna Sòcia');
+  await fireEvent(screen.getByLabelText('Només pendents'), 'valueChange', true);
+  expect(screen.queryByText('Anna Sòcia')).toBeNull();
+  expect(screen.getByText('Bernat Soci')).toBeTruthy();
+  expect(screen.getByText('1 de 2 pagades')).toBeTruthy();
+});
+
+it('says so when nobody is pending', async () => {
+  mockedList.mockResolvedValue([anna]);
+  await render(<MembersScreen />);
+  await screen.findByText('Anna Sòcia');
+  await fireEvent(screen.getByLabelText('Només pendents'), 'valueChange', true);
+  expect(screen.getByText('No hi ha socis per mostrar.')).toBeTruthy();
+});
+
+it('marks a fee as paid with date and note', async () => {
+  await render(<MembersScreen />);
+  await screen.findByText('Bernat Soci');
+  await fireEvent.press(screen.getByRole('button', { name: 'Marcar pagada' }));
+  const date = screen.getByLabelText('Data de pagament (AAAA-MM-DD)');
+  expect(date.props.value).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  await fireEvent.changeText(date, '2026-03-02');
+  await fireEvent.changeText(screen.getByLabelText('Nota (opcional)'), 'Efectiu');
+  await fireEvent.press(screen.getByRole('button', { name: 'Desa el pagament' }));
+  await waitFor(() => expect(setFee).toHaveBeenCalledWith('u2', 2026, true, { paidOn: '2026-03-02', note: 'Efectiu' }));
+  expect(mockedList).toHaveBeenCalledTimes(2);
+});
+
+it('rejects an invalid payment date', async () => {
+  await render(<MembersScreen />);
+  await screen.findByText('Bernat Soci');
+  await fireEvent.press(screen.getByRole('button', { name: 'Marcar pagada' }));
+  await fireEvent.changeText(screen.getByLabelText('Data de pagament (AAAA-MM-DD)'), '2/3/26');
+  await fireEvent.press(screen.getByRole('button', { name: 'Desa el pagament' }));
+  expect(await screen.findByText('Escriu una data vàlida (AAAA-MM-DD).')).toBeTruthy();
+  expect(setFee).not.toHaveBeenCalled();
+});
+
+it('unmarks a paid fee', async () => {
+  await render(<MembersScreen />);
+  await screen.findByText('Anna Sòcia');
+  await fireEvent.press(screen.getByRole('button', { name: 'Desmarcar' }));
+  await waitFor(() => expect(setFee).toHaveBeenCalledWith('u1', 2026, false));
+});
