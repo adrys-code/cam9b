@@ -45,7 +45,7 @@ async function requireUserId(): Promise<string> {
 
 /** Every readable column: the minutes are members-only and come from event_minutes(). */
 // prettier-ignore
-export const EVENT_COLUMNS = 'id, type, title, description, cover_path, starts_at, ends_at, location, destination, meeting_point, gear, difficulty, max_places, discipline, is_public, created_by, created_at, updated_at, distance_km, elevation_gain_m, duration_text, level_notes, itinerary, price_member, price_guest, transport, guide, location_lat, location_lng, meeting_lat, meeting_lng, destination_lat, destination_lng, track_url, track_path';
+export const EVENT_COLUMNS = 'id, type, title, description, cover_path, cover_focus, starts_at, ends_at, location, destination, meeting_point, gear, difficulty, max_places, discipline, is_public, created_by, created_at, updated_at, distance_km, elevation_gain_m, duration_text, level_notes, itinerary, price_member, price_guest, transport, guide, location_lat, location_lng, meeting_lat, meeting_lng, destination_lat, destination_lng, track_url, track_path';
 const NO_MINUTES = { minutes_text: null, minutes_path: null } as const;
 
 export async function listEvents(from: Date, to: Date): Promise<EventRow[]> {

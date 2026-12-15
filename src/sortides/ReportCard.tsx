@@ -21,6 +21,7 @@ export function ReportCard({ report, aspect, titleSize }: { report: ReportSummar
       href={`/sortides/${report.eventId}`}
       title={report.title}
       image={report.cover}
+      focus={report.coverFocus}
       badge={shortDate(report.startsAt, lang, nowYear)}
       eyebrow={eyebrow}
       aspect={aspect}

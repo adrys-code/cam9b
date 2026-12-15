@@ -2,16 +2,20 @@ import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { listEvents, listPast, listUpcoming } from '@/events/api';
-import { madridToUtc, utcToMadridParts } from '@/events/dates';
+import { coverUrl, listEvents, listPast, listUpcoming } from '@/events/api';
+import { focusFor } from '@/events/coverFocus';
+import { madridToUtc, shortDate, utcToMadridParts } from '@/events/dates';
 import { EventCard } from '@/events/EventCard';
 import { MonthGroups } from '@/events/MonthGroups';
 import { buildMonthGrid, monthStart, shiftMonth } from '@/events/monthGrid';
 import { chipKindFor } from '@/events/presentation';
 import { isOuting, type EventRow } from '@/events/types';
+import { useNowYear } from '@/events/useNowYear';
 import { useLoader } from '@/lib/useLoader';
 import { useNow } from '@/lib/useNow';
 import { useViewportWidth } from '@/public/useWide';
+import { listReports } from '@/sortides/api';
+import { ReportCard, sortNewestFirst } from '@/sortides/ReportCard';
 import { clamp, colors, fonts, radius } from '@/theme/tokens';
 import { ButtonLink } from '@/ui/ButtonLink';
 import { SegmentedChoice } from '@/ui/Choice';
@@ -19,8 +23,9 @@ import { chipStyle } from '@/ui/Chip';
 import { Headline } from '@/ui/Headline';
 import { PageHeader } from '@/ui/PageTop';
 import { MonoLabel } from '@/ui/MonoLabel';
+import { PhotoCard } from '@/ui/PhotoCard';
 import { Page } from '@/ui/Screen';
-import { SectionContainer } from '@/ui/Section';
+import { Cell, Grid, SectionContainer } from '@/ui/Section';
 
 type Filter = 'all' | 'outings' | 'meetings' | 'events';
 type View_ = 'list' | 'month';
@@ -31,6 +36,10 @@ const fetchUpcoming = () => listUpcoming(UPCOMING_LIMIT);
 const PAST_LIMIT = 20;
 const MAX_CHIPS = 2;
 const fetchPast = () => listPast(PAST_LIMIT);
+/** How many past outings and events the archive sections at the bottom show. */
+const ARCHIVE_COUNT = 3;
+const fetchOutingReports = () => listReports({ kind: 'outings' });
+const fetchEventReports = () => listReports({ kind: 'events' });
 
 // Month-cell chips: same colours as everywhere (sortida ink, esdeveniment mustard, reunió outline).
 function cellChip(e: EventRow) {
@@ -94,6 +103,9 @@ export default function CalendarScreen() {
 
   const { data: upcoming } = useLoader(fetchUpcoming);
   const { data: pastEvents } = useLoader(fetchPast);
+  const { data: outingReports } = useLoader(fetchOutingReports);
+  const { data: eventReports } = useLoader(fetchEventReports);
+  const nowYear = useNowYear();
   const monthKey = month ? monthStart(month.year, month.month0) : null;
   const fetchMonthEvents = useCallback((): Promise<EventRow[]> => {
     if (!monthKey) return Promise.resolve([]);
@@ -132,6 +144,16 @@ export default function CalendarScreen() {
   const cellHeight = width >= 900 ? 128 : 84;
   const weeks = month ? buildMonthGrid(month.year, month.month0) : [];
   const bottomPad = clamp(80, 10, 140, width);
+  // The archive at the bottom of the month view: the newest outings with a crònica, and the club's
+  // past events. The list view already ends with every past activity («Anteriors»), so not there.
+  const showArchive = view === 'month';
+  const lastOutings = showArchive ? sortNewestFirst(outingReports ?? []).slice(0, ARCHIVE_COUNT) : [];
+  const lastEvents = showArchive ? (pastEvents ?? []).filter((e) => !isOuting(e.type)).slice(0, ARCHIVE_COUNT) : [];
+  const eventReportOf = new Map((eventReports ?? []).map((r) => [r.eventId, r]));
+  const archivePad = { paddingVertical: clamp(56, 7, 104, width), gap: 32 };
+  const archiveHead = { flexDirection: 'row' as const, justifyContent: 'space-between' as const, alignItems: 'flex-end' as const, flexWrap: 'wrap' as const, gap: 24 };
+  const gridGap = clamp(16, 2, 24, width);
+  const gridRowGap = clamp(24, 3, 40, width);
 
   return (
     <Page stickyHeaderIndices={[1]}>
@@ -243,18 +265,55 @@ export default function CalendarScreen() {
         ) : null}
       </SectionContainer>
 
-      <SectionContainer style={{ backgroundColor: colors.ink }} innerStyle={{ paddingVertical: clamp(56, 7, 96, width), flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: 32 }}>
-        <Headline line1={t('sortides.archiveTitle')} line2={t('sortides.archiveTitleAccent')} tone="ink" size="band" />
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, flexShrink: 1, maxWidth: '100%' }}>
-          <ButtonLink href="/sortides" label={t('sortides.archiveLink')} variant="paper" />
-          <ButtonLink href="/esdeveniments" label={t('esdeveniments.archiveLink')} variant="outlineLight" />
-        </View>
-      </SectionContainer>
+      {lastOutings.length > 0 ? (
+        <SectionContainer style={styles.archive} innerStyle={archivePad}>
+          <View style={archiveHead}>
+            <Headline line1={t('events.calendar.outingsTitle')} line2={t('events.calendar.outingsTitleAccent')} size="band" />
+            <ButtonLink href="/sortides" label={t('sortides.archiveLink')} variant="outline" />
+          </View>
+          <Grid gap={gridGap} rowGap={gridRowGap}>
+            {lastOutings.map((r) => (
+              <Cell key={r.eventId} basis={300} style={{ maxWidth: 440 }}>
+                <ReportCard report={r} aspect={4 / 3} titleSize={24} />
+              </Cell>
+            ))}
+          </Grid>
+        </SectionContainer>
+      ) : null}
+
+      {lastEvents.length > 0 ? (
+        <SectionContainer style={styles.archive} innerStyle={archivePad}>
+          <View style={archiveHead}>
+            <Headline line1={t('events.calendar.eventsTitle')} line2={t('events.calendar.eventsTitleAccent')} size="band" />
+            <ButtonLink href="/esdeveniments" label={t('esdeveniments.archiveLink')} variant="outline" />
+          </View>
+          <Grid gap={gridGap} rowGap={gridRowGap}>
+            {lastEvents.map((e) => {
+              const report = eventReportOf.get(e.id);
+              return (
+                <Cell key={e.id} basis={300} style={{ maxWidth: 440 }}>
+                  <PhotoCard
+                    href={report ? `/sortides/${e.id}` : `/events/${e.id}`}
+                    title={e.title}
+                    image={report?.cover ?? coverUrl(e.cover_path)}
+                    focus={report ? report.coverFocus : focusFor(e.cover_focus, e.cover_path)}
+                    badge={shortDate(e.starts_at, lang, nowYear)}
+                    eyebrow={t(`events.types.${e.type}`)}
+                    aspect={4 / 3}
+                    titleSize={24}
+                  />
+                </Cell>
+              );
+            })}
+          </Grid>
+        </SectionContainer>
+      ) : null}
     </Page>
   );
 }
 
 const styles = StyleSheet.create({
+  archive: { borderTopWidth: 1, borderTopColor: colors.ink },
   filterBar: { backgroundColor: colors.paper, borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.ink },
   filterInner: { paddingVertical: 12, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 16 },
   empty: { fontFamily: fonts.serifItalic, fontSize: 36, lineHeight: 42, color: colors.ink, paddingVertical: 56 },

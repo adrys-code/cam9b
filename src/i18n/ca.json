@@ -273,6 +273,14 @@
     ]
   },
   "events": {
+    "focus": {
+      "title": "Enquadre de la portada",
+      "hint": "Toca o arrossega el punt sobre el que és important (les cares, el cim): les retallades de la capçalera i de les targetes el mantindran a la vista.",
+      "picker": "Punt important de la foto",
+      "previewHero": "Capçalera",
+      "previewCard": "Targeta",
+      "reset": "Torna al centre"
+    },
     "errors": {
       "notAllowed": "No pots apuntar-te a aquest esdeveniment.",
       "closed": "Les inscripcions estan tancades.",
@@ -298,6 +306,10 @@
     },
     "calendar": {
       "title": "Calendari",
+      "outingsTitle": "Sortides",
+      "outingsTitleAccent": "que hem fet",
+      "eventsTitle": "Esdeveniments",
+      "eventsTitleAccent": "que hem fet",
       "create": "+ Crear",
       "filterLabel": "Tipus",
       "viewLabel": "Vista",
@@ -804,6 +816,10 @@
       "confirm": "Confirmar reserva"
     },
     "reserved": "Reserva feta! La trobaràs a «Les meves reserves».",
+    "sections": {
+      "label": "Seccions del material",
+      "reserve": "Reservar material"
+    },
     "mine": {
       "title": "Les meves reserves",
       "empty": "Encara no tens cap reserva.",
@@ -823,7 +839,8 @@
       "incidentHint": "Explica si s'ha fet malbé o falta alguna cosa.",
       "confirmReturn": "Confirmar retorn",
       "incidentSaved": "Incidència: {{text}}"
-    }
+    },
+    "selectedLabel": "Data seleccionada"
   },
   "place": {
     "pin": "Marcar al mapa",
@@ -875,6 +892,7 @@
       "Sortida al Pirineu",
       "Sortida a la neu",
       "Sortida amb raquetes"
-    ]
+    ],
+    "titleAccent": "gent de muntanya de Nou Barris"
   }
 }

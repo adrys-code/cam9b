@@ -18,6 +18,7 @@ import { TextLink } from '@/ui/TextLink';
 import { Lead } from '@/ui/Text';
 
 import { coverUrl } from './api';
+import { focusFor } from './coverFocus';
 import { dayParts, formatEventDate, shortDate, timeRange, utcToMadridParts } from './dates';
 import { EventCard } from './EventCard';
 import { catalogKeyOf, gearLabel, sortGearByLabel } from './gearCatalog';
@@ -111,6 +112,7 @@ export function OutingDetail({
     <>
       <PageHero
         image={coverUrl(event.cover_path)}
+        focus={focusFor(event.cover_focus, event.cover_path)}
         title={{ line1: titleA, line2: titleB || undefined }}
         top={
           <View style={styles.heroTop}>
@@ -214,6 +216,7 @@ export function OutingDetail({
                   href={`/events/${e.id}`}
                   title={e.title}
                   image={coverUrl(e.cover_path)}
+                  focus={focusFor(e.cover_focus, e.cover_path)}
                   badge={shortDate(e.starts_at, lang, nowYear)}
                   eyebrow={[e.discipline ? t(`events.page.disciplines.${e.discipline}`, { defaultValue: e.discipline }) : t(`events.types.${e.type}`), placeOf(e)].filter(Boolean).join(' · ')}
                   aspect={4 / 3}

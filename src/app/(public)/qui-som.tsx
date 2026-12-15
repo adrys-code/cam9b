@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useAuth } from '@/auth/AuthProvider';
 import { ABOUT_PHOTOS } from '@/public/sitePhotos';
@@ -10,6 +11,7 @@ import { Button } from '@/ui/Button';
 import { ButtonLink } from '@/ui/ButtonLink';
 import { Headline } from '@/ui/Headline';
 import { PageHeader } from '@/ui/PageTop';
+import { PhotoLightbox } from '@/ui/PhotoLightbox';
 import { Page } from '@/ui/Screen';
 import { Cell, Grid, SectionContainer } from '@/ui/Section';
 
@@ -24,17 +26,18 @@ export default function QuiSomScreen() {
   const items = t('aboutPage.do', { returnObjects: true }) as Item[];
   const alts = t('aboutPage.photos', { returnObjects: true }) as string[];
   const gap = clamp(16, 2, 24, width);
+  const [enlarged, setEnlarged] = useState<string | null>(null);
 
   return (
     <Page>
-      <PageHeader eyebrow={t('aboutPage.eyebrow')} title={{ line1: t('aboutPage.title') }} />
+      <PageHeader eyebrow={t('aboutPage.eyebrow')} title={{ line1: t('aboutPage.title'), line2: t('aboutPage.titleAccent') }} />
 
-      <SectionContainer innerStyle={{ paddingBottom: clamp(80, 10, 140, width) }}>
+      <SectionContainer style={styles.ruleTop} innerStyle={{ paddingVertical: clamp(80, 10, 140, width) }}>
         <Grid gap={56} rowGap={32} style={{ alignItems: 'flex-start' }}>
           <Cell basis={300}>
-            <View style={styles.sidePhoto}>
-              <Image source={{ uri: ABOUT_PHOTOS[1] }} style={styles.fill} resizeMode="cover" accessibilityLabel={alts[1]} />
-            </View>
+            <Pressable style={styles.sidePhoto} onPress={() => setEnlarged(ABOUT_PHOTOS[1])} accessibilityRole="imagebutton" accessibilityLabel={alts[1]}>
+              <Image source={{ uri: ABOUT_PHOTOS[1] }} style={styles.fill} resizeMode="cover" />
+            </Pressable>
           </Cell>
           <Cell basis={300} span={2} style={{ gap: 28 }}>
             <Headline line1={t('public.aboutTitle')} line2={t('public.aboutTitleAccent')} />
@@ -87,13 +90,15 @@ export default function QuiSomScreen() {
         <Grid gap={gap} rowGap={gap}>
           {ABOUT_PHOTOS.map((uri, i) => (
             <Cell key={uri} basis={300}>
-              <View style={styles.tile} testID={`qui-som-photo-${i}`}>
-                <Image source={{ uri }} style={styles.fill} resizeMode="cover" accessibilityLabel={alts[i]} />
-              </View>
+              <Pressable style={styles.tile} testID={`qui-som-photo-${i}`} onPress={() => setEnlarged(uri)} accessibilityRole="imagebutton" accessibilityLabel={alts[i]}>
+                <Image source={{ uri }} style={styles.fill} resizeMode="cover" />
+              </Pressable>
             </Cell>
           ))}
         </Grid>
       </SectionContainer>
+
+      <PhotoLightbox uri={enlarged} onClose={() => setEnlarged(null)} />
     </Page>
   );
 }

@@ -15,6 +15,7 @@ export const NO_OUTING_DETAILS = {
 
 /** Map pin and track columns of an event row that has none set: spread into test fixtures. */
 export const NO_PLACES = {
+  cover_focus: null,
   location_lat: null,
   location_lng: null,
   meeting_lat: null,

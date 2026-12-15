@@ -10,6 +10,7 @@ import { toEventInsert, type EventFormValues } from '@/events/schema';
 import { saveTrack } from '@/events/trackApi';
 import { Screen } from '@/ui/Screen';
 import { Title } from '@/ui/Text';
+import type { FocusPoint } from '@/events/coverFocus';
 
 export default function NewEventScreen() {
   const { t } = useTranslation();
@@ -19,9 +20,10 @@ export default function NewEventScreen() {
   if (!allowed || !session) return null;
   const userId = session.user.id;
 
-  const onSubmit = async (values: EventFormValues, coverUri: string | null) => {
+  const onSubmit = async (values: EventFormValues, coverUri: string | null, focus: FocusPoint | null) => {
     const cover_path = coverUri ? await uploadEventCover(userId, coverUri) : null;
-    const id = await createEvent({ ...toEventInsert(values), cover_path });
+    const cover_focus = cover_path && focus ? { path: cover_path, ...focus } : null;
+    const id = await createEvent({ ...toEventInsert(values), cover_path, cover_focus });
     await saveTrack(id, values, null);
     router.replace(`/events/${id}` as Href);
   };

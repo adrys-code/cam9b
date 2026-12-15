@@ -52,9 +52,10 @@ describe('public home (ca)', () => {
     expect(screen.getByText(/Vine a una reunió informativa/)).toBeTruthy();
   });
 
-  it('separates the calendar from the about section with a rule', async () => {
+  it('separates the calendar from the about section with a rule as wide as the content, like «On som»', async () => {
     await render(<HomeScreen />);
-    expect(screen.getByTestId('calendar-preview')).toHaveStyle({ borderTopWidth: 1 });
+    expect(screen.getByTestId('calendar-preview')).not.toHaveStyle({ borderTopWidth: 1 });
+    expect(screen.getByTestId('calendar-preview-rule')).toHaveStyle({ borderTopWidth: 2, paddingTop: 32 });
   });
 
   it('links the about section to the Qui som page', async () => {

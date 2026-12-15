@@ -26,7 +26,7 @@ beforeEach(() => {
 it('tells who the club is, what it does and how to join', async () => {
   await render(<QuiSomScreen />);
   const headings = screen.getAllByRole('header').map((h) => h.props.accessibilityLabel ?? [h.props.children].flat().join(''));
-  expect(headings).toEqual(expect.arrayContaining(['Qui som', 'Què fem', 'Com unir-te']));
+  expect(headings).toEqual(expect.arrayContaining(['Qui som gent de muntanya de Nou Barris', 'Què fem', 'Com unir-te']));
   expect(screen.getByText(/Som un grup de veïns de Nou Barris/)).toBeTruthy();
 });
 
@@ -58,4 +58,17 @@ it('does not offer joining to a member', async () => {
   await render(<QuiSomScreen />);
   expect(screen.queryByText(/primera reunió informativa/)).toBeTruthy();
   expect(screen.queryAllByRole('button', { name: 'Vull ser soci' })).toHaveLength(0);
+});
+
+it('opens a photo big when tapped, and closes it', async () => {
+  await render(<QuiSomScreen />);
+  await fireEvent.press(screen.getAllByRole('imagebutton', { name: 'Paella a la Masia' }).at(-1)!);
+  expect(screen.getByTestId('photo-lightbox-image')).toHaveProp('source', { uri: '/fotos-club/paella-masia.jpg' });
+  await fireEvent.press(screen.getByRole('button', { name: 'Tanca' }));
+  expect(screen.queryByTestId('photo-lightbox-image')).toBeNull();
+});
+
+it('has a two-line header like the other pages', async () => {
+  await render(<QuiSomScreen />);
+  expect(screen.getByRole('header', { name: 'Qui som gent de muntanya de Nou Barris' })).toBeTruthy();
 });

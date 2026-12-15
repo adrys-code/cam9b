@@ -66,7 +66,7 @@ describe('event dates show the year only outside the current year', () => {
     expect(dateLines().filter((l) => l.includes('·')).some((l) => l.includes(String(thisYear)))).toBe(false);
   });
   it('ReportCard', async () => {
-    const report = { eventId: 'e1', title: 'Crònica', cover: null, type: 'official_outing' as const, discipline: null, photoCount: 0, excerpt: '', startsAt: inYear(thisYear - 1) };
+    const report = { eventId: 'e1', title: 'Crònica', cover: null, coverFocus: null, type: 'official_outing' as const, discipline: null, photoCount: 0, excerpt: '', startsAt: inYear(thisYear - 1) };
     await render(<ReportCard report={report} />);
     expect(screen.getByText(new RegExp(`${thisYear - 1}`))).toBeTruthy();
     await render(<ReportCard report={{ ...report, startsAt: inYear(thisYear) }} />);
