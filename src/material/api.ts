@@ -1,5 +1,6 @@
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 
+import { siteAsset } from '@/lib/siteAsset';
 import { supabase } from '@/lib/supabase';
 
 import { matches } from './search';
@@ -125,10 +126,10 @@ export async function uploadGearPhoto(userId: string, uri: string): Promise<stri
   return path;
 }
 
-/** Public URL of a gear photo. Absolute URLs and site paths are returned as they are. */
+/** Public URL of a gear photo. Absolute URLs pass; site paths (/seed/…) load from the website in the app. */
 export function gearPhotoUrl(path: string | null): string | null {
   if (!path) return null;
-  if (path.startsWith('/') || /^https?:\/\//.test(path)) return path;
+  if (path.startsWith('/') || /^https?:\/\//.test(path)) return siteAsset(path);
   return supabase.storage.from('gear-photos').getPublicUrl(path).data.publicUrl;
 }
 

@@ -5,6 +5,7 @@ import { Image } from 'expo-image';
 import { Image as RNImage, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useAuth } from '@/auth/AuthProvider';
+import { siteAsset } from '@/lib/siteAsset';
 import { ABOUT_PHOTOS } from '@/public/sitePhotos';
 import { useViewportWidth } from '@/public/useWide';
 import { clamp, colors, fonts, radius } from '@/theme/tokens';
@@ -137,10 +138,10 @@ export default function QuiSomScreen() {
             </View>
             <SectionPhotos c={c} style={{ maxWidth: 520, marginBottom: 32 }} />
             <Grid gap={gap} rowGap={gap}>
-              {ABOUT_PHOTOS.map((uri, i) => (
-                <Cell key={uri} basis={300}>
-                  <Pressable style={styles.tile} testID={`qui-som-photo-${i}`} onPress={() => setEnlarged(uri)} accessibilityRole="imagebutton" accessibilityLabel={alts[i]}>
-                    <RNImage source={{ uri }} style={styles.fill} resizeMode="cover" />
+              {ABOUT_PHOTOS.map((path, i) => (
+                <Cell key={path} basis={300}>
+                  <Pressable style={styles.tile} testID={`qui-som-photo-${i}`} onPress={() => setEnlarged(siteAsset(path))} accessibilityRole="imagebutton" accessibilityLabel={alts[i]}>
+                    <RNImage testID={`qui-som-image-${i}`} source={{ uri: siteAsset(path) }} style={styles.fill} resizeMode="cover" />
                   </Pressable>
                 </Cell>
               ))}
