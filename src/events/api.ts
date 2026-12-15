@@ -1,5 +1,6 @@
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 
+import { siteAsset } from '@/lib/siteAsset';
 import { supabase } from '@/lib/supabase';
 
 import type { AdminMeeting } from './meetings';
@@ -245,7 +246,7 @@ export async function uploadEventCover(userId: string, uri: string): Promise<str
 /** Public URL of a cover. Absolute URLs and site paths (e.g. /seed/...) are returned as they are. */
 export function coverUrl(path: string | null): string | null {
   if (!path) return null;
-  if (path.startsWith('/') || /^https?:\/\//.test(path)) return path;
+  if (path.startsWith('/') || /^https?:\/\//.test(path)) return siteAsset(path);
   return supabase.storage.from('event-covers').getPublicUrl(path).data.publicUrl;
 }
 

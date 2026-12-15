@@ -1,3 +1,5 @@
+import { env } from '@/lib/env';
+
 import { photoUrl } from '../photos';
 
 jest.mock('@/lib/supabase', () => ({
@@ -13,8 +15,8 @@ jest.mock('@/lib/supabase', () => ({
 }));
 
 describe('photoUrl', () => {
-  it('returns site paths as they are (seed photos)', () => {
-    expect(photoUrl('/seed/x.jpg')).toBe('/seed/x.jpg');
+  it('points site paths (seed photos) at the website in the app', () => {
+    expect(photoUrl('/seed/x.jpg')).toBe(`${env.siteUrl}/seed/x.jpg`);
   });
 
   it('returns absolute URLs as they are', () => {

@@ -41,22 +41,25 @@ export function Hero() {
             focus={c.bgPhoto}
             tone={c.tone}
             title={{ line1: c.title, line2: c.accent || undefined }}
+            // Wide screens: the logo sits to the right of the headline. Phones drop it: the
+            // header right above already shows the logo, and a second one alone in the corner
+            // pushed the text down.
             decoration={
-              <Logo
-                size={logoSize}
-                onDark={onInk}
-                style={{ position: 'absolute', top: logoTop, right: gutter, opacity: 0.92, transform: [{ rotate: '-8deg' }] }}
-              />
+              wide ? (
+                <Logo
+                  testID="hero-logo"
+                  size={logoSize}
+                  onDark={onInk}
+                  style={{ position: 'absolute', top: logoTop, right: gutter, opacity: 0.92, transform: [{ rotate: '-8deg' }] }}
+                />
+              ) : undefined
             }
-            // On phones the headline spans the full width, so the content starts below the logo;
-            // on wide screens the logo sits to the right of the headline.
-            top={wide ? undefined : <View style={{ height: logoSize - 8 }} />}
             eyebrow={c.label ? <SectionLabel c={c} /> : undefined}
             aside={sidePhotos(c).length > 0 ? media : undefined}
           >
             <View style={[styles.bottom, { borderTopColor: onInk ? 'rgba(236,237,228,0.45)' : colors.hairline }]}>
               {c.paragraphs.length > 0 ? (
-                <View style={styles.textCol}>
+                <View testID="hero-text" style={styles.textCol}>
                   {c.paragraphs.map((p, i) => (
                     <Text key={i} style={[styles.text, { color: textColor(c.tone) }]}>
                       {p}
@@ -92,7 +95,8 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     paddingTop: 20,
   },
-  textCol: { gap: 12, maxWidth: 560 },
+  // flexShrink: in the wrapping row the column otherwise keeps its 560 max and runs off a phone.
+  textCol: { gap: 12, maxWidth: 560, flexShrink: 1 },
   text: { fontFamily: fonts.body, fontSize: 18, lineHeight: 27 },
   ctas: { flexDirection: 'row', gap: 12, flexWrap: 'wrap', flexShrink: 1, maxWidth: '100%' },
 });
