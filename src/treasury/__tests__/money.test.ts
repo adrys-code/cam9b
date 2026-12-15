@@ -1,4 +1,4 @@
-import { formatCents, parseEuros, signedCents } from '../money';
+import { centsToInput, formatCents, parseEuros, signedCents } from '../money';
 
 describe('formatCents', () => {
   it('always shows two decimals with a comma', () => {
@@ -63,5 +63,14 @@ describe('signedCents', () => {
   it('adds income and subtracts expenses', () => {
     expect(signedCents({ kind: 'income', amountCents: 500 })).toBe(500);
     expect(signedCents({ kind: 'expense', amountCents: 500 })).toBe(-500);
+  });
+});
+
+describe('centsToInput', () => {
+  it('writes an amount the way the form reads it back', () => {
+    expect(centsToInput(12050)).toBe('120,50');
+    expect(centsToInput(100000)).toBe('1000,00');
+    expect(centsToInput(-500)).toBe('-5,00');
+    for (const c of [1, 29, 115, 123456, -987]) expect(parseEuros(centsToInput(c), { allowNegative: true })).toBe(c);
   });
 });

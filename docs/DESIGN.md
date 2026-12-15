@@ -263,6 +263,22 @@ Type scale:
   their units show on days with no open load as a muted count in a dashed `muted` pill ("2 u.",
   "…: 2 u. ja retornades" for screen readers), never in the open/overdue count, and the day list
   adds them below the open ones in muted text with an outline "Retornat" `Chip`.
+- `/admin/treasury` (Tresoreria, `src/treasury/`) — one fiscal (calendar) year at a time, `?y=`, moved
+  with outline compact ← → buttons around the year in the display font (no pill per year), plus an
+  accent compact "Exportar PDF" (web). Sections (`SubTabs`, `?s=`): Resum (`resum`, default) and
+  Moviments (`moviments`). Resum: a `StatsStrip md` (Saldo inicial · Ingressos · Despeses · Saldo
+  actual, or Saldo final for past years); the first year's opening balance is edited in a `Card`,
+  later years say "Ve del saldo final del 2025"; category rows between `hairline` rules (name and
+  signed net, muted mono income/expense line); `MonthlyFlow`: one stacked row per month (mono month
+  name, an ink income bar and a mustard expense bar on `placeholder` tracks, `radius.pill`, scaled
+  to the busiest month, signed amounts in muted mono, the month-end balance on the right), so it
+  fits 360 px without a table. Moviments: "+ Nou moviment", an inline `SegmentedChoice` filter
+  (Tots/Ingressos/Despeses), rows newest first between `hairline` rules (mono date · category,
+  signed amount in condensed 22, concept, event/notes muted, "Últim canvi: …", then ghost "Veure
+  justificant", outline "Editar" and `danger` "Eliminar" with `confirm()`); editing replaces the
+  row with the `MovementForm` `Card`. Member-fee lines are automatic (no actions). Amounts are
+  formatted by `formatCents` ("1.234,56 €", "−1,50 €"). The PDF is a standalone print document
+  (`reportHtml`) opened in a new tab, coloured from the tokens and using the page's @font-face rules.
 - `/admin/material` sections (`SubTabs`, `?s=`): Calendari (`calendari`) · Reserves (`reserves`,
   the default: open reservations are what needs doing; the tab counts overdue returns) · Historial
   (`historial`) · Per material (`material`, `&item=<id>`) · Inventari (`inventari`). An unknown `s`
