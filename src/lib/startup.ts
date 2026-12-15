@@ -12,3 +12,11 @@ export function afterHydration(os: string, fn: () => void): void {
   if (idle) idle(fn, { timeout: 1500 });
   else setTimeout(fn, 100);
 }
+
+// The app scrolls inside its own ScrollViews; the document itself never should. Without this a drag
+// that starts on the header or overscrolls a page makes iOS rubber-band (and Android Chrome pull to
+// refresh) the whole document, so the sticky header slides down with it.
+export function pinDocument(doc: { documentElement: { style: { setProperty: (k: string, v: string) => void } }; body: { style: { setProperty: (k: string, v: string) => void } } } | undefined): void {
+  if (!doc) return;
+  for (const el of [doc.documentElement, doc.body]) el.style.setProperty('overscroll-behavior', 'none');
+}

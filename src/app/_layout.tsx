@@ -7,7 +7,7 @@ import { Platform } from 'react-native';
 
 import { AuthProvider } from '@/auth/AuthProvider';
 import { applyStartupLanguage, initI18n, resolveLocale, startupLanguage } from '@/i18n';
-import { afterHydration, shouldHoldForFonts } from '@/lib/startup';
+import { afterHydration, pinDocument, shouldHoldForFonts } from '@/lib/startup';
 import { headerOptionsFor } from '@/public/SiteHeader';
 
 export { RootErrorBoundary as ErrorBoundary } from '@/lib/AppErrorBoundary';
@@ -29,6 +29,10 @@ export default function RootLayout() {
     'IBMPlexMono-Regular': require('../../assets/fonts/IBMPlexMono-Regular.ttf'),
     'IBMPlexMono-Medium': require('../../assets/fonts/IBMPlexMono-Medium.ttf'),
   });
+
+  useEffect(() => {
+    if (Platform.OS === 'web') pinDocument(typeof document === 'undefined' ? undefined : document);
+  }, []);
 
   useEffect(() => {
     // Pre-rendered in Catalan: a returning visitor's language is applied only once hydrated.
