@@ -8,6 +8,7 @@ import { ExternalLink } from '@/ui/ExternalLink';
 import { MonoLabel } from '@/ui/MonoLabel';
 
 import type { EventAction } from './actions';
+import { AddToCalendar } from './AddToCalendar';
 import type { ParticipantStatus } from './types';
 
 type Props = {
@@ -21,8 +22,8 @@ type Props = {
   onLeave: () => void;
   onRsvp: (going: boolean) => void;
   onShare: () => void;
-  /** Web only, and only before the event: downloads an .ics file. */
-  onAddToCalendar?: () => void;
+  /** Only before the event: Google Calendar's pre-filled page, and (web only) the .ics download. */
+  calendar?: { googleUrl: string; onDownloadIcs: () => void };
 };
 
 export function statusColor(status: ParticipantStatus): string {
@@ -38,7 +39,7 @@ const go = (href: string) => router.push(href as Href);
  * The actions of an event page (from availableActions): sign up / RSVP, leave, WhatsApp group,
  * share, add to calendar, crònica and edit links. Full-width buttons, stacked, for the aside.
  */
-export function ParticipationPanel({ eventId, actions, status, whatsappUrl, hasReport, busy, onJoin, onLeave, onRsvp, onShare, onAddToCalendar }: Props) {
+export function ParticipationPanel({ eventId, actions, status, whatsappUrl, hasReport, busy, onJoin, onLeave, onRsvp, onShare, calendar }: Props) {
   const { t } = useTranslation();
   const has = (a: EventAction) => actions.includes(a);
 
@@ -69,7 +70,7 @@ export function ParticipationPanel({ eventId, actions, status, whatsappUrl, hasR
         </View>
       ) : null}
 
-      {onAddToCalendar && Platform.OS === 'web' ? <Button label={t('events.page.addToCalendar')} variant="outline" onPress={onAddToCalendar} /> : null}
+      {calendar ? <AddToCalendar googleUrl={calendar.googleUrl} onDownloadIcs={Platform.OS === 'web' ? calendar.onDownloadIcs : undefined} /> : null}
       <Button label={t('events.page.share')} variant="outline" onPress={onShare} />
 
       {hasReport ? <Button label={t('events.page.readReport')} variant="accent" onPress={() => go(`/sortides/${eventId}`)} /> : null}

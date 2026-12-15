@@ -1,0 +1,87 @@
+import { madridToUtc } from '../dates';
+import { clubFeedLinks, googleCalendarUrl } from '../googleCalendar';
+
+const base = {
+  id: '4f8e',
+  title: 'Pica d’Estats & més',
+  description: 'Línia 1\nLínia 2',
+  starts_at: '2026-12-12T07:00:00Z',
+  ends_at: '2026-12-12T15:30:00Z',
+  location: '',
+  destination: 'Vall Ferrera',
+  meeting_point: 'Plaça Major',
+};
+const pageUrl = 'https://cam9b.pages.dev/events/4f8e';
+
+function params(url: string): URLSearchParams {
+  return new URL(url).searchParams;
+}
+
+describe('googleCalendarUrl', () => {
+  it('opens Google Calendar’s add-event template', () => {
+    const url = googleCalendarUrl(base, pageUrl);
+    expect(url.startsWith('https://calendar.google.com/calendar/render?action=TEMPLATE&')).toBe(true);
+  });
+
+  it('percent-encodes every value (spaces as %20, never +)', () => {
+    const url = googleCalendarUrl(base, pageUrl);
+    expect(url).toContain('text=Pica%20d%E2%80%99Estats%20%26%20m%C3%A9s');
+    expect(url).not.toContain('+');
+    expect(params(url).get('text')).toBe('Pica d’Estats & més');
+  });
+
+  it('gives timed events as UTC start/end', () => {
+    expect(params(googleCalendarUrl(base, pageUrl)).get('dates')).toBe('20261212T070000Z/20261212T153000Z');
+  });
+
+  it('converts Madrid wall-clock times to UTC across DST (winter +1 h, summer +2 h)', () => {
+    const winter = { ...base, starts_at: madridToUtc('2027-01-16', '08:00'), ends_at: madridToUtc('2027-01-16', '14:00') };
+    const summer = { ...base, starts_at: madridToUtc('2027-07-10', '08:00'), ends_at: null };
+    expect(params(googleCalendarUrl(winter, pageUrl)).get('dates')).toBe('20270116T070000Z/20270116T130000Z');
+    // No end: two hours, like the .ics.
+    expect(params(googleCalendarUrl(summer, pageUrl)).get('dates')).toBe('20270710T060000Z/20270710T080000Z');
+  });
+
+  it('gives all-day events as dates, end exclusive', () => {
+    const allDay = { ...base, starts_at: madridToUtc('2027-02-20', '00:00'), ends_at: madridToUtc('2027-02-22', '00:00') };
+    expect(params(googleCalendarUrl(allDay, pageUrl)).get('dates')).toBe('20270220/20270222');
+  });
+
+  it('puts the description and the event page in details, and the place in location', () => {
+    const p = params(googleCalendarUrl(base, pageUrl));
+    expect(p.get('details')).toBe(`Línia 1\nLínia 2\n\n${pageUrl}`);
+    expect(p.get('location')).toBe('Vall Ferrera · Plaça Major');
+  });
+
+  it('leaves out an empty location and keeps the page link without a description', () => {
+    const p = params(googleCalendarUrl({ ...base, description: ' ', destination: '', meeting_point: '' }, pageUrl));
+    expect(p.has('location')).toBe(false);
+    expect(p.get('details')).toBe(pageUrl);
+  });
+
+  it('shortens a very long description but keeps the page link', () => {
+    const details = params(googleCalendarUrl({ ...base, description: 'x'.repeat(5000) }, pageUrl)).get('details')!;
+    expect(details.length).toBeLessThan(1200);
+    expect(details.endsWith(`…\n\n${pageUrl}`)).toBe(true);
+  });
+});
+
+describe('clubFeedLinks', () => {
+  const links = clubFeedLinks('https://abc.supabase.co/');
+
+  it('points at the calendar-feed function', () => {
+    expect(links.https).toBe('https://abc.supabase.co/functions/v1/calendar-feed');
+  });
+
+  it('offers the webcal:// form for Apple Calendar and others', () => {
+    expect(links.webcal).toBe('webcal://abc.supabase.co/functions/v1/calendar-feed');
+  });
+
+  it('adds it to Google Calendar by URL (cid = the encoded webcal URL)', () => {
+    expect(links.google).toBe('https://calendar.google.com/calendar/r?cid=webcal%3A%2F%2Fabc.supabase.co%2Ffunctions%2Fv1%2Fcalendar-feed');
+  });
+
+  it('keeps http for a local Supabase', () => {
+    expect(clubFeedLinks('http://127.0.0.1:54321').webcal).toBe('webcal://127.0.0.1:54321/functions/v1/calendar-feed');
+  });
+});
