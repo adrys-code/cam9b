@@ -47,7 +47,7 @@ it('keeps events (Rocobloc…) out of the outings archive: only outing types are
   expect(inType).toHaveBeenCalledWith('type', ['official_outing', 'private_outing']);
 });
 
-it('lists the reports of events and meetings for the events archive', async () => {
+it('lists the reports of club events (never meetings) for the events archive', async () => {
   const order = jest.fn().mockResolvedValue({
     data: [{ id: 'r1', title: '8è Rocobloc', starts_at: '2026-06-13T14:00:00Z', cover_path: '/seed/rocobloc_2026.jpg', type: 'event', discipline: null, outing_reports: { photos: [] } }],
     error: null,
@@ -55,7 +55,7 @@ it('lists the reports of events and meetings for the events archive', async () =
   const inType = jest.fn().mockReturnValue({ order });
   from.mockReturnValue({ select: jest.fn().mockReturnValue({ in: inType }) });
   const reports = await listReports({ kind: 'events' });
-  expect(inType).toHaveBeenCalledWith('type', ['event', 'meeting']);
+  expect(inType).toHaveBeenCalledWith('type', ['event']);
   expect(reports[0]).toMatchObject({ eventId: 'r1', type: 'event', cover: `${env.siteUrl}/seed/rocobloc_2026.jpg` });
 });
 

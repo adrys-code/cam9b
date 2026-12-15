@@ -227,9 +227,11 @@ select is((select count(*)::int from public.events
               and id in ('00000000-0000-4000-8000-000000002026', '00000000-0000-4000-8000-000000002025',
                          '00000000-0000-4000-8000-000000000909')),
   3, 'anon sees the three seeded club events');
+-- Their seeded crònicas (nobody wrote them) were deleted; Roca'n'Beer's too.
 select is((select count(*)::int from public.outing_reports
-            where event_id in ('00000000-0000-4000-8000-000000002026', '00000000-0000-4000-8000-000000002025')),
-  2, 'anon sees the report of both Rocobloc events (reports are not restricted to outings)');
+            where event_id in ('00000000-0000-4000-8000-000000002026', '00000000-0000-4000-8000-000000002025',
+                               '00000000-0000-4000-8000-000000001214')),
+  0, 'the seeded club events have no crònica');
 select is((select starts_at from public.events where id = '00000000-0000-4000-8000-000000002026'),
   '2026-06-13 16:00:00+02'::timestamptz, 'Rocobloc 2026 starts at 16:00 Madrid time');
 

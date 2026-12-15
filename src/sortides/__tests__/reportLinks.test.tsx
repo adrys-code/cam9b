@@ -39,9 +39,9 @@ describe('crònica cards link by kind', () => {
     expect(screen.getByTestId('link:/esdeveniments/r1')).toContainElement(screen.getByText('8è Rocobloc'));
   });
 
-  it('a meeting card opens /esdeveniments/<id>', async () => {
+  it('a meeting (never a crònica) opens its event page', async () => {
     await render(<ReportCard report={summary({ eventId: 'm1', title: 'Assemblea', type: 'meeting' })} />);
-    expect(screen.getByTestId('link:/esdeveniments/m1')).toBeTruthy();
+    expect(screen.getByTestId('link:/events/m1')).toBeTruthy();
   });
 
   it('the featured card follows the same rule', async () => {

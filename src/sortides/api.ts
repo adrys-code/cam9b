@@ -63,12 +63,13 @@ function excerptOf(body: string): string {
 
 const REPORT_KINDS: Record<'outings' | 'events', EventType[]> = {
   outings: OUTING_TYPES,
-  events: ['event', 'meeting'],
+  // Meetings never get a crònica (they have minutes).
+  events: ['event'],
 };
 
 /**
  * Events that have a report, newest first. `kind` 'outings' (the /sortides archive) asks only for
- * outing types; 'events' (the /esdeveniments archive) only for events and meetings.
+ * outing types; 'events' (the /esdeveniments archive) only for club events.
  */
 export async function listReports({ kind = 'outings', limit }: { kind?: 'outings' | 'events'; limit?: number } = {}): Promise<ReportSummary[]> {
   let query = supabase

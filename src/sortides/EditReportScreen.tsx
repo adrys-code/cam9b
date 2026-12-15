@@ -9,7 +9,7 @@ import { useLoader } from '@/lib/useLoader';
 import { focusFor, sameFocus } from '@/events/coverFocus';
 import { getReport, listAttendees, renameEvent, saveReport, setEventCoverFocus, setEventTrackUrl, type ReportInput } from '@/sortides/api';
 import { ReportForm, type AttendeeCandidate } from '@/sortides/ReportForm';
-import { reportEditHref, reportHref, reportSection, type ReportSection } from '@/sortides/routes';
+import { canHaveReport, reportEditHref, reportHref, reportSection, type ReportSection } from '@/sortides/routes';
 import { Screen } from '@/ui/Screen';
 import { Body, Notice, Title } from '@/ui/Text';
 
@@ -67,10 +67,11 @@ export function EditReportScreen({ section }: { section: ReportSection }) {
   );
   const { data } = useLoader(fetcher);
 
-  // Same single URL as the crònica page: an editor opened from the other section moves.
+  // Same single URL as the crònica page: an editor opened from the other section moves, and a
+  // meeting (minutes, never a crònica) goes to its event page.
   const type = data?.kind === 'ok' ? data.event.type : undefined;
   useEffect(() => {
-    if (type && reportSection(type) !== section) router.replace(reportEditHref(id, type) as Href);
+    if (type && (!canHaveReport(type) || reportSection(type) !== section)) router.replace(reportEditHref(id, type) as Href);
   }, [type, section, id]);
 
   if (loading || (userId && data === undefined)) {

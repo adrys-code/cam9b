@@ -70,6 +70,12 @@ describe('availableActions', () => {
     expect(a).toContain('writeReport');
     expect(a).not.toContain('join');
   });
+  it('lets the organizer of a past club event write its crònica too', () => {
+    expect(actions({ type: 'event', role: 'member', isOrganizer: true, past: true })).toContain('writeReport');
+  });
+  it('never offers a crònica for a meeting (it has minutes)', () => {
+    expect(actions({ type: 'meeting', isPublic: false, role: 'admin', isOrganizer: true, past: true })).not.toContain('writeReport');
+  });
   it('lets the organizer of a past meeting upload the minutes', () => {
     expect(actions({ type: 'meeting', isPublic: false, role: 'member', isOrganizer: true, past: true })).toContain(
       'uploadMinutes',

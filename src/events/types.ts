@@ -13,3 +13,8 @@ export const OUTING_TYPES: EventType[] = ['official_outing', 'private_outing'];
 export function isOuting(t: EventType): boolean {
   return OUTING_TYPES.includes(t);
 }
+
+/** Outings and club events can have a crònica; meetings never (they are internal and have minutes). */
+export function canHaveReport(t: EventType): boolean {
+  return isOuting(t) || t === 'event';
+}
