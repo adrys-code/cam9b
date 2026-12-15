@@ -8,6 +8,7 @@ import { utcToMadridParts } from '@/events/dates';
 import { useNowYear } from '@/events/useNowYear';
 import { useLoader } from '@/lib/useLoader';
 import { useNow } from '@/lib/useNow';
+import { listFeeYears, setFeeYear } from '@/membership/fees';
 import { colors, fonts, space } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
 import { SegmentedChoice } from '@/ui/Choice';
@@ -28,6 +29,7 @@ import {
   uploadReceipt,
 } from '@/treasury/api';
 import { buildEntries, treasuryStartYear, treasuryYears, yearSummary, type Movement, type TreasuryStart } from '@/treasury/ledger';
+import { InitFiscalYear } from '@/treasury/InitFiscalYear';
 import { formatCents } from '@/treasury/money';
 import { MovementForm } from '@/treasury/MovementForm';
 import { MovementList } from '@/treasury/MovementList';
@@ -62,23 +64,29 @@ export default function TreasuryScreen() {
   const { data: movements, reload: reloadMovements } = useLoader(listMovements);
   const { data: fees } = useLoader(listFeeIncome);
   const { data: start, reload: reloadStart } = useLoader(getTreasuryStart);
+  const { data: feeYears, reload: reloadFeeYears } = useLoader(listFeeYears);
 
   const [editing, setEditing] = useState<string | 'new' | null>(null);
   const [filter, setFilter] = useState<Filter>('all');
   const [busyId, setBusyId] = useState<string | null>(null);
   const [message, setMessage] = useState<Message | null>(null);
+  const [initialised, setInitialised] = useState<number | null>(null);
 
-  const loaded = movements !== undefined && fees !== undefined && start !== undefined && nowYear !== undefined;
+  const loaded = movements !== undefined && fees !== undefined && start !== undefined && feeYears !== undefined && nowYear !== undefined;
   const entries = useMemo(() => (movements && fees ? buildEntries(movements, fees) : []), [movements, fees]);
   const startYear = loaded ? treasuryStartYear(start, entries, nowYear) : null;
-  const years = startYear !== null && nowYear !== undefined ? treasuryYears(startYear, entries, nowYear) : [];
+  const years = startYear !== null && nowYear !== undefined ? treasuryYears(startYear, entries, nowYear, (feeYears ?? []).map((f) => f.year)) : [];
+  // One step past the last fiscal year is always reachable: that is where the next one is initialised.
+  const newYear = years.length > 0 ? years[years.length - 1] + 1 : null;
   const asked = Number(firstParam(params.y));
-  const year = years.includes(asked) ? asked : (nowYear ?? null);
+  const year = years.includes(asked) || asked === newYear ? asked : (nowYear ?? null);
+  const isNewYear = year !== null && year === newYear;
   const summary = useMemo(() => (loaded && year !== null ? yearSummary(year, start, entries) : null), [loaded, year, start, entries]);
 
   const setYear = (y: number) => {
     setEditing(null);
     setMessage(null);
+    setInitialised(null);
     router.setParams({ y: String(y) });
   };
 
@@ -87,6 +95,12 @@ export default function TreasuryScreen() {
     setMessage({ key: 'treasury.movements.saved', tone: 'success' });
     reloadMovements();
   }, [reloadMovements]);
+
+  const onInitYear = async (y: number, feeCents: number) => {
+    await setFeeYear(y, feeCents);
+    reloadFeeYears();
+    setInitialised(y);
+  };
 
   const onSaveStart = async (next: TreasuryStart) => {
     await setTreasuryStart(next);
@@ -169,74 +183,76 @@ export default function TreasuryScreen() {
                 accessibilityLabel={t('treasury.year.next', { year: year + 1 })}
                 variant="outline"
                 compact
-                disabled={!years.includes(year + 1)}
+                disabled={!years.includes(year + 1) && year + 1 !== newYear}
                 onPress={() => setYear(year + 1)}
               />
             </View>
-            {Platform.OS === 'web' ? (
+            {Platform.OS === 'web' && !isNewYear ? (
               <View style={styles.export}>
                 <Button label={t('treasury.report.export')} variant="accent" compact onPress={exportPdf} />
               </View>
             ) : null}
           </View>
-          {Platform.OS === 'web' ? (
-            <MonoLabel tone="muted" size={11}>
-              {t('treasury.report.hint')}
-            </MonoLabel>
-          ) : null}
+          {initialised === year ? <Notice tone="success">{t('treasury.year.init.done', { year })}</Notice> : null}
 
-          <SubTabs
-            label={t('treasury.sections.label')}
-            value={section}
-            onChange={(s) => {
-              setEditing(null);
-              setMessage(null);
-              router.setParams({ s });
-            }}
-            tabs={SECTIONS.map(({ value, label }) => ({ value, label: t(`treasury.sections.${label}`) }))}
-          />
-          {message ? <Notice tone={message.tone}>{t(message.key)}</Notice> : null}
-
-          {section === 'resum' ? (
-            <TreasurySummary summary={summary} startYear={startYear ?? year} start={start ?? null} currentYear={nowYear ?? year} onSaveStart={onSaveStart} />
+          {isNewYear ? (
+            <InitFiscalYear year={year} onInit={onInitYear} />
           ) : (
-            <View style={styles.movements}>
-              <Text accessibilityRole="header" style={styles.heading}>
-                {t('treasury.movements.title', { year })}
-              </Text>
-              {editing === 'new' ? (
-                <MovementForm {...formProps} />
+            <>
+              <SubTabs
+                label={t('treasury.sections.label')}
+                value={section}
+                onChange={(s) => {
+                  setEditing(null);
+                  setMessage(null);
+                  router.setParams({ s });
+                }}
+                tabs={SECTIONS.map(({ value, label }) => ({ value, label: t(`treasury.sections.${label}`) }))}
+              />
+              {message ? <Notice tone={message.tone}>{t(message.key)}</Notice> : null}
+
+              {section === 'resum' ? (
+                <TreasurySummary summary={summary} startYear={startYear ?? year} start={start ?? null} currentYear={nowYear ?? year} onSaveStart={onSaveStart} />
               ) : (
-                <View style={styles.row}>
-                  <Button
-                    label={t('treasury.movements.add')}
-                    onPress={() => {
+                <View style={styles.movements}>
+                  <Text accessibilityRole="header" style={styles.heading}>
+                    {t('treasury.movements.title', { year })}
+                  </Text>
+                  {editing === 'new' ? (
+                    <MovementForm {...formProps} />
+                  ) : (
+                    <View style={styles.row}>
+                      <Button
+                        label={t('treasury.movements.add')}
+                        onPress={() => {
+                          setMessage(null);
+                          setEditing('new');
+                        }}
+                      />
+                    </View>
+                  )}
+                  <SegmentedChoice
+                    label={t('treasury.movements.filter.label')}
+                    inline
+                    value={filter}
+                    onChange={setFilter}
+                    options={(['all', 'income', 'expense'] as const).map((f) => ({ value: f, label: t(`treasury.movements.filter.${f}`) }))}
+                  />
+                  <MovementList
+                    entries={shown}
+                    editingId={editing === 'new' ? null : editing}
+                    renderEditor={(m) => <MovementForm key={m.id} movement={m} {...formProps} />}
+                    onEdit={(m) => {
                       setMessage(null);
-                      setEditing('new');
+                      setEditing(m.id);
                     }}
+                    onDelete={onDelete}
+                    onOpenReceipt={onOpenReceipt}
+                    busyId={busyId}
                   />
                 </View>
               )}
-              <SegmentedChoice
-                label={t('treasury.movements.filter.label')}
-                inline
-                value={filter}
-                onChange={setFilter}
-                options={(['all', 'income', 'expense'] as const).map((f) => ({ value: f, label: t(`treasury.movements.filter.${f}`) }))}
-              />
-              <MovementList
-                entries={shown}
-                editingId={editing === 'new' ? null : editing}
-                renderEditor={(m) => <MovementForm key={m.id} movement={m} {...formProps} />}
-                onEdit={(m) => {
-                  setMessage(null);
-                  setEditing(m.id);
-                }}
-                onDelete={onDelete}
-                onOpenReceipt={onOpenReceipt}
-                busyId={busyId}
-              />
-            </View>
+            </>
           )}
         </>
       ) : null}

@@ -89,9 +89,12 @@ export function treasuryStartYear(start: TreasuryStart | null, entries: Entry[],
   return entries.length > 0 ? Math.min(yearOf(entries[0].date), currentYear) : currentYear;
 }
 
-/** The years to choose from: the start year up to the current year (or a later year with entries). */
-export function treasuryYears(startYear: number, entries: Entry[], currentYear: number): number[] {
-  const last = Math.max(currentYear, startYear, ...entries.map((e) => yearOf(e.date)));
+/**
+ * The years to choose from: the start year up to the current year, or a later year that has
+ * entries or is already initialised as a fiscal year (`openYears`: the members' fee years).
+ */
+export function treasuryYears(startYear: number, entries: Entry[], currentYear: number, openYears: number[] = []): number[] {
+  const last = Math.max(currentYear, startYear, ...entries.map((e) => yearOf(e.date)), ...openYears);
   return Array.from({ length: last - startYear + 1 }, (_, i) => startYear + i);
 }
 

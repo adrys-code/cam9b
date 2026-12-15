@@ -15,6 +15,7 @@ import {
   updateMovement,
 } from '../api';
 import type { Movement } from '../ledger';
+import { listFeeYears, setFeeYear } from '@/membership/fees';
 
 let mockParams: { s?: string; y?: string } = {};
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
@@ -38,6 +39,11 @@ jest.mock('@/membership/api', () => ({
   listPendingRequests: jest.fn(() => Promise.resolve([])),
 }));
 jest.mock('@/ui/confirm', () => ({ confirm: jest.fn() }));
+jest.mock('@/membership/fees', () => ({
+  ...jest.requireActual('@/membership/fees'),
+  listFeeYears: jest.fn(),
+  setFeeYear: jest.fn(),
+}));
 jest.mock('../api', () => ({
   ...jest.requireActual('../api'),
   listMovements: jest.fn(),
@@ -66,6 +72,8 @@ beforeEach(() => {
   (updateMovement as jest.Mock).mockResolvedValue(undefined);
   (deleteMovement as jest.Mock).mockResolvedValue(undefined);
   (setTreasuryStart as jest.Mock).mockResolvedValue(undefined);
+  (listFeeYears as jest.Mock).mockResolvedValue([{ year: 2026, amountCents: 4000 }, { year: 2027, amountCents: 4500 }]);
+  (setFeeYear as jest.Mock).mockResolvedValue(undefined);
 });
 
 const stat = (label: string) => {
@@ -234,5 +242,47 @@ describe('movements', () => {
     await fireEvent.press(screen.getByRole('radio', { name: 'Despeses' }));
     expect(screen.getByText('Cordes')).toBeTruthy();
     expect(screen.queryByText('Rocobloc')).toBeNull();
+  });
+});
+
+describe('fiscal years', () => {
+  it('moves forward into a future fiscal year that is already initialised', async () => {
+    await render(<TreasuryScreen />);
+    await screen.findByText('Saldo actual');
+    await fireEvent.press(screen.getByLabelText('Exercici següent (2027)'));
+    expect(router.setParams).toHaveBeenCalledWith({ y: '2027' });
+  });
+
+  it('always lets you step one year past the last one, to initialise it with the members\' fee', async () => {
+    mockParams = { y: '2028' };
+    await render(<TreasuryScreen />);
+    expect(await screen.findByText("L'exercici 2028 encara no està inicialitzat")).toBeTruthy();
+    expect(screen.queryByText('Saldo actual')).toBeNull();
+    await fireEvent.changeText(screen.getByLabelText('Quota de socis 2028 (€)'), '45');
+    await fireEvent.press(screen.getByRole('button', { name: "Inicialitzar l'exercici 2028" }));
+    await waitFor(() => expect(setFeeYear).toHaveBeenCalledWith(2028, 4500));
+    expect(await screen.findByText('Exercici 2028 inicialitzat. Ja surt a Socis.')).toBeTruthy();
+  });
+
+  it('rejects an invalid fee when initialising', async () => {
+    mockParams = { y: '2028' };
+    await render(<TreasuryScreen />);
+    await fireEvent.changeText(await screen.findByLabelText('Quota de socis 2028 (€)'), 'molt');
+    await fireEvent.press(screen.getByRole('button', { name: "Inicialitzar l'exercici 2028" }));
+    expect(await screen.findByText('Escriu un import vàlid en euros.')).toBeTruthy();
+    expect(setFeeYear).not.toHaveBeenCalled();
+  });
+
+  it('does not go further than one year past the last initialised one', async () => {
+    mockParams = { y: '2029' };
+    await render(<TreasuryScreen />);
+    await screen.findByText('Saldo actual');
+    expect(screen.getByText('2026')).toBeTruthy();
+  });
+
+  it('no longer shows the print-dialog hint under the export button', async () => {
+    await render(<TreasuryScreen />);
+    await screen.findByText('Saldo actual');
+    expect(screen.queryByText(/Desa com a PDF/)).toBeNull();
   });
 });

@@ -124,14 +124,17 @@ it('queries the chosen year', async () => {
   expect(await screen.findByText('Quota 2025: 35 €')).toBeTruthy();
 });
 
-it('opens next year by setting its amount', async () => {
+it('shows every fiscal year initialised in Tresoreria; new years are not opened here', async () => {
+  mockedYears.mockResolvedValue([
+    { year: 2026, amountCents: 4000 },
+    { year: 2027, amountCents: 4500 },
+    { year: 2028, amountCents: 4500 },
+  ]);
   await render(<MembersScreen />);
   await screen.findByText('Anna Sòcia');
-  await fireEvent.press(screen.getByRole('button', { name: 'Obrir 2027' }));
-  await waitFor(() => expect(mockedList).toHaveBeenLastCalledWith(2027));
-  await fireEvent.changeText(screen.getByLabelText('Import (€)'), '45');
-  await fireEvent.press(screen.getByRole('button', { name: "Desa l'import" }));
-  await waitFor(() => expect(setFeeYear).toHaveBeenCalledWith(2027, 4500));
+  expect(screen.getByRole('radio', { name: '2028' })).toBeTruthy();
+  expect(screen.queryByRole('button', { name: /^Obrir/ })).toBeNull();
+  expect(screen.getByText("Els exercicis nous s'inicialitzen a Tresoreria.")).toBeTruthy();
 });
 
 it('rejects an invalid amount', async () => {

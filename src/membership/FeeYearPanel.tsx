@@ -31,7 +31,6 @@ export function FeeYearPanel({
   const [editing, setEditing] = useState<{ year: number; text: string; error?: string } | null>(null);
   const options = [...new Set([...years.map((y) => y.year), currentYear, year])].sort((a, b) => a - b);
   const amount = years.find((y) => y.year === year)?.amountCents;
-  const next = currentYear + 1;
   const editingThis = editing?.year === year ? editing : null;
 
   const startEditing = (y: number) => {
@@ -77,18 +76,9 @@ export function FeeYearPanel({
       ) : (
         <View style={styles.row}>
           <Button label={t('membership.fees.editAmount')} variant="outline" onPress={() => startEditing(year)} />
-          {options.includes(next) ? null : (
-            <Button
-              label={t('membership.fees.openYear', { year: next })}
-              variant="outline"
-              onPress={() => {
-                onSelectYear(next);
-                startEditing(next);
-              }}
-            />
-          )}
         </View>
       )}
+      <Body style={{ color: colors.sub }}>{t('membership.fees.openInTreasury')}</Body>
     </View>
   );
 }

@@ -142,7 +142,7 @@
       "amount": "Importe (€)",
       "editAmount": "Cambiar el importe",
       "saveAmount": "Guardar el importe",
-      "openYear": "Abrir {{year}}",
+      "openInTreasury": "Los ejercicios nuevos se inicializan en Tesorería.",
       "paidOnLabel": "Fecha de pago",
       "note": "Nota (opcional)",
       "savePayment": "Guardar el pago",
@@ -948,7 +948,14 @@
     "year": {
       "label": "Ejercicio",
       "previous": "Ejercicio anterior ({{year}})",
-      "next": "Ejercicio siguiente ({{year}})"
+      "next": "Ejercicio siguiente ({{year}})",
+      "init": {
+        "title": "El ejercicio {{year}} todavía no está inicializado",
+        "text": "Al inicializarlo fijas la cuota de socios de {{year}}, y el año aparece en Socios para marcar quién ha pagado.",
+        "fee": "Cuota de socios {{year}} (€)",
+        "button": "Inicializar el ejercicio {{year}}",
+        "done": "Ejercicio {{year}} inicializado. Ya aparece en Socios."
+      }
     },
     "stats": {
       "opening": "Saldo inicial",
@@ -1055,7 +1062,6 @@
     },
     "report": {
       "export": "Exportar PDF",
-      "hint": "El informe se abre en una pestaña nueva; elige «Guardar como PDF» en el diálogo de impresión.",
       "title": "Tesorería {{year}}",
       "summary": "Resumen",
       "movements": "Movimientos",
