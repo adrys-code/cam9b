@@ -1,4 +1,4 @@
-// Link previews for /events/<id> (and /sortides/<id>, which re-exports this). The static
+// Link previews for /events/<id> (and /sortides/<id>, /esdeveniments/<id>, which re-export this). The static
 // export has a single events/[id].html with generic tags, filled client-side, and crawlers
 // (WhatsApp, Telegram...) don't run JS. Here we swap in the event's title, date, description
 // and cover, public or private events alike (RPC event_share_preview, title/date/description/

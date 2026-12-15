@@ -197,6 +197,7 @@ export default function EventPage() {
   const panel = (
     <ParticipationPanel
       eventId={event.id}
+      eventType={event.type}
       actions={actions}
       status={myStatus}
       whatsappUrl={whatsappUrl}

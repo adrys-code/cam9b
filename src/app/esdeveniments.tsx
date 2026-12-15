@@ -10,6 +10,7 @@ import { useNowYear } from '@/events/useNowYear';
 import { useLoader } from '@/lib/useLoader';
 import { useViewportWidth } from '@/public/useWide';
 import { listReports } from '@/sortides/api';
+import { reportHref } from '@/sortides/routes';
 import { clamp, colors, fonts } from '@/theme/tokens';
 import { ButtonLink } from '@/ui/ButtonLink';
 import { MonoLabel } from '@/ui/MonoLabel';
@@ -68,7 +69,7 @@ export default function EventsScreen() {
                   return (
                     <PhotoCardCell key={e.id}>
                       <PhotoCard
-                        href={report ? `/sortides/${e.id}` : `/events/${e.id}`}
+                        href={report ? reportHref(e.id, e.type) : `/events/${e.id}`}
                         title={e.title}
                         image={report?.cover ?? coverUrl(e.cover_path)}
                         focus={report ? report.coverFocus : focusFor(e.cover_focus, e.cover_path)}

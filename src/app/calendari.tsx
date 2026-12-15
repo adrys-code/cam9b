@@ -20,6 +20,7 @@ import { EditableSection, useSectionContent } from '@/sections/EditableSection';
 import { buttonsFor, DataPanel, SectionBand, SectionIntro, SectionPhotos } from '@/sections/parts';
 import { listReports } from '@/sortides/api';
 import { ReportCard, sortNewestFirst } from '@/sortides/ReportCard';
+import { reportHref } from '@/sortides/routes';
 import { clamp, colors, fonts, radius } from '@/theme/tokens';
 import { ButtonLink } from '@/ui/ButtonLink';
 import { SegmentedChoice } from '@/ui/Choice';
@@ -340,7 +341,7 @@ export default function CalendarScreen() {
                     return (
                       <PhotoCardCell key={e.id}>
                         <PhotoCard
-                          href={report ? `/sortides/${e.id}` : `/events/${e.id}`}
+                          href={report ? reportHref(e.id, e.type) : `/events/${e.id}`}
                           title={e.title}
                           image={report?.cover ?? coverUrl(e.cover_path)}
                           focus={report ? report.coverFocus : focusFor(e.cover_focus, e.cover_path)}

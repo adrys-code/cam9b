@@ -1,6 +1,8 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
 import EditReportScreen from '@/app/sortides/[id]/edit';
+import EditEventReportScreen from '@/app/esdeveniments/[id]/edit';
+import { router } from 'expo-router';
 import { useAuth } from '@/auth/AuthProvider';
 import { getEvent, listParticipants } from '@/events/api';
 import { initI18n } from '@/i18n';
@@ -97,5 +99,39 @@ describe('cover framing of the crònica', () => {
     await render(<EditReportScreen />);
     await screen.findByLabelText('Enllaç de Wikiloc');
     expect(screen.queryByLabelText('Punt important de la foto')).toBeNull();
+  });
+});
+
+describe('crònica URL by kind', () => {
+  it('goes back to /sortides/<id> after saving an outing crònica', async () => {
+    await render(<EditReportScreen />);
+    await screen.findByLabelText('Enllaç de Wikiloc');
+    await fireEvent.press(screen.getByRole('button', { name: 'Desa' }));
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/sortides/e1'));
+  });
+
+  it('goes back to /esdeveniments/<id> after saving an event crònica', async () => {
+    (getEvent as jest.Mock).mockResolvedValue({ ...event, type: 'event' });
+    await render(<EditEventReportScreen />);
+    await screen.findByLabelText('Enllaç de Wikiloc');
+    await fireEvent.press(screen.getByRole('button', { name: 'Desa' }));
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/esdeveniments/e1'));
+  });
+
+  it('moves the editor of an event crònica from /sortides/<id>/edit to /esdeveniments/<id>/edit', async () => {
+    (getEvent as jest.Mock).mockResolvedValue({ ...event, type: 'event' });
+    await render(<EditReportScreen />);
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/esdeveniments/e1/edit'));
+  });
+
+  it('moves the editor of an outing crònica from /esdeveniments/<id>/edit to /sortides/<id>/edit', async () => {
+    await render(<EditEventReportScreen />);
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/sortides/e1/edit'));
+  });
+
+  it('does not move an editor already in its section', async () => {
+    await render(<EditReportScreen />);
+    await screen.findByLabelText('Enllaç de Wikiloc');
+    expect(router.replace).not.toHaveBeenCalled();
   });
 });

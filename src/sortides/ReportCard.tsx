@@ -4,6 +4,7 @@ import { shortDate } from '@/events/dates';
 import { useNowYear } from '@/events/useNowYear';
 import { PhotoCard } from '@/ui/PhotoCard';
 import type { ReportSummary } from './api';
+import { reportHref } from './routes';
 
 /** Newest first, without mutating the input. */
 export function sortNewestFirst(reports: ReportSummary[]): ReportSummary[] {
@@ -18,7 +19,7 @@ export function ReportCard({ report, aspect, titleSize, href }: { report: Report
   const eyebrow = report.discipline ? t(`events.page.disciplines.${report.discipline}`, { defaultValue: report.discipline }) : t(`events.types.${report.type}`);
   return (
     <PhotoCard
-      href={href ?? `/sortides/${report.eventId}`}
+      href={href ?? reportHref(report.eventId, report.type)}
       title={report.title}
       image={report.cover}
       focus={report.coverFocus}

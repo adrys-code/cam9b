@@ -19,9 +19,9 @@ jest.mock('@/events/api', () => ({
 jest.mock('@/sortides/api', () => ({ listReports: jest.fn() }));
 jest.mock('expo-router', () => ({
   usePathname: () => '/',
-  Link: ({ children }: { children: React.ReactNode }) => {
+  Link: ({ children, href }: { children: React.ReactNode; href: string }) => {
     const { Text } = require('react-native');
-    return <Text>{children}</Text>;
+    return <Text testID={`link:${href}`}>{children}</Text>;
   },
 }));
 
@@ -244,6 +244,18 @@ describe('calendar archive sections', () => {
     expect(await screen.findByText('Festa de Nadal')).toBeTruthy();
     expect(screen.queryByText('Sortida passada')).toBeNull();
     expect(screen.getByText('Esdeveniments passats →')).toBeTruthy();
+  });
+
+  it('links a past event with a crònica to /esdeveniments/<id>', async () => {
+    mockedUpcoming.mockResolvedValue([]);
+    mockedPast.mockResolvedValue([event({ id: 'p1', title: 'Festa de Nadal', type: 'event', starts_at: '2025-12-20T18:00:00Z' })]);
+    (listReports as jest.Mock).mockImplementation(({ kind } = {}) =>
+      Promise.resolve(kind === 'events' ? [{ eventId: 'p1', title: 'Festa de Nadal', startsAt: '2025-12-20T18:00:00Z', type: 'event', discipline: null, cover: null }] : []),
+    );
+    await render(<CalendarScreen />);
+    await screen.findByRole('header', { name: 'Esdeveniments que hem fet' });
+    expect(await screen.findByTestId('link:/esdeveniments/p1')).toBeTruthy();
+    expect(screen.queryByTestId('link:/sortides/p1')).toBeNull();
   });
 
   it('leaves the archive out of the list view, which already ends with «Anteriors»', async () => {

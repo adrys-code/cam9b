@@ -66,7 +66,7 @@ it('shows past events and meetings as cards, the ones with a crònica linking to
   expect(await screen.findByText('8è Rocobloc')).toBeTruthy();
   expect(screen.getByText('Junta de juny')).toBeTruthy();
   expect(screen.queryByText('Pedraforca')).toBeNull();
-  expect(screen.getByTestId('link:/sortides/r1')).toContainElement(screen.getByText('8è Rocobloc'));
+  expect(screen.getByTestId('link:/esdeveniments/r1')).toContainElement(screen.getByText('8è Rocobloc'));
   expect(screen.getByTestId('link:/events/j1')).toContainElement(screen.getByText('Junta de juny'));
   expect(listReports).toHaveBeenCalledWith({ kind: 'events' });
 });

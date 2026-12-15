@@ -6,6 +6,7 @@ import { initI18n } from '@/i18n';
 import { useAuth } from '@/auth/AuthProvider';
 
 let mockWidth = 1400;
+let mockPathname = '/sortides';
 jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
   __esModule: true,
   default: () => ({ width: mockWidth, height: 900, scale: 1, fontScale: 1 }),
@@ -13,7 +14,7 @@ jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
 jest.mock('@/auth/AuthProvider', () => ({ useAuth: jest.fn() }));
 jest.mock('expo-router', () => ({
   router: { push: jest.fn(), replace: jest.fn() },
-  usePathname: () => '/sortides',
+  usePathname: () => mockPathname,
   Link: ({ children, href, asChild: _asChild, ...rest }: { children: React.ReactNode; href: string; asChild?: boolean }) => {
     const { Text, View } = require('react-native');
     return (
@@ -31,6 +32,7 @@ const asRole = (role: 'anon' | 'user' | 'member' | 'admin') =>
 beforeAll(() => initI18n('ca'));
 beforeEach(() => {
   mockWidth = 1400;
+  mockPathname = '/sortides';
   asRole('anon');
 });
 
@@ -69,6 +71,13 @@ describe('PublicHeader', () => {
     const active = screen.getByTestId('link:/sortides');
     expect(active.props.style.borderBottomColor).toBe('#E0B23A');
     expect(screen.getByTestId('link:/calendari').props.style.borderBottomColor).toBe('transparent');
+  });
+
+  it('marks Esdeveniments on an event crònica (/esdeveniments/<id>)', async () => {
+    mockPathname = '/esdeveniments/00000000-0000-4000-8000-000000002026';
+    await render(<PublicHeader />);
+    expect(screen.getByTestId('link:/esdeveniments').props.style.borderBottomColor).toBe('#E0B23A');
+    expect(screen.getByTestId('link:/sortides').props.style.borderBottomColor).toBe('transparent');
   });
 
   it('shows Material to members and keeps Admin out of the main menu', async () => {
