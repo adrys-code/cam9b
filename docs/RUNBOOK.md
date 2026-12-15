@@ -1,6 +1,6 @@
 # cam9b · Runbook
 
-Todas las cuentas están a nombre de **Adrià** (titular). Ningún secreto vive en el repo, que es público.
+Todas las cuentas están a nombre de **Adrià** (titular) hasta la migración a la cuenta del club: ver `docs/MIGRATION.md`. Ningún secreto vive en el repo, que es público.
 
 ## Mapa de servicios
 
