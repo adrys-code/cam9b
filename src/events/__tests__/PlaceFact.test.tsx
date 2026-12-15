@@ -11,13 +11,18 @@ beforeAll(() => initI18n('ca'));
 const frames = () => screen.container.queryAll((n) => n.type === 'iframe');
 
 describe('PlaceFact', () => {
-  it('shows a small Google map from the place text when there is no pin', async () => {
+  it('draws no map from the place text alone: only a saved pin is mapped (what "On hem estat" uses)', async () => {
     await render(<PlaceFact label="Destinació" place={{ text: 'Pedraforca', lat: null, lng: null }} />);
     expect(screen.getByText('Pedraforca')).toBeTruthy();
-    const [frame] = frames();
-    expect(frame.props.src).toBe('https://maps.google.com/maps?q=Pedraforca&z=12&hl=ca&output=embed');
-    expect(frame.props.title).toBe('Mapa del lloc: Pedraforca');
+    expect(frames()).toHaveLength(0);
     expect(screen.getByRole('link', { name: 'Com arribar →' }).props.href).toBe('https://www.google.com/maps/search/?api=1&query=Pedraforca');
+  });
+
+  it('tells editors when there is no pin', async () => {
+    await render(<PlaceFact label="Destinació" place={{ text: 'Pedraforca', lat: null, lng: null }} missingPinHint="Sense punt al mapa" />);
+    expect(screen.getByText('Sense punt al mapa')).toBeTruthy();
+    await render(<PlaceFact label="Destinació" place={{ text: 'Pedraforca', lat: 42.2, lng: 1.7 }} missingPinHint="Sense punt al mapa" />);
+    expect(screen.queryByText('Sense punt al mapa')).toBeNull();
   });
 
   it('maps the pin, not the displayed value', async () => {

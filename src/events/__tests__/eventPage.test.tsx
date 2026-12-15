@@ -464,24 +464,20 @@ describe('places on the detail page', () => {
       'https://www.google.com/maps/dir/?api=1&destination=41.437,2.166',
       'https://www.google.com/maps/search/?api=1&query=Vall%20Ferrera',
     ]);
-    expect(mapSrcs()).toEqual(
-      expect.arrayContaining([
-        'https://maps.google.com/maps?q=41.437,2.166&z=15&hl=ca&output=embed',
-        // No pin: the destination text still gets a small map.
-        'https://maps.google.com/maps?q=Vall%20Ferrera&z=12&hl=ca&output=embed',
-      ]),
-    );
+    expect(mapSrcs()).toContain('https://maps.google.com/maps?q=41.437,2.166&z=15&hl=ca&output=embed');
+    // No pin, no map: never a Google search of the destination text.
+    expect(mapSrcs().some((src) => src.includes('Vall%20Ferrera'))).toBe(false);
     expect(screen.queryByText(/^map /)).toBeNull();
   });
 
-  it('meetings show "On" from the location, with a text search when there is no pin', async () => {
+  it('meetings show "On" from the location, with directions by text and no map when there is no pin', async () => {
     auth('member', 'u1');
     mocked.getEvent.mockResolvedValue({ ...outing, type: 'meeting', title: 'Assemblea', max_places: null, location: 'Masia de la Guineueta' });
     await render(<EventPage />);
     expect(await screen.findByText('On')).toBeTruthy();
     expect(screen.getByText('Masia de la Guineueta')).toBeTruthy();
     expect(hrefs('Com arribar →')).toEqual(['https://www.google.com/maps/search/?api=1&query=Masia%20de%20la%20Guineueta']);
-    expect(mapSrcs()).toEqual(['https://maps.google.com/maps?q=Masia%20de%20la%20Guineueta&z=12&hl=ca&output=embed']);
+    expect(mapSrcs()).toEqual([]);
   });
 
   it('events with a pin get directions to the coordinates', async () => {

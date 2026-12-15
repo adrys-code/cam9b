@@ -202,7 +202,7 @@ export function ReportScreen({ section }: { section: ReportSection }) {
               </View>
             </AsideSection>
             {member && attendees && attendees.length > 0 ? <Fact label={t('sortides.participants')} value={String(attendees.length)} /> : null}
-            <PlaceFact label={t(outing ? 'events.page.destination' : 'events.page.location')} place={place} />
+            <PlaceFact label={t(outing ? 'events.page.destination' : 'events.page.location')} place={place} missingPinHint={organizer ? t('place.noPinHint') : undefined} />
             {event.guide?.trim() ? <Fact label={t('events.page.guide')} value={event.guide.trim()} /> : null}
             <AsideSection last>
               {report.album_url ? (
@@ -212,9 +212,9 @@ export function ReportScreen({ section }: { section: ReportSection }) {
               ) : null}
               {/* Forward, not back: after a crònica, what's coming next (the archive link is below). */}
               <ButtonLink href="/calendari" label={outing ? t('public.ctaOutings') : t('public.seeCalendar')} variant="outline" block />
+              {/* The calendar event behind the crònica (dates, destination pin...): its page is never linked once past. */}
+              {organizer ? <Button label={t('sortides.editCalendarEvent')} variant="ghost" onPress={() => router.push(`/events/${event.id}/edit` as Href)} /> : null}
               {organizer ? <Button label={t('sortides.edit')} variant="ghost" onPress={() => router.push(reportEditHref(event.id, event.type) as Href)} /> : null}
-              {/* The calendar event behind the crònica (place on the map, dates...): its page is never linked once past. */}
-              {organizer ? <Button label={t(outing ? 'sortides.editOuting' : 'esdeveniments.editEvent')} variant="ghost" onPress={() => router.push(`/events/${event.id}/edit` as Href)} /> : null}
             </AsideSection>
           </Aside>
         }
