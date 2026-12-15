@@ -327,7 +327,7 @@
       ],
       "past": "Anteriores",
       "label": "(Calendario)",
-      "titleAccent": "salidas, reuniones y encuentros",
+      "titleAccent": "salidas, encuentros y reuniones",
       "activities_one": "{{count}} actividad",
       "activities_other": "{{count}} actividades",
       "legend": {

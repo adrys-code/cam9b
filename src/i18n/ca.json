@@ -327,7 +327,7 @@
       ],
       "past": "Anteriors",
       "label": "(Calendari)",
-      "titleAccent": "sortides, reunions i trobades",
+      "titleAccent": "sortides, trobades i reunions",
       "activities_one": "{{count}} activitat",
       "activities_other": "{{count}} activitats",
       "legend": {
