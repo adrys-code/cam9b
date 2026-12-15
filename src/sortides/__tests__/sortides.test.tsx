@@ -164,6 +164,15 @@ describe('/sortides/<id>', () => {
     expect(await screen.findByText(/Sense punt al mapa/)).toBeTruthy();
   });
 
+  it('keeps a lone gallery photo photo-sized instead of stretching it across the column', async () => {
+    await render(<ReportScreen />);
+    const photo = await screen.findByRole('imagebutton', { name: /1/ });
+    // The nearest ancestor that sets a flex basis is the grid cell.
+    let cell = photo.parent;
+    while (cell && cell.props.style?.flexBasis === undefined) cell = cell.parent;
+    expect(cell?.props.style.maxWidth).toBe(360);
+  });
+
   it('shows the crònica own place, when it has one, in the aside map and the hero', async () => {
     (getReport as jest.Mock).mockResolvedValue({ ...report, place: 'Pedraforca, canal nord', place_lat: 42.25, place_lng: 1.71 });
     await render(<ReportScreen />);
