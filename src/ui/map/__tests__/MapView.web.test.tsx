@@ -140,6 +140,36 @@ describe('MapView (web)', () => {
     expect(made.maps[0].fitBounds).toHaveBeenCalled();
   });
 
+  it('draws clickable markers in two tones, keeps the page scrolling, and reports which was tapped', async () => {
+    mockEnv.googleMapsKey = 'AIzaTest';
+    const onMarkerPress = jest.fn();
+    const markers = [
+      { lat: 42.2, lng: 1.7, tone: 'past' as const, label: 'Pedraforca' },
+      { lat: 42.4, lng: 2.1, tone: 'upcoming' as const, label: 'Puigmal' },
+    ];
+    await render(<MapView markers={markers} onMarkerPress={onMarkerPress} maxZoom={10} />);
+    await waitFor(() => expect(made.markers).toHaveLength(2));
+    const m = made.maps[0];
+    expect(m.opts).toMatchObject({ gestureHandling: 'cooperative' });
+    const [a, b] = made.markers.map((mk) => mk.opts as unknown as { clickable: boolean; title: string; icon: { fillColor: string } });
+    expect(a).toMatchObject({ clickable: true, title: 'Pedraforca' });
+    expect(b).toMatchObject({ clickable: true, title: 'Puigmal' });
+    expect(a.icon.fillColor).not.toBe(b.icon.fillColor);
+    expect(m.fitBounds).toHaveBeenCalled();
+
+    await act(() => made.markers[1].handlers.click({}));
+    expect(onMarkerPress).toHaveBeenLastCalledWith(1);
+  });
+
+  it('centres a lone marker at maxZoom', async () => {
+    mockEnv.googleMapsKey = 'AIzaTest';
+    await render(<MapView markers={[{ lat: 42.2, lng: 1.7 }]} maxZoom={10} />);
+    await waitFor(() => expect(made.markers).toHaveLength(1));
+    const m = made.maps[0];
+    expect(m.center).toEqual({ lat: 42.2, lng: 1.7 });
+    expect(m.zoom).toBe(10);
+  });
+
   it('falls back to Leaflet when the Google script fails to load', async () => {
     mockEnv.googleMapsKey = 'AIzaTest';
     mockImportLibrary.mockImplementationOnce(() => Promise.reject(new Error('offline')));

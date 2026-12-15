@@ -188,7 +188,8 @@
       "label": "Seccions d’administració",
       "members": "Socis",
       "requests": "Sol·licituds",
-      "material": "Material"
+      "material": "Material",
+      "treasury": "Tresoreria"
     },
     "member": {
       "role": "Rol",
@@ -308,6 +309,15 @@
       "more": "Més informació i inscripcions"
     },
     "calendar": {
+      "subscribeTitle": "Subscriu-te",
+      "subscribeTitleAccent": "al calendari del club",
+      "subscribeText": "Afegeix el calendari del CAM 9B al teu i les noves sortides i activitats obertes hi apareixeran soles, sense haver de tornar aquí.",
+      "subscribeGoogle": "Google Calendar",
+      "subscribeApple": "Apple Calendar i altres",
+      "subscribeUrl": "Adreça del calendari (per a Outlook i altres apps)",
+      "subscribeCopy": "Copiar l'enllaç",
+      "subscribeCopied": "Enllaç copiat",
+      "subscribeNote": "Només hi surten les activitats obertes a tothom. Google Calendar pot trigar unes hores a mostrar els canvis.",
       "title": "Calendari",
       "outingsTitle": "Sortides",
       "outingsTitleAccent": "que hem fet",
@@ -422,6 +432,8 @@
       "alsoTitle": "També",
       "alsoTitleAccent": "al calendari",
       "addToCalendar": "Afegir al calendari",
+      "calendarGoogle": "Google Calendar",
+      "calendarIcs": "Apple / Outlook (.ics)",
       "itineraryTitle": "Itinerari",
       "level": "Nivell",
       "meeting": "Trobada",
@@ -650,6 +662,17 @@
     "participants": "Participants",
     "moreTitle": "Més sortides",
     "moreTitleAccent": "de la temporada"
+  },
+  "placesMap": {
+    "title": "On hem estat",
+    "titleAccent": "i on anirem",
+    "past": "Fetes",
+    "upcoming": "Properes",
+    "upcomingOne": "Propera",
+    "mapLabel_one": "Mapa amb {{count}} lloc de les nostres sortides",
+    "mapLabel_other": "Mapa amb els {{count}} llocs de les nostres sortides",
+    "hint_one": "{{count}} lloc · Toca el punt per veure'n les sortides",
+    "hint_other": "{{count}} llocs · Toca un punt per veure'n les sortides"
   },
   "esdeveniments": {
     "archiveLink": "Esdeveniments passats →",
@@ -899,6 +922,145 @@
       "Sortida amb raquetes"
     ],
     "titleAccent": "gent de muntanya de Nou Barris"
+  },
+  "treasury": {
+    "title": "Tresoreria",
+    "sections": {
+      "label": "Seccions de la tresoreria",
+      "summary": "Resum",
+      "movements": "Moviments"
+    },
+    "year": {
+      "label": "Exercici",
+      "previous": "Exercici anterior ({{year}})",
+      "next": "Exercici següent ({{year}})"
+    },
+    "stats": {
+      "opening": "Saldo inicial",
+      "income": "Ingressos",
+      "expenses": "Despeses",
+      "balance": "Saldo actual",
+      "closing": "Saldo final"
+    },
+    "kinds": {
+      "label": "Tipus",
+      "income": "Ingrés",
+      "expense": "Despesa"
+    },
+    "categories": {
+      "fees": "Quotes de socis",
+      "events": "Esdeveniments i festes",
+      "material": "Material",
+      "outings": "Sortides",
+      "insurance": "Assegurances i federació",
+      "other": "Altres"
+    },
+    "byCategory": {
+      "title": "Per categoria",
+      "net": "Net"
+    },
+    "monthly": {
+      "title": "Flux de caixa mensual",
+      "month": "Mes",
+      "balance": "Saldo a final de mes",
+      "legend": "Barres: ingressos (fosc) i despeses (mostassa) de cada mes."
+    },
+    "empty": "Encara no hi ha cap moviment aquest exercici.",
+    "beforeStart": "La tresoreria comença el {{year}}.",
+    "fees": {
+      "concept": "Quotes de socis {{year}}",
+      "payments_one": "{{count}} quota",
+      "payments_other": "{{count}} quotes",
+      "auto": "Automàtic: surt de les quotes marcades com a pagades a Socis.",
+      "missingAmount": "La quota de {{years}} encara no té import: aquests pagaments compten com 0 € fins que el fixis a Socis."
+    },
+    "movements": {
+      "title": "Moviments {{year}}",
+      "add": "+ Nou moviment",
+      "edit": "Editar",
+      "editLabel": "Editar «{{concept}}»",
+      "delete": "Eliminar",
+      "deleteLabel": "Eliminar «{{concept}}»",
+      "confirmDelete": "Segur que vols eliminar «{{concept}}» ({{amount}})? No es pot desfer.",
+      "lastChange": "Últim canvi: {{name}}, {{date}}",
+      "lastChangeNoName": "Últim canvi: {{date}}",
+      "receipt": "Veure justificant",
+      "event": "Esdeveniment: {{title}}",
+      "filter": {
+        "label": "Mostrar",
+        "all": "Tots",
+        "income": "Ingressos",
+        "expense": "Despeses"
+      },
+      "saved": "Moviment desat.",
+      "deleted": "Moviment eliminat."
+    },
+    "form": {
+      "newTitle": "Nou moviment",
+      "editTitle": "Editar moviment",
+      "date": "Data",
+      "amount": "Import (€)",
+      "concept": "Concepte",
+      "category": "Categoria",
+      "event": "Esdeveniment (opcional)",
+      "eventSearch": "Cerca un esdeveniment",
+      "eventNone": "Cap",
+      "notes": "Notes (opcional)",
+      "receipt": "Justificant (opcional)",
+      "attach": "Adjuntar foto o PDF",
+      "replace": "Canviar justificant",
+      "removeReceipt": "Treure justificant",
+      "attached": "Justificant adjunt",
+      "save": "Desar",
+      "cancel": "Cancel·lar",
+      "feesHint": "Les quotes de socis no s'entren aquí: surten soles de les quotes marcades a Socis.",
+      "errors": {
+        "amount": "Escriu un import positiu, p. ex. 25 o 12,50.",
+        "concept": "Escriu un concepte.",
+        "date": "Tria una data."
+      }
+    },
+    "opening": {
+      "title": "Saldo inicial",
+      "hint": "Diners a caixa l'1 de gener del primer exercici. Cada exercici següent comença amb el saldo final de l'anterior.",
+      "carried": "Ve del saldo final del {{year}}.",
+      "startYear": "Primer exercici",
+      "amount": "Saldo inicial (€)",
+      "edit": "Editar saldo inicial",
+      "save": "Desar saldo inicial",
+      "saved": "Saldo inicial desat.",
+      "errors": {
+        "amount": "Escriu un import, p. ex. 1200 o -50.",
+        "year": "Escriu un any entre 2000 i 2100."
+      }
+    },
+    "receipt": {
+      "badType": "El justificant ha de ser un PDF o una foto.",
+      "uploadError": "No s'ha pogut pujar el justificant."
+    },
+    "report": {
+      "export": "Exportar PDF",
+      "hint": "S'obre l'informe en una pestanya nova; tria «Desa com a PDF» al diàleg d'impressió.",
+      "title": "Tresoreria {{year}}",
+      "summary": "Resum",
+      "movements": "Moviments",
+      "generated": "Generat el {{date}}",
+      "print": "Desa en PDF / Imprimeix",
+      "blocked": "El navegador ha bloquejat la pestanya de l'informe. Permet les finestres emergents per a aquest lloc i torna-ho a provar.",
+      "columns": {
+        "date": "Data",
+        "concept": "Concepte",
+        "category": "Categoria",
+        "income": "Ingrés",
+        "expense": "Despesa",
+        "balance": "Saldo"
+      },
+      "total": "Total",
+      "none": "Cap moviment."
+    },
+    "errors": {
+      "notAllowed": "No tens permís per fer això."
+    }
   },
   "sections": {
     "bar": {

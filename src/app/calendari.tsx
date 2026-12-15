@@ -7,6 +7,7 @@ import { focusFor } from '@/events/coverFocus';
 import { madridToUtc, shortDate, utcToMadridParts } from '@/events/dates';
 import { EventCard } from '@/events/EventCard';
 import { MonthGroups } from '@/events/MonthGroups';
+import { SubscribeCalendar } from '@/events/SubscribeCalendar';
 import { buildMonthGrid, monthStart, shiftMonth } from '@/events/monthGrid';
 import { chipKindFor } from '@/events/presentation';
 import { isOuting, type EventRow } from '@/events/types';
@@ -292,6 +293,8 @@ export default function CalendarScreen() {
           </View>
         ) : null}
       </SectionContainer>
+
+      <SubscribeCalendar />
 
       {lastOutings.length > 0 ? (
         <SectionContainer rule innerStyle={archivePad}>
