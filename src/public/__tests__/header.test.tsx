@@ -252,3 +252,19 @@ describe('PublicHeader', () => {
     expect(screen.getByTestId('header-menu')).toBeTruthy();
   });
 });
+
+describe('phone menu in the app', () => {
+  it('starts below the status bar: the panel opens with the ink status-bar band', async () => {
+    const { Platform } = require('react-native');
+    const os = Platform.OS;
+    Object.defineProperty(Platform, 'OS', { value: 'android', configurable: true });
+    try {
+      mockWidth = 360;
+      await render(<PublicHeader />);
+      await fireEvent.press(screen.getByRole('button', { name: 'Obrir el menú' }));
+      expect(screen.getByTestId('header-menu-panel')).toContainElement(screen.getByTestId('status-bar-inset'));
+    } finally {
+      Object.defineProperty(Platform, 'OS', { value: os, configurable: true });
+    }
+  });
+});

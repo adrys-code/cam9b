@@ -4,7 +4,7 @@ import { Platform } from 'react-native';
 import { colors } from '@/theme/tokens';
 import { StatusBarInset } from '@/ui/StatusBarInset';
 
-jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 42, bottom: 0, left: 0, right: 0 }) }));
+jest.mock('react-native-safe-area-context', () => ({ SafeAreaInsetsContext: require('react').createContext({ top: 42, bottom: 0, left: 0, right: 0 }) }));
 jest.mock('expo-status-bar', () => ({ StatusBar: (p: { style: string }) => { const { Text } = require('react-native'); return <Text testID="status-bar">{p.style}</Text>; } }));
 
 const setOS = (os: 'web' | 'android' | 'ios') => Object.defineProperty(Platform, 'OS', { value: os, configurable: true });
