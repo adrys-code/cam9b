@@ -6,10 +6,12 @@ import { colors, fonts, space, tracking } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
 import { ExternalLink } from '@/ui/ExternalLink';
+import { MonoLabel } from '@/ui/MonoLabel';
 import { Body, Notice } from '@/ui/Text';
 import { TextField } from '@/ui/TextField';
 
 import { EventError, saveMinutes } from './api';
+import { minutesDate } from './meetings';
 import { pickMinutesFile, pickMinutesPhoto, removeMinutes, uploadMinutes, type MinutesFile } from './minutes';
 
 type Props = {
@@ -21,13 +23,17 @@ type Props = {
   hasFile: boolean;
   /** Organizer (or admin) after the meeting: may write the minutes and upload the file. */
   canEdit: boolean;
+  /** When the text or file last changed (events.minutes_updated_at); shown while there are minutes. */
+  updatedAt?: string | null;
   onSaved: () => void;
 };
 
 type Message = { key: string; tone: 'error' | 'success' };
 
-export function MinutesSection({ eventId, text, fileUrl, hasFile, canEdit, onSaved }: Props) {
-  const { t } = useTranslation();
+export function MinutesSection({ eventId, text, fileUrl, hasFile, canEdit, updatedAt, onSaved }: Props) {
+  const { t, i18n } = useTranslation();
+  const lang = i18n.language === 'es' ? 'es' : 'ca';
+  const updated = updatedAt && (!!text?.trim() || hasFile) ? minutesDate(updatedAt, lang) : null;
   const [draft, setDraft] = useState(text ?? '');
   const [busy, setBusy] = useState<'text' | 'file' | 'remove' | null>(null);
   const [message, setMessage] = useState<Message | null>(null);
@@ -73,6 +79,11 @@ export function MinutesSection({ eventId, text, fileUrl, hasFile, canEdit, onSav
       <Text accessibilityRole="header" style={styles.title}>
         {t('events.minutes.title')}
       </Text>
+      {updated ? (
+        <MonoLabel size={11} tone="muted">
+          {t('events.minutes.updated', { date: updated })}
+        </MonoLabel>
+      ) : null}
       {!canEdit && text ? <Body>{text}</Body> : null}
       {!canEdit && !text && !fileUrl ? <Body>{t('events.minutes.empty')}</Body> : null}
       {fileUrl ? (

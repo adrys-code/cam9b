@@ -2,6 +2,7 @@ import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 
 import { supabase } from '@/lib/supabase';
 
+import type { AdminMeeting } from './meetings';
 import type { EventInput } from './schema';
 import { OUTING_TYPES, type EventCounts, type EventRow, type Participant, type ParticipantStatus } from './types';
 
@@ -46,7 +47,7 @@ async function requireUserId(): Promise<string> {
 /** Every readable column: the minutes are members-only and come from event_minutes(). */
 // prettier-ignore
 export const EVENT_COLUMNS = 'id, type, title, description, cover_path, cover_focus, starts_at, ends_at, location, destination, meeting_point, gear, difficulty, max_places, discipline, is_public, created_by, created_at, updated_at, distance_km, elevation_gain_m, duration_text, level_notes, itinerary, price_member, price_guest, transport, guide, location_lat, location_lng, meeting_lat, meeting_lng, destination_lat, destination_lng, track_url, track_path';
-const NO_MINUTES = { minutes_text: null, minutes_path: null } as const;
+const NO_MINUTES = { minutes_text: null, minutes_path: null, minutes_updated_at: null } as const;
 
 export async function listEvents(from: Date, to: Date): Promise<EventRow[]> {
   const { data, error } = await supabase
@@ -107,8 +108,13 @@ export async function getEvent(id: string): Promise<EventRow | null> {
   if (error?.code === '22P02') return null; // invalid uuid in the URL
   raise(error);
   if (!data) return null;
-  const m = (minutes.data as { minutes_text: string | null; minutes_path: string | null }[] | null)?.[0];
-  return { ...data, minutes_text: m?.minutes_text ?? null, minutes_path: m?.minutes_path ?? null };
+  const m = (minutes.data as { minutes_text: string | null; minutes_path: string | null; minutes_updated_at: string | null }[] | null)?.[0];
+  return {
+    ...data,
+    minutes_text: m?.minutes_text ?? null,
+    minutes_path: m?.minutes_path ?? null,
+    minutes_updated_at: m?.minutes_updated_at ?? null,
+  };
 }
 
 function splitInput(input: EventInput) {
@@ -241,6 +247,13 @@ export function coverUrl(path: string | null): string | null {
   if (!path) return null;
   if (path.startsWith('/') || /^https?:\/\//.test(path)) return path;
   return supabase.storage.from('event-covers').getPublicUrl(path).data.publicUrl;
+}
+
+/** Admin "Reunions": every meeting, newest first, with its minutes. Admins only (the function refuses anyone else). */
+export async function listAdminMeetings(): Promise<AdminMeeting[]> {
+  const { data, error } = await supabase.rpc('admin_meetings');
+  if (error) throw new EventError(error.code === '42501' ? 'events.errors.notAllowed' : 'common.error');
+  return (data ?? []) as AdminMeeting[];
 }
 
 /** Saves the minutes text (the file goes through ./minutes.ts). Blank clears it. */

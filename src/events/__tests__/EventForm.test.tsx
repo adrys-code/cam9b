@@ -356,7 +356,7 @@ const seeded: EventRow = {
   created_at: '2026-12-01T00:00:00Z',
   updated_at: '2026-12-01T00:00:00Z',
   minutes_path: null,
-  minutes_text: null,
+  minutes_text: null, minutes_updated_at: null,
   ...NO_OUTING_DETAILS, ...NO_PLACES,
 };
 
