@@ -11,7 +11,7 @@ import { View } from 'react-native';
 
 import { colors, radius } from '@/theme/tokens';
 
-import { DEFAULT_CENTER, DEFAULT_ZOOM, roundCoord as round, type LatLng, type MapViewProps } from './types';
+import { DEFAULT_CENTER, DEFAULT_ZOOM, roundCoord as round, type LatLng, type MapMarker, type MapViewProps } from './types';
 
 type L = typeof Leaflet;
 let leafletPromise: Promise<L> | null = null;
@@ -22,27 +22,42 @@ function loadLeaflet(): Promise<L> {
 
 const ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>';
 
-function pinIcon(L: L, small = false) {
+function pinIcon(L: L, small = false, tone: MapMarker['tone'] = 'past') {
   const s = small ? 16 : 22;
+  const fill = tone === 'upcoming' ? colors.paper : colors.mustard;
   return L.divIcon({
     className: '',
     iconSize: [s, s],
     iconAnchor: [s / 2, s / 2],
-    html: `<div style="width:${s}px;height:${s}px;box-sizing:border-box;border-radius:50%;background:${colors.mustard};border:3px solid ${colors.ink}"></div>`,
+    html: `<div style="width:${s}px;height:${s}px;box-sizing:border-box;border-radius:50%;background:${fill};border:3px solid ${colors.ink}"></div>`,
   });
 }
 
-export function LeafletMapView({ pin = null, pins, line, center, zoom = DEFAULT_ZOOM, onPress, style, accessibilityLabel }: MapViewProps) {
+export function LeafletMapView({
+  pin = null,
+  pins,
+  markers,
+  onMarkerPress,
+  maxZoom,
+  line,
+  center,
+  zoom = DEFAULT_ZOOM,
+  onPress,
+  style,
+  accessibilityLabel,
+}: MapViewProps) {
   const box = useRef<HTMLElement | null>(null);
   const map = useRef<Leaflet.Map | null>(null);
   const lib = useRef<L | null>(null);
   const layer = useRef<Leaflet.LayerGroup | null>(null);
   const press = useRef(onPress);
+  const markerPress = useRef(onMarkerPress);
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
     press.current = onPress;
-  }, [onPress]);
+    markerPress.current = onMarkerPress;
+  }, [onPress, onMarkerPress]);
 
   // Create the map once, after mount.
   useEffect(() => {
@@ -72,7 +87,7 @@ export function LeafletMapView({ pin = null, pins, line, center, zoom = DEFAULT_
   }, []);
 
   // Draw pins/line and frame them.
-  const key = JSON.stringify([pin, pins, line]);
+  const key = JSON.stringify([pin, pins, markers, line, maxZoom]);
   useEffect(() => {
     const L = lib.current;
     const m = map.current;
@@ -89,22 +104,29 @@ export function LeafletMapView({ pin = null, pins, line, center, zoom = DEFAULT_
       L.marker([p.lat, p.lng], { icon: pinIcon(L), keyboard: false }).addTo(g);
       points.push(p);
     }
+    (markers ?? []).forEach((p, i) => {
+      // Tappable and focusable (Enter opens it), named by its label.
+      L.marker([p.lat, p.lng], { icon: pinIcon(L, false, p.tone), keyboard: true, title: p.label ?? '', alt: p.label ?? '' })
+        .on('click', () => markerPress.current?.(i))
+        .addTo(g);
+      points.push(p);
+    });
     if (pin) {
       L.marker([pin.lat, pin.lng], { icon: pinIcon(L), keyboard: false }).addTo(g);
     }
-    if (points.length > 1) m.fitBounds(L.latLngBounds(points.map((p) => [p.lat, p.lng] as [number, number])), { padding: [24, 24], maxZoom: 15 });
-    else if (points.length === 1) m.setView([points[0].lat, points[0].lng], 14);
+    if (points.length > 1) m.fitBounds(L.latLngBounds(points.map((p) => [p.lat, p.lng] as [number, number])), { padding: [24, 24], maxZoom: maxZoom ?? 15 });
+    else if (points.length === 1) m.setView([points[0].lat, points[0].lng], maxZoom ?? 14);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, key]);
 
   // Centre: the picker's search result or the current pin; only when it changes.
-  const c = center ?? (pin && !pins?.length && !line?.length ? pin : null);
+  const c = center ?? (pin && !pins?.length && !markers?.length && !line?.length ? pin : null);
   const cKey = c ? `${c.lat},${c.lng},${zoom}` : '';
   useEffect(() => {
     const m = map.current;
     if (!ready || !m) return;
     if (c) m.setView([c.lat, c.lng], Math.max(zoom, m.getZoom() || zoom));
-    else if (!pins?.length && !line?.length) m.setView([DEFAULT_CENTER.lat, DEFAULT_CENTER.lng], zoom);
+    else if (!pins?.length && !markers?.length && !line?.length) m.setView([DEFAULT_CENTER.lat, DEFAULT_CENTER.lng], zoom);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, cKey]);
 
