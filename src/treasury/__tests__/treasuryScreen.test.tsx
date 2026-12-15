@@ -177,6 +177,16 @@ describe('movements', () => {
     );
   });
 
+  it('cuts long event titles so the pill fits a phone', async () => {
+    const { listLinkableEvents } = jest.requireMock('../api');
+    (listLinkableEvents as jest.Mock).mockResolvedValueOnce([{ id: 'e2', title: '7è Rocobloc · Blocada popular de 9 Barris', date: '2025-06-07' }]);
+    await render(<TreasuryScreen />);
+    await screen.findByText('Cordes');
+    await fireEvent.press(screen.getByRole('button', { name: '+ Nou moviment' }));
+    await fireEvent.changeText(screen.getByLabelText('Cerca un esdeveniment'), 'blocada');
+    expect(await screen.findByRole('radio', { name: '7è Rocobloc · Blocada… · 07/06/2025' })).toBeTruthy();
+  });
+
   it('does not offer member fees as a category', async () => {
     await render(<TreasuryScreen />);
     await screen.findByText('Cordes');

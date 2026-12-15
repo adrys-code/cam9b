@@ -190,6 +190,7 @@ export default function TreasuryScreen() {
             value={section}
             onChange={(s) => {
               setEditing(null);
+              setMessage(null);
               router.setParams({ s });
             }}
             tabs={SECTIONS.map(({ value, label }) => ({ value, label: t(`treasury.sections.${label}`) }))}

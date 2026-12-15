@@ -29,6 +29,9 @@ import { centsToInput, parseEuros } from './money';
 
 /** At most seven event pills (admin filter rule): the chosen one plus the best matches. */
 const MAX_EVENT_PILLS = 7;
+/** Pills never wrap: long event titles are cut so the pill fits a 360 px phone. */
+const MAX_PILL_TITLE = 22;
+const shortTitle = (s: string) => (s.length > MAX_PILL_TITLE ? `${s.slice(0, MAX_PILL_TITLE - 1).trimEnd()}…` : s);
 
 type Props = {
   /** The movement being edited; a new one when absent. */
@@ -71,7 +74,7 @@ export function MovementForm({ movement, defaultDate, minDate, onUploadReceipt, 
   const list: LinkableEvent[] = [...(chosen ? [chosen] : []), ...found].slice(0, MAX_EVENT_PILLS - 1);
   const eventOptions = [
     { value: '', label: t('treasury.form.eventNone') },
-    ...list.map((e) => ({ value: e.id, label: e.date ? `${e.title} · ${formatDay(e.date)}` : e.title })),
+    ...list.map((e) => ({ value: e.id, label: e.date ? `${shortTitle(e.title)} · ${formatDay(e.date)}` : shortTitle(e.title) })),
   ];
 
   const attach = async () => {
