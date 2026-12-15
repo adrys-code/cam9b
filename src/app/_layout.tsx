@@ -12,6 +12,7 @@ import { afterHydration, pinDocument, shouldHoldForFonts } from '@/lib/startup';
 import { headerOptionsFor } from '@/public/SiteHeader';
 import { SectionsProvider } from '@/sections/EditProvider';
 import { EditingFrame, SectionDrawerHost } from '@/sections/SectionDrawer';
+import { StatusBarInset } from '@/ui/StatusBarInset';
 
 export { RootErrorBoundary as ErrorBoundary } from '@/lib/AppErrorBoundary';
 
@@ -53,6 +54,7 @@ export default function RootLayout() {
     <AuthProvider>
       <SectionsProvider>
         <View style={{ flex: 1 }}>
+          <StatusBarInset />
           <EditingFrame>
             <Stack screenOptions={({ route }) => headerOptionsFor(route.name)} />
           </EditingFrame>
