@@ -43,7 +43,15 @@
         }
       ],
       "./plugins/withReleaseSigning",
-      "expo-sharing"
+      "expo-sharing",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "extraProguardRules": "# Room (used by WorkManager, pulled in by Firebase messaging / expo-notifications) loads each\n# database's generated <Name>_Impl by reflection; R8 full mode strips it and the app crashes at\n# start-up (\"Failed to create an instance of class androidx.work.impl.WorkDatabase\").\n-keep class * extends androidx.room.RoomDatabase { <init>(); }\n-keep class androidx.work.impl.WorkDatabase_Impl { *; }"
+          }
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,
