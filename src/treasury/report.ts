@@ -1,3 +1,6 @@
+import { File, Paths } from 'expo-file-system';
+import { printToFileAsync } from 'expo-print';
+import { shareAsync } from 'expo-sharing';
 import type { TFunction } from 'i18next';
 
 import { colors } from '@/theme/tokens';
@@ -26,6 +29,7 @@ export function reportHtml({
   lang,
   generatedOn,
   fontFaceCss,
+  toolbar = true,
 }: {
   summary: YearSummary;
   t: TFunction;
@@ -33,6 +37,8 @@ export function reportHtml({
   /** 'YYYY-MM-DD' */
   generatedOn: string;
   fontFaceCss: string;
+  /** The "Save as PDF / Print" bar on screen (web). Off for the PDF the phone makes. */
+  toolbar?: boolean;
 }): string {
   const money = (c: number) => esc(formatCents(c));
   const stats = [
@@ -122,7 +128,7 @@ tfoot td { border-top: 1px solid var(--ink); border-bottom: 0; font-weight: bold
 </head>
 <body>
 <main>
-<div class="toolbar"><button type="button" id="print">${esc(t('treasury.report.print'))}</button></div>
+${toolbar ? `<div class="toolbar"><button type="button" id="print">${esc(t('treasury.report.print'))}</button></div>` : ''}
 <header>
 <div class="mono">${esc(t('common.clubName'))}</div>
 <h1>${esc(t('common.appName'))} <em>${esc(t('treasury.report.title', { year: summary.year }))}</em></h1>
@@ -189,3 +195,28 @@ export function openReport(html: string): boolean {
   ready.then(print, print);
   return true;
 }
+
+/** File name for the report: 'CAM 9B · Tresoreria 2026' → 'cam-9b-tresoreria-2026.pdf'. */
+export function reportFileName(title: string): string {
+  const slug = title
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+  return `${slug || 'report'}.pdf`;
+}
+
+/**
+ * Phone: renders the report (built with `toolbar: false`) to an A4 PDF and opens the share sheet,
+ * to save it (Drive, Files) or send it. Rejects when the PDF cannot be made.
+ */
+export async function shareReportPdf(html: string, title: string): Promise<void> {
+  // A4 at 72 PPI (the default is US Letter).
+  const { uri } = await printToFileAsync({ html, width: 595, height: 842 });
+  // A readable name instead of the print cache's random one.
+  const pdf = new File(uri);
+  pdf.move(new File(Paths.cache, reportFileName(title)), { overwrite: true });
+  await shareAsync(pdf.uri, { mimeType: 'application/pdf', UTI: 'com.adobe.pdf', dialogTitle: title });
+}
+

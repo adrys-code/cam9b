@@ -33,7 +33,7 @@ import { InitFiscalYear } from '@/treasury/InitFiscalYear';
 import { formatCents } from '@/treasury/money';
 import { MovementForm } from '@/treasury/MovementForm';
 import { MovementList } from '@/treasury/MovementList';
-import { openReport, pageFontFaces, reportHtml } from '@/treasury/report';
+import { openReport, pageFontFaces, reportHtml, reportTitle, shareReportPdf } from '@/treasury/report';
 import { TreasurySummary } from '@/treasury/TreasurySummary';
 
 /** The page's sections (`?s=`): the year at a glance, and the movements to add and edit. */
@@ -141,6 +141,13 @@ export default function TreasuryScreen() {
 
   const exportPdf = () => {
     if (!summary || !today) return;
+    if (Platform.OS !== 'web') {
+      // Phone: an A4 PDF to save or send from the share sheet (generic font fallbacks).
+      const html = reportHtml({ summary, t, lang: i18n.language, generatedOn: today, fontFaceCss: '', toolbar: false });
+      setMessage(null);
+      shareReportPdf(html, reportTitle(t, summary.year)).catch(() => setMessage({ key: 'treasury.report.failed', tone: 'error' }));
+      return;
+    }
     const html = reportHtml({ summary, t, lang: i18n.language, generatedOn: today, fontFaceCss: pageFontFaces(document) });
     if (!openReport(html)) setMessage({ key: 'treasury.report.blocked', tone: 'error' });
   };
@@ -187,7 +194,7 @@ export default function TreasuryScreen() {
                 onPress={() => setYear(year + 1)}
               />
             </View>
-            {Platform.OS === 'web' && !isNewYear ? (
+            {!isNewYear ? (
               <View style={styles.export}>
                 <Button label={t('treasury.report.export')} variant="accent" compact onPress={exportPdf} />
               </View>
