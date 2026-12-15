@@ -1134,6 +1134,28 @@
         "vine": "Ven a una salida",
         "xarxes": "En las redes",
         "on-som": "Dónde estamos"
+      },
+      "qui-som": {
+        "capcalera": "Cabecera",
+        "club": "El club",
+        "que-fem": "Qué hacemos",
+        "fes-te-soci": "Hazte socio",
+        "fotos": "Fotos del club"
+      },
+      "esdeveniments": {
+        "capcalera": "Cabecera",
+        "fets": "Eventos que hemos hecho",
+        "calendari": "Todo el calendario"
+      },
+      "calendari": {
+        "capcalera": "Cabecera",
+        "subscriu": "Suscríbete al calendario",
+        "sortides-fetes": "Salidas que hemos hecho",
+        "esdeveniments-fets": "Eventos que hemos hecho"
+      },
+      "sortides": {
+        "capcalera": "Cabecera",
+        "mapa": "Dónde hemos estado"
       }
     }
   }

@@ -5,6 +5,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { listPastOutings } from '@/events/api';
 import { useLoader } from '@/lib/useLoader';
 import { useViewportWidth } from '@/public/useWide';
+import { EditablePageHeader } from '@/sections/EditablePageHeader';
 import { listReports } from '@/sortides/api';
 import { buildArchive, groupByYear, yearOf } from '@/sortides/archive';
 import { FeaturedReport } from '@/sortides/FeaturedReport';
@@ -13,7 +14,6 @@ import { ReportCard } from '@/sortides/ReportCard';
 import { clamp, colors, fonts } from '@/theme/tokens';
 import { ButtonLink } from '@/ui/ButtonLink';
 import { SegmentedChoice } from '@/ui/Choice';
-import { PageHeader } from '@/ui/PageTop';
 import { MonoLabel } from '@/ui/MonoLabel';
 import { Page } from '@/ui/Screen';
 import { Grid, PhotoCardCell, SectionContainer } from '@/ui/Section';
@@ -43,11 +43,10 @@ export default function SortidesScreen() {
 
   return (
     <Page>
-      <PageHeader
+      <EditablePageHeader
+        address="sortides/capcalera"
         testID="sortides-title"
-        eyebrow={t('sortides.label')}
-        title={{ line1: t('sortides.archiveTitle'), line2: t('sortides.archiveTitleAccent') }}
-        action={<ButtonLink href="/calendari" label={`${t('public.ctaOutings')} →`} variant="primary" />}
+        action={(onInk) => <ButtonLink href="/calendari" label={`${t('public.ctaOutings')} →`} variant={onInk ? 'paper' : 'primary'} />}
       />
       <StatsStrip stats={stats} size="lg" />
       <PlacesMap reportIds={data?.map((r) => r.eventId)} />

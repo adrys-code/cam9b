@@ -1,7 +1,8 @@
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { useState } from 'react';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image } from 'expo-image';
+import { Image as RNImage, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useAuth } from '@/auth/AuthProvider';
 import { ABOUT_PHOTOS } from '@/public/sitePhotos';
@@ -9,11 +10,15 @@ import { useViewportWidth } from '@/public/useWide';
 import { clamp, colors, fonts, radius } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
 import { ButtonLink } from '@/ui/ButtonLink';
-import { Headline } from '@/ui/Headline';
-import { PageHeader } from '@/ui/PageTop';
 import { PhotoLightbox } from '@/ui/PhotoLightbox';
 import { Page } from '@/ui/Screen';
-import { Cell, Grid, SectionContainer } from '@/ui/Section';
+import { Cell, Grid } from '@/ui/Section';
+import { contentPositionOf } from '@/events/coverFocus';
+import { sectionPhotoUrl } from '@/sections/api';
+import { EditablePageHeader } from '@/sections/EditablePageHeader';
+import { EditableSection } from '@/sections/EditableSection';
+import { sidePhotos } from '@/sections/model';
+import { buttonsFor, DataPanel, SectionBand, SectionHeadline, SectionLabel, SectionParagraphs, SectionPhotos } from '@/sections/parts';
 
 type Item = { h: string; p: string };
 
@@ -30,73 +35,112 @@ export default function QuiSomScreen() {
 
   return (
     <Page>
-      <PageHeader eyebrow={t('aboutPage.eyebrow')} title={{ line1: t('aboutPage.title'), line2: t('aboutPage.titleAccent') }} />
+      <EditablePageHeader address="qui-som/capcalera" />
 
-      <SectionContainer style={styles.ruleTop} innerStyle={{ paddingVertical: clamp(80, 10, 140, width) }}>
-        <Grid gap={56} rowGap={32} style={{ alignItems: 'flex-start' }}>
-          <Cell basis={300}>
-            <Pressable style={styles.sidePhoto} onPress={() => setEnlarged(ABOUT_PHOTOS[1])} accessibilityRole="imagebutton" accessibilityLabel={alts[1]}>
-              <Image source={{ uri: ABOUT_PHOTOS[1] }} style={styles.fill} resizeMode="cover" />
-            </Pressable>
-          </Cell>
-          <Cell basis={300} span={2} style={{ gap: 28 }}>
-            <Headline line1={t('public.aboutTitle')} line2={t('public.aboutTitleAccent')} />
+      <EditableSection address="qui-som/club">
+        {(c) => {
+          const photo = sidePhotos(c)[0];
+          const text = (
             <View style={styles.text}>
-              <Text style={styles.p}>{t('public.aboutText1')}</Text>
-              <Text style={styles.p}>{t('public.aboutText2')}</Text>
-              <Text style={styles.p}>{t('aboutPage.homeText')}</Text>
+              <SectionParagraphs c={c} style={styles.p} />
             </View>
-          </Cell>
-        </Grid>
-      </SectionContainer>
+          );
+          return (
+            <SectionBand c={c} style={c.bg === 'paper' ? styles.ruleTop : undefined} innerStyle={{ paddingVertical: clamp(80, 10, 140, width) }}>
+              <Grid gap={56} rowGap={32} style={{ alignItems: 'flex-start' }}>
+                {photo ? (
+                  <Cell basis={300}>
+                    <Pressable style={styles.sidePhoto} onPress={() => setEnlarged(sectionPhotoUrl(photo.path))} accessibilityRole="imagebutton" accessibilityLabel={alts[1]}>
+                      <Image source={{ uri: sectionPhotoUrl(photo.path) }} style={styles.fill} contentFit="cover" contentPosition={contentPositionOf(photo)} />
+                    </Pressable>
+                  </Cell>
+                ) : null}
+                <Cell basis={300} span={2} style={{ gap: 28 }}>
+                  <SectionLabel c={c} />
+                  <SectionHeadline c={c} />
+                  {text}
+                </Cell>
+              </Grid>
+            </SectionBand>
+          );
+        }}
+      </EditableSection>
 
-      <SectionContainer padded="section" style={styles.ruleTop}>
-        <Headline line1={t('aboutPage.doTitle')} style={{ marginBottom: 32 }} />
-        <Grid gap={40} rowGap={0}>
-          {items.map((item, i) => (
-            <Cell key={item.h} basis={420} style={styles.row}>
-              <Text style={styles.n}>{String(i + 1).padStart(2, '0')}</Text>
-              <View style={{ flex: 1, gap: 8 }}>
-                <Text role="heading" aria-level={3} style={styles.h3}>
-                  {item.h}
-                </Text>
-                <Text style={styles.p}>{item.p}</Text>
-              </View>
-            </Cell>
-          ))}
-        </Grid>
-      </SectionContainer>
-
-      <SectionContainer style={{ backgroundColor: colors.mustard }} innerStyle={{ paddingVertical: clamp(64, 8, 110, width) }}>
-        <Grid gap={40} style={{ alignItems: 'flex-start' }}>
-          <Cell basis={380}>
-            <Headline line1={t('aboutPage.joinTitle')} tone="mustard" />
-          </Cell>
-          <Cell basis={380} style={{ gap: 20, maxWidth: 560 }}>
-            <Text style={styles.p}>{t('aboutPage.joinText1')}</Text>
-            <Text style={styles.p}>{t('aboutPage.joinText2')}</Text>
-            <View style={styles.ctas}>
-              {member ? null : (
-                <Button label={t('public.ctaJoin')} variant="primary" onPress={() => router.push(role === 'anon' ? '/register?join=1' : '/membership')} />
-              )}
-              <ButtonLink href="/calendari" label={t('public.ctaOutings')} variant="outline" />
+      <EditableSection address="qui-som/que-fem">
+        {(c) => (
+          <SectionBand c={c} padded="section" style={c.bg === 'paper' ? styles.ruleTop : undefined}>
+            <View style={{ gap: 16, marginBottom: 32 }}>
+              <SectionLabel c={c} />
+              <SectionHeadline c={c} />
+              <SectionParagraphs c={c} style={styles.p} />
             </View>
-          </Cell>
-        </Grid>
-      </SectionContainer>
+            <SectionPhotos c={c} style={{ maxWidth: 520, marginBottom: 32 }} />
+            <DataPanel c={c}>
+              <Grid gap={40} rowGap={0}>
+                {items.map((item, i) => (
+                  <Cell key={item.h} basis={420} style={styles.row}>
+                    <Text style={styles.n}>{String(i + 1).padStart(2, '0')}</Text>
+                    <View style={{ flex: 1, gap: 8 }}>
+                      <Text role="heading" aria-level={3} style={styles.h3}>
+                        {item.h}
+                      </Text>
+                      <Text style={styles.p}>{item.p}</Text>
+                    </View>
+                  </Cell>
+                ))}
+              </Grid>
+            </DataPanel>
+          </SectionBand>
+        )}
+      </EditableSection>
 
-      <SectionContainer padded="section">
-        <Headline line1={t('aboutPage.photosTitle')} style={{ marginBottom: 32 }} />
-        <Grid gap={gap} rowGap={gap}>
-          {ABOUT_PHOTOS.map((uri, i) => (
-            <Cell key={uri} basis={300}>
-              <Pressable style={styles.tile} testID={`qui-som-photo-${i}`} onPress={() => setEnlarged(uri)} accessibilityRole="imagebutton" accessibilityLabel={alts[i]}>
-                <Image source={{ uri }} style={styles.fill} resizeMode="cover" />
-              </Pressable>
-            </Cell>
-          ))}
-        </Grid>
-      </SectionContainer>
+      <EditableSection address="qui-som/fes-te-soci">
+        {(c) => {
+          const [main, second] = buttonsFor(c.tone);
+          return (
+            <SectionBand c={c} innerStyle={{ paddingVertical: clamp(64, 8, 110, width) }}>
+              <Grid gap={40} style={{ alignItems: 'flex-start' }}>
+                <Cell basis={380} style={{ gap: 24 }}>
+                  <SectionLabel c={c} />
+                  <SectionHeadline c={c} />
+                  <SectionPhotos c={c} style={{ maxWidth: 480 }} />
+                </Cell>
+                <Cell basis={380} style={{ gap: 20, maxWidth: 560 }}>
+                  <SectionParagraphs c={c} style={styles.p} />
+                  <View style={styles.ctas}>
+                    {member ? null : (
+                      <Button label={t('public.ctaJoin')} variant={main} onPress={() => router.push(role === 'anon' ? '/register?join=1' : '/membership')} />
+                    )}
+                    <ButtonLink href="/calendari" label={t('public.ctaOutings')} variant={second} />
+                  </View>
+                </Cell>
+              </Grid>
+            </SectionBand>
+          );
+        }}
+      </EditableSection>
+
+      <EditableSection address="qui-som/fotos" last>
+        {(c) => (
+          <SectionBand c={c} padded="section">
+            <View style={{ gap: 16, marginBottom: 32 }}>
+              <SectionLabel c={c} />
+              <SectionHeadline c={c} />
+              <SectionParagraphs c={c} style={styles.p} />
+            </View>
+            <SectionPhotos c={c} style={{ maxWidth: 520, marginBottom: 32 }} />
+            <Grid gap={gap} rowGap={gap}>
+              {ABOUT_PHOTOS.map((uri, i) => (
+                <Cell key={uri} basis={300}>
+                  <Pressable style={styles.tile} testID={`qui-som-photo-${i}`} onPress={() => setEnlarged(uri)} accessibilityRole="imagebutton" accessibilityLabel={alts[i]}>
+                    <RNImage source={{ uri }} style={styles.fill} resizeMode="cover" />
+                  </Pressable>
+                </Cell>
+              ))}
+            </Grid>
+          </SectionBand>
+        )}
+      </EditableSection>
 
       <PhotoLightbox uri={enlarged} onClose={() => setEnlarged(null)} />
     </Page>

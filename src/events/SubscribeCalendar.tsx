@@ -4,13 +4,12 @@ import { Platform, StyleSheet, Text, View, type TextStyle } from 'react-native';
 
 import { env } from '@/lib/env';
 import { useViewportWidth } from '@/public/useWide';
+import { EditableSection } from '@/sections/EditableSection';
+import { DataPanel, SectionBand, SectionHeadline, SectionLabel, SectionParagraphs, SectionPhotos } from '@/sections/parts';
 import { clamp, colors, fonts, space } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
 import { ExternalButtonLink } from '@/ui/ExternalButtonLink';
-import { Headline } from '@/ui/Headline';
 import { MonoLabel } from '@/ui/MonoLabel';
-import { SectionContainer } from '@/ui/Section';
-import { Body } from '@/ui/Text';
 import { fieldInput } from '@/ui/TextField';
 
 import { clubFeedLinks } from './googleCalendar';
@@ -30,44 +29,54 @@ async function copy(text: string): Promise<boolean> {
  * Edge Function) added to Google Calendar by URL, to Apple Calendar & co. through webcal://, or
  * copied by hand. Subscribers get new public events on their own.
  */
-export function SubscribeCalendar() {
+export function SubscribeCalendar({ last }: { last?: boolean }) {
   const { t } = useTranslation();
   const width = useViewportWidth();
   const links = clubFeedLinks(env.supabaseUrl);
   const [copied, setCopied] = useState(false);
 
+  // The head is editable; the buttons and the feed URL stay automatic (on a paper panel on ink).
   return (
-    <SectionContainer rule innerStyle={{ paddingVertical: clamp(56, 7, 104, width), gap: space.lg }}>
-      <Headline line1={t('events.calendar.subscribeTitle')} line2={t('events.calendar.subscribeTitleAccent')} size="band" />
-      <Body style={styles.text}>{t('events.calendar.subscribeText')}</Body>
-      <View style={styles.buttons}>
-        <ExternalButtonLink url={links.google} label={t('events.calendar.subscribeGoogle')} variant="primary" />
-        <ExternalButtonLink url={links.webcal} label={t('events.calendar.subscribeApple')} newTab={false} />
-      </View>
-      <View style={styles.copyBlock}>
-        <MonoLabel size={11}>{t('events.calendar.subscribeUrl')}</MonoLabel>
-        <View style={styles.copyRow}>
-          <Text selectable style={urlStyle}>
-            {links.https}
-          </Text>
-          {Platform.OS === 'web' ? (
-            <Button
-              label={t(copied ? 'events.calendar.subscribeCopied' : 'events.calendar.subscribeCopy')}
-              variant="outline"
-              onPress={() => copy(links.https).then(setCopied)}
-            />
-          ) : null}
-        </View>
-      </View>
-      <MonoLabel size={11} tone="muted">
-        {t('events.calendar.subscribeNote')}
-      </MonoLabel>
-    </SectionContainer>
+    <EditableSection address="calendari/subscriu" last={last}>
+      {(c) => (
+        <SectionBand c={c} rule innerStyle={{ paddingVertical: clamp(56, 7, 104, width), gap: space.lg }}>
+          <SectionLabel c={c} />
+          <SectionHeadline c={c} size="band" />
+          <SectionParagraphs c={c} style={styles.text} />
+          <SectionPhotos c={c} style={{ maxWidth: 640 }} />
+          <DataPanel c={c} style={{ gap: space.lg, alignSelf: 'flex-start', maxWidth: '100%' }}>
+            <View style={styles.buttons}>
+              <ExternalButtonLink url={links.google} label={t('events.calendar.subscribeGoogle')} variant="primary" />
+              <ExternalButtonLink url={links.webcal} label={t('events.calendar.subscribeApple')} newTab={false} />
+            </View>
+            <View style={styles.copyBlock}>
+              <MonoLabel size={11}>{t('events.calendar.subscribeUrl')}</MonoLabel>
+              <View style={styles.copyRow}>
+                <Text selectable style={urlStyle}>
+                  {links.https}
+                </Text>
+                {Platform.OS === 'web' ? (
+                  <Button
+                    label={t(copied ? 'events.calendar.subscribeCopied' : 'events.calendar.subscribeCopy')}
+                    variant="outline"
+                    onPress={() => copy(links.https).then(setCopied)}
+                  />
+                ) : null}
+              </View>
+            </View>
+            <MonoLabel size={11} tone="muted">
+              {t('events.calendar.subscribeNote')}
+            </MonoLabel>
+          </DataPanel>
+        </SectionBand>
+      )}
+    </EditableSection>
   );
 }
 
 const styles = StyleSheet.create({
-  text: { maxWidth: 640 },
+  // Body's look (16/25), as the band had before it became editable.
+  text: { fontFamily: fonts.body, fontSize: 16, lineHeight: 25, maxWidth: 640 },
   buttons: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   copyBlock: { gap: space.sm, maxWidth: 760 },
   copyRow: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, alignItems: 'stretch' },

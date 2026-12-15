@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native';
 
 import { contentPositionOf } from '@/events/coverFocus';
-import { colors, radius, sections, space } from '@/theme/tokens';
+import { colors, fonts, radius, sections, space } from '@/theme/tokens';
 import type { ButtonVariant } from '@/ui/Button';
 import { Headline, type HeadlineSize } from '@/ui/Headline';
 import { MonoLabel } from '@/ui/MonoLabel';
@@ -149,3 +149,20 @@ export function DataPanel({ c, children, style }: { c: ResolvedSection; children
 const panelStyles = StyleSheet.create({
   panel: { backgroundColor: colors.paper, borderRadius: radius.panel, overflow: 'hidden', paddingHorizontal: space.lg, paddingVertical: space.md },
 });
+
+/**
+ * The usual head of a section band: label, headline (`band` size by default) and text, stacked.
+ * With only a headline it renders just the headline, as the plain bands did.
+ */
+export function SectionIntro({ c, size = 'band', style }: { c: ResolvedSection; size?: HeadlineSize; style?: ViewStyle }) {
+  if (!c.label && c.paragraphs.length === 0) return <SectionHeadline c={c} size={size} style={style} />;
+  return (
+    <View style={{ gap: 16, flexShrink: 1, minWidth: 0, ...style }}>
+      <SectionLabel c={c} />
+      <SectionHeadline c={c} size={size} />
+      <SectionParagraphs c={c} style={introText} />
+    </View>
+  );
+}
+
+const introText: TextStyle = { fontFamily: fonts.body, fontSize: 18, lineHeight: 29, maxWidth: 760 };

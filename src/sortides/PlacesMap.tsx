@@ -8,11 +8,11 @@ import { useNowYear } from '@/events/useNowYear';
 import { useLoader } from '@/lib/useLoader';
 import { useNow } from '@/lib/useNow';
 import { useHydrated, useViewportWidth } from '@/public/useWide';
+import { EditableSection } from '@/sections/EditableSection';
+import { DataPanel, SectionBand, SectionIntro, SectionPhotos } from '@/sections/parts';
 import { clamp, colors, fonts, radius, space } from '@/theme/tokens';
-import { Headline } from '@/ui/Headline';
 import { MapView, MAP_SUPPORTED } from '@/ui/map/MapView';
 import { MonoLabel } from '@/ui/MonoLabel';
-import { SectionContainer } from '@/ui/Section';
 
 import { buildPlaces, placesView, type MapPlace } from './places';
 import { listOutingPlaces } from './placesApi';
@@ -49,42 +49,52 @@ export function PlacesMap({ reportIds }: { reportIds?: readonly string[] }) {
   const height = clamp(320, 40, 520, width);
   const maxZoom = view.kind === 'single' ? view.zoom : view.maxZoom;
 
+  // An editable section ("On hem estat"): the head is the admin's, the map and its pins stay automatic.
   return (
-    <SectionContainer testID="places-map" innerStyle={{ paddingVertical: clamp(56, 7, 104, width), gap: space.lg }}>
-      <View style={styles.head}>
-        <Headline line1={t('placesMap.title')} line2={t('placesMap.titleAccent')} size="band" />
-        <View style={styles.legend}>
-          {(['past', 'upcoming'] as const)
-            .filter((tone) => tones.has(tone))
-            .map((tone) => (
-              <View key={tone} style={styles.legendItem}>
-                <View style={[styles.swatch, tone === 'upcoming' ? styles.swatchUpcoming : null]} />
-                <MonoLabel size={11}>{t(`placesMap.${tone}`)}</MonoLabel>
-              </View>
-            ))}
-        </View>
-      </View>
-      <View style={[styles.mapBox, { height }]}>
-        {hydrated ? (
-          <MapView
-            markers={markers}
-            onMarkerPress={onMarkerPress}
-            maxZoom={maxZoom}
-            style={{ height: '100%' }}
-            accessibilityLabel={t('placesMap.mapLabel', { count: places.length })}
-          />
-        ) : null}
-      </View>
-      <View accessibilityLiveRegion="polite" aria-live="polite">
-        {selected ? (
-          <PlaceCard place={selected} lang={lang} nowYear={nowYear} />
-        ) : (
-          <MonoLabel tone="muted" size={11}>
-            {t('placesMap.hint', { count: places.length })}
-          </MonoLabel>
-        )}
-      </View>
-    </SectionContainer>
+    <EditableSection address="sortides/mapa">
+      {(c) => (
+        <SectionBand c={c} testID="places-map" innerStyle={{ paddingVertical: clamp(56, 7, 104, width), gap: space.lg }}>
+          <View style={styles.head}>
+            <SectionIntro c={c} />
+            <SectionPhotos c={c} style={{ maxWidth: 420 }} />
+            <View style={styles.legend}>
+              {(['past', 'upcoming'] as const)
+                .filter((tone) => tones.has(tone))
+                .map((tone) => (
+                  <View key={tone} style={styles.legendItem}>
+                    <View style={[styles.swatch, tone === 'upcoming' ? styles.swatchUpcoming : null, c.tone === 'ink' ? styles.swatchOnInk : null]} />
+                    <MonoLabel size={11} tone={c.tone === 'ink' ? 'paper' : 'ink'}>
+                      {t(`placesMap.${tone}`)}
+                    </MonoLabel>
+                  </View>
+                ))}
+            </View>
+          </View>
+          <View style={[styles.mapBox, { height }]}>
+            {hydrated ? (
+              <MapView
+                markers={markers}
+                onMarkerPress={onMarkerPress}
+                maxZoom={maxZoom}
+                style={{ height: '100%' }}
+                accessibilityLabel={t('placesMap.mapLabel', { count: places.length })}
+              />
+            ) : null}
+          </View>
+          <DataPanel c={c}>
+            <View accessibilityLiveRegion="polite" aria-live="polite">
+              {selected ? (
+                <PlaceCard place={selected} lang={lang} nowYear={nowYear} />
+              ) : (
+                <MonoLabel tone="muted" size={11}>
+                  {t('placesMap.hint', { count: places.length })}
+                </MonoLabel>
+              )}
+            </View>
+          </DataPanel>
+        </SectionBand>
+      )}
+    </EditableSection>
   );
 }
 
@@ -128,6 +138,7 @@ const styles = StyleSheet.create({
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   swatch: { width: 16, height: 16, borderRadius: radius.pill, borderWidth: 3, borderColor: colors.ink, backgroundColor: colors.mustard },
   swatchUpcoming: { backgroundColor: colors.paper },
+  swatchOnInk: { borderColor: colors.paper },
   mapBox: { backgroundColor: colors.placeholder, borderWidth: 1, borderColor: colors.ink, borderRadius: radius.media, overflow: 'hidden' },
   card: { borderWidth: 1, borderColor: colors.ink, borderRadius: radius.panel, backgroundColor: colors.paperRaised, padding: space.lg, gap: 12, maxWidth: 640 },
   placeName: { fontFamily: fonts.serifItalic, fontSize: 32, lineHeight: 36, color: colors.ink },

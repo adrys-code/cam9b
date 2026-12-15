@@ -144,6 +144,7 @@ export function PageHeader({
   action,
   maxWidth,
   testID,
+  tone = 'paper',
 }: {
   eyebrow?: string;
   title: Title;
@@ -151,6 +152,8 @@ export function PageHeader({
   /** Narrower column for text pages, to line up with their body. */
   maxWidth?: number;
   testID?: string;
+  /** The background it sits on (an editable page top's band): sets the text colours. */
+  tone?: HeadlineTone;
 }) {
   const width = useViewportWidth();
   return (
@@ -168,8 +171,12 @@ export function PageHeader({
       }}
     >
       <View testID={testID} style={{ flexGrow: 1, flexShrink: 1, flexBasis: 320, minWidth: 0, gap: pageTop.headerGap }}>
-        {eyebrow ? <MonoLabel em={0.16}>{eyebrow}</MonoLabel> : null}
-        <Headline line1={title.line1} line2={title.line2} size="page" level={1} />
+        {eyebrow ? (
+          <MonoLabel em={0.16} tone={tone === 'ink' ? 'paper' : 'ink'}>
+            {eyebrow}
+          </MonoLabel>
+        ) : null}
+        {title.line1 || title.line2 ? <Headline line1={title.line1} line2={title.line2} size="page" tone={tone} level={1} /> : null}
       </View>
       {action}
     </SectionContainer>

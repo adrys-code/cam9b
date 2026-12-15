@@ -15,14 +15,15 @@ import { useNowYear } from '@/events/useNowYear';
 import { useLoader } from '@/lib/useLoader';
 import { useNow } from '@/lib/useNow';
 import { useViewportWidth, useWide } from '@/public/useWide';
+import { EditablePageHeader } from '@/sections/EditablePageHeader';
+import { EditableSection } from '@/sections/EditableSection';
+import { buttonsFor, DataPanel, SectionBand, SectionIntro, SectionPhotos } from '@/sections/parts';
 import { listReports } from '@/sortides/api';
 import { ReportCard, sortNewestFirst } from '@/sortides/ReportCard';
 import { clamp, colors, fonts, radius } from '@/theme/tokens';
 import { ButtonLink } from '@/ui/ButtonLink';
 import { SegmentedChoice } from '@/ui/Choice';
 import { chipStyle } from '@/ui/Chip';
-import { Headline } from '@/ui/Headline';
-import { PageHeader } from '@/ui/PageTop';
 import { MonoLabel } from '@/ui/MonoLabel';
 import { PhotoCard } from '@/ui/PhotoCard';
 import { Page } from '@/ui/Screen';
@@ -170,7 +171,8 @@ export default function CalendarScreen() {
 
   return (
     <Page stickyHeaderIndices={wide ? [1] : undefined}>
-      <PageHeader eyebrow={t('events.calendar.label')} title={{ line1: t('events.calendar.title'), line2: t('events.calendar.titleAccent') }} />
+      {/* One child, so the filter bar stays sticky index 1 (the edit bar sits outside the scroll view). */}
+      <EditablePageHeader address="calendari/capcalera" />
 
       <SectionContainer style={styles.filterBar} innerStyle={styles.filterInner}>
         <SegmentedChoice inline label={t('events.calendar.filterLabel')} options={filters} value={filter} onChange={setFilter} />
@@ -294,50 +296,64 @@ export default function CalendarScreen() {
         ) : null}
       </SectionContainer>
 
-      <SubscribeCalendar />
+      <SubscribeCalendar last={lastOutings.length === 0 && lastEvents.length === 0} />
 
       {lastOutings.length > 0 ? (
-        <SectionContainer rule innerStyle={archivePad}>
-          <View style={archiveHead}>
-            <Headline line1={t('events.calendar.outingsTitle')} line2={t('events.calendar.outingsTitleAccent')} size="band" />
-            <ButtonLink href="/sortides" label={t('sortides.archiveLink')} variant="outline" />
-          </View>
-          <Grid gap={gridGap} rowGap={gridRowGap}>
-            {lastOutings.map((r) => (
-              <PhotoCardCell key={r.eventId}>
-                <ReportCard report={r} aspect={4 / 3} titleSize={24} />
-              </PhotoCardCell>
-            ))}
-          </Grid>
-        </SectionContainer>
+        <EditableSection address="calendari/sortides-fetes" last={lastEvents.length === 0}>
+          {(c) => (
+            <SectionBand c={c} rule innerStyle={archivePad}>
+              <View style={archiveHead}>
+                <SectionIntro c={c} />
+                <SectionPhotos c={c} style={{ maxWidth: 420 }} />
+                <ButtonLink href="/sortides" label={t('sortides.archiveLink')} variant={buttonsFor(c.tone)[1]} />
+              </View>
+              <DataPanel c={c}>
+                <Grid gap={gridGap} rowGap={gridRowGap}>
+                  {lastOutings.map((r) => (
+                    <PhotoCardCell key={r.eventId}>
+                      <ReportCard report={r} aspect={4 / 3} titleSize={24} />
+                    </PhotoCardCell>
+                  ))}
+                </Grid>
+              </DataPanel>
+            </SectionBand>
+          )}
+        </EditableSection>
       ) : null}
 
       {lastEvents.length > 0 ? (
-        <SectionContainer rule innerStyle={archivePad}>
-          <View style={archiveHead}>
-            <Headline line1={t('events.calendar.eventsTitle')} line2={t('events.calendar.eventsTitleAccent')} size="band" />
-            <ButtonLink href="/esdeveniments" label={t('esdeveniments.archiveLink')} variant="outline" />
-          </View>
-          <Grid gap={gridGap} rowGap={gridRowGap}>
-            {lastEvents.map((e) => {
-              const report = eventReportOf.get(e.id);
-              return (
-                <PhotoCardCell key={e.id}>
-                  <PhotoCard
-                    href={report ? `/sortides/${e.id}` : `/events/${e.id}`}
-                    title={e.title}
-                    image={report?.cover ?? coverUrl(e.cover_path)}
-                    focus={report ? report.coverFocus : focusFor(e.cover_focus, e.cover_path)}
-                    badge={shortDate(e.starts_at, lang, nowYear)}
-                    eyebrow={t(`events.types.${e.type}`)}
-                    aspect={4 / 3}
-                    titleSize={24}
-                  />
-                </PhotoCardCell>
-              );
-            })}
-          </Grid>
-        </SectionContainer>
+        <EditableSection address="calendari/esdeveniments-fets" last>
+          {(c) => (
+            <SectionBand c={c} rule innerStyle={archivePad}>
+              <View style={archiveHead}>
+                <SectionIntro c={c} />
+                <SectionPhotos c={c} style={{ maxWidth: 420 }} />
+                <ButtonLink href="/esdeveniments" label={t('esdeveniments.archiveLink')} variant={buttonsFor(c.tone)[1]} />
+              </View>
+              <DataPanel c={c}>
+                <Grid gap={gridGap} rowGap={gridRowGap}>
+                  {lastEvents.map((e) => {
+                    const report = eventReportOf.get(e.id);
+                    return (
+                      <PhotoCardCell key={e.id}>
+                        <PhotoCard
+                          href={report ? `/sortides/${e.id}` : `/events/${e.id}`}
+                          title={e.title}
+                          image={report?.cover ?? coverUrl(e.cover_path)}
+                          focus={report ? report.coverFocus : focusFor(e.cover_focus, e.cover_path)}
+                          badge={shortDate(e.starts_at, lang, nowYear)}
+                          eyebrow={t(`events.types.${e.type}`)}
+                          aspect={4 / 3}
+                          titleSize={24}
+                        />
+                      </PhotoCardCell>
+                    );
+                  })}
+                </Grid>
+              </DataPanel>
+            </SectionBand>
+          )}
+        </EditableSection>
       ) : null}
     </Page>
   );
