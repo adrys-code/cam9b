@@ -149,6 +149,7 @@ export function buildCalendar(
 ): string {
   return serialize([
     ...HEADER,
+    `NAME:${escapeText(name)}`,
     `X-WR-CALNAME:${escapeText(name)}`,
     ...(description ? [`X-WR-CALDESC:${escapeText(description)}`] : []),
     `X-WR-TIMEZONE:${TIME_ZONE}`,

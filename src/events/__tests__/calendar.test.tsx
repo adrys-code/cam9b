@@ -79,7 +79,7 @@ describe('calendar page', () => {
     const feed = `${env.siteUrl.replace(/\/+$/, '')}/calendari.ics`;
     const webcal = feed.replace(/^https?:\/\//, 'webcal://');
     const google = screen.getByRole('link', { name: 'Google Calendar' });
-    expect((google.props as { href?: string }).href).toBe(`https://calendar.google.com/calendar/r?cid=${encodeURIComponent(webcal)}`);
+    expect((google.props as { href?: string }).href).toBe(`https://calendar.google.com/calendar/r?cid=${encodeURIComponent(feed)}`);
     const apple = screen.getByRole('link', { name: 'Apple Calendar i altres' });
     expect((apple.props as { href?: string }).href).toBe(webcal);
     expect(screen.getByText(feed)).toBeTruthy();

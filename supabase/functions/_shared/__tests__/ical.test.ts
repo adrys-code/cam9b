@@ -73,6 +73,7 @@ describe('buildCalendar', () => {
 
   it('names the calendar, its time zone and how often to refresh', () => {
     expect(lines).toContain('X-WR-CALNAME:CAM 9B');
+    expect(lines).toContain('NAME:CAM 9B'); // RFC 7986, for clients that read the standard name
     expect(lines).toContain('X-WR-TIMEZONE:Europe/Madrid');
     expect(lines).toContain('REFRESH-INTERVAL;VALUE=DURATION:PT6H');
     expect(lines).toContain('X-PUBLISHED-TTL:PT6H');
