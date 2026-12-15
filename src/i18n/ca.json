@@ -621,8 +621,13 @@
         "lanyards": "Ferms"
       }
     },
+    "route": {
+      "title": "Com arribar",
+      "mapLabel": "Mapa de com arribar",
+      "openMaps": "Obre a Google Maps"
+    },
     "track": {
-      "title": "Mapa i track",
+      "title": "Track",
       "download": "Descarrega el GPX",
       "wikiloc": "Veure el track a Wikiloc",
       "distance": "{{km}} km de recorregut",
@@ -688,7 +693,6 @@
     "latest": "L'última",
     "done": "Sortida feta",
     "gallery": "Galeria",
-    "track": "Mapa i track",
     "participants": "Participants",
     "moreTitle": "Més sortides",
     "moreTitleAccent": "de la temporada"

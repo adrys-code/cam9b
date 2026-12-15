@@ -24,8 +24,9 @@ import { EventCard } from './EventCard';
 import { catalogKeyOf, gearLabel, sortGearByLabel } from './gearCatalog';
 import type { Lending } from './gearLending';
 import { PlaceFact } from './PlaceFact';
-import { placeOfRow } from './places';
+import { pinOf, placeOfRow } from './places';
 import { formatPrice, gearItems, itineraryItems, outingStats, placeOf, placesInfo, splitTitle } from './presentation';
+import { hasRouteSection, RouteSection } from './RouteSection';
 import { hasTrackSection, TrackSection } from './TrackSection';
 import { useNowYear } from './useNowYear';
 import { isOuting, type EventCounts, type EventRow } from './types';
@@ -104,6 +105,8 @@ export function OutingDetail({
   ].filter((f): f is { label: string; value: string } => !!f.value?.trim());
   const activity = event.discipline ? t(`events.page.disciplines.${event.discipline}`, { defaultValue: event.discipline }) : t(`events.types.${event.type}`);
   const status = past ? t('sortides.done') : places?.full ? t('events.page.waitlist') : t('events.page.open');
+  const meetingPin = pinOf(placeOfRow(event, 'meetingPoint'));
+  const destinationPin = pinOf(placeOfRow(event, 'destination'));
   let block = 0;
   const back = past ? { href: '/sortides', label: t('nav.outings') } : { href: '/calendari', label: t('nav.calendar') };
   const others = more.filter((e) => isOuting(e.type)).slice(0, 3);
@@ -164,6 +167,9 @@ export function OutingDetail({
                   ))}
                 </View>
               </Block>
+            ) : null}
+            {hasRouteSection(meetingPin, destinationPin) ? (
+              <RouteSection label={`${n(++block)} ${t('events.route.title')}`} from={meetingPin!} to={destinationPin!} />
             ) : null}
             {hasTrackSection(event, wikilocUrl) ? <TrackSection label={`${n(++block)} ${t('events.track.title')}`} event={event} reportWikiloc={wikilocUrl} /> : null}
             {extras}

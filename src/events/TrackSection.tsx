@@ -7,13 +7,10 @@ import { useHydrated, useViewportWidth } from '@/public/useWide';
 import { clamp, colors, fonts, radius } from '@/theme/tokens';
 import { Block } from '@/ui/Detail';
 import { ExternalLink } from '@/ui/ExternalLink';
-import { EMBED_SUPPORTED, GoogleMapEmbed } from '@/ui/map/GoogleMapEmbed';
-import { pinsTarget } from '@/ui/map/googleEmbed';
 import { MapView, MAP_SUPPORTED } from '@/ui/map/MapView';
 import { MonoLabel } from '@/ui/MonoLabel';
 import { WikilocLink } from '@/ui/WikilocLink';
 
-import { placePins } from './places';
 import { parseGpx, trackView } from './track';
 import { gpxDownloadUrl, loadGpx } from './trackApi';
 import type { EventRow } from './types';
@@ -23,14 +20,14 @@ export function trackUrlOf(event: EventRow, reportWikiloc: string | null | undef
   return event.track_url || reportWikiloc || null;
 }
 
-/** Whether "Mapa i track" has anything to show (decide before numbering the block). */
+/** Whether "Track" has anything to show: a GPX or a Wikiloc link (decide before numbering the block). */
 export function hasTrackSection(event: EventRow, reportWikiloc: string | null | undefined): boolean {
-  return trackView({ hasGpx: !!event.track_path, gpxPoints: 0, trackUrl: trackUrlOf(event, reportWikiloc), pins: EMBED_SUPPORTED ? placePins(event) : [] }) !== null;
+  return trackView({ hasGpx: !!event.track_path, gpxPoints: 0, trackUrl: trackUrlOf(event, reportWikiloc) }) !== null;
 }
 
 /**
- * "(04) Mapa i track": the GPX route on the map (with download), else a Wikiloc link card, else
- * the meeting/destination pins on a Google map (the route between them when both exist). The GPX
+ * "(0N) Track": the GPX route on the map (with download), else a Wikiloc link card. Never the
+ * place pins (that is "Com arribar", `RouteSection`). The GPX
  * is read client-side and drawn on the interactive map (Google Maps JS / Leaflet on web, the
  * native map in the app; the free Google embed can't draw a line), loaded only after hydration.
  */
@@ -46,9 +43,8 @@ export function TrackSection({ label, event, reportWikiloc }: { label: string; e
   }, [path]);
   const { data } = useLoader(fetcher);
   const trackUrl = trackUrlOf(event, reportWikiloc);
-  const pins = EMBED_SUPPORTED ? placePins(event) : [];
   const loading = !!path && data === undefined;
-  const view = trackView({ hasGpx: !!path, gpxPoints: MAP_SUPPORTED ? (data?.gpx.points.length ?? 0) : 0, trackUrl, pins });
+  const view = trackView({ hasGpx: !!path, gpxPoints: MAP_SUPPORTED ? (data?.gpx.points.length ?? 0) : 0, trackUrl });
   if (!view) return null;
   const height = clamp(260, 26, 380, width);
   const map = (props: Parameters<typeof MapView>[0]) => (
@@ -65,8 +61,6 @@ export function TrackSection({ label, event, reportWikiloc }: { label: string; e
         </View>
       ) : view === 'gpx' ? (
         map({ line: data!.gpx.points })
-      ) : view === 'pins' ? (
-        <GoogleMapEmbed target={pinsTarget(pins)} height={height} title={t('events.track.mapLabel')} bordered />
       ) : view === 'wikiloc' ? (
         <View style={styles.card}>
           <MonoLabel size={11} tone="muted">

@@ -490,15 +490,43 @@ describe('places on the detail page', () => {
   });
 });
 
-describe('"Mapa i track" on an outing', () => {
+const sectionTitles = () => screen.queryAllByText(/^\(0\d\) /).map((n) => n.props.children as string);
+const both = { meeting_lat: 41.437, meeting_lng: 2.166, destination_lat: 42.66, destination_lng: 1.4 };
+
+describe('"Com arribar" on an outing', () => {
+  it('shows the driving route from the meeting point to the destination when both have a pin', async () => {
+    auth('anon');
+    mocked.getEvent.mockResolvedValue({ ...outing, ...both });
+    await render(<EventPage />);
+    expect(await screen.findByText('(02) Com arribar')).toBeTruthy();
+    expect(mapSrcs()).toContain('https://maps.google.com/maps?saddr=41.437,2.166&daddr=42.66,1.4&hl=ca&output=embed');
+    expect(hrefs('Obre a Google Maps →')).toEqual(['https://www.google.com/maps/dir/?api=1&origin=41.437,2.166&destination=42.66,1.4']);
+    // The pins are not a track.
+    expect(screen.queryByText(/\) Track$/)).toBeNull();
+    expect(screen.queryByText(/^map /)).toBeNull();
+  });
+
+  it('hides with only one pin (the aside already has its mini map)', async () => {
+    auth('anon');
+    mocked.getEvent.mockResolvedValue({ ...outing, meeting_lat: 41.437, meeting_lng: 2.166 });
+    await render(<EventPage />);
+    expect(await screen.findByText('Trobada')).toBeTruthy();
+    expect(screen.queryByText(/\) Com arribar$/)).toBeNull();
+    expect(mapSrcs().some((src) => src.includes('saddr='))).toBe(false);
+    expect(screen.queryByRole('link', { name: 'Obre a Google Maps →' })).toBeNull();
+  });
+});
+
+describe('"Track" on an outing', () => {
   it('links the Wikiloc track', async () => {
     auth('anon');
     mocked.getEvent.mockResolvedValue({ ...outing, track_url: 'https://ca.wikiloc.com/rutes-senderisme/pica-d-estats-12345678' });
     await render(<EventPage />);
-    expect(await screen.findByText(/Mapa i track/)).toBeTruthy();
+    expect(await screen.findByText('(02) Track')).toBeTruthy();
     expect(hrefs('Veure el track a Wikiloc →')).toEqual(['https://ca.wikiloc.com/rutes-senderisme/pica-d-estats-12345678']);
     const link = screen.getByRole('link', { name: 'Veure el track a Wikiloc →' });
     expect(within(link).getByTestId('wikiloc-logo', { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.queryByText(/\) Com arribar$/)).toBeNull();
   });
 
   it('draws the GPX line and offers the download', async () => {
@@ -509,24 +537,34 @@ describe('"Mapa i track" on an outing', () => {
     mocked.getEvent.mockResolvedValue({ ...outing, track_path: 'e1/pica.gpx' });
     await render(<EventPage />);
     expect(await screen.findByText('map pin=null pins=0 line=3')).toBeTruthy();
+    expect(screen.getByText('(02) Track')).toBeTruthy();
     expect(hrefs('Descarrega el GPX')).toEqual(['https://files.example/pica.gpx?token=x']);
     expect(loadGpx).toHaveBeenCalledWith('e1/pica.gpx');
   });
+});
 
-  it('falls back to the pins on a Google map (the route between meeting point and destination)', async () => {
+describe('numbering of "Com arribar" and "Track"', () => {
+  it('numbers both, in order, when both render', async () => {
     auth('anon');
-    mocked.getEvent.mockResolvedValue({ ...outing, meeting_lat: 41.437, meeting_lng: 2.166, destination_lat: 42.66, destination_lng: 1.4 });
+    mocked.getEvent.mockResolvedValue({ ...outing, ...both, track_url: 'https://ca.wikiloc.com/rutes-senderisme/pica-d-estats-12345678' });
     await render(<EventPage />);
-    expect(await screen.findByText(/Mapa i track/)).toBeTruthy();
-    expect(mapSrcs()).toContain('https://maps.google.com/maps?saddr=41.437,2.166&daddr=42.66,1.4&hl=ca&output=embed');
-    expect(screen.queryByText(/^map /)).toBeNull();
+    expect(await screen.findByText('(03) Track')).toBeTruthy();
+    expect(sectionTitles()).toEqual(['(01) La sortida', '(02) Com arribar', '(03) Track']);
   });
 
-  it('hides with nothing to show', async () => {
+  it('numbers only the one that renders', async () => {
+    auth('anon');
+    mocked.getEvent.mockResolvedValue({ ...outing, ...both });
+    await render(<EventPage />);
+    expect(await screen.findByText('(02) Com arribar')).toBeTruthy();
+    expect(sectionTitles()).toEqual(['(01) La sortida', '(02) Com arribar']);
+  });
+
+  it('numbers neither with nothing to show', async () => {
     auth('anon');
     await render(<EventPage />);
     await screen.findByText('Pica d’Estats');
-    expect(screen.queryByText(/Mapa i track/)).toBeNull();
+    expect(sectionTitles()).toEqual(['(01) La sortida']);
   });
 });
 

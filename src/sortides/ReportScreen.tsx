@@ -9,6 +9,8 @@ import { dayParts } from '@/events/dates';
 import { PlaceFact } from '@/events/PlaceFact';
 import { buildReportShareMessage, reportUrl } from '@/events/share';
 import { outingStats, splitTitle } from '@/events/presentation';
+import { pinOf, placeOfRow } from '@/events/places';
+import { hasRouteSection, RouteSection } from '@/events/RouteSection';
 import { hasTrackSection, TrackSection } from '@/events/TrackSection';
 import { isOuting } from '@/events/types';
 import { focusFor } from '@/events/coverFocus';
@@ -121,6 +123,9 @@ export function ReportScreen({ section }: { section: ReportSection }) {
   const d = dayParts(event.starts_at, lang);
   // The crònica's own place when it has one, else the outing's (the calendar page keeps the outing's).
   const place = effectivePlaceValue(event, report);
+  // "Com arribar": from the outing's meeting point to that same effective place.
+  const meetingPin = pinOf(placeOfRow(event, 'meetingPoint'));
+  const placePin = pinOf(place);
   const activity = event.discipline ? t(`events.page.disciplines.${event.discipline}`, { defaultValue: event.discipline }) : t(`events.types.${event.type}`);
   const others = (more ?? []).filter((r) => r.eventId !== event.id).slice(0, 3);
   const shareContent = {
@@ -172,6 +177,9 @@ export function ReportScreen({ section }: { section: ReportSection }) {
                   ))}
                 </Grid>
               </Block>
+            ) : null}
+            {hasRouteSection(meetingPin, placePin) ? (
+              <RouteSection label={`${n(++block)} ${t('events.route.title')}`} from={meetingPin!} to={placePin!} />
             ) : null}
             {hasTrackSection(event, report.wikiloc_url) ? (
               <TrackSection label={`${n(++block)} ${t('events.track.title')}`} event={event} reportWikiloc={report.wikiloc_url} />

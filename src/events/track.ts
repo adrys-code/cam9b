@@ -1,4 +1,4 @@
-/** Planned route of an outing: GPX parsing, Wikiloc links and which view the "Mapa i track" block shows. */
+/** Planned route of an outing: GPX parsing, Wikiloc links and which view the "Track" block shows. */
 
 export type LatLngPoint = { lat: number; lng: number };
 
@@ -54,13 +54,15 @@ export function wikilocTrailId(value: string): string | null {
   return m ? m[1] : null;
 }
 
-export type TrackView = 'gpx' | 'wikiloc' | 'pins' | 'file';
+export type TrackView = 'gpx' | 'wikiloc' | 'file';
 
-/** GPX line > Wikiloc > the place pins > a GPX we can only offer as a download > nothing (hidden). */
-export function trackView(v: { hasGpx: boolean; gpxPoints: number; trackUrl: string | null; pins: LatLngPoint[] }): TrackView | null {
+/**
+ * GPX line > Wikiloc > a GPX we can only offer as a download > nothing (hidden). Never the place
+ * pins: the route between them is the "Com arribar" section.
+ */
+export function trackView(v: { hasGpx: boolean; gpxPoints: number; trackUrl: string | null }): TrackView | null {
   if (v.hasGpx && v.gpxPoints >= 2) return 'gpx';
   if (v.trackUrl) return 'wikiloc';
-  if (v.pins.length) return 'pins';
   if (v.hasGpx) return 'file';
   return null;
 }

@@ -621,8 +621,13 @@
         "lanyards": "Cabos de anclaje"
       }
     },
+    "route": {
+      "title": "Cómo llegar",
+      "mapLabel": "Mapa de cómo llegar",
+      "openMaps": "Abre en Google Maps"
+    },
     "track": {
-      "title": "Mapa y track",
+      "title": "Track",
       "download": "Descarga el GPX",
       "wikiloc": "Ver el track en Wikiloc",
       "distance": "{{km}} km de recorrido",
@@ -688,7 +693,6 @@
     "latest": "La última",
     "done": "Salida hecha",
     "gallery": "Galería",
-    "track": "Mapa y track",
     "participants": "Participantes",
     "moreTitle": "Más salidas",
     "moreTitleAccent": "de la temporada"

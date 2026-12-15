@@ -53,18 +53,16 @@ describe('Wikiloc links', () => {
 });
 
 describe('trackView', () => {
-  const pin = { lat: 41.4, lng: 2.1 };
-  it('prefers the GPX line, then Wikiloc, then the pins', () => {
-    expect(trackView({ hasGpx: true, gpxPoints: 10, trackUrl: 'https://www.wikiloc.com/x-1', pins: [pin] })).toBe('gpx');
-    expect(trackView({ hasGpx: false, gpxPoints: 0, trackUrl: 'https://www.wikiloc.com/x-1', pins: [pin] })).toBe('wikiloc');
-    expect(trackView({ hasGpx: false, gpxPoints: 0, trackUrl: null, pins: [pin] })).toBe('pins');
+  it('prefers the GPX line, then Wikiloc', () => {
+    expect(trackView({ hasGpx: true, gpxPoints: 10, trackUrl: 'https://www.wikiloc.com/x-1' })).toBe('gpx');
+    expect(trackView({ hasGpx: false, gpxPoints: 0, trackUrl: 'https://www.wikiloc.com/x-1' })).toBe('wikiloc');
   });
   it('keeps a download-only view for a GPX without a usable line', () => {
-    expect(trackView({ hasGpx: true, gpxPoints: 1, trackUrl: null, pins: [] })).toBe('file');
-    expect(trackView({ hasGpx: true, gpxPoints: 0, trackUrl: null, pins: [pin] })).toBe('pins');
+    expect(trackView({ hasGpx: true, gpxPoints: 1, trackUrl: null })).toBe('file');
+    expect(trackView({ hasGpx: true, gpxPoints: 0, trackUrl: null })).toBe('file');
   });
-  it('hides the section with nothing to show', () => {
-    expect(trackView({ hasGpx: false, gpxPoints: 0, trackUrl: null, pins: [] })).toBeNull();
+  it('hides the section with nothing to show (never falls back to the place pins)', () => {
+    expect(trackView({ hasGpx: false, gpxPoints: 0, trackUrl: null })).toBeNull();
   });
 });
 

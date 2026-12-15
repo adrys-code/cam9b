@@ -124,7 +124,7 @@ Type scale:
 - `TextLink` — inline underlined mono link (internal route). `ExternalLink` for URLs.
 - Brand links (`src/ui/InstagramLink.tsx`, `src/ui/WikilocLink.tsx`) — a third-party mark only
   identifies where a link goes (nominative use); the page never takes on that brand's colours.
-  `InstagramLink` is an icon-only glyph drawn in our ink. `WikilocLink` (the "Mapa i track" link)
+  `InstagramLink` is an icon-only glyph drawn in our ink. `WikilocLink` (the "Track" link)
   is a mono button (outlined, or `filled` ink in the Wikiloc card) with Wikiloc's own round mark at
   22 px before the text label, which stays as the accessible name. Brand bitmaps live in
   `assets/brands/` with their source in its README; use the owner's official asset, never a
@@ -212,9 +212,15 @@ Type scale:
 - `SubscribeCalendar` (`src/events/SubscribeCalendar.tsx`) — `/calendari` band "Subscriu-te / al calendari
   del club": Google Calendar add-by-URL (`cid`), `webcal://` for Apple and others, and the feed URL in an
   input-look box with "Copiar l'enllaç" (web). The feed is the public `calendar-feed` Edge Function; members and admins get their personal `/calendari-socis.ics?k=<token>` instead (every event), with a note that the link is personal.
-- `TrackSection` (`src/events/TrackSection.tsx`) — "(0n) Mapa i track" block of outings: GPX route
-  on the map (+ "Descarrega el GPX"), else a Wikiloc link card (event track, else the crònica's
-  link), else the meeting/destination pins; hidden with nothing to show (`hasTrackSection`).
+- `RouteSection` (`src/events/RouteSection.tsx`) — "(0n) Com arribar" block: the driving route
+  from the meeting point pin to the destination pin on Google's keyless embed (on the crònica, the
+  crònica's own place when it has a pin, else the outing's destination), and "Obre a Google Maps →"
+  (directions between the two). Only with both pins (`hasRouteSection`): one pin is already the
+  aside's mini map.
+- `TrackSection` (`src/events/TrackSection.tsx`) — "(0n) Track" block, right after "Com arribar":
+  GPX route on the map (+ "Descarrega el GPX"), else a Wikiloc link card (event track, else the
+  crònica's link); never the place pins; hidden with nothing to show (`hasTrackSection`). Each of
+  the two blocks takes a number only when it renders.
 - Sortida detail (`OutingDetail` in `src/events/EventLayouts.tsx`): "(0n) Itinerari" rows are a
   display-font time | body-text step between ink rules; "Què cal portar" is a CSS grid
   (`repeat(auto-fill, minmax(min(100%, 240px), 1fr))`, column gap 32) of square-check rows, one per

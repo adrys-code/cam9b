@@ -52,16 +52,19 @@ export function placeFormValues(e: EventRow): Required<PlaceFormKeys> {
   };
 }
 
-const pin = (lat: number | null, lng: number | null): LatLngPoint | null => (lat != null && lng != null ? { lat, lng } : null);
+/** The pin of a place (text + optional coordinates), or null when it has none. */
+export function pinOf(p: { lat: number | null; lng: number | null }): LatLngPoint | null {
+  return p.lat != null && p.lng != null ? { lat: p.lat, lng: p.lng } : null;
+}
+
+/** "Com arribar" section: Google Maps directions from the meeting point pin to the destination pin. */
+export function routeDirectionsUrl(from: LatLngPoint, to: LatLngPoint): string {
+  return `https://www.google.com/maps/dir/?api=1&origin=${from.lat},${from.lng}&destination=${to.lat},${to.lng}`;
+}
 
 /** The place of a row as text + optional pin. */
 export function placeOfRow(e: EventRow, name: PlaceName): { text: string; lat: number | null; lng: number | null } {
   if (name === 'meetingPoint') return { text: e.meeting_point, lat: e.meeting_lat, lng: e.meeting_lng };
   if (name === 'destination') return { text: e.destination, lat: e.destination_lat, lng: e.destination_lng };
   return { text: e.location, lat: e.location_lat, lng: e.location_lng };
-}
-
-/** Pins of an outing (meeting point, destination) that exist: the map fallback of "Mapa i track". */
-export function placePins(e: EventRow): LatLngPoint[] {
-  return [pin(e.meeting_lat, e.meeting_lng), pin(e.destination_lat, e.destination_lng)].filter((p): p is LatLngPoint => p !== null);
 }

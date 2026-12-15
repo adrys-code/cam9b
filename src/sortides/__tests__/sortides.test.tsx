@@ -196,6 +196,45 @@ describe('/sortides/<id>', () => {
     expect(screen.getByRole('link', { name: "Àlbum de fotos" })).toBeTruthy();
   });
 
+  it('routes "Com arribar" from the meeting point to the crònica own place, then the "Track"', async () => {
+    (getReport as jest.Mock).mockResolvedValue({
+      ...report,
+      place: 'Pedraforca, canal nord',
+      place_lat: 42.25,
+      place_lng: 1.71,
+      event: { ...event, meeting_lat: 41.4, meeting_lng: 2.1, destination_lat: 42.2, destination_lng: 1.7 },
+    });
+    await render(<ReportScreen />);
+    expect(await screen.findByText('(03) Com arribar')).toBeTruthy();
+    expect(screen.getByText('(04) Track')).toBeTruthy();
+    const srcs = screen.container.queryAll((n) => n.type === 'iframe').map((f) => f.props.src as string);
+    expect(srcs).toContain('https://maps.google.com/maps?saddr=41.4,2.1&daddr=42.25,1.71&hl=ca&output=embed');
+    const open = screen.getByRole('link', { name: 'Obre a Google Maps →' });
+    expect((open.props as { href?: string }).href).toBe('https://www.google.com/maps/dir/?api=1&origin=41.4,2.1&destination=42.25,1.71');
+  });
+
+  it('routes to the outing destination when the crònica has no place of its own', async () => {
+    (getReport as jest.Mock).mockResolvedValue({
+      ...report,
+      place: null,
+      place_lat: null,
+      place_lng: null,
+      wikiloc_url: null,
+      event: { ...event, meeting_lat: 41.4, meeting_lng: 2.1, destination_lat: 42.2, destination_lng: 1.7 },
+    });
+    await render(<ReportScreen />);
+    expect(await screen.findByText('(03) Com arribar')).toBeTruthy();
+    expect(screen.queryByText(/\) Track$/)).toBeNull();
+    const srcs = screen.container.queryAll((n) => n.type === 'iframe').map((f) => f.props.src as string);
+    expect(srcs).toContain('https://maps.google.com/maps?saddr=41.4,2.1&daddr=42.2,1.7&hl=ca&output=embed');
+  });
+
+  it('has no "Com arribar" without a meeting pin, and the crònica Wikiloc makes the "Track"', async () => {
+    await render(<ReportScreen />);
+    expect(await screen.findByText('(03) Track')).toBeTruthy();
+    expect(screen.queryByText(/\) Com arribar$/)).toBeNull();
+  });
+
   it('shows the outing stats and guide on the crònica, only when set', async () => {
     (getReport as jest.Mock).mockResolvedValue({ ...report, event: { ...event, distance_km: 9.5, elevation_gain_m: 1200, guide: 'Anna' } });
     await render(<ReportScreen />);

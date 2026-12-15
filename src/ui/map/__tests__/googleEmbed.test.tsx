@@ -3,7 +3,7 @@ import { render, screen } from '@testing-library/react-native';
 import { initI18n } from '@/i18n';
 
 import { GoogleMapEmbed } from '../GoogleMapEmbed.web';
-import { googleEmbedUrl, pinsTarget, placeTarget } from '../googleEmbed';
+import { googleEmbedUrl, placeTarget } from '../googleEmbed';
 
 beforeAll(() => initI18n('ca'));
 
@@ -29,13 +29,10 @@ describe('googleEmbedUrl', () => {
     );
   });
 
-  it('turns places and pins into targets', () => {
+  it('turns places into targets', () => {
     expect(placeTarget({ text: 'Pedraforca', lat: 42.2, lng: 1.7 })).toEqual({ pin: { lat: 42.2, lng: 1.7 } });
     expect(placeTarget({ text: 'Pedraforca', lat: null, lng: null })).toEqual({ query: 'Pedraforca' });
     expect(placeTarget({ text: ' ', lat: null, lng: null })).toBeNull();
-    expect(pinsTarget([])).toBeNull();
-    expect(pinsTarget([{ lat: 1, lng: 2 }])).toEqual({ pin: { lat: 1, lng: 2 } });
-    expect(pinsTarget([{ lat: 1, lng: 2 }, { lat: 3, lng: 4 }])).toEqual({ from: { lat: 1, lng: 2 }, to: { lat: 3, lng: 4 } });
   });
 });
 

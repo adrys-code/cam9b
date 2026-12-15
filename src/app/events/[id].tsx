@@ -50,7 +50,7 @@ type Loaded =
       minutesFileUrl: string | null;
     };
 
-/** The crònica of an outing or club event, if any (outing_reports is readable by whoever sees the event): its Wikiloc link for "Mapa i track". */
+/** The crònica of an outing or club event, if any (outing_reports is readable by whoever sees the event): its Wikiloc link for "Track". */
 async function findReport(id: string): Promise<{ wikiloc_url: string | null } | null> {
   const { data } = await supabase.from('outing_reports').select('event_id, wikiloc_url').eq('event_id', id).maybeSingle();
   return data ? { wikiloc_url: (data as { wikiloc_url: string | null }).wikiloc_url ?? null } : null;
