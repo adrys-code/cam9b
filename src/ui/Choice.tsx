@@ -50,9 +50,9 @@ export function SegmentedChoice<T extends string>({
 
 const mono = { fontFamily: fonts.mono, fontSize: 12, letterSpacing: tracking(12, 0.1), textTransform: 'uppercase' } as const;
 
-// The filter pill: 1 px ink border, ink fill with paper text when selected.
+// The filter pill: 1 px ink border, ink fill with paper text when selected. 44 px tall: a tap target.
 const pill = {
-  minHeight: 40,
+  minHeight: 44,
   paddingHorizontal: 14,
   justifyContent: 'center',
   borderRadius: radius.pill,
@@ -70,7 +70,6 @@ export function pillStyle(selected: boolean): TextStyle {
   return {
     ...pill,
     ...pillText,
-    minHeight: 44,
     paddingVertical: 13,
     lineHeight: 16,
     ...(selected ? { backgroundColor: colors.ink, color: colors.paper } : null),

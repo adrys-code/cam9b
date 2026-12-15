@@ -18,7 +18,7 @@ import { Cell, Grid, SectionContainer } from '@/ui/Section';
 import { INSTAGRAM_URL, MAPS_URL } from './links';
 import { Logo } from './Logo';
 import { SITE_PHOTOS } from './sitePhotos';
-import { useViewportWidth } from './useWide';
+import { useViewportWidth, useWide } from './useWide';
 
 const monoLink = {
   fontFamily: fonts.mono,
@@ -32,19 +32,25 @@ const monoLink = {
   borderBottomColor: colors.ink,
   paddingBottom: 4,
   alignSelf: 'flex-start',
+  // Taller tap target that takes no room: grown upwards only, so the underline stays put.
+  paddingTop: 12,
+  marginTop: -12,
 } as const;
 
-/** Ink strip above the header (home only). */
+/** Ink strip above the header (home only). Phones keep one line: the coordinates need the width. */
 export function TopStrip() {
   const { t } = useTranslation();
+  const wide = useWide();
   return (
     <SectionContainer style={{ backgroundColor: colors.ink }} innerStyle={styles.strip}>
       <MonoLabel tone="paper" size={11}>
         {t('public.stripOpen')}
       </MonoLabel>
-      <MonoLabel tone="paper" size={11} style={{ opacity: 0.75 }}>
-        {t('public.stripCoords')}
-      </MonoLabel>
+      {wide ? (
+        <MonoLabel tone="paper" size={11} style={{ opacity: 0.75 }}>
+          {t('public.stripCoords')}
+        </MonoLabel>
+      ) : null}
     </SectionContainer>
   );
 }
@@ -85,7 +91,7 @@ export function AboutSection() {
             <Cell basis={260} style={{ gap: 16 }}>
               <Text style={styles.p}>{t('public.aboutText1')}</Text>
               <Text style={styles.p}>{t('public.aboutText2')}</Text>
-              <Link href="/qui-som" style={{ ...monoLink, marginTop: 8 }}>{`${t('public.aboutMore')} →`}</Link>
+              <Link href="/qui-som" style={{ ...monoLink, marginTop: 8 - 12 }}>{`${t('public.aboutMore')} →`}</Link>
             </Cell>
           </Grid>
         </Cell>

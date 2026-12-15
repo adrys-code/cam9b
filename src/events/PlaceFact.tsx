@@ -52,5 +52,8 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
     color: colors.ink,
     textDecorationLine: 'underline',
+    // A 40 px tap target that takes no more room than the text.
+    paddingVertical: 12,
+    marginVertical: -12,
   },
 });

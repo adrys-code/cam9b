@@ -14,6 +14,9 @@ const style = {
   borderBottomWidth: 1,
   borderBottomColor: colors.ink,
   alignSelf: 'flex-start',
+  // Taller tap target that takes no room: grown upwards only, so the underline stays put.
+  paddingTop: 12,
+  marginTop: -12,
 } as const;
 
 /** Small mono underlined link ("He oblidat la contrasenya", "← Torna"). */
