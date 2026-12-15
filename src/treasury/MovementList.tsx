@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { utcToMadridParts } from '@/events/dates';
 import { colors, fonts, space } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
 import { MonoLabel } from '@/ui/MonoLabel';
@@ -53,8 +54,8 @@ export function MovementList({ entries, editingId, renderEditor, onEdit, onDelet
                 {e.movement.notes ? <Text style={styles.sub}>{e.movement.notes}</Text> : null}
                 <MonoLabel tone="muted" size={10}>
                   {e.movement.updatedBy
-                    ? t('treasury.movements.lastChange', { name: e.movement.updatedBy, date: formatDay(e.movement.updatedAt.slice(0, 10)) })
-                    : t('treasury.movements.lastChangeNoName', { date: formatDay(e.movement.updatedAt.slice(0, 10)) })}
+                    ? t('treasury.movements.lastChange', { name: e.movement.updatedBy, date: formatDay(utcToMadridParts(e.movement.updatedAt).date) })
+                    : t('treasury.movements.lastChangeNoName', { date: formatDay(utcToMadridParts(e.movement.updatedAt).date) })}
                 </MonoLabel>
                 <View style={styles.actions}>
                   {e.movement.receiptPath ? (

@@ -8,6 +8,11 @@ insert into auth.users (id, email, raw_user_meta_data, email_confirmed_at) value
   ('00000000-0000-0000-0000-0000000000e1', 'anna@test.cat', '{"full_name":"Anna Sòcia"}', now()),
   ('00000000-0000-0000-0000-0000000000e2', 'carla@test.cat', '{"full_name":"Carla Usuària"}', now());
 update public.profiles set role = 'member' where id = '00000000-0000-0000-0000-0000000000e1';
+-- Start from empty treasury and fee tables (rolled back at the end), so local data cannot skew counts.
+delete from public.treasury_movements;
+delete from public.treasury_settings;
+delete from public.membership_fees;
+delete from public.membership_fee_years;
 
 insert into public.treasury_movements (id, occurred_on, kind, amount_cents, concept, category) values
   ('00000000-0000-0000-0000-0000000000f1', '2026-06-14', 'income', 12345, 'Festa de prova', 'events');
@@ -112,7 +117,7 @@ select results_eq(
 
 select lives_ok($$insert into storage.objects (bucket_id, name, owner) values ('treasury-receipts', '2026/receipt.pdf', auth.uid())$$,
   'the admin uploads a receipt');
-select is((select count(*)::int from storage.objects where bucket_id = 'treasury-receipts'), 1, 'the admin reads receipts');
+select is((select count(*)::int from storage.objects where bucket_id = 'treasury-receipts' and name = '2026/receipt.pdf'), 1, 'the admin reads receipts');
 
 reset role;
 select is((select public from storage.buckets where id = 'treasury-receipts'), false, 'the receipts bucket is private');
