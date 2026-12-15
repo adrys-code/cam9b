@@ -1,0 +1,80 @@
+import i18next from 'i18next';
+
+import { SITE_PHOTOS } from '@/public/sitePhotos';
+import { SECTION_LANGS, type Background, type Cols, type SectionDefaults, type SectionLang, type Texts } from './model';
+
+/**
+ * One editable section and what it shows today: i18n keys (several `text` keys are joined as
+ * paragraphs), layout, background and photos. Defaults mirror what renders now, not every string
+ * the JSON happens to hold. Addresses are "<page>/<section>" and never change: saved rows hang off them.
+ */
+export type SectionDef = {
+  label?: string;
+  title?: string;
+  accent?: string;
+  text?: string[];
+  cols: Cols;
+  bg: Background;
+  photos?: readonly string[];
+  /** Shows automatic data (events, a map, tiles): the drawer says only the wrapper is edited. */
+  data?: boolean;
+};
+
+export const SECTIONS = {
+  'portada/capcalera': {
+    label: 'public.eyebrow',
+    title: 'public.heroTitle',
+    accent: 'public.heroTitleAccent',
+    text: ['public.heroText'],
+    cols: 1,
+    bg: 'photo',
+    photos: [SITE_PHOTOS.hero],
+  },
+  'portada/qui-som': {
+    label: 'public.aboutLabel',
+    title: 'public.aboutTitle',
+    accent: 'public.aboutTitleAccent',
+    text: ['public.aboutText1', 'public.aboutText2'],
+    cols: 2,
+    bg: 'paper',
+    photos: [SITE_PHOTOS.about],
+  },
+  'portada/calendari': { title: 'public.upcomingTitle', accent: 'public.upcomingTitleAccent', cols: 1, bg: 'paper', data: true },
+  'portada/vine': { title: 'public.joinTitle', accent: 'public.joinTitleAccent', text: ['public.joinText'], cols: 1, bg: 'mustard' },
+  'portada/xarxes': { accent: 'public.instagramTitle', cols: 1, bg: 'paper', data: true },
+  'portada/on-som': {
+    label: 'public.locationLabel',
+    title: 'public.locationTitle',
+    accent: 'public.locationTitleAccent',
+    text: ['public.locationCity'],
+    cols: 2,
+    bg: 'paper',
+    data: true,
+  },
+} satisfies Record<string, SectionDef>;
+
+export type SectionAddress = keyof typeof SECTIONS;
+
+function textsFor(def: SectionDef, lang: SectionLang): Texts {
+  const t = (key: string) => i18next.t(key, { lng: lang });
+  return {
+    label: def.label ? t(def.label) : '',
+    title: def.title ? t(def.title) : '',
+    accent: def.accent ? t(def.accent) : '',
+    text: (def.text ?? []).map(t).join('\n\n'),
+  };
+}
+
+/** Today's content of a section, in both languages. */
+export function defaultsOf(address: SectionAddress): SectionDefaults {
+  const def: SectionDef = SECTIONS[address];
+  const texts = {} as SectionDefaults['texts'];
+  for (const lang of SECTION_LANGS) texts[lang] = textsFor(def, lang);
+  return { texts, cols: def.cols, bg: def.bg, photos: (def.photos ?? []).map((path) => ({ path, x: 50, y: 50 })) };
+}
+
+/** The section shows automatic data. */
+export const hasData = (address: SectionAddress) => !!(SECTIONS[address] as SectionDef).data;
+
+/** The drawer's title for a section ("Qui som", "Vine a una sortida"…). */
+export const sectionNameKey = (address: SectionAddress) => `sections.names.${address.replace('/', '.')}`;

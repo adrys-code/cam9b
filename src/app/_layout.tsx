@@ -3,12 +3,14 @@ import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
-import { Platform } from 'react-native';
+import { Platform, View } from 'react-native';
 
 import { AuthProvider } from '@/auth/AuthProvider';
 import { applyStartupLanguage, initI18n, resolveLocale, startupLanguage } from '@/i18n';
 import { afterHydration, pinDocument, shouldHoldForFonts } from '@/lib/startup';
 import { headerOptionsFor } from '@/public/SiteHeader';
+import { SectionsProvider } from '@/sections/EditProvider';
+import { SectionDrawerHost } from '@/sections/SectionDrawer';
 
 export { RootErrorBoundary as ErrorBoundary } from '@/lib/AppErrorBoundary';
 
@@ -48,7 +50,12 @@ export default function RootLayout() {
   if (shouldHoldForFonts(Platform.OS, fontsLoaded)) return null;
   return (
     <AuthProvider>
-      <Stack screenOptions={({ route }) => headerOptionsFor(route.name)} />
+      <SectionsProvider>
+        <View style={{ flex: 1 }}>
+          <Stack screenOptions={({ route }) => headerOptionsFor(route.name)} />
+          <SectionDrawerHost />
+        </View>
+      </SectionsProvider>
     </AuthProvider>
   );
 }

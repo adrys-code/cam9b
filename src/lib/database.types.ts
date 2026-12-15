@@ -269,6 +269,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"page_sections": {
+                  Row: {
+                    "address": string,"bg": string | null,"cols": number | null,"photos": Json | null,"texts": Json,"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "address": string,"bg"?: string | null,"cols"?: number | null,"photos"?: Json | null,"texts"?: Json,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "address"?: string,"bg"?: string | null,"cols"?: number | null,"photos"?: Json | null,"texts"?: Json,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "page_sections_updated_by_fkey"
+      columns: ["updated_by"]
+isOneToOne: false
+      referencedRelation: "member_directory"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "page_sections_updated_by_fkey"
+      columns: ["updated_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"outing_reports": {
                   Row: {
                     "album_url": string | null,"attendee_ids": (string)[],"body": string,"event_id": string,"guests": string,"photos": (string)[],"updated_at": string,"updated_by": string | null,"wikiloc_url": string | null

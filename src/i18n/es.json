@@ -899,5 +899,65 @@
       "Salida con raquetas"
     ],
     "titleAccent": "gente de montaña de Nou Barris"
+  },
+  "sections": {
+    "bar": {
+      "label": "Admin",
+      "viewing": "Estás viendo la web como un visitante.",
+      "editing": "Modo edición: toca EDITAR en la sección que quieras cambiar.",
+      "enter": "Editar la página",
+      "exit": "Salir del modo edición"
+    },
+    "edit": "Editar",
+    "editLabel": "Editar «{{name}}»",
+    "drawer": {
+      "close": "Cerrar",
+      "texts": "Textos",
+      "language": "Idioma",
+      "fields": {
+        "label": "Etiqueta",
+        "title": "Título",
+        "accent": "Subtítulo (cursiva)",
+        "text": "Texto"
+      },
+      "count": "{{n}}/{{max}}",
+      "emptyHint": "Vacío = no se muestra",
+      "textHint": "Deja una línea en blanco entre párrafos.",
+      "layout": "Disposición",
+      "cols1": "1 columna",
+      "cols2": "2 columnas · texto + foto",
+      "background": "Fondo",
+      "bgs": {
+        "paper": "Papel",
+        "ink": "Tinta",
+        "mustard": "Mostaza",
+        "photo": "Foto"
+      },
+      "photos": "Fotos de la sección",
+      "photosHint": "Con 2 columnas se muestran al lado del texto; con fondo «Foto», la primera hace de fondo. Cada foto con su punto de enfoque.",
+      "noPhotoBg": "Sin fotos, el fondo «Foto» se ve como «Tinta».",
+      "addPhoto": "+ Añadir",
+      "uploading": "Subiendo…",
+      "photo": "Foto {{n}}",
+      "removePhoto": "Quitar la foto {{n}}",
+      "focusPhoto": "Punto de enfoque de la foto {{n}}",
+      "dataHint": "Los datos (actividades, mapa, fotos de Instagram…) siguen automáticos: aquí solo editas el envoltorio de la sección.",
+      "save": "Guardar",
+      "saved": "Guardado.",
+      "reset": "Volver al original",
+      "resetConfirm": "¿Volver esta sección a los textos y el aspecto originales? Se perderán los cambios guardados.",
+      "error": "No se ha podido guardar. Vuelve a intentarlo.",
+      "uploadError": "No se ha podido subir la foto."
+    },
+    "names": {
+      "portada": {
+        "capcalera": "Cabecera",
+        "qui-som": "Quiénes somos",
+        "calendari": "Próximas actividades",
+        "vine": "Ven a una salida",
+        "xarxes": "En las redes",
+        "on-som": "Dónde estamos"
+      }
+    }
   }
 }
