@@ -200,6 +200,14 @@ describe('/sortides/<id>', () => {
     expect(screen.getByText(/La cosina de la Marta/)).toBeTruthy();
   });
 
+  it('points an event crònica forward to the calendar, not back to the archive', async () => {
+    (getReport as jest.Mock).mockResolvedValue({ ...report, event: { ...event, type: 'event' } });
+    await render(<ReportScreen />);
+    await screen.findByText('Una gran sortida.');
+    expect(screen.getByText('Veure el calendari')).toBeTruthy();
+    expect(screen.queryByText('Esdeveniments')).toBeNull();
+  });
+
   it('offers editing only to the organizer', async () => {
     await render(<ReportScreen />);
     await screen.findByText('Una gran sortida.');
