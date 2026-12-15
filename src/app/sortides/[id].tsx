@@ -1,7 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Image, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { hasRole, useAuth } from '@/auth/AuthProvider';
 import { dayParts } from '@/events/dates';
@@ -16,6 +16,7 @@ import { getReport, listAttendees, listReports, type Attendee } from '@/sortides
 import { photoUrl } from '@/sortides/photos';
 import { ReportCard } from '@/sortides/ReportCard';
 import { clamp, colors, fonts, radius, space, tracking } from '@/theme/tokens';
+import { PhotoLightbox } from '@/ui/PhotoLightbox';
 import { BackLink } from '@/ui/BackLink';
 import { Button } from '@/ui/Button';
 import { ButtonLink } from '@/ui/ButtonLink';
@@ -198,11 +199,7 @@ export default function ReportScreen() {
         </SectionContainer>
       ) : null}
 
-      <Modal visible={enlarged !== null} transparent animationType="fade" onRequestClose={() => setEnlarged(null)}>
-        <Pressable style={styles.backdrop} onPress={() => setEnlarged(null)} accessibilityRole="button" accessibilityLabel={t('sortides.close')}>
-          {enlarged ? <Image source={{ uri: enlarged }} style={styles.big} resizeMode="contain" accessibilityIgnoresInvertColors /> : null}
-        </Pressable>
-      </Modal>
+      <PhotoLightbox uri={enlarged} onClose={() => setEnlarged(null)} />
     </Page>
   );
 }
@@ -217,6 +214,4 @@ const styles = StyleSheet.create({
   p: { fontFamily: fonts.body, fontSize: 17, lineHeight: 27, color: colors.ink },
   dateLine: { fontFamily: fonts.serif, fontSize: 34, lineHeight: 36, color: colors.ink },
   moreHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: 24 },
-  backdrop: { flex: 1, backgroundColor: 'rgba(22,41,31,0.92)', alignItems: 'center', justifyContent: 'center', padding: space.md },
-  big: { width: '100%', height: '100%' },
 });
