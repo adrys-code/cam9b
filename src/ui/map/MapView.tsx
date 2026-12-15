@@ -82,9 +82,9 @@ export function MapView({
             }
           : undefined
       }
-      // Read-only maps (as web's 'cooperative'): no one-finger pan, so the page keeps scrolling
-      // past them; pinch and the zoom buttons still work. The picker pans freely.
-      scrollEnabled={!!onPress}
+      // Every map pans with one finger, read-only ones too (owner's call: a map you can't move
+      // felt broken). The page scrolls by swiping outside the map.
+      scrollEnabled
       zoomEnabled
       zoomControlEnabled
       rotateEnabled={false}
