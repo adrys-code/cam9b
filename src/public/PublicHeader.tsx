@@ -9,6 +9,7 @@ import { avatarUrl, initialsFor } from '@/profile/avatarUrl';
 import { colors, fonts, radius, space, tracking } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
 import { SectionContainer } from '@/ui/Section';
+import { StatusBarInset } from '@/ui/StatusBarInset';
 import { Logo } from './Logo';
 import { headerLayout } from './headerLayout';
 import { useViewportWidth } from './useWide';
@@ -244,6 +245,8 @@ export function PublicHeader() {
           <View style={styles.layer}>
             <Pressable accessibilityLabel={t('nav.menuClose')} focusable={false} onPress={close} style={StyleSheet.flatten([StyleSheet.absoluteFill, styles.scrim])} />
             <View testID="header-menu-panel" accessibilityViewIsModal style={styles.panel}>
+              {/* A Modal draws over the whole screen in the app: keep the panel below the status bar. */}
+              <StatusBarInset />
               <SectionContainer innerStyle={styles.innerCompact}>
                 <View style={styles.top}>
                   <Link href="/" asChild>

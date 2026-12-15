@@ -1,6 +1,7 @@
 import { StatusBar } from 'expo-status-bar';
+import { useContext } from 'react';
 import { Platform, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 
 import { colors } from '@/theme/tokens';
 
@@ -10,7 +11,8 @@ import { colors } from '@/theme/tokens';
  * needs nothing: the browser owns the top of the screen.
  */
 export function StatusBarInset() {
-  const { top } = useSafeAreaInsets();
+  // The context, not useSafeAreaInsets: no provider (a bare test render) means no inset, not a throw.
+  const top = useContext(SafeAreaInsetsContext)?.top ?? 0;
   if (Platform.OS === 'web') return null;
   return (
     <>
