@@ -20,6 +20,7 @@ import {
 import { isPast } from '@/events/dates';
 import { GatheringDetail, OutingDetail } from '@/events/EventLayouts';
 import { useGearLending } from '@/events/gearLending';
+import { googleCalendarUrl } from '@/events/googleCalendar';
 import { buildIcs, downloadIcs, icsFileName } from '@/events/ics';
 import { minutesUrl } from '@/events/minutes';
 import { MinutesSection } from '@/events/MinutesSection';
@@ -185,9 +186,13 @@ export default function EventPage() {
 
   const showMinutes = event.type === 'meeting' && isMember && (past || !!event.minutes_text || !!minutesFileUrl);
 
-  const addToCalendar = () => {
-    downloadIcs(buildIcs(event, { url: eventUrl(env.siteUrl, event.id), now: Date.now() }), icsFileName(event.title));
-  };
+  const pageUrl = eventUrl(env.siteUrl, event.id);
+  const calendar = past
+    ? undefined
+    : {
+        googleUrl: googleCalendarUrl(event, pageUrl),
+        onDownloadIcs: () => downloadIcs(buildIcs(event, { url: pageUrl, now: Date.now() }), icsFileName(event.title)),
+      };
 
   const panel = (
     <ParticipationPanel
@@ -206,7 +211,7 @@ export default function EventPage() {
       }
       onRsvp={(going) => run(() => rsvp(event.id, going))}
       onShare={share}
-      onAddToCalendar={past ? undefined : addToCalendar}
+      calendar={calendar}
     />
   );
 

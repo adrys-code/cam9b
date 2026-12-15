@@ -269,6 +269,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"page_sections": {
+                  Row: {
+                    "address": string,"bg": string | null,"cols": number | null,"photos": Json | null,"texts": Json,"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "address": string,"bg"?: string | null,"cols"?: number | null,"photos"?: Json | null,"texts"?: Json,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "address"?: string,"bg"?: string | null,"cols"?: number | null,"photos"?: Json | null,"texts"?: Json,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "page_sections_updated_by_fkey"
+      columns: ["updated_by"]
+isOneToOne: false
+      referencedRelation: "member_directory"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "page_sections_updated_by_fkey"
+      columns: ["updated_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"outing_reports": {
                   Row: {
                     "album_url": string | null,"attendee_ids": (string)[],"body": string,"event_id": string,"guests": string,"photos": (string)[],"updated_at": string,"updated_by": string | null,"wikiloc_url": string | null
@@ -314,6 +340,76 @@ isOneToOne: false
                   }
                   Relationships: [
                     
+                  ]
+                },"treasury_movements": {
+                  Row: {
+                    "amount_cents": number,"category": string,"concept": string,"created_at": string,"created_by": string | null,"event_id": string | null,"id": string,"kind": string,"notes": string,"occurred_on": string,"receipt_path": string | null,"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount_cents": number,"category": string,"concept": string,"created_at"?: string,"created_by"?: string | null,"event_id"?: string | null,"id"?: string,"kind": string,"notes"?: string,"occurred_on": string,"receipt_path"?: string | null,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "amount_cents"?: number,"category"?: string,"concept"?: string,"created_at"?: string,"created_by"?: string | null,"event_id"?: string | null,"id"?: string,"kind"?: string,"notes"?: string,"occurred_on"?: string,"receipt_path"?: string | null,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "treasury_movements_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "member_directory"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "treasury_movements_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "treasury_movements_event_id_fkey"
+      columns: ["event_id"]
+isOneToOne: false
+      referencedRelation: "events"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "treasury_movements_updated_by_fkey"
+      columns: ["updated_by"]
+isOneToOne: false
+      referencedRelation: "member_directory"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "treasury_movements_updated_by_fkey"
+      columns: ["updated_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"treasury_settings": {
+                  Row: {
+                    "id": boolean,"opening_balance_cents": number,"start_year": number,"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "id"?: boolean,"opening_balance_cents": number,"start_year": number,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "id"?: boolean,"opening_balance_cents"?: number,"start_year"?: number,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "treasury_settings_updated_by_fkey"
+      columns: ["updated_by"]
+isOneToOne: false
+      referencedRelation: "member_directory"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "treasury_settings_updated_by_fkey"
+      columns: ["updated_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
                   ]
                 }
           }
@@ -495,6 +591,11 @@ isOneToOne: false
                            },
 "track_event_id":
 { Args: { "p_name": string }; Returns: string
+                           },
+"treasury_fee_income":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "amount_cents": number,"fee_year": number,"paid_on": string,"payments": number
+            }[]
                            }
           }
           Enums: {

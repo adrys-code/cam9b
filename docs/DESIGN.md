@@ -138,6 +138,9 @@ Type scale:
   for the action at the foot of a small card (`ItemCard` "Reservar").
 - `ButtonLink` — the same look as a link (`href`). Use for navigation, not `Button` + router.
 - `BackLink` — "← back" mono link at the top of detail pages.
+- `ExternalButtonLink` (`src/ui/ExternalButtonLink.tsx`) — the `Button` look for an external URL: a real
+  `<a href>` on web (new tab by default; `newTab={false}` for `webcal://`), `Linking` elsewhere. Google
+  Calendar links, calendar subscriptions.
 - Links: expo-router `Link` and `<Link asChild>` children take **one style object**, never
   an array. Merge with `StyleSheet.flatten` or spread first.
 
@@ -202,6 +205,13 @@ Type scale:
 - `PlaceFact` (`src/events/PlaceFact.tsx`) — a `Fact`-style place row: text, a small map when the
   place has a pin, and "Com arribar →" (directions to the pin, else a Google Maps search of the
   text). Labels: "On" (meetings/events), "Trobada" and "Destinació" (outings).
+- `AddToCalendar` (`src/events/AddToCalendar.tsx`) — in the event aside, upcoming events only: a
+  `radius.panel` group (like the WhatsApp group) with the mono label "Afegir al calendari" and two compact
+  outline buttons side by side (wrapping on phones): "Google Calendar" (`googleCalendarUrl`, Google's
+  keyless add-event template) and "Apple / Outlook (.ics)" (download, web only).
+- `SubscribeCalendar` (`src/events/SubscribeCalendar.tsx`) — `/calendari` band "Subscriu-te / al calendari
+  del club": Google Calendar add-by-URL (`cid`), `webcal://` for Apple and others, and the feed URL in an
+  input-look box with "Copiar l'enllaç" (web). The feed is the public `calendar-feed` Edge Function.
 - `TrackSection` (`src/events/TrackSection.tsx`) — "(0n) Mapa i track" block of outings: GPX route
   on the map (+ "Descarrega el GPX"), else a Wikiloc link card (event track, else the crònica's
   link), else the meeting/destination pins; hidden with nothing to show (`hasTrackSection`).
@@ -263,6 +273,22 @@ Type scale:
   their units show on days with no open load as a muted count in a dashed `muted` pill ("2 u.",
   "…: 2 u. ja retornades" for screen readers), never in the open/overdue count, and the day list
   adds them below the open ones in muted text with an outline "Retornat" `Chip`.
+- `/admin/treasury` (Tresoreria, `src/treasury/`) — one fiscal (calendar) year at a time, `?y=`, moved
+  with outline compact ← → buttons around the year in the display font (no pill per year), plus an
+  accent compact "Exportar PDF" (web). Sections (`SubTabs`, `?s=`): Resum (`resum`, default) and
+  Moviments (`moviments`). Resum: a `StatsStrip md` (Saldo inicial · Ingressos · Despeses · Saldo
+  actual, or Saldo final for past years); the first year's opening balance is edited in a `Card`,
+  later years say "Ve del saldo final del 2025"; category rows between `hairline` rules (name and
+  signed net, muted mono income/expense line); `MonthlyFlow`: one stacked row per month (mono month
+  name, an ink income bar and a mustard expense bar on `placeholder` tracks, `radius.pill`, scaled
+  to the busiest month, signed amounts in muted mono, the month-end balance on the right), so it
+  fits 360 px without a table. Moviments: "+ Nou moviment", an inline `SegmentedChoice` filter
+  (Tots/Ingressos/Despeses), rows newest first between `hairline` rules (mono date · category,
+  signed amount in condensed 22, concept, event/notes muted, "Últim canvi: …", then ghost "Veure
+  justificant", outline "Editar" and `danger` "Eliminar" with `confirm()`); editing replaces the
+  row with the `MovementForm` `Card`. Member-fee lines are automatic (no actions). Amounts are
+  formatted by `formatCents` ("1.234,56 €", "−1,50 €"). The PDF is a standalone print document
+  (`reportHtml`) opened in a new tab, coloured from the tokens and using the page's @font-face rules.
 - `/admin/material` sections (`SubTabs`, `?s=`): Calendari (`calendari`) · Reserves (`reserves`,
   the default: open reservations are what needs doing; the tab counts overdue returns) · Historial
   (`historial`) · Per material (`material`, `&item=<id>`) · Inventari (`inventari`). An unknown `s`
@@ -345,13 +371,22 @@ Type scale:
   placeholder box first. Google loads once per page in the UI language of the first map. In the
   picker a click drops the pin and the Google pin can also be dragged. Native (`MapView.tsx`):
   renders nothing and `MAP_SUPPORTED` is false. Props: `pin`, `pins`, `line`, `center`, `zoom`,
-  `onPress`, `style`. Tests mock this module (or the Google loader); only `LeafletMapView`
+  `onPress`, `style`, plus `markers` (tappable pins with a `tone` and an accessible `label`),
+  `onMarkerPress(index)` and `maxZoom` (zoom of a lone pin / closest fit). Tests mock this module (or the Google loader); only `LeafletMapView`
   imports `leaflet`.
-- Look: rounded `radius.media` box on the placeholder tint, `overflow: 'hidden'`; aside and
-  track maps add a 1 px ink border. Pins (Google and Leaflet) are mustard dots with an ink ring,
+- Look: rounded `radius.media` box on the placeholder tint, `overflow: 'hidden'`; aside, track and
+  places maps add a 1 px ink border. Pins (Google and Leaflet) are mustard dots with an ink ring
+  (an `upcoming` marker is a paper dot with the same ring),
   routes an ink line; keep the provider attribution visible. Default view: Masia de la Guineueta
-  (41.441, 2.170), zoom 13. Pages scroll past maps (Leaflet scroll-wheel zoom off, Google
+  (41.441, 2.170), zoom 13. Pages scroll past maps (Leaflet scroll-wheel zoom off and, on phones, no one-finger drag on read-only maps; Google
   `gestureHandling: 'cooperative'`); the Google picker (in its modal) is `'greedy'`.
+- `PlacesMap` (`src/sortides/PlacesMap.tsx`, "On hem estat i on anirem" on `/sortides`, under the
+  totals strip): one pin per place outings went (destination pin, else location; outings within
+  250 m merge; grouping in `src/sortides/places.ts`), mustard = done, paper = upcoming only, with a
+  circle-swatch legend ("Fetes" / "Properes"). Tapping a pin opens a `radius.panel` card under the
+  map (not a map popup, so it reads the same at 390 px and with either provider): place name,
+  dates and outing titles linking to the crònica (`/sortides/<id>`) or the outing (`/events/<id>`).
+  Map height `clamp(320, 40vw, 520)`, `gestureHandling: 'cooperative'`. Hidden with no pins.
 - Services, within their policies: Google's keyless embed and Maps links, the Google Maps
   JavaScript API with a referrer-restricted key (optional), OSM tiles, Nominatim (≤ 1 request/s,
   explicit search, UI language, no personal data).
@@ -425,6 +460,39 @@ own hero height, top padding or headline size.
   day's 2 px frame is drawn inside the cell, so selecting a day never moves the grid's rules.
 - Form, account and admin pages (`Screen` + `Title`: `/material`, `/admin/*`, profile, editors)
   keep their compact title inside the column; they have no band.
+
+## Editable sections (`src/sections/`)
+
+Admins edit the wrapper of page sections straight on the site (no PR). Every editable section
+shares one skeleton: per language (ca, es) a **label** (eyebrow), **title**, **accent** (the serif
+second line) and **text** (paragraphs split by a blank line); **layout** 1 or 2 columns (2 = text +
+the section's photos); **background** `paper` / `ink` / `mustard` / `photo` (only these four; `photo`
+= the first photo behind the band at its focal point under the `sections.photoScrim` ink scrim,
+`ink` when there is no photo); up to **3 photos**, each with a focal point (`FocusPicker`).
+
+- Data: `page_sections` (one row per edited section, keyed `"<page>/<section>"`). No row = the page
+  as it ships. A missing text key or a null `cols`/`bg`/`photos` keeps the default; `""` hides that
+  field. Saving stores only what differs from the defaults; "Tornar a l'original" deletes the row.
+- Registry (`src/sections/registry.ts`): each address with its defaults (i18n keys, cols, bg, photos)
+  mirroring what the page renders today. New sections need no migration.
+- `EditableSection address=… last?` renders `children(content)`; build the band with `SectionBand`
+  (background, photo + scrim, `rule` only on paper), `SectionLabel`, `SectionHeadline` (nothing when
+  title and accent are both empty; an empty title leaves only the serif line), `SectionParagraphs`,
+  `SectionPhotos` (photo column) and `DataPanel` (automatic data such as event rows sits on a paper
+  panel when the band is ink/photo). Buttons on the band take `buttonsFor(tone)`; text colours
+  `textColor(tone)`. Page tops use `PageHero` (which takes a `tone` for paper/mustard bands).
+- Automatic data (calendar rows, archives, maps, the Instagram tiles, CTAs) never becomes editable:
+  only the wrapper is.
+- Footer rule: the last section passes `last`; if an admin makes it ink or photo, a paper gap
+  (`sections.footerGap`) keeps it off the ink footer.
+- Loading: the static HTML ships the defaults; after hydration (`afterHydration`) the rows come from
+  the localStorage cache (`cam9b.sections`), then the table; a block whose content changes fades in
+  (240 ms) instead of jumping.
+- Edit mode (admins only): a mustard bar above the page (`EditBar`, rendered by `Page` outside its
+  scroll children) toggles it; each section gets a dashed mustard frame (ink on mustard bands) and an
+  EDITAR button; the side drawer (`SectionDrawer`, 460 px, full width on phones, only its free corners
+  rounded) has CA/ES texts with counters and limits (`LIMITS`), Disposició, Fons, Fotos, Desar and
+  Tornar a l'original, and the page previews every change live. Closing discards.
 
 ## Page patterns
 

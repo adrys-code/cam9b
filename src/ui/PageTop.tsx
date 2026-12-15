@@ -6,12 +6,13 @@ import { contentPositionOf, type FocusPoint } from '@/events/coverFocus';
 
 import { useHydrated, useViewportWidth, useWide } from '@/public/useWide';
 import { clamp, colors, pageTop } from '@/theme/tokens';
-import { Headline } from './Headline';
+import { Headline, type HeadlineTone } from './Headline';
 import { MonoLabel } from './MonoLabel';
 import { Scrim } from './Scrim';
 import { SectionContainer } from './Section';
 
 type Title = { line1: string; line2?: string };
+const BAND: Record<HeadlineTone, string> = { ink: colors.ink, paper: colors.paper, mustard: colors.mustard };
 type Range = readonly [number, number, number];
 const fluid = (t: Range, width: number) => clamp(t[0], t[1], t[2], width);
 
@@ -68,6 +69,7 @@ export function PageHero({
   nativeID,
   variant = 'detail',
   focus,
+  tone = 'ink',
 }: {
   image: string | null;
   /** The photo's important point (events.cover_focus): the crop keeps it in view. Centre if none. */
@@ -80,9 +82,15 @@ export function PageHero({
   decoration?: ReactNode;
   nativeID?: string;
   variant?: PageHeroVariant;
+  /**
+   * Background of the band without a photo: ink (default), or paper / mustard when an admin picked
+   * them for an editable page top. With a photo it is always ink under the scrim.
+   */
+  tone?: HeadlineTone;
 }) {
   const width = useViewportWidth();
   const wide = useWide();
+  const band = image ? 'ink' : tone;
   const { height: windowHeight } = useWindowDimensions();
   const hydrated = useHydrated();
   const sizes = heroSizes(variant, title);
@@ -92,7 +100,7 @@ export function PageHero({
   const gap = fluid(sizes.gap, width);
   const side = !!aside && wide;
   return (
-    <View testID="page-hero" nativeID={nativeID} style={{ minHeight, backgroundColor: colors.ink, overflow: 'hidden' }}>
+    <View testID="page-hero" nativeID={nativeID} style={{ minHeight, backgroundColor: BAND[band], overflow: 'hidden' }}>
       {image ? (
         <>
           <Image testID="page-hero-image" source={{ uri: image }} style={StyleSheet.absoluteFill} contentFit="cover" contentPosition={contentPositionOf(focus)} accessibilityIgnoresInvertColors />
@@ -114,7 +122,7 @@ export function PageHero({
         <View style={{ flexDirection: side ? 'row' : 'column', alignItems: side ? 'flex-end' : 'stretch', gap: side ? fluid(pageTop.heroAsideGap, width) : gap }}>
           <View style={{ flexGrow: 1, flexShrink: 1, minWidth: 0, gap }}>
             {eyebrow}
-            <Headline line1={title.line1} line2={title.line2} size={sizes.headline} tone="ink" level={1} />
+            {title.line1 || title.line2 ? <Headline line1={title.line1} line2={title.line2} size={sizes.headline} tone={band} level={1} /> : null}
             {children}
           </View>
           {aside}

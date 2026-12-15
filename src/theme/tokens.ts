@@ -134,6 +134,17 @@ export const pageTop = {
 } as const;
 
 /**
+ * Editable sections (src/sections, docs/DESIGN.md "Editable sections"): the ink scrim over a
+ * section's background photo (flat enough that paper text reads anywhere on it), the paper gap
+ * kept between a last ink/photo section and the ink footer, and the editor drawer's width.
+ */
+export const sections = {
+  photoScrim: [[0, 0.72], [1, 0.86]] as [number, number][],
+  footerGap: [40, 5, 64] as const,
+  drawerWidth: 460,
+} as const;
+
+/**
  * CSS clamp(min, vw, max) for a viewport `width`. Pass 0 before hydration (see useViewportWidth)
  * and it returns `min`, the phone size, so the static HTML and the first client render agree.
  */
@@ -141,5 +152,5 @@ export function clamp(min: number, vw: number, max: number, width: number): numb
   return Math.round(Math.min(max, Math.max(min, (vw * width) / 100)));
 }
 
-export const tokens = { colors, fonts, radius, space, layout, pageTop };
+export const tokens = { colors, fonts, radius, space, layout, pageTop, sections };
 export type Tokens = typeof tokens;
