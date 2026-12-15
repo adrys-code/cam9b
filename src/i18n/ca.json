@@ -188,7 +188,21 @@
       "label": "Seccions d’administració",
       "members": "Socis",
       "requests": "Sol·licituds",
-      "material": "Material"
+      "material": "Material",
+      "meetings": "Reunions"
+    },
+    "meetings": {
+      "title": "Reunions",
+      "intro": "Totes les reunions del club, per anys. Puja o actualitza l'acta des d'aquí: es veurà a la pàgina de la reunió.",
+      "empty": "Encara no hi ha cap reunió.",
+      "none": "Sense acta",
+      "uploaded": "Acta pujada · {{date}}",
+      "uploadedNoDate": "Acta pujada",
+      "upload": "Pujar l'acta",
+      "edit": "Editar l'acta",
+      "close": "Tancar",
+      "actionLabel": "{{action}}: {{title}}",
+      "upcoming": "Encara no s'ha fet"
     },
     "member": {
       "role": "Rol",
@@ -434,6 +448,7 @@
       "clubLends_other": "El club en presta · {{count}} disponibles"
     },
     "minutes": {
+      "updated": "Acta actualitzada el {{date}}",
       "title": "Acta",
       "text": "Text de l'acta",
       "save": "Desa l'acta",

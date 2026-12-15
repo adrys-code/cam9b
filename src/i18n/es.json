@@ -188,7 +188,21 @@
       "label": "Secciones de administración",
       "members": "Socios",
       "requests": "Solicitudes",
-      "material": "Material"
+      "material": "Material",
+      "meetings": "Reuniones"
+    },
+    "meetings": {
+      "title": "Reuniones",
+      "intro": "Todas las reuniones del club, por años. Sube o actualiza el acta desde aquí: se verá en la página de la reunión.",
+      "empty": "Todavía no hay ninguna reunión.",
+      "none": "Sin acta",
+      "uploaded": "Acta subida · {{date}}",
+      "uploadedNoDate": "Acta subida",
+      "upload": "Subir el acta",
+      "edit": "Editar el acta",
+      "close": "Cerrar",
+      "actionLabel": "{{action}}: {{title}}",
+      "upcoming": "Todavía no se ha hecho"
     },
     "member": {
       "role": "Rol",
@@ -434,6 +448,7 @@
       "clubLends_other": "El club lo presta · {{count}} disponibles"
     },
     "minutes": {
+      "updated": "Acta actualizada el {{date}}",
       "title": "Acta",
       "text": "Texto del acta",
       "save": "Guardar el acta",

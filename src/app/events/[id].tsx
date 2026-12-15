@@ -222,6 +222,7 @@ export default function EventPage() {
         <MinutesSection
           eventId={event.id}
           text={event.minutes_text}
+          updatedAt={event.minutes_updated_at}
           fileUrl={minutesFileUrl}
           hasFile={!!event.minutes_path}
           canEdit={actions.includes('uploadMinutes')}
