@@ -1,4 +1,5 @@
-// The club's subscribable calendar (iCalendar feed), linked from /calendari: Google Calendar ("add by
+// The club's subscribable calendar (iCalendar feed), linked from /calendari through the site's own
+// /calendari.ics (a Pages Function proxying this one; this URL stays for older subscribers): Google Calendar ("add by
 // URL"), Apple Calendar (webcal://) and others poll it, so new events show up on their own.
 // Deployed with --no-verify-jwt: calendar apps send no Authorization header. It only ever shows what
 // anon can already read on the site: it queries with the ANON key (RLS applies: public events only),
@@ -6,7 +7,7 @@
 // WhatsApp link or participants).
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 
-import { buildCalendar, type CalendarEvent } from '../_shared/ical.ts';
+import { buildCalendar, CLUB_CALENDAR, type CalendarEvent } from '../_shared/ical.ts';
 
 const SITE_URL = (Deno.env.get('SITE_URL') ?? 'http://localhost:8081').replace(/\/$/, '');
 /** Past events kept in the feed, so subscribers keep the recent history. */
@@ -40,7 +41,7 @@ Deno.serve(async (req) => {
       console.error('[calendar-feed]', error);
       return new Response('internal error', { status: 500 });
     }
-    const body = buildCalendar((data ?? []) as CalendarEvent[], { siteUrl: SITE_URL, now, name: 'CAM 9B' });
+    const body = buildCalendar((data ?? []) as CalendarEvent[], { siteUrl: SITE_URL, now, ...CLUB_CALENDAR });
     return new Response(req.method === 'HEAD' ? null : body, { headers: HEADERS });
   } catch (e) {
     console.error('[calendar-feed]', e);

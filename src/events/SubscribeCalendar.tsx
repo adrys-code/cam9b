@@ -27,14 +27,14 @@ async function copy(text: string): Promise<boolean> {
 }
 
 /**
- * "Subscriu-te al calendari del club" band on /calendari: the public iCalendar feed (calendar-feed
- * Edge Function) added to Google Calendar by URL, to Apple Calendar & co. through webcal://, or
+ * "Subscriu-te al calendari del club" band on /calendari: the public iCalendar feed (/calendari.ics on
+ * the site, proxying the calendar-feed Edge Function) added to Google Calendar by URL, to Apple Calendar & co. through webcal://, or
  * copied by hand. Subscribers get new public events on their own.
  */
 export function SubscribeCalendar({ last }: { last?: boolean }) {
   const { t } = useTranslation();
   const width = useViewportWidth();
-  const links = clubFeedLinks(env.supabaseUrl);
+  const links = clubFeedLinks(env.siteUrl);
   const [copied, setCopied] = useState(false);
 
   // The head is editable; the buttons and the feed URL stay automatic (on a paper panel on ink).

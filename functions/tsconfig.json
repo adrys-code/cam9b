@@ -10,5 +10,5 @@
     "allowImportingTsExtensions": true,
     "skipLibCheck": true
   },
-  "include": ["**/*.ts", "../scripts/eventShare.ts", "../scripts/functionsConfig.d.ts"]
+  "include": ["**/*.ts", "../scripts/eventShare.ts", "../scripts/calendarFeed.ts", "../scripts/functionsConfig.d.ts"]
 }
