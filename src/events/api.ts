@@ -3,7 +3,7 @@ import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { supabase } from '@/lib/supabase';
 
 import type { EventInput } from './schema';
-import type { EventCounts, EventRow, Participant, ParticipantStatus } from './types';
+import { OUTING_TYPES, type EventCounts, type EventRow, type Participant, type ParticipantStatus } from './types';
 
 export class EventError extends Error {
   constructor(public readonly key: string) {
@@ -80,6 +80,19 @@ export async function listPast(limit: number): Promise<EventRow[]> {
     .limit(limit);
   raise(error);
   return (data ?? []).map((e) => ({ ...e, ...NO_MINUTES }));
+}
+
+/** Every past outing the caller can see (RLS), newest first: the /sortides archive, crònica or not. */
+export async function listPastOutings(): Promise<Pick<EventRow, 'id' | 'title' | 'starts_at' | 'type' | 'discipline' | 'cover_path' | 'cover_focus'>[]> {
+  const { data, error } = await supabase
+    .from('events')
+    .select('id, title, starts_at, type, discipline, cover_path, cover_focus')
+    .in('type', OUTING_TYPES)
+    .lt('starts_at', new Date().toISOString())
+    .order('starts_at', { ascending: false })
+    .limit(500);
+  raise(error);
+  return data ?? [];
 }
 
 /**

@@ -634,8 +634,10 @@
     "label": "(Archivo)",
     "totals": {
       "outings": "Salidas",
-      "photos": "Fotos"
+      "since": "Desde"
     },
+    "yearCount_one": "{{count}} salida",
+    "yearCount_other": "{{count}} salidas",
     "activity": "Actividad",
     "allActivities": "Todas",
     "latest": "La última",

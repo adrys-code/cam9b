@@ -634,8 +634,10 @@
     "label": "(Arxiu)",
     "totals": {
       "outings": "Sortides",
-      "photos": "Fotos"
+      "since": "Des de"
     },
+    "yearCount_one": "{{count}} sortida",
+    "yearCount_other": "{{count}} sortides",
     "activity": "Activitat",
     "allActivities": "Totes",
     "latest": "L'última",
