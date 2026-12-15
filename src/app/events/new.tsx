@@ -7,7 +7,7 @@ import { createEvent, uploadEventCover } from '@/events/api';
 import { EventForm } from '@/events/EventForm';
 import { parseKind } from '@/events/KindChooser';
 import { toEventInsert, type EventFormValues } from '@/events/schema';
-import { saveTrack } from '@/events/trackApi';
+import { saveTracks } from '@/events/trackApi';
 import { Screen } from '@/ui/Screen';
 import { Title } from '@/ui/Text';
 import type { FocusPoint } from '@/events/coverFocus';
@@ -24,7 +24,8 @@ export default function NewEventScreen() {
     const cover_path = coverUri ? await uploadEventCover(userId, coverUri) : null;
     const cover_focus = cover_path && focus ? { path: cover_path, ...focus } : null;
     const id = await createEvent({ ...toEventInsert(values), cover_path, cover_focus });
-    await saveTrack(id, values, null);
+    // The GPX files need the event's id: uploaded once the row exists.
+    await saveTracks(id, values.tracks ?? [], []);
     router.replace(`/events/${id}` as Href);
   };
 

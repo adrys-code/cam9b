@@ -24,12 +24,6 @@ export function placeTarget(p: { text: string; lat: number | null; lng: number |
   return p.text.trim() ? { query: p.text.trim() } : null;
 }
 
-/** Pins of an outing as a target: one pin, or the route from the first to the second. */
-export function pinsTarget(pins: LatLng[]): EmbedTarget | null {
-  if (pins.length >= 2) return { from: pins[0], to: pins[1] };
-  return pins.length === 1 ? { pin: pins[0] } : null;
-}
-
 export type GoogleMapEmbedProps = {
   target: EmbedTarget | null;
   zoom?: number;
@@ -37,6 +31,6 @@ export type GoogleMapEmbedProps = {
   height?: number;
   /** Accessible name of the frame. */
   title: string;
-  /** 1 px ink border (aside and track maps). */
+  /** 1 px ink border (aside and route maps). */
   bordered?: boolean;
 };

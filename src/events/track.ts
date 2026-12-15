@@ -1,6 +1,19 @@
-/** Planned route of an outing: GPX parsing, Wikiloc links and which view the "Mapa i track" block shows. */
+/** Planned route of an outing: GPX parsing, Wikiloc links and which view the "Track" block shows. */
+
+import { trackColors } from '@/theme/tokens';
 
 export type LatLngPoint = { lat: number; lng: number };
+
+/** A GPX of an event (event_tracks row), in the order the organizer gave them. */
+export type EventTrack = { id: string; path: string; name: string; position: number };
+
+/** A track in the editor: saved (`id`, `path`) or picked in this form (`file`, uploaded on save). */
+export type TrackDraft = { key: string; id?: string; path?: string; name: string; file?: { uri: string; name: string } };
+
+/** Saved tracks as editor rows. */
+export function trackDrafts(tracks: EventTrack[]): TrackDraft[] {
+  return tracks.map((t) => ({ key: t.id, id: t.id, path: t.path, name: t.name }));
+}
 
 const POINT = /<(?:trkpt|rtept)\b([^>]*)>/gi;
 const attr = (attrs: string, name: string): number => {
@@ -54,29 +67,47 @@ export function wikilocTrailId(value: string): string | null {
   return m ? m[1] : null;
 }
 
-export type TrackView = 'gpx' | 'wikiloc' | 'pins' | 'file';
+export type TrackView = 'gpx' | 'wikiloc' | 'file';
 
-/** GPX line > Wikiloc > the place pins > a GPX we can only offer as a download > nothing (hidden). */
-export function trackView(v: { hasGpx: boolean; gpxPoints: number; trackUrl: string | null; pins: LatLngPoint[] }): TrackView | null {
+/**
+ * GPX line > Wikiloc > a GPX we can only offer as a download > nothing (hidden). Never the place
+ * pins: the route between them is the "Com arribar" section.
+ */
+export function trackView(v: { hasGpx: boolean; gpxPoints: number; trackUrl: string | null }): TrackView | null {
   if (v.hasGpx && v.gpxPoints >= 2) return 'gpx';
   if (v.trackUrl) return 'wikiloc';
-  if (v.pins.length) return 'pins';
   if (v.hasGpx) return 'file';
   return null;
 }
 
-export function gpxFileName(path: string | null): string | null {
-  return path ? (path.split('/').pop() ?? path) : null;
-}
-
-/** Storage key for an uploaded GPX: <eventId>/<safe-name>.gpx (the tracks bucket policy expects it). */
-export function gpxStoragePath(eventId: string, fileName: string): string {
-  const base = fileName
+const safeBase = (fileName: string) =>
+  fileName
     .replace(/\.gpx$/i, '')
     .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
+    .replace(/[\u0300-\u036f]/g, '')
     .replace(/[^a-zA-Z0-9_-]+/g, '-')
     .replace(/^-+|-+$/g, '')
     .slice(0, 60);
-  return `${eventId}/${base || 'track'}.gpx`;
+
+/**
+ * Storage key of an uploaded GPX: <eventId>/<safe-name>-<suffix>.gpx (the tracks bucket policy
+ * expects <eventId>/…gpx). The suffix keeps two uploads of the same file name apart.
+ */
+export function trackStoragePath(eventId: string, fileName: string, suffix: string): string {
+  return `${eventId}/${safeBase(fileName) || 'track'}-${suffix}.gpx`;
+}
+
+/** A short random suffix for `trackStoragePath`. */
+export function randomSuffix(): string {
+  return Math.random().toString(36).slice(2, 8) || 'x';
+}
+
+/** The default name of a track: its file name without the folder and .gpx. */
+export function trackNameOf(fileName: string): string {
+  return (fileName.split('/').pop() ?? fileName).replace(/\.gpx$/i, '');
+}
+
+/** The colour of the i-th track on the map and in its legend. */
+export function trackColorAt(i: number): string {
+  return trackColors[i % trackColors.length];
 }

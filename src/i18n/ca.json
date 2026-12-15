@@ -551,10 +551,13 @@
       "meetingPointHint": "On quedem per sortir (p. ex. Metro Llucmajor)",
       "track": "Track (Wikiloc o GPX)",
       "trackUrl": "Enllaç de Wikiloc",
-      "trackHelp": "Enganxa l'enllaç de la ruta a Wikiloc o puja un fitxer GPX (màx. 2 MB).",
-      "trackPick": "Puja un GPX",
-      "trackReplace": "Canvia el GPX",
-      "trackRemove": "Treure"
+      "trackHelp": "Enganxa l'enllaç de la ruta a Wikiloc i/o afegeix un o més fitxers GPX, d'un en un (màx. 2 MB cadascun).",
+      "trackRemove": "Treu",
+      "trackRemoveN": "Treu el track {{n}}",
+      "trackAdd": "Afegeix un GPX",
+      "trackName": "Nom del track {{n}}",
+      "trackUp": "Mou amunt el track {{n}}",
+      "trackDown": "Mou avall el track {{n}}"
     },
     "difficulty": {
       "easy": "Fàcil",
@@ -621,9 +624,14 @@
         "lanyards": "Ferms"
       }
     },
+    "route": {
+      "title": "Com arribar",
+      "mapLabel": "Mapa de com arribar",
+      "openMaps": "Obre a Google Maps"
+    },
     "track": {
-      "title": "Mapa i track",
-      "download": "Descarrega el GPX",
+      "title": "Track",
+      "download": "Descarrega «{{name}}»",
       "wikiloc": "Veure el track a Wikiloc",
       "distance": "{{km}} km de recorregut",
       "mapLabel": "Mapa de la ruta",
@@ -688,7 +696,6 @@
     "latest": "L'última",
     "done": "Sortida feta",
     "gallery": "Galeria",
-    "track": "Mapa i track",
     "participants": "Participants",
     "moreTitle": "Més sortides",
     "moreTitleAccent": "de la temporada"

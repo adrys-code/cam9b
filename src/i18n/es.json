@@ -551,10 +551,13 @@
       "meetingPointHint": "Dónde quedamos para salir (p. ej. Metro Llucmajor)",
       "track": "Track (Wikiloc o GPX)",
       "trackUrl": "Enlace de Wikiloc",
-      "trackHelp": "Pega el enlace de la ruta en Wikiloc o sube un archivo GPX (máx. 2 MB).",
-      "trackPick": "Sube un GPX",
-      "trackReplace": "Cambia el GPX",
-      "trackRemove": "Quitar"
+      "trackHelp": "Pega el enlace de la ruta en Wikiloc y/o añade uno o más archivos GPX, de uno en uno (máx. 2 MB cada uno).",
+      "trackRemove": "Quita",
+      "trackRemoveN": "Quita el track {{n}}",
+      "trackAdd": "Añade un GPX",
+      "trackName": "Nombre del track {{n}}",
+      "trackUp": "Mueve arriba el track {{n}}",
+      "trackDown": "Mueve abajo el track {{n}}"
     },
     "difficulty": {
       "easy": "Fácil",
@@ -621,9 +624,14 @@
         "lanyards": "Cabos de anclaje"
       }
     },
+    "route": {
+      "title": "Cómo llegar",
+      "mapLabel": "Mapa de cómo llegar",
+      "openMaps": "Abre en Google Maps"
+    },
     "track": {
-      "title": "Mapa y track",
-      "download": "Descarga el GPX",
+      "title": "Track",
+      "download": "Descarga «{{name}}»",
       "wikiloc": "Ver el track en Wikiloc",
       "distance": "{{km}} km de recorrido",
       "mapLabel": "Mapa de la ruta",
@@ -688,7 +696,6 @@
     "latest": "La última",
     "done": "Salida hecha",
     "gallery": "Galería",
-    "track": "Mapa y track",
     "participants": "Participantes",
     "moreTitle": "Más salidas",
     "moreTitleAccent": "de la temporada"

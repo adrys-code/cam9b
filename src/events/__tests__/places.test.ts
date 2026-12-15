@@ -1,4 +1,4 @@
-import { directionsUrl, placeFieldsFor, placeFormValues, placePins } from '../places';
+import { directionsUrl, pinOf, placeFieldsFor, placeFormValues, routeDirectionsUrl } from '../places';
 import type { EventRow } from '../types';
 import { NO_PLACES } from '@/test/events';
 
@@ -43,7 +43,7 @@ describe('placeFieldsFor', () => {
 });
 
 describe('placeFormValues', () => {
-  it('maps the row pins and track to the form', () => {
+  it('maps the row pins and Wikiloc track to the form (the GPX tracks come from event_tracks)', () => {
     expect(
       placeFormValues({ ...row, meeting_lat: 41.437, meeting_lng: 2.166, track_url: 'https://www.wikiloc.com/x-1', track_path: 'e1/r.gpx' }),
     ).toEqual({
@@ -54,15 +54,22 @@ describe('placeFormValues', () => {
       destinationLat: null,
       destinationLng: null,
       trackUrl: 'https://www.wikiloc.com/x-1',
-      trackPath: 'e1/r.gpx',
-      trackFile: null,
     });
   });
 });
 
-describe('placePins', () => {
-  it('lists the outing pins that exist', () => {
-    expect(placePins({ ...row, meeting_lat: 41.4, meeting_lng: 2.1 })).toEqual([{ lat: 41.4, lng: 2.1 }]);
-    expect(placePins(row)).toEqual([]);
+describe('pinOf', () => {
+  it('is the pin of a place, or null without one', () => {
+    expect(pinOf({ lat: 41.4, lng: 2.1 })).toEqual({ lat: 41.4, lng: 2.1 });
+    expect(pinOf({ lat: 41.4, lng: null })).toBeNull();
+    expect(pinOf({ lat: null, lng: null })).toBeNull();
+  });
+});
+
+describe('routeDirectionsUrl', () => {
+  it('asks Google Maps for directions from the meeting pin to the destination pin', () => {
+    expect(routeDirectionsUrl({ lat: 41.437, lng: 2.166 }, { lat: 42.66, lng: 1.4 })).toBe(
+      'https://www.google.com/maps/dir/?api=1&origin=41.437,2.166&destination=42.66,1.4',
+    );
   });
 });

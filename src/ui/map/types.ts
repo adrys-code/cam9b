@@ -1,5 +1,7 @@
 import type { ViewStyle } from 'react-native';
 
+import { colors } from '@/theme/tokens';
+
 export type LatLng = { lat: number; lng: number };
 
 /** Masia de la Guineueta (Nou Barris, Barcelona): the club's home, the default view. */
@@ -15,6 +17,14 @@ export const roundCoord = (n: number) => Math.round(n * 1e6) / 1e6;
  */
 export type MapMarker = LatLng & { tone?: 'past' | 'upcoming'; label?: string };
 
+/** A route line in a colour (one GPX track of several). */
+export type MapLine = { points: LatLng[]; color: string };
+
+/** `line` (ink) and `lines` as one list of drawable lines (two points or more). */
+export function routeLines(line: LatLng[] | undefined, lines: MapLine[] | undefined): MapLine[] {
+  return [...(line ? [{ points: line, color: colors.ink }] : []), ...(lines ?? [])].filter((l) => l.points.length > 1);
+}
+
 export type MapViewProps = {
   /** One draggable-by-tap pin (picker) or a fixed pin (detail). */
   pin?: LatLng | null;
@@ -25,8 +35,10 @@ export type MapViewProps = {
   onMarkerPress?: (index: number) => void;
   /** Zoom of a lone pin and the closest a fit gets (default 14 / 15). */
   maxZoom?: number;
-  /** A route line (GPX); the view fits it. */
+  /** A route line (GPX), drawn in ink; the view fits it. */
   line?: LatLng[];
+  /** Several route lines (GPX tracks), each in its own colour; the view fits them all. */
+  lines?: MapLine[];
   /** Where to look when there is nothing to fit. Changing it re-centres the map. */
   center?: LatLng;
   zoom?: number;

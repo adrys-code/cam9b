@@ -199,10 +199,9 @@ describe('toEventInsert', () => {
       destination_lat: null,
       destination_lng: null,
       track_url: null,
-      track_path: null,
     });
   });
-  it('sends the pins and the track, and null when cleared', () => {
+  it('sends the pins and the Wikiloc track, and null when cleared; never the legacy track_path', () => {
     const v = toEventInsert({
       ...base,
       meetingLat: 41.437,
@@ -210,7 +209,7 @@ describe('toEventInsert', () => {
       destinationLat: 42.239,
       destinationLng: 1.702,
       trackUrl: ' https://ca.wikiloc.com/rutes-senderisme/pedraforca-12345678 ',
-      trackPath: 'e1/pedraforca.gpx',
+      tracks: [{ key: 't1', id: 't1', path: 'e1/pedraforca.gpx', name: 'Pedraforca' }],
     });
     expect(v).toMatchObject({
       meeting_lat: 41.437,
@@ -220,13 +219,13 @@ describe('toEventInsert', () => {
       location_lat: null,
       location_lng: null,
       track_url: 'https://ca.wikiloc.com/rutes-senderisme/pedraforca-12345678',
-      track_path: 'e1/pedraforca.gpx',
     });
-    expect(toEventInsert({ ...base, meetingLat: null, meetingLng: null, trackUrl: '', trackPath: null })).toMatchObject({
+    // saveTracks mirrors the first track into track_path; an event update never touches it.
+    expect(v).not.toHaveProperty('track_path');
+    expect(toEventInsert({ ...base, meetingLat: null, meetingLng: null, trackUrl: '' })).toMatchObject({
       meeting_lat: null,
       meeting_lng: null,
       track_url: null,
-      track_path: null,
     });
   });
   it('fills the optional fields when present', () => {

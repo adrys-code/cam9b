@@ -24,9 +24,11 @@ import { EventCard } from './EventCard';
 import { catalogKeyOf, gearLabel, sortGearByLabel } from './gearCatalog';
 import type { Lending } from './gearLending';
 import { PlaceFact } from './PlaceFact';
-import { placeOfRow } from './places';
+import { pinOf, placeOfRow } from './places';
 import { formatPrice, gearItems, itineraryItems, outingStats, placeOf, placesInfo, splitTitle } from './presentation';
-import { hasTrackSection, TrackSection } from './TrackSection';
+import { hasRouteSection, RouteSection } from './RouteSection';
+import type { EventTrack } from './trackApi';
+import { hasTrackSection, TrackSection, trackUrlOf } from './TrackSection';
 import { useNowYear } from './useNowYear';
 import { isOuting, type EventCounts, type EventRow } from './types';
 
@@ -75,9 +77,12 @@ export function OutingDetail({
   extras,
   more,
   wikilocUrl,
+  tracks,
   lending = {},
 }: Common & {
   wikilocUrl: string | null;
+  /** The outing's GPX tracks (event_tracks), in order. */
+  tracks: EventTrack[];
   /** Members only: catalog key → what the club lends (free units, /material link). */
   lending?: Record<string, Lending>;
 }) {
@@ -104,6 +109,8 @@ export function OutingDetail({
   ].filter((f): f is { label: string; value: string } => !!f.value?.trim());
   const activity = event.discipline ? t(`events.page.disciplines.${event.discipline}`, { defaultValue: event.discipline }) : t(`events.types.${event.type}`);
   const status = past ? t('sortides.done') : places?.full ? t('events.page.waitlist') : t('events.page.open');
+  const meetingPin = pinOf(placeOfRow(event, 'meetingPoint'));
+  const destinationPin = pinOf(placeOfRow(event, 'destination'));
   let block = 0;
   const back = past ? { href: '/sortides', label: t('nav.outings') } : { href: '/calendari', label: t('nav.calendar') };
   const others = more.filter((e) => isOuting(e.type)).slice(0, 3);
@@ -165,7 +172,12 @@ export function OutingDetail({
                 </View>
               </Block>
             ) : null}
-            {hasTrackSection(event, wikilocUrl) ? <TrackSection label={`${n(++block)} ${t('events.track.title')}`} event={event} reportWikiloc={wikilocUrl} /> : null}
+            {hasRouteSection(meetingPin, destinationPin) ? (
+              <RouteSection label={`${n(++block)} ${t('events.route.title')}`} from={meetingPin!} to={destinationPin!} />
+            ) : null}
+            {hasTrackSection(tracks, trackUrlOf(event, wikilocUrl)) ? (
+              <TrackSection label={`${n(++block)} ${t('events.track.title')}`} tracks={tracks} trackUrl={trackUrlOf(event, wikilocUrl)} />
+            ) : null}
             {extras}
           </>
         }

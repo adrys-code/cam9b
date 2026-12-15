@@ -7,15 +7,12 @@ import { useHydrated, useViewportWidth } from '@/public/useWide';
 import { clamp, colors, fonts, radius } from '@/theme/tokens';
 import { Block } from '@/ui/Detail';
 import { ExternalLink } from '@/ui/ExternalLink';
-import { EMBED_SUPPORTED, GoogleMapEmbed } from '@/ui/map/GoogleMapEmbed';
-import { pinsTarget } from '@/ui/map/googleEmbed';
 import { MapView, MAP_SUPPORTED } from '@/ui/map/MapView';
 import { MonoLabel } from '@/ui/MonoLabel';
 import { WikilocLink } from '@/ui/WikilocLink';
 
-import { placePins } from './places';
-import { parseGpx, trackView } from './track';
-import { gpxDownloadUrl, loadGpx } from './trackApi';
+import { parseGpx, trackColorAt, trackView, type LatLngPoint } from './track';
+import { gpxDownloadUrl, loadGpx, type EventTrack } from './trackApi';
 import type { EventRow } from './types';
 
 /** The event's planned route, else the crònica's Wikiloc link. */
@@ -23,37 +20,41 @@ export function trackUrlOf(event: EventRow, reportWikiloc: string | null | undef
   return event.track_url || reportWikiloc || null;
 }
 
-/** Whether "Mapa i track" has anything to show (decide before numbering the block). */
-export function hasTrackSection(event: EventRow, reportWikiloc: string | null | undefined): boolean {
-  return trackView({ hasGpx: !!event.track_path, gpxPoints: 0, trackUrl: trackUrlOf(event, reportWikiloc), pins: EMBED_SUPPORTED ? placePins(event) : [] }) !== null;
+/** Whether "Track" has anything to show: a GPX or a Wikiloc link (decide before numbering the block). */
+export function hasTrackSection(tracks: EventTrack[], trackUrl: string | null | undefined): boolean {
+  return trackView({ hasGpx: tracks.length > 0, gpxPoints: 0, trackUrl: trackUrl ?? null }) !== null;
 }
 
+type Loaded = { track: EventTrack; color: string; points: LatLngPoint[]; distanceKm: number; url: string | null };
+
 /**
- * "(04) Mapa i track": the GPX route on the map (with download), else a Wikiloc link card, else
- * the meeting/destination pins on a Google map (the route between them when both exist). The GPX
- * is read client-side and drawn on the interactive map (Google Maps JS / Leaflet on web, the
- * native map in the app; the free Google embed can't draw a line), loaded only after hydration.
+ * "(0N) Track": every GPX track of the event on one map, each in its own colour (`trackColorAt`),
+ * with a legend (colour, name, distance, download); else a Wikiloc link card. Never the place pins
+ * (that is "Com arribar", `RouteSection`). The GPX files are read client-side and drawn on the
+ * interactive map (Google Maps JS / Leaflet on web, the native map in the app; the free Google
+ * embed can't draw a line), loaded only after hydration.
  */
-export function TrackSection({ label, event, reportWikiloc }: { label: string; event: EventRow; reportWikiloc?: string | null }) {
+export function TrackSection({ label, tracks, trackUrl }: { label: string; tracks: EventTrack[]; trackUrl: string | null }) {
   const { t } = useTranslation();
   const width = useViewportWidth();
   const hydrated = useHydrated();
-  const path = event.track_path;
-  const fetcher = useCallback(async () => {
-    if (!path) return null;
-    const [text, url] = await Promise.all([loadGpx(path), gpxDownloadUrl(path)]);
-    return { gpx: text ? parseGpx(text) : { points: [], distanceKm: 0 }, url };
-  }, [path]);
+  const key = tracks.map((tr) => `${tr.id}:${tr.path}:${tr.name}`).join('|');
+  const fetcher = useCallback(async (): Promise<Loaded[]> => {
+    return Promise.all(
+      tracks.map(async (track, i) => {
+        const [text, url] = await Promise.all([loadGpx(track.path), gpxDownloadUrl(track.path, track.name)]);
+        const gpx = text ? parseGpx(text) : { points: [], distanceKm: 0 };
+        return { track, color: trackColorAt(i), points: gpx.points, distanceKm: gpx.distanceKm, url };
+      }),
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
   const { data } = useLoader(fetcher);
-  const trackUrl = trackUrlOf(event, reportWikiloc);
-  const pins = EMBED_SUPPORTED ? placePins(event) : [];
-  const loading = !!path && data === undefined;
-  const view = trackView({ hasGpx: !!path, gpxPoints: MAP_SUPPORTED ? (data?.gpx.points.length ?? 0) : 0, trackUrl, pins });
+  const loading = tracks.length > 0 && data === undefined;
+  const drawable = MAP_SUPPORTED ? (data ?? []).filter((d) => d.points.length >= 2) : [];
+  const view = trackView({ hasGpx: tracks.length > 0, gpxPoints: Math.max(0, ...drawable.map((d) => d.points.length)), trackUrl });
   if (!view) return null;
   const height = clamp(260, 26, 380, width);
-  const map = (props: Parameters<typeof MapView>[0]) => (
-    <View style={[styles.mapBox, { height }]}>{hydrated ? <MapView {...props} style={{ height: '100%' }} accessibilityLabel={t('events.track.mapLabel')} /> : null}</View>
-  );
 
   return (
     <Block label={label}>
@@ -64,9 +65,11 @@ export function TrackSection({ label, event, reportWikiloc }: { label: string; e
           </MonoLabel>
         </View>
       ) : view === 'gpx' ? (
-        map({ line: data!.gpx.points })
-      ) : view === 'pins' ? (
-        <GoogleMapEmbed target={pinsTarget(pins)} height={height} title={t('events.track.mapLabel')} bordered />
+        <View style={[styles.mapBox, { height }]}>
+          {hydrated ? (
+            <MapView lines={drawable.map((d) => ({ points: d.points, color: d.color }))} style={{ height: '100%' }} accessibilityLabel={t('events.track.mapLabel')} />
+          ) : null}
+        </View>
       ) : view === 'wikiloc' ? (
         <View style={styles.card}>
           <MonoLabel size={11} tone="muted">
@@ -75,41 +78,52 @@ export function TrackSection({ label, event, reportWikiloc }: { label: string; e
           <WikilocLink url={trackUrl!} label={`${t('events.track.wikiloc')} →`} filled />
         </View>
       ) : null}
-      <View style={styles.links}>
-        {view === 'gpx' && data!.gpx.distanceKm >= 0.1 ? (
-          <Text style={styles.meta}>{t('events.track.distance', { km: data!.gpx.distanceKm.toFixed(1).replace('.', ',') })}</Text>
-        ) : null}
-        {data?.url ? (
-          <ExternalLink url={data.url} style={styles.button}>
-            {t('events.track.download')}
-          </ExternalLink>
-        ) : null}
-        {trackUrl && view !== 'wikiloc' ? (
+      {data?.length ? (
+        <View style={styles.legend}>
+          {data.map((d) => (
+            <View key={d.track.id} style={styles.legendRow}>
+              {d.points.length >= 2 && MAP_SUPPORTED ? (
+                <View testID="track-swatch" style={[styles.swatch, { backgroundColor: d.color }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" />
+              ) : null}
+              <Text style={styles.trackName}>{d.track.name}</Text>
+              {d.distanceKm >= 0.1 ? <Text style={styles.meta}>{t('events.track.distance', { km: d.distanceKm.toFixed(1).replace('.', ',') })}</Text> : null}
+              {d.url ? (
+                <ExternalLink url={d.url} style={styles.download}>
+                  {t('events.track.download', { name: d.track.name })}
+                </ExternalLink>
+              ) : null}
+            </View>
+          ))}
+        </View>
+      ) : null}
+      {trackUrl && view !== 'wikiloc' ? (
+        <View style={styles.links}>
           <WikilocLink url={trackUrl} label={`${t('events.track.wikiloc')} →`} />
-        ) : null}
-      </View>
+        </View>
+      ) : null}
     </Block>
   );
 }
-
-const button = {
-  fontFamily: fonts.monoMedium,
-  fontSize: 13,
-  letterSpacing: 1.3,
-  textTransform: 'uppercase',
-  color: colors.ink,
-  borderWidth: 1,
-  borderColor: colors.ink,
-  borderRadius: radius.control,
-  paddingVertical: 14,
-  paddingHorizontal: 20,
-} as const;
 
 const styles = StyleSheet.create({
   mapBox: { backgroundColor: colors.placeholder, borderWidth: 1, borderColor: colors.ink, borderRadius: radius.media, overflow: 'hidden' },
   center: { alignItems: 'center', justifyContent: 'center' },
   card: { borderWidth: 1, borderColor: colors.ink, borderRadius: radius.panel, backgroundColor: colors.paperRaised, padding: 24, gap: 14, alignItems: 'flex-start' },
   links: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, alignItems: 'center' },
-  button: { ...button },
+  legend: { gap: 14 },
+  legendRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 12, rowGap: 6 },
+  swatch: { width: 24, height: 4, borderRadius: radius.pill },
+  trackName: { fontFamily: fonts.bodySemiBold, fontSize: 15, color: colors.ink },
+  download: {
+    fontFamily: fonts.mono,
+    fontSize: 12,
+    letterSpacing: 1.2,
+    textTransform: 'uppercase',
+    color: colors.ink,
+    textDecorationLine: 'underline',
+    // A 40 px tap target that takes no more room than the text.
+    paddingVertical: 12,
+    marginVertical: -12,
+  },
   meta: { fontFamily: fonts.mono, fontSize: 12, letterSpacing: 1.2, textTransform: 'uppercase', color: colors.muted },
 });

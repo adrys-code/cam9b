@@ -140,6 +140,30 @@ describe('MapView (web)', () => {
     expect(made.maps[0].fitBounds).toHaveBeenCalled();
   });
 
+  it('draws several track lines, each in its colour with a start pin, and frames them all', async () => {
+    mockEnv.googleMapsKey = 'AIzaTest';
+    const extended: unknown[] = [];
+    const extend = jest.spyOn(libs.core.LatLngBounds.prototype, 'extend').mockImplementation(((p: unknown) => {
+      extended.push(p);
+    }) as never);
+    const a = [
+      { lat: 41.4, lng: 2.1 },
+      { lat: 41.5, lng: 2.2 },
+    ];
+    const b = [
+      { lat: 42.4, lng: 1.1 },
+      { lat: 42.5, lng: 1.2 },
+      { lat: 42.6, lng: 1.3 },
+    ];
+    await render(<MapView lines={[{ points: a, color: '#16291F' }, { points: b, color: '#2F5D7C' }]} />);
+    await waitFor(() => expect(made.lines).toHaveLength(2));
+    expect(made.lines).toEqual([expect.objectContaining({ path: a, strokeColor: '#16291F' }), expect.objectContaining({ path: b, strokeColor: '#2F5D7C' })]);
+    expect(made.markers).toHaveLength(2);
+    expect(made.maps[0].fitBounds).toHaveBeenCalled();
+    expect(extended).toEqual([...a, ...b]);
+    extend.mockRestore();
+  });
+
   it('draws clickable markers in two tones, keeps the page scrolling, and reports which was tapped', async () => {
     mockEnv.googleMapsKey = 'AIzaTest';
     const onMarkerPress = jest.fn();

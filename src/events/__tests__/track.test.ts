@@ -1,4 +1,6 @@
-import { gpxFileName, isWikilocUrl, parseGpx, trackView, wikilocTrailId } from '../track';
+import { colors, trackColors } from '@/theme/tokens';
+
+import { isWikilocUrl, parseGpx, trackColorAt, trackNameOf, trackStoragePath, trackView, wikilocTrailId } from '../track';
 
 const gpx = `<?xml version="1.0"?>
 <gpx version="1.1" creator="test"><trk><name>Ruta</name><trkseg>
@@ -53,24 +55,40 @@ describe('Wikiloc links', () => {
 });
 
 describe('trackView', () => {
-  const pin = { lat: 41.4, lng: 2.1 };
-  it('prefers the GPX line, then Wikiloc, then the pins', () => {
-    expect(trackView({ hasGpx: true, gpxPoints: 10, trackUrl: 'https://www.wikiloc.com/x-1', pins: [pin] })).toBe('gpx');
-    expect(trackView({ hasGpx: false, gpxPoints: 0, trackUrl: 'https://www.wikiloc.com/x-1', pins: [pin] })).toBe('wikiloc');
-    expect(trackView({ hasGpx: false, gpxPoints: 0, trackUrl: null, pins: [pin] })).toBe('pins');
+  it('prefers the GPX line, then Wikiloc', () => {
+    expect(trackView({ hasGpx: true, gpxPoints: 10, trackUrl: 'https://www.wikiloc.com/x-1' })).toBe('gpx');
+    expect(trackView({ hasGpx: false, gpxPoints: 0, trackUrl: 'https://www.wikiloc.com/x-1' })).toBe('wikiloc');
   });
   it('keeps a download-only view for a GPX without a usable line', () => {
-    expect(trackView({ hasGpx: true, gpxPoints: 1, trackUrl: null, pins: [] })).toBe('file');
-    expect(trackView({ hasGpx: true, gpxPoints: 0, trackUrl: null, pins: [pin] })).toBe('pins');
+    expect(trackView({ hasGpx: true, gpxPoints: 1, trackUrl: null })).toBe('file');
+    expect(trackView({ hasGpx: true, gpxPoints: 0, trackUrl: null })).toBe('file');
   });
-  it('hides the section with nothing to show', () => {
-    expect(trackView({ hasGpx: false, gpxPoints: 0, trackUrl: null, pins: [] })).toBeNull();
+  it('hides the section with nothing to show (never falls back to the place pins)', () => {
+    expect(trackView({ hasGpx: false, gpxPoints: 0, trackUrl: null })).toBeNull();
   });
 });
 
-describe('gpxFileName', () => {
-  it('shows the stored file name', () => {
-    expect(gpxFileName('00000000-0000-0000-0000-0000000000a2/pedraforca.gpx')).toBe('pedraforca.gpx');
-    expect(gpxFileName(null)).toBeNull();
+describe('trackStoragePath', () => {
+  it('keeps the event folder and a safe name, with a suffix so two uploads never share a file', () => {
+    expect(trackStoragePath('00000000-0000-0000-0000-0000000000a2', 'Pica d’Estats (pujada).GPX', 'k3x9a')).toBe(
+      '00000000-0000-0000-0000-0000000000a2/Pica-d-Estats-pujada-k3x9a.gpx',
+    );
+    expect(trackStoragePath('e1', '.gpx', 'aa')).toBe('e1/track-aa.gpx');
+  });
+});
+
+describe('trackNameOf', () => {
+  it('is the file name without .gpx (the default name of a track)', () => {
+    expect(trackNameOf('Pujada al Pica.gpx')).toBe('Pujada al Pica');
+    expect(trackNameOf('e1/baixada.GPX')).toBe('baixada');
+  });
+});
+
+describe('trackColorAt', () => {
+  it('gives each track its own theme colour, starting with ink, and cycles past the palette', () => {
+    expect(trackColorAt(0)).toBe(colors.ink);
+    expect(new Set(trackColors).size).toBe(trackColors.length);
+    expect(trackColors.length).toBeGreaterThanOrEqual(4);
+    expect(trackColorAt(trackColors.length)).toBe(trackColorAt(0));
   });
 });

@@ -7,7 +7,7 @@ import { useRequireRole } from '@/auth/useRequireRole';
 import { coverUrl, deleteEvent, EventError, getEvent, getWhatsappLink, updateEvent, uploadEventCover } from '@/events/api';
 import { EventForm } from '@/events/EventForm';
 import { toEventFormValues, toEventInsert, type EventFormValues } from '@/events/schema';
-import { saveTrack } from '@/events/trackApi';
+import { listTracks, saveTracks } from '@/events/trackApi';
 import { useLoader } from '@/lib/useLoader';
 import { Button } from '@/ui/Button';
 import { confirm } from '@/ui/confirm';
@@ -21,7 +21,7 @@ export default function EditEventScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { allowed } = useRequireRole('user');
   const { role, session } = useAuth();
-  const fetcher = useCallback(() => Promise.all([getEvent(id), getWhatsappLink(id)]), [id]);
+  const fetcher = useCallback(() => Promise.all([getEvent(id), getWhatsappLink(id), listTracks(id)]), [id]);
   const { data } = useLoader(fetcher);
   const [deleting, setDeleting] = useState(false);
   const [errorKey, setErrorKey] = useState<string | null>(null);
@@ -34,7 +34,7 @@ export default function EditEventScreen() {
       </Screen>
     );
   }
-  const [event, whatsappUrl] = data;
+  const [event, whatsappUrl, tracks] = data;
   if (!event) {
     return (
       <Screen>
@@ -62,7 +62,7 @@ export default function EditEventScreen() {
     // The cover's point, tied to the photo it was set on; only sent when it changed.
     if (coverUri || !sameFocus(focus, savedFocus)) patch.cover_focus = focus && coverPath ? { path: coverPath, ...focus } : null;
     await updateEvent(event.id, patch);
-    await saveTrack(event.id, values, event.track_path);
+    await saveTracks(event.id, values.tracks ?? [], tracks);
     router.replace(`/events/${event.id}` as Href);
   };
 
@@ -82,7 +82,7 @@ export default function EditEventScreen() {
   return (
     <Screen maxWidth={640}>
       <Title>{t('events.form.editTitle')}</Title>
-      <EventForm initial={toEventFormValues(event, whatsappUrl)} initialCoverUrl={coverUrl(event.cover_path)} initialFocus={savedFocus} onSubmit={onSubmit} />
+      <EventForm initial={toEventFormValues(event, whatsappUrl, tracks)} initialCoverUrl={coverUrl(event.cover_path)} initialFocus={savedFocus} onSubmit={onSubmit} />
       {errorKey ? <Notice tone="error">{t(errorKey)}</Notice> : null}
       <Button label={t('events.form.delete')} variant="danger" loading={deleting} onPress={onDelete} />
     </Screen>

@@ -6,7 +6,7 @@ import { isValidIsoDate } from '@/profile/schema';
 import { madridToUtc, utcToMadridParts } from './dates';
 import { placeFormValues } from './places';
 import { itineraryItems } from './presentation';
-import { isWikilocUrl } from './track';
+import { isWikilocUrl, trackDrafts, type EventTrack } from './track';
 import { isOuting, type EventRow } from './types';
 
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -88,10 +88,17 @@ export const eventSchema = z
       .trim()
       .optional()
       .refine((v) => !v || isWikilocUrl(v), { message: 'events.errors.trackUrl' }),
-    /** The stored GPX (edit); null once removed. */
-    trackPath: z.string().nullable().optional(),
-    /** A GPX picked in this form, uploaded after saving. */
-    trackFile: z.object({ uri: z.string(), name: z.string() }).nullable().optional(),
+    /** The GPX tracks, in order: saved ones (id, path) and files picked in this form (uploaded after saving). */
+    tracks: z.array(
+      z.object({
+        key: z.string(),
+        id: z.string().optional(),
+        path: z.string().optional(),
+        name: z.string(),
+        file: z.object({ uri: z.string(), name: z.string() }).optional(),
+      }),
+    )
+    .optional(),
   })
   .superRefine((v, ctx) => {
     for (const [a, b] of PIN_PAIRS) {
@@ -171,13 +178,13 @@ export function toEventInsert(v: EventFormValues): EventInput {
     destination_lat: v.destinationLat ?? null,
     destination_lng: v.destinationLng ?? null,
     track_url: orNull(v.trackUrl),
-    track_path: v.trackPath ?? null,
     ...outingDetails(v),
   };
 }
 
 /** A stored event as form values, for the edit screen (inverse of toEventInsert). */
-export function toEventFormValues(e: EventRow, whatsappUrl: string | null): EventFormValues {
+/** `tracks`: the event's saved GPX tracks (event_tracks), in order. */
+export function toEventFormValues(e: EventRow, whatsappUrl: string | null, tracks: EventTrack[] = []): EventFormValues {
   const start = utcToMadridParts(e.starts_at);
   const end = e.ends_at ? utcToMadridParts(e.ends_at) : null;
   const discipline = DISCIPLINES.find((d) => d === e.discipline) ?? '';
@@ -208,5 +215,6 @@ export function toEventFormValues(e: EventRow, whatsappUrl: string | null): Even
     transport: e.transport ?? '',
     guide: e.guide ?? '',
     ...placeFormValues(e),
+    tracks: trackDrafts(tracks),
   };
 }

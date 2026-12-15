@@ -29,6 +29,18 @@ jest.mock('@/sortides/photos', () => ({
   compressAndUpload: jest.fn(),
 }));
 // The site footer (same on every page) repeats nav labels and the club's address; keep queries on the page.
+jest.mock('@/events/trackApi', () => ({
+  listTracks: jest.fn().mockResolvedValue([]),
+  loadGpx: jest.fn().mockResolvedValue(null),
+  gpxDownloadUrl: jest.fn().mockResolvedValue(null),
+}));
+jest.mock('@/ui/map/MapView', () => {
+  const { Text } = jest.requireActual('react-native');
+  return {
+    MAP_SUPPORTED: true,
+    MapView: ({ lines }: { lines?: { points: unknown[] }[] }) => <Text>{`map lines=${(lines ?? []).map((l) => l.points.length).join(',')}`}</Text>,
+  };
+});
 jest.mock('@/public/SiteFooter', () => ({ SiteFooter: () => null }));
 jest.mock('@/ui/map/GoogleMapEmbed', () => jest.requireActual('@/ui/map/GoogleMapEmbed.web'));
 jest.mock('@/lib/supabase', () => ({ supabase: { storage: { from: () => ({ getPublicUrl: () => ({ data: { publicUrl: '' } }) }) } } }));
@@ -203,6 +215,63 @@ describe('/sortides/<id>', () => {
     expect(await screen.findByText('Una gran sortida.')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Veure el track a Wikiloc →' })).toBeTruthy();
     expect(screen.getByRole('link', { name: "Àlbum de fotos" })).toBeTruthy();
+  });
+
+  it('routes "Com arribar" from the meeting point to the crònica own place, then the "Track"', async () => {
+    (getReport as jest.Mock).mockResolvedValue({
+      ...report,
+      place: 'Pedraforca, canal nord',
+      place_lat: 42.25,
+      place_lng: 1.71,
+      event: { ...event, meeting_lat: 41.4, meeting_lng: 2.1, destination_lat: 42.2, destination_lng: 1.7 },
+    });
+    await render(<ReportScreen />);
+    expect(await screen.findByText('(03) Com arribar')).toBeTruthy();
+    expect(screen.getByText('(04) Track')).toBeTruthy();
+    const srcs = screen.container.queryAll((n) => n.type === 'iframe').map((f) => f.props.src as string);
+    expect(srcs).toContain('https://maps.google.com/maps?saddr=41.4,2.1&daddr=42.25,1.71&hl=ca&output=embed');
+    const open = screen.getByRole('link', { name: 'Obre a Google Maps →' });
+    expect((open.props as { href?: string }).href).toBe('https://www.google.com/maps/dir/?api=1&origin=41.4,2.1&destination=42.25,1.71');
+  });
+
+  it('routes to the outing destination when the crònica has no place of its own', async () => {
+    (getReport as jest.Mock).mockResolvedValue({
+      ...report,
+      place: null,
+      place_lat: null,
+      place_lng: null,
+      wikiloc_url: null,
+      event: { ...event, meeting_lat: 41.4, meeting_lng: 2.1, destination_lat: 42.2, destination_lng: 1.7 },
+    });
+    await render(<ReportScreen />);
+    expect(await screen.findByText('(03) Com arribar')).toBeTruthy();
+    expect(screen.queryByText(/\) Track$/)).toBeNull();
+    const srcs = screen.container.queryAll((n) => n.type === 'iframe').map((f) => f.props.src as string);
+    expect(srcs).toContain('https://maps.google.com/maps?saddr=41.4,2.1&daddr=42.2,1.7&hl=ca&output=embed');
+  });
+
+  it('has no "Com arribar" without a meeting pin, and the crònica Wikiloc makes the "Track"', async () => {
+    await render(<ReportScreen />);
+    expect(await screen.findByText('(03) Track')).toBeTruthy();
+    expect(screen.queryByText(/\) Com arribar$/)).toBeNull();
+  });
+
+  it('shows the outing GPX tracks on the crònica, the same way as the event page', async () => {
+    const { listTracks, loadGpx, gpxDownloadUrl } = jest.requireMock('@/events/trackApi');
+    listTracks.mockResolvedValueOnce([
+      { id: 't1', path: 'e1/pujada.gpx', name: 'Pujada', position: 0 },
+      { id: 't2', path: 'e1/baixada.gpx', name: 'Baixada', position: 1 },
+    ]);
+    loadGpx
+      .mockResolvedValueOnce('<gpx><trkpt lat="42.6" lon="1.4"/><trkpt lat="42.61" lon="1.41"/><trkpt lat="42.62" lon="1.42"/></gpx>')
+      .mockResolvedValueOnce('<gpx><trkpt lat="42.62" lon="1.42"/><trkpt lat="42.6" lon="1.43"/></gpx>');
+    gpxDownloadUrl.mockResolvedValueOnce('https://files.example/pujada.gpx').mockResolvedValueOnce('https://files.example/baixada.gpx');
+    await render(<ReportScreen />);
+    expect(await screen.findByText('map lines=3,2')).toBeTruthy();
+    expect(listTracks).toHaveBeenCalledWith('e1');
+    expect(screen.getByText('(03) Track')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Descarrega «Pujada»' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Descarrega «Baixada»' })).toBeTruthy();
   });
 
   it('shows the outing stats and guide on the crònica, only when set', async () => {
