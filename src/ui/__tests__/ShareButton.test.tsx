@@ -36,7 +36,7 @@ it('uses the browser share sheet on a phone browser, and no menu', async () => {
   setNavigator('share', share);
   await render(<ShareButton content={content} />);
   await fireEvent.press(screen.getByRole('button', { name: 'Comparteix' }));
-  expect(share).toHaveBeenCalledWith(expect.objectContaining({ title: 'Pedraforca', url }));
+  expect(share).toHaveBeenCalledWith({ title: 'Pedraforca', text: content.text });
   expect(screen.queryByRole('button', { name: 'WhatsApp' })).toBeNull();
 });
 

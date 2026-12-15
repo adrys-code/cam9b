@@ -1,4 +1,4 @@
-import { decideParticipant, EventError, getCounts, getEvent, joinOuting, leaveEvent, listPast, listUpcoming } from '../api';
+import { createEvent, decideParticipant, EventError, getCounts, getEvent, joinOuting, leaveEvent, listPast, listUpcoming, updateEvent } from '../api';
 import { supabase } from '@/lib/supabase';
 
 jest.mock('@/lib/supabase', () => ({
@@ -13,6 +13,50 @@ jest.mock('@/lib/supabase', () => ({
 const rpc = supabase.rpc as jest.Mock;
 
 beforeEach(() => jest.clearAllMocks());
+
+describe('createEvent', () => {
+  const input = { type: 'official_outing', title: 'Pedraforca', starts_at: '2099-05-01T06:00:00Z', whatsapp_url: null } as Parameters<typeof createEvent>[0];
+  const from = supabase.from as jest.Mock;
+  const insertReturning = (id: string) => {
+    const insert = jest.fn(() => ({ select: () => ({ single: () => Promise.resolve({ data: { id }, error: null }) }) }));
+    from.mockReturnValue({ insert });
+    return insert;
+  };
+
+  it('creates the event and announces it with a push (server decides who gets it)', async () => {
+    const insert = insertReturning('e9');
+    await expect(createEvent(input)).resolves.toBe('e9');
+    expect(insert).toHaveBeenCalledWith(expect.objectContaining({ title: 'Pedraforca', created_by: 'u1' }));
+    expect(supabase.functions.invoke).toHaveBeenCalledWith('notify-new-event', { body: { eventId: 'e9' } });
+  });
+  it('returns without waiting for the announcement (the push goes out in the background)', async () => {
+    insertReturning('e9');
+    (supabase.functions.invoke as jest.Mock).mockReturnValueOnce(new Promise(() => {}));
+    await expect(createEvent(input)).resolves.toBe('e9');
+  });
+  it('still succeeds when the announcement fails', async () => {
+    insertReturning('e9');
+    (supabase.functions.invoke as jest.Mock).mockRejectedValueOnce(new Error('down'));
+    await expect(createEvent(input)).resolves.toBe('e9');
+  });
+  it('does not announce when the insert fails', async () => {
+    from.mockReturnValue({ insert: () => ({ select: () => ({ single: () => Promise.resolve({ data: null, error: { message: 'boom' } }) }) }) });
+    await expect(createEvent(input)).rejects.toEqual(new EventError('common.error'));
+    expect(supabase.functions.invoke).not.toHaveBeenCalled();
+  });
+});
+
+describe('updateEvent', () => {
+  it('never announces an edit', async () => {
+    const from = supabase.from as jest.Mock;
+    from.mockReturnValue({
+      update: () => ({ eq: () => Promise.resolve({ error: null }) }),
+      delete: () => ({ eq: () => Promise.resolve({ error: null }) }),
+    });
+    await updateEvent('e9', { type: 'official_outing', title: 'Pedraforca', starts_at: '2099-05-01T06:00:00Z', whatsapp_url: null } as Parameters<typeof updateEvent>[1]);
+    expect(supabase.functions.invoke).not.toHaveBeenCalled();
+  });
+});
 
 describe('joinOuting', () => {
   it('signs up through the database and notifies the organizer', async () => {

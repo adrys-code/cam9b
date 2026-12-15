@@ -14,6 +14,17 @@ const fcm = account ? createFcmClient(account, { fetch, subtle: crypto.subtle, n
  * `userId`, unless they turned push off (profiles.push_enabled). `url` is the app route to open.
  */
 export async function pushToUser(admin: SupabaseClient, userId: string, subject: string, url: string, tag = 'push') {
+  await pushNoticeToUser(admin, userId, pushTextFromSubject(subject), url, tag);
+}
+
+/** Like pushToUser, for a notice with its own title and body (no email behind it). */
+export async function pushNoticeToUser(
+  admin: SupabaseClient,
+  userId: string,
+  text: { title: string; body: string },
+  url: string,
+  tag = 'push',
+) {
   if (!fcm) return;
   try {
     const { data: profile } = await admin.from('profiles').select('push_enabled').eq('id', userId).maybeSingle();
@@ -21,7 +32,7 @@ export async function pushToUser(admin: SupabaseClient, userId: string, subject:
     const { data: rows } = await admin.from('push_tokens').select('token').eq('user_id', userId);
     const tokens = (rows ?? []).map((r: { token: string }) => r.token);
     if (!tokens.length) return;
-    const { stale } = await fcm.send(tokens, { ...pushTextFromSubject(subject), url });
+    const { stale } = await fcm.send(tokens, { ...text, url });
     if (stale.length) await admin.from('push_tokens').delete().in('token', stale);
   } catch (e) {
     console.error(`[${tag}] push failed`, e);

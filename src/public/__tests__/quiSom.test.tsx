@@ -46,6 +46,18 @@ it('shows the six club photos', async () => {
   expect(screen.getAllByTestId(/^qui-som-photo-/)).toHaveLength(6);
 });
 
+it('loads the club photos from the website in the app, where there is no site to be relative to', async () => {
+  const { Platform } = require('react-native');
+  const { env } = require('@/lib/env');
+  Object.defineProperty(Platform, 'OS', { value: 'android', configurable: true });
+  try {
+    await render(<QuiSomScreen />);
+    expect(screen.getByTestId('qui-som-image-0').props.source.uri).toBe(`${env.siteUrl}/fotos-club/cursa-bombers.jpg`);
+  } finally {
+    Object.defineProperty(Platform, 'OS', { value: 'web', configurable: true });
+  }
+});
+
 it('sends a visitor to sign up and join, and links the upcoming outings', async () => {
   await render(<QuiSomScreen />);
   expect(screen.getByText('Properes sortides')).toBeTruthy();

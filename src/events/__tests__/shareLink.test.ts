@@ -26,18 +26,18 @@ describe('shareLink', () => {
     expect(share).toHaveBeenCalledWith({ message: content.text });
   });
 
-  it('uses the Web Share API when the browser has it, without repeating the link in the text', async () => {
+  it('uses the Web Share API with the whole message, so the link stays at the end of it', async () => {
     jest.replaceProperty(Platform, 'OS', 'web');
     const share = jest.fn().mockResolvedValue(undefined);
     setNavigatorShare(share);
     await expect(shareLink(content)).resolves.toBe('shared');
     expect(share).toHaveBeenCalledTimes(1);
+    // No `url` field: Android share targets (WhatsApp…) would put it at the top and leave the
+    // message ending in "Més informació i inscripcions:". The link in the text builds the preview.
+    expect(share).toHaveBeenCalledWith({ title: 'Pedraforca', text: content.text });
     const arg = share.mock.calls[0][0];
-    expect(arg.title).toBe('Pedraforca');
-    expect(arg.url).toBe(url);
-    expect(arg.text).toContain('*Pedraforca*');
-    expect(arg.text).toContain('Llegeix la crònica');
-    expect(arg.text).not.toContain(url);
+    expect(arg).not.toHaveProperty('url');
+    expect(arg.text.trimEnd().endsWith(url)).toBe(true);
   });
 
   it('treats a cancelled share sheet as no error', async () => {

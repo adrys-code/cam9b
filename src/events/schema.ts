@@ -111,7 +111,7 @@ export const eventSchema = z
 export type EventFormValues = z.infer<typeof eventSchema>;
 
 type EventInsert = Database['public']['Tables']['events']['Insert'];
-export type EventInput = Omit<EventInsert, 'created_by'> & { whatsapp_url: string | null };
+export type EventInput = Omit<EventInsert, 'created_by' | 'announced_at'> & { whatsapp_url: string | null };
 
 // The end is optional; an end time without end date means the same day as the start.
 function endIso(v: Pick<EventFormValues, 'date' | 'endDate' | 'endTime'>): string | null {
