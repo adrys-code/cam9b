@@ -333,6 +333,7 @@
       "subscribeCopy": "Copiar l'enllaç",
       "subscribeCopied": "Enllaç copiat",
       "subscribeNote": "Només hi surten les activitats obertes a tothom. Google Calendar pot trigar unes hores a mostrar els canvis.",
+      "subscribeNoteMember": "És el teu calendari personal: hi surten també les sortides privades i les reunions. L'enllaç és només per a tu, no el comparteixis. Google Calendar pot trigar unes hores a mostrar els canvis.",
       "title": "Calendari",
       "outingsTitle": "Sortides",
       "outingsTitleAccent": "que hem fet",

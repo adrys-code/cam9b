@@ -1,4 +1,4 @@
-import { calendarFeedRequest, serveCalendarFeed } from '../calendarFeed.ts';
+import { calendarFeedRequest, MEMBER_CALENDAR_FEED_FUNCTION, serveCalendarFeed, serveMemberCalendarFeed } from '../calendarFeed.ts';
 
 const SUPABASE = 'https://abc.supabase.co';
 const ICS = 'BEGIN:VCALENDAR\r\nVERSION:2.0\r\nX-WR-CALNAME:CAM 9B · Activitats\r\nEND:VCALENDAR\r\n';
@@ -70,5 +70,60 @@ describe('serveCalendarFeed', () => {
     const res = await serve(fetcher, 'GET', '', '');
     expect(res.status).toBe(502);
     expect(fetcher).not.toHaveBeenCalled();
+  });
+});
+
+describe('serveMemberCalendarFeed (/calendari-socis.ics?k=<token>)', () => {
+  const TOKEN = '0123456789abcdef'.repeat(4);
+  const SITE = 'https://club.example';
+  const member = (fetcher: typeof fetch | jest.Mock, url: string, method = 'GET') =>
+    serveMemberCalendarFeed({ method, url, supabaseUrl: SUPABASE, anonKey: 'anon-key', fetch: fetcher as typeof fetch, timeoutMs: 200 });
+  const headersOf = (fetcher: jest.Mock) => (fetcher.mock.calls[0][1] as RequestInit).headers as Record<string, string>;
+
+  it('calls the members Edge Function with the token in a header, not in its URL', async () => {
+    const fetcher = upstream(ICS);
+    await member(fetcher, `${SITE}/calendari-socis.ics?k=${TOKEN}`);
+    expect(MEMBER_CALENDAR_FEED_FUNCTION).toBe('calendar-feed-members');
+    expect(fetcher).toHaveBeenCalledWith(`${SUPABASE}/functions/v1/calendar-feed-members`, expect.anything());
+    expect(headersOf(fetcher)).toMatchObject({ 'x-calendar-token': TOKEN, apikey: 'anon-key' });
+  });
+
+  it('is never cached publicly: one member\'s feed must not be served to another', async () => {
+    const res = await member(upstream(ICS), `${SITE}/calendari-socis.ics?k=${TOKEN}`);
+    expect(res.status).toBe(200);
+    expect(await res.text()).toBe(ICS);
+    expect(res.headers.get('Cache-Control')).toBe('private, max-age=900');
+    expect(res.headers.get('Content-Type')).toBe('text/calendar; charset=utf-8');
+    expect(res.headers.get('X-Robots-Tag')).toBe('noindex');
+  });
+
+  it.each([
+    ['no token', `${SITE}/calendari-socis.ics`],
+    ['a garbage token', `${SITE}/calendari-socis.ics?k=%27%20or%201%3D1`],
+    ['a token of the wrong length', `${SITE}/calendari-socis.ics?k=${TOKEN}00`],
+  ])('with %s, still asks the members function (public events) without a token, same headers', async (_label, url) => {
+    const fetcher = upstream(ICS);
+    const res = await member(fetcher, url);
+    expect(fetcher).toHaveBeenCalledWith(`${SUPABASE}/functions/v1/calendar-feed-members`, expect.anything());
+    expect(headersOf(fetcher)).not.toHaveProperty('x-calendar-token');
+    expect(res.status).toBe(200);
+    expect(res.headers.get('Cache-Control')).toBe('private, max-age=900');
+  });
+
+  it('forwards only k, nothing else from the query', async () => {
+    const fetcher = upstream(ICS);
+    await member(fetcher, `${SITE}/calendari-socis.ics?k=${TOKEN}&x=1`);
+    expect(fetcher.mock.calls[0][0]).toBe(`${SUPABASE}/functions/v1/calendar-feed-members`);
+  });
+
+  it('answers HEAD and rejects other methods', async () => {
+    expect(await (await member(upstream(ICS), `${SITE}/calendari-socis.ics?k=${TOKEN}`, 'HEAD')).text()).toBe('');
+    expect((await member(upstream(ICS), `${SITE}/calendari-socis.ics?k=${TOKEN}`, 'POST')).status).toBe(405);
+  });
+
+  it('returns an uncached 502 when the upstream fails', async () => {
+    const res = await member(upstream('x', 500, 'text/plain'), `${SITE}/calendari-socis.ics?k=${TOKEN}`);
+    expect(res.status).toBe(502);
+    expect(res.headers.get('Cache-Control')).toBe('no-store');
   });
 });

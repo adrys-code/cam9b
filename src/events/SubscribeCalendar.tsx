@@ -1,9 +1,11 @@
 import { setStringAsync } from 'expo-clipboard';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Platform, StyleSheet, Text, View, type TextStyle } from 'react-native';
 
+import { useAuth } from '@/auth/AuthProvider';
 import { env } from '@/lib/env';
+import { useLoader } from '@/lib/useLoader';
 import { useViewportWidth } from '@/public/useWide';
 import { EditableSection } from '@/sections/EditableSection';
 import { DataPanel, SectionBand, SectionHeadline, SectionLabel, SectionParagraphs, SectionPhotos } from '@/sections/parts';
@@ -13,7 +15,10 @@ import { ExternalButtonLink } from '@/ui/ExternalButtonLink';
 import { MonoLabel } from '@/ui/MonoLabel';
 import { fieldInput } from '@/ui/TextField';
 
-import { clubFeedLinks } from './googleCalendar';
+import { myCalendarToken } from './api';
+import { subscribeLinks } from './googleCalendar';
+
+const noToken = () => Promise.resolve(null);
 
 async function copy(text: string): Promise<boolean> {
   if (Platform.OS !== 'web') return setStringAsync(text).catch(() => false);
@@ -30,11 +35,19 @@ async function copy(text: string): Promise<boolean> {
  * "Subscriu-te al calendari del club" band on /calendari: the public iCalendar feed (/calendari.ics on
  * the site, proxying the calendar-feed Edge Function) added to Google Calendar by URL, to Apple Calendar & co. through webcal://, or
  * copied by hand. Subscribers get new public events on their own.
+ * Members and admins get their personal feed instead (/calendari-socis.ics?k=<token>, every event,
+ * private outings and meetings too) once my_calendar_token() answers; the public one until then.
  */
 export function SubscribeCalendar({ last }: { last?: boolean }) {
   const { t } = useTranslation();
   const width = useViewportWidth();
-  const links = clubFeedLinks(env.siteUrl);
+  const { role, session } = useAuth();
+  const isMember = role === 'member' || role === 'admin';
+  const userId = session?.user.id;
+  // One fetch per signed-in member (a new user or role refetches); nobody else asks for a token.
+  const fetchToken = useMemo(() => (isMember && userId ? () => myCalendarToken() : noToken), [isMember, userId]);
+  const { data: token } = useLoader(fetchToken);
+  const { personal, links } = subscribeLinks(env.siteUrl, role, token);
   const [copied, setCopied] = useState(false);
 
   // The head is editable; the buttons and the feed URL stay automatic (on a paper panel on ink).
@@ -65,7 +78,7 @@ export function SubscribeCalendar({ last }: { last?: boolean }) {
               </View>
             </View>
             <MonoLabel size={11} tone="muted">
-              {t('events.calendar.subscribeNote')}
+              {t(personal ? 'events.calendar.subscribeNoteMember' : 'events.calendar.subscribeNote')}
             </MonoLabel>
           </DataPanel>
         </SectionBand>
