@@ -2,7 +2,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react-native
 import { Linking } from 'react-native';
 
 import HomeScreen from '@/app/(public)/index';
-import { PublicHeader } from '@/public/PublicHeader';
+import { navItems, PublicHeader } from '@/public/PublicHeader';
 import { initI18n } from '@/i18n';
 import { useAuth } from '@/auth/AuthProvider';
 import { listUpcoming } from '@/events/api';
@@ -41,10 +41,31 @@ describe('public home (ca)', () => {
       'Un club de muntanya de barri',
       'Properes sortides',
       "Vine a una sortida. Queda't al club.",
-      'Des de la muntanya',
+      'A les xarxes',
       'Masia de la Guineueta',
     ];
     expect(headings().filter((h) => order.includes(h))).toEqual(order);
+  });
+
+  it('invites people to an information meeting in the join band', async () => {
+    await render(<HomeScreen />);
+    expect(screen.getByText(/Vine a una reunió informativa/)).toBeTruthy();
+  });
+
+  it('separates the calendar from the about section with a rule', async () => {
+    await render(<HomeScreen />);
+    expect(screen.getByTestId('calendar-preview')).toHaveStyle({ borderTopWidth: 1 });
+  });
+
+  it('links the about section to the Qui som page', async () => {
+    await render(<HomeScreen />);
+    expect(screen.getByText('Més sobre el club →')).toBeTruthy();
+    expect(screen.getAllByTestId('link:/qui-som').length).toBeGreaterThan(0);
+  });
+
+  it('sends the Qui som menu item to its own page', () => {
+    const about = navItems('anon', (k) => k, true).find((i) => i.key === 'about');
+    expect(about).toEqual({ key: 'about', label: 'nav.about', href: '/qui-som' });
   });
 
   it('has a real presentation text instead of the placeholder', async () => {
@@ -62,12 +83,12 @@ describe('public home (ca)', () => {
   it('shows the calendar empty state and links to all events', async () => {
     await render(<HomeScreen />);
     expect(await screen.findByText('Aviat publicarem les properes sortides.')).toBeTruthy();
-    expect(screen.getByText('Veure tots els esdeveniments →')).toBeTruthy();
+    expect(screen.getByText('Veure el calendari →')).toBeTruthy();
   });
 
-  it('lists the next four items of the calendar', async () => {
+  it('lists at most the next three items of the calendar', async () => {
     await render(<HomeScreen />);
-    expect(listUpcoming).toHaveBeenCalledWith(4);
+    expect(listUpcoming).toHaveBeenCalledWith(3);
   });
 
   it('no longer has the activities section with its photo cards and the Material band', async () => {

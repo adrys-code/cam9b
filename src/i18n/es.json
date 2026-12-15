@@ -216,7 +216,7 @@
     "openMap": "Abrir el mapa",
     "locationMap": "Mapa de la Masia de la Guineueta",
     "privacyLink": "Privacidad",
-    "seeCalendar": "Ver todos los eventos",
+    "seeCalendar": "Ver el calendario",
     "wordmark": "CAM 9 Barris",
     "footerClub": "Club",
     "heroTitleAccent": "en Nou Barris",
@@ -230,15 +230,17 @@
     "upcomingTitle": "Próximas",
     "upcomingTitleAccent": "salidas",
     "joinTitle": "Ven a una salida.",
+    "joinText": "Ven a una reunión informativa en la Masia de la Guineueta: nos conoceremos, conocerás a la gente del club y te explicaremos cómo funcionamos.",
     "joinTitleAccent": "Quédate en el club.",
-    "instagramTitle": "Desde la montaña",
+    "instagramTitle": "En las redes",
     "instagramTile": "Foto {{n}} en Instagram",
     "locationLabel": "(02) Dónde estamos",
     "locationTitle": "Masia de la",
     "locationTitleAccent": "Guineueta",
     "archiveLink": "Las salidas que hemos hecho →",
     "aboutEyebrow": "Quiénes somos",
-    "aboutText": "[Texto de presentación del club: historia, valores y qué hacemos.]"
+    "aboutText": "[Texto de presentación del club: historia, valores y qué hacemos.]",
+    "aboutMore": "Más sobre el club"
   },
   "privacy": {
     "title": "Política de privacidad",
@@ -295,7 +297,7 @@
       "more": "Más información e inscripciones"
     },
     "calendar": {
-      "title": "Eventos",
+      "title": "Calendario",
       "create": "+ Crear",
       "filterLabel": "Tipo",
       "viewLabel": "Vista",
@@ -324,8 +326,8 @@
         "D"
       ],
       "past": "Anteriores",
-      "label": "(Calendario)",
-      "titleAccent": "salidas, reuniones y encuentros",
+      "label": "CAM 9B · Nou Barris",
+      "titleAccent": "salidas, encuentros y reuniones",
       "activities_one": "{{count}} actividad",
       "activities_other": "{{count}} actividades",
       "legend": {
@@ -838,5 +840,41 @@
     "pickerEyebrow": "(Marca el lugar en el mapa)",
     "mapLabel": "Mapa",
     "viewMap": "Mapa del lugar"
+  },
+  "aboutPage": {
+    "title": "Quiénes somos",
+    "eyebrow": "CAM 9B · Nou Barris",
+    "homeText": "El club tiene su sede en la Masia de la Guineueta, en Nou Barris. Allí nos encontramos para preparar las salidas, compartir el material y charlar un rato.",
+    "doTitle": "Qué hacemos",
+    "do": [
+      {
+        "h": "Salidas",
+        "p": "Senderismo, trail, escalada, alpinismo, esquí y raquetas. Salidas de un día y de fin de semana, para todos los niveles, y siempre compartiendo coche."
+      },
+      {
+        "h": "Formaciones",
+        "p": "Hacemos formaciones de actividades de montaña: orientación, raquetas de nieve y alpinismo. Aprendes con la gente del club, con calma y con seguridad."
+      },
+      {
+        "h": "Material",
+        "p": "El club tiene material para prestar a los socios (cuerdas, cascos, crampones, piolets y más), que se reserva desde la web."
+      },
+      {
+        "h": "En el barrio",
+        "p": "El Rocobloc, los encuentros en la Masia y las comidas de hermandad: la montaña también se vive en Nou Barris."
+      }
+    ],
+    "joinTitle": "Cómo unirte",
+    "joinText1": "Somos un club de gente cercana y nos gusta conocer a la gente antes de que se una al grupo.",
+    "joinText2": "La mejor manera es venir a la primera reunión informativa en la Masia de la Guineueta: nos conoceremos, conocerás a la gente del club y te explicaremos cómo funcionamos. Después, si te apetece, hazte socio.",
+    "photosTitle": "El club en fotos",
+    "photos": [
+      "Cursa de los Bomberos de Barcelona",
+      "Paella en la Masia",
+      "Delante de un refugio",
+      "Salida al Pirineo",
+      "Salida en la nieve",
+      "Salida con raquetas"
+    ]
   }
 }

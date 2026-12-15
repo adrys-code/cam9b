@@ -62,7 +62,9 @@ export function SiteFooter() {
           <MonoLabel tone="mustardLight" size={11} style={{ marginBottom: 4 }}>
             {t('public.footerClub')}
           </MonoLabel>
-          <Anchor to="qui-som" label={t('nav.about')} />
+          <Link href="/qui-som" style={linkStyle}>
+            {t('nav.about')}
+          </Link>
           <Link href="/calendari" style={linkStyle}>
             {t('nav.calendar')}
           </Link>

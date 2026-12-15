@@ -109,7 +109,7 @@ type NavItem = { key: string; label: string; href?: string; anchor?: string };
 
 export function navItems(role: string, t: (k: string) => string, withAnchors: boolean): NavItem[] {
   const items: NavItem[] = [];
-  if (withAnchors) items.push({ key: 'about', label: t('nav.about'), anchor: 'qui-som' });
+  if (withAnchors) items.push({ key: 'about', label: t('nav.about'), href: '/qui-som' });
   items.push(
     { key: 'calendar', label: t('nav.calendar'), href: '/calendari' },
     { key: 'outings', label: t('nav.outings'), href: '/sortides' },

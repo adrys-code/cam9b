@@ -186,3 +186,8 @@ it('on the month view counts the types shown in that month, past events included
   expect(await screen.findByText('Encara no hi ha esdeveniments programats.')).toBeTruthy();
   expect(screen.getByRole('radio', { name: 'Tots' })).toHaveTextContent('Tots 0');
 });
+
+it('is titled Calendari, not Esdeveniments', async () => {
+  await render(<CalendarScreen />);
+  expect(screen.getByRole('header', { name: 'Calendari sortides, trobades i reunions' })).toBeTruthy();
+});
