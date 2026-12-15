@@ -266,7 +266,7 @@ export default function CalendarScreen() {
       </SectionContainer>
 
       {lastOutings.length > 0 ? (
-        <SectionContainer style={styles.archive} innerStyle={archivePad}>
+        <SectionContainer rule innerStyle={archivePad}>
           <View style={archiveHead}>
             <Headline line1={t('events.calendar.outingsTitle')} line2={t('events.calendar.outingsTitleAccent')} size="band" />
             <ButtonLink href="/sortides" label={t('sortides.archiveLink')} variant="outline" />
@@ -282,7 +282,7 @@ export default function CalendarScreen() {
       ) : null}
 
       {lastEvents.length > 0 ? (
-        <SectionContainer style={styles.archive} innerStyle={archivePad}>
+        <SectionContainer rule innerStyle={archivePad}>
           <View style={archiveHead}>
             <Headline line1={t('events.calendar.eventsTitle')} line2={t('events.calendar.eventsTitleAccent')} size="band" />
             <ButtonLink href="/esdeveniments" label={t('esdeveniments.archiveLink')} variant="outline" />
@@ -313,7 +313,6 @@ export default function CalendarScreen() {
 }
 
 const styles = StyleSheet.create({
-  archive: { borderTopWidth: 1, borderTopColor: colors.ink },
   filterBar: { backgroundColor: colors.paper, borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.ink },
   filterInner: { paddingVertical: 12, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 16 },
   empty: { fontFamily: fonts.serifItalic, fontSize: 36, lineHeight: 42, color: colors.ink, paddingVertical: 56 },

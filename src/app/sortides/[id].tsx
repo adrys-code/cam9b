@@ -186,7 +186,7 @@ export default function ReportScreen() {
       />
 
       {others.length > 0 ? (
-        <SectionContainer style={{ borderTopWidth: 1, borderTopColor: colors.ink }} innerStyle={{ paddingVertical: clamp(56, 7, 104, width), gap: 32 }}>
+        <SectionContainer rule innerStyle={{ paddingVertical: clamp(56, 7, 104, width), gap: 32 }}>
           <View style={styles.moreHead}>
             <Headline line1={t(outing ? 'sortides.moreTitle' : 'esdeveniments.moreTitle')} line2={t(outing ? 'sortides.moreTitleAccent' : 'esdeveniments.moreTitleAccent')} size="band" />
             <BackLink href={back.href} label={t('sortides.seeAll')} tone="paper" />
