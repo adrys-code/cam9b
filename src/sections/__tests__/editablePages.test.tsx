@@ -51,6 +51,16 @@ describe('Qui som', () => {
     expect(within(screen.getByTestId('section:qui-som/fotos')).getByTestId('section-footer-gap')).toHaveStyle({ backgroundColor: colors.paper });
   });
 
+  it('separates paper sections with the content-width rule, but not under a coloured header', async () => {
+    const rule = (address: string) => within(screen.getByTestId(`section:${address}`)).queryByTestId('section-rule');
+    await render(<QuiSomScreen />);
+    expect(rule('qui-som/club')).toBeTruthy();
+    expect(rule('qui-som/que-fem')).toBeTruthy();
+    await act(async () => replaceSections([row('qui-som/capcalera', { bg: 'ink' })]));
+    expect(rule('qui-som/club')).toBeNull();
+    expect(rule('qui-som/que-fem')).toBeTruthy();
+  });
+
   it('hides the club photo with one column', async () => {
     await act(async () => replaceSections([row('qui-som/club', { cols: 1 })]));
     await render(<QuiSomScreen />);

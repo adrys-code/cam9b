@@ -30,6 +30,7 @@ export function SectionContainer({ id, children, style, innerStyle, padded = 'no
   return (
     <View nativeID={id} testID={testID} style={style}>
       <View
+        testID={rule ? 'section-rule' : undefined}
         style={{
           ...(rule
             ? // The rule spans the content only: the gutters become margins, so the border stops where the text does.

@@ -124,6 +124,36 @@ describe('Calendari', () => {
   });
 });
 
+describe('Calendari: the rule between stacked sections', () => {
+  const rule = (address: string) => within(screen.getByTestId(`section:${address}`)).queryByTestId('section-rule');
+
+  it('separates paper sections with the content-width rule', async () => {
+    await render(<CalendarScreen />);
+    await screen.findByText('Rocobloc');
+    expect(rule('calendari/subscriu')).toBeTruthy();
+    expect(rule('calendari/sortides-fetes')).toBeTruthy();
+    expect(rule('calendari/esdeveniments-fets')).toBeTruthy();
+  });
+
+  it('draws no rule on a paper section right under an ink band', async () => {
+    await act(async () => replaceSections([row('calendari/subscriu', { bg: 'ink' })]));
+    await render(<CalendarScreen />);
+    await screen.findByText('Rocobloc');
+    expect(rule('calendari/sortides-fetes')).toBeNull();
+    // Further down, paper under paper keeps it.
+    expect(rule('calendari/esdeveniments-fets')).toBeTruthy();
+  });
+
+  it('looks at the section actually above: the events archive under the subscribe band when there are no outings', async () => {
+    (listReports as jest.Mock).mockResolvedValue([]);
+    await act(async () => replaceSections([row('calendari/subscriu', { bg: 'mustard' })]));
+    await render(<CalendarScreen />);
+    await screen.findByText('Rocobloc');
+    expect(screen.queryByTestId('section:calendari/sortides-fetes')).toBeNull();
+    expect(rule('calendari/esdeveniments-fets')).toBeNull();
+  });
+});
+
 describe('Sortides', () => {
   it('has an EDITAR on the header only (the year archive stays automatic)', async () => {
     (listReports as jest.Mock).mockResolvedValue([outingReport]);

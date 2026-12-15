@@ -10,7 +10,7 @@ import { MonoLabel } from '@/ui/MonoLabel';
 import { Scrim } from '@/ui/Scrim';
 import { SectionContainer } from '@/ui/Section';
 import { sectionPhotoUrl } from './api';
-import { sidePhotos, type ResolvedSection, type SectionPhoto, type Tone } from './model';
+import { ruleAfter, sidePhotos, type Background, type ResolvedSection, type SectionPhoto, type Tone } from './model';
 
 /** Band colour per background. Paper draws nothing: the page is already paper. */
 export const bandColor = (c: ResolvedSection): string | undefined => (c.bg === 'paper' ? undefined : c.bg === 'mustard' ? colors.mustard : colors.ink);
@@ -22,7 +22,9 @@ export const buttonsFor = (tone: Tone): [ButtonVariant, ButtonVariant] => (tone 
 /**
  * The full-width band of a section: `SectionContainer` with the chosen background. A photo
  * background puts the first photo behind it (at its focal point) under an ink scrim. `rule` (the
- * content-width separator between two paper sections) only applies on paper.
+ * content-width separator between two paper sections) only applies on paper, and only when
+ * `above` (the background of the section right above; none = a plain paper block) is paper too:
+ * see `ruleAfter`.
  */
 export function SectionBand({
   c,
@@ -30,6 +32,7 @@ export function SectionBand({
   testID,
   padded,
   rule,
+  above,
   style,
   innerStyle,
   children,
@@ -39,6 +42,7 @@ export function SectionBand({
   testID?: string;
   padded?: 'section' | 'none';
   rule?: boolean;
+  above?: Background;
   style?: ViewStyle;
   innerStyle?: ViewStyle;
   children: ReactNode;
@@ -49,7 +53,7 @@ export function SectionBand({
       id={c.bgPhoto ? undefined : id}
       testID={c.bgPhoto ? undefined : testID}
       padded={padded}
-      rule={rule && c.bg === 'paper'}
+      rule={!!rule && ruleAfter(c.bg, above)}
       style={c.bgPhoto ? style : { ...(bg ? { backgroundColor: bg } : null), ...style }}
       innerStyle={innerStyle}
     >

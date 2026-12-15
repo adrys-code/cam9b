@@ -16,7 +16,7 @@ import { Cell, Grid } from '@/ui/Section';
 import { contentPositionOf } from '@/events/coverFocus';
 import { sectionPhotoUrl } from '@/sections/api';
 import { EditablePageHeader } from '@/sections/EditablePageHeader';
-import { EditableSection } from '@/sections/EditableSection';
+import { EditableSection, useSectionContent } from '@/sections/EditableSection';
 import { sidePhotos } from '@/sections/model';
 import { buttonsFor, DataPanel, SectionBand, SectionHeadline, SectionLabel, SectionParagraphs, SectionPhotos } from '@/sections/parts';
 
@@ -32,6 +32,13 @@ export default function QuiSomScreen() {
   const alts = t('aboutPage.photos', { returnObjects: true }) as string[];
   const gap = clamp(16, 2, 24, width);
   const [enlarged, setEnlarged] = useState<string | null>(null);
+  // Each section draws the content-width rule only under a paper neighbour (`ruleAfter`).
+  const above = {
+    club: useSectionContent('qui-som/capcalera').bg,
+    queFem: useSectionContent('qui-som/club').bg,
+    join: useSectionContent('qui-som/que-fem').bg,
+    photos: useSectionContent('qui-som/fes-te-soci').bg,
+  };
 
   return (
     <Page>
@@ -46,7 +53,7 @@ export default function QuiSomScreen() {
             </View>
           );
           return (
-            <SectionBand c={c} style={c.bg === 'paper' ? styles.ruleTop : undefined} innerStyle={{ paddingVertical: clamp(80, 10, 140, width) }}>
+            <SectionBand c={c} rule above={above.club} innerStyle={{ paddingVertical: clamp(80, 10, 140, width) }}>
               <Grid gap={56} rowGap={32} style={{ alignItems: 'flex-start' }}>
                 {photo ? (
                   <Cell basis={300}>
@@ -68,7 +75,7 @@ export default function QuiSomScreen() {
 
       <EditableSection address="qui-som/que-fem">
         {(c) => (
-          <SectionBand c={c} padded="section" style={c.bg === 'paper' ? styles.ruleTop : undefined}>
+          <SectionBand c={c} rule above={above.queFem} padded="section">
             <View style={{ gap: 16, marginBottom: 32 }}>
               <SectionLabel c={c} />
               <SectionHeadline c={c} />
@@ -98,7 +105,7 @@ export default function QuiSomScreen() {
         {(c) => {
           const [main, second] = buttonsFor(c.tone);
           return (
-            <SectionBand c={c} innerStyle={{ paddingVertical: clamp(64, 8, 110, width) }}>
+            <SectionBand c={c} rule above={above.join} innerStyle={{ paddingVertical: clamp(64, 8, 110, width) }}>
               <Grid gap={40} style={{ alignItems: 'flex-start' }}>
                 <Cell basis={380} style={{ gap: 24 }}>
                   <SectionLabel c={c} />
@@ -122,7 +129,7 @@ export default function QuiSomScreen() {
 
       <EditableSection address="qui-som/fotos" last>
         {(c) => (
-          <SectionBand c={c} padded="section">
+          <SectionBand c={c} rule above={above.photos} padded="section">
             <View style={{ gap: 16, marginBottom: 32 }}>
               <SectionLabel c={c} />
               <SectionHeadline c={c} />
@@ -153,7 +160,6 @@ const styles = StyleSheet.create({
   fill: { position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' },
   text: { gap: 16, maxWidth: 760 },
   p: { fontFamily: fonts.body, fontSize: 18, lineHeight: 29, color: colors.ink },
-  ruleTop: { borderTopWidth: 1, borderTopColor: colors.ink },
   row: { flexDirection: 'row', gap: 20, paddingVertical: 24, borderTopWidth: 1, borderTopColor: colors.ink },
   n: { width: 48, fontFamily: fonts.display, fontSize: 32, lineHeight: 32, color: colors.mustardText },
   h3: { fontFamily: fonts.serif, fontSize: 28, lineHeight: 32, color: colors.ink },
