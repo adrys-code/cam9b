@@ -4,7 +4,8 @@ type PublicSchema = Database['public'];
 
 export type EventType = PublicSchema['Enums']['event_type'];
 export type ParticipantStatus = PublicSchema['Enums']['participant_status'];
-export type EventRow = PublicSchema['Tables']['events']['Row'];
+/** announced_at is server-only (no select grant): the app never reads it. */
+export type EventRow = Omit<PublicSchema['Tables']['events']['Row'], 'announced_at'>;
 export type Participant = PublicSchema['Functions']['event_participant_list']['Returns'][number];
 export type EventCounts = { accepted: number; pending: number; going: number };
 

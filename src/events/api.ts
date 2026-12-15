@@ -26,6 +26,16 @@ async function notify(eventId: string, userId: string, kind: NotifyKind): Promis
   }
 }
 
+// A new event is announced once, by push, to whoever may see it. The function checks the caller,
+// the date and that it was not announced yet; editing an event never calls it.
+async function announceNewEvent(eventId: string): Promise<void> {
+  try {
+    void supabase.functions.invoke('notify-new-event', { body: { eventId } }).catch(() => undefined);
+  } catch {
+    // ignore
+  }
+}
+
 function raise(error: { code?: string; message?: string } | null): void {
   if (!error) return;
   if (error.message?.includes('not allowed')) throw new EventError('events.errors.notAllowed');
@@ -138,6 +148,7 @@ export async function createEvent(input: EventInput): Promise<string> {
     const { error: linkError } = await supabase.from('event_links').insert({ event_id: data.id, whatsapp_url: whatsappUrl });
     raise(linkError);
   }
+  await announceNewEvent(data.id);
   return data.id;
 }
 
