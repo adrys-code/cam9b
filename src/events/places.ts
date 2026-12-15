@@ -34,10 +34,10 @@ export function directionsUrl(p: { text: string; lat: number | null; lng: number
 
 type PlaceFormKeys = Pick<
   EventFormValues,
-  'locationLat' | 'locationLng' | 'meetingLat' | 'meetingLng' | 'destinationLat' | 'destinationLng' | 'trackUrl' | 'trackPath' | 'trackFile'
+  'locationLat' | 'locationLng' | 'meetingLat' | 'meetingLng' | 'destinationLat' | 'destinationLng' | 'trackUrl'
 >;
 
-/** The pins and track of a row, as form values (edit screen). */
+/** The pins and Wikiloc track of a row, as form values (edit screen; the GPX tracks come from event_tracks). */
 export function placeFormValues(e: EventRow): Required<PlaceFormKeys> {
   return {
     locationLat: e.location_lat,
@@ -47,8 +47,6 @@ export function placeFormValues(e: EventRow): Required<PlaceFormKeys> {
     destinationLat: e.destination_lat,
     destinationLng: e.destination_lng,
     trackUrl: e.track_url ?? '',
-    trackPath: e.track_path,
-    trackFile: null,
   };
 }
 

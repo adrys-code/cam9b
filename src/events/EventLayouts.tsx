@@ -27,7 +27,8 @@ import { PlaceFact } from './PlaceFact';
 import { pinOf, placeOfRow } from './places';
 import { formatPrice, gearItems, itineraryItems, outingStats, placeOf, placesInfo, splitTitle } from './presentation';
 import { hasRouteSection, RouteSection } from './RouteSection';
-import { hasTrackSection, TrackSection } from './TrackSection';
+import type { EventTrack } from './trackApi';
+import { hasTrackSection, TrackSection, trackUrlOf } from './TrackSection';
 import { useNowYear } from './useNowYear';
 import { isOuting, type EventCounts, type EventRow } from './types';
 
@@ -76,9 +77,12 @@ export function OutingDetail({
   extras,
   more,
   wikilocUrl,
+  tracks,
   lending = {},
 }: Common & {
   wikilocUrl: string | null;
+  /** The outing's GPX tracks (event_tracks), in order. */
+  tracks: EventTrack[];
   /** Members only: catalog key → what the club lends (free units, /material link). */
   lending?: Record<string, Lending>;
 }) {
@@ -171,7 +175,9 @@ export function OutingDetail({
             {hasRouteSection(meetingPin, destinationPin) ? (
               <RouteSection label={`${n(++block)} ${t('events.route.title')}`} from={meetingPin!} to={destinationPin!} />
             ) : null}
-            {hasTrackSection(event, wikilocUrl) ? <TrackSection label={`${n(++block)} ${t('events.track.title')}`} event={event} reportWikiloc={wikilocUrl} /> : null}
+            {hasTrackSection(tracks, trackUrlOf(event, wikilocUrl)) ? (
+              <TrackSection label={`${n(++block)} ${t('events.track.title')}`} tracks={tracks} trackUrl={trackUrlOf(event, wikilocUrl)} />
+            ) : null}
             {extras}
           </>
         }

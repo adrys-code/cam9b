@@ -10,7 +10,7 @@ import { env } from '@/lib/env';
 import { colors, radius } from '@/theme/tokens';
 
 import { buildMapOptions, loadGoogleMaps, onGoogleAuthFailure, toLatLng, type GoogleLibs } from './googleMap';
-import { DEFAULT_CENTER, DEFAULT_ZOOM, type LatLng, type MapMarker, type MapViewProps } from './types';
+import { DEFAULT_CENTER, DEFAULT_ZOOM, routeLines, type LatLng, type MapMarker, type MapViewProps } from './types';
 
 /**
  * Same look as the Leaflet pins: a mustard dot with an ink ring (SVG circle centred on 0,0); an
@@ -37,6 +37,7 @@ export function GoogleMapView({
   onMarkerPress,
   maxZoom,
   line,
+  lines,
   center,
   zoom = DEFAULT_ZOOM,
   onPress,
@@ -91,7 +92,7 @@ export function GoogleMapView({
   }, []);
 
   // Draw pins/line and frame them.
-  const key = JSON.stringify([pin, pins, markers, line, !!onPress, maxZoom]);
+  const key = JSON.stringify([pin, pins, markers, line, lines, !!onPress, maxZoom]);
   useEffect(() => {
     const g = lib.current;
     const m = map.current;
@@ -104,10 +105,10 @@ export function GoogleMapView({
       drawn.push(mk);
       return mk;
     };
-    if (line && line.length > 1) {
-      drawn.push(new g.maps.Polyline({ map: m, path: line, strokeColor: colors.ink, strokeWeight: 4, strokeOpacity: 0.9, clickable: false }));
-      marker(line[0], true);
-      points.push(...line);
+    for (const l of routeLines(line, lines)) {
+      drawn.push(new g.maps.Polyline({ map: m, path: l.points, strokeColor: l.color, strokeWeight: 4, strokeOpacity: 0.9, clickable: false }));
+      marker(l.points[0], true);
+      points.push(...l.points);
     }
     for (const p of pins ?? []) {
       marker(p);
@@ -148,7 +149,7 @@ export function GoogleMapView({
   }, [ready, key]);
 
   // Centre: the picker's search result or the current pin; only when it changes.
-  const c = center ?? (pin && !pins?.length && !markers?.length && !line?.length ? pin : null);
+  const c = center ?? (pin && !pins?.length && !markers?.length && !line?.length && !lines?.length ? pin : null);
   const cKey = c ? `${c.lat},${c.lng},${zoom}` : '';
   useEffect(() => {
     const m = map.current;
@@ -156,7 +157,7 @@ export function GoogleMapView({
     if (c) {
       m.setCenter(c);
       m.setZoom(Math.max(zoom, m.getZoom() ?? zoom));
-    } else if (!pins?.length && !markers?.length && !line?.length) {
+    } else if (!pins?.length && !markers?.length && !line?.length && !lines?.length) {
       m.setCenter(DEFAULT_CENTER);
       m.setZoom(zoom);
     }

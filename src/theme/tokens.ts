@@ -39,6 +39,12 @@ export const colors = {
   success: '#2E6B3F',
 } as const;
 
+/**
+ * Lines of the GPX tracks on one map ("Track" section), in upload order, and their legend swatches:
+ * ink first, then the accent and three earthy tones that read on both map tiles. Cycles past five.
+ */
+export const trackColors = [palette.ink, palette.mustardText, '#2F5D7C', '#8E3B5E', '#5E7A2B'] as const;
+
 // fontFamily names = the keys passed to useFonts in src/app/_layout.tsx (assets/fonts).
 export const fonts = {
   /** Archivo wdth 68 / wght 850: headline line 1, big numerals. Always uppercase. */

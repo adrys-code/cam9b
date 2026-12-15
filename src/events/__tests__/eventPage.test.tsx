@@ -1,10 +1,11 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
-import { Linking, Platform } from 'react-native';
+import { Linking, Platform, StyleSheet } from 'react-native';
 import { NO_OUTING_DETAILS, NO_PLACES } from '@/test/events';
 
 import { useAuth } from '@/auth/AuthProvider';
 import * as api from '@/events/api';
 import * as minutes from '@/events/minutes';
+import { trackColorAt } from '@/events/track';
 import { initI18n } from '@/i18n';
 import { env } from '@/lib/env';
 import * as material from '@/material/api';
@@ -34,8 +35,10 @@ jest.mock('@/ui/map/MapView', () => {
   const { Text } = jest.requireActual('react-native');
   return {
     MAP_SUPPORTED: true,
-    MapView: ({ pin, pins, line, accessibilityLabel }: { pin?: unknown; pins?: unknown[]; line?: unknown[]; accessibilityLabel?: string }) => (
-      <Text accessibilityLabel={accessibilityLabel}>{`map pin=${JSON.stringify(pin ?? null)} pins=${pins?.length ?? 0} line=${line?.length ?? 0}`}</Text>
+    MapView: ({ pin, pins, line, lines, accessibilityLabel }: { pin?: unknown; pins?: unknown[]; line?: unknown[]; lines?: { points: unknown[]; color: string }[]; accessibilityLabel?: string }) => (
+      <Text accessibilityLabel={accessibilityLabel}>
+        {`map pin=${JSON.stringify(pin ?? null)} pins=${pins?.length ?? 0} line=${line?.length ?? 0} lines=${(lines ?? []).map((l) => `${l.points.length}:${l.color}`).join(',')}`}
+      </Text>
     ),
   };
 });
@@ -44,6 +47,7 @@ jest.mock('@/ui/map/MapView', () => {
 jest.mock('@/public/SiteFooter', () => ({ SiteFooter: () => null }));
 jest.mock('@/ui/map/GoogleMapEmbed', () => jest.requireActual('@/ui/map/GoogleMapEmbed.web'));
 jest.mock('@/events/trackApi', () => ({
+  listTracks: jest.fn().mockResolvedValue([]),
   loadGpx: jest.fn().mockResolvedValue(null),
   gpxDownloadUrl: jest.fn().mockResolvedValue(null),
 }));
@@ -529,17 +533,39 @@ describe('"Track" on an outing', () => {
     expect(screen.queryByText(/\) Com arribar$/)).toBeNull();
   });
 
-  it('draws the GPX line and offers the download', async () => {
-    const { loadGpx, gpxDownloadUrl } = jest.requireMock('@/events/trackApi');
-    loadGpx.mockResolvedValueOnce('<gpx><trkpt lat="42.6" lon="1.4"/><trkpt lat="42.61" lon="1.41"/><trkpt lat="42.62" lon="1.42"/></gpx>');
-    gpxDownloadUrl.mockResolvedValueOnce('https://files.example/pica.gpx?token=x');
+  it('draws every GPX track on one map, each in its own colour, with a legend and a download per track', async () => {
+    const { listTracks, loadGpx, gpxDownloadUrl } = jest.requireMock('@/events/trackApi');
+    listTracks.mockResolvedValueOnce([
+      { id: 't1', path: 'e1/pujada.gpx', name: 'Pujada', position: 0 },
+      { id: 't2', path: 'e1/baixada.gpx', name: 'Baixada', position: 1 },
+    ]);
+    loadGpx
+      .mockResolvedValueOnce('<gpx><trkpt lat="42.6" lon="1.4"/><trkpt lat="42.61" lon="1.41"/><trkpt lat="42.62" lon="1.42"/></gpx>')
+      .mockResolvedValueOnce('<gpx><trkpt lat="42.62" lon="1.42"/><trkpt lat="42.6" lon="1.43"/></gpx>');
+    gpxDownloadUrl.mockResolvedValueOnce('https://files.example/pujada.gpx?token=x').mockResolvedValueOnce('https://files.example/baixada.gpx?token=y');
+    auth('anon');
+    await render(<EventPage />);
+    expect(await screen.findByText(`map pin=null pins=0 line=0 lines=3:${trackColorAt(0)},2:${trackColorAt(1)}`)).toBeTruthy();
+    expect(listTracks).toHaveBeenCalledWith('e1');
+    expect(loadGpx.mock.calls).toEqual([['e1/pujada.gpx'], ['e1/baixada.gpx']]);
+    expect(screen.getByText('(02) Track')).toBeTruthy();
+    // Legend: a swatch of the line's colour next to each name.
+    const swatches = screen.getAllByTestId('track-swatch', { includeHiddenElements: true });
+    expect(swatches.map((v) => StyleSheet.flatten(v.props.style).backgroundColor)).toEqual([trackColorAt(0), trackColorAt(1)]);
+    expect(screen.getByText('Pujada')).toBeTruthy();
+    expect(screen.getByText('Baixada')).toBeTruthy();
+    expect(hrefs('Descarrega «Pujada»')).toEqual(['https://files.example/pujada.gpx?token=x']);
+    expect(hrefs('Descarrega «Baixada»')).toEqual(['https://files.example/baixada.gpx?token=y']);
+  });
+
+  it('reads only event_tracks, not the legacy track_path', async () => {
+    const { loadGpx } = jest.requireMock('@/events/trackApi');
     auth('anon');
     mocked.getEvent.mockResolvedValue({ ...outing, track_path: 'e1/pica.gpx' });
     await render(<EventPage />);
-    expect(await screen.findByText('map pin=null pins=0 line=3')).toBeTruthy();
-    expect(screen.getByText('(02) Track')).toBeTruthy();
-    expect(hrefs('Descarrega el GPX')).toEqual(['https://files.example/pica.gpx?token=x']);
-    expect(loadGpx).toHaveBeenCalledWith('e1/pica.gpx');
+    await screen.findByText('Pica d’Estats');
+    expect(screen.queryByText(/\) Track$/)).toBeNull();
+    expect(loadGpx).not.toHaveBeenCalled();
   });
 });
 

@@ -28,6 +28,7 @@ tokens) and document it here, then use it.
 | `colors.hairline` / `hairlineOnInk` | ink 20 % / paper 25 % | Thin rules inside lists |
 | `colors.danger` / `success` | `#A3261B` / `#2E6B3F` | Errors, confirmations only |
 | `colors.scrim` | ink 45 % | Backdrop behind bottom sheets (date/time pickers) |
+| `trackColors` | ink, `#B07D0E`, `#2F5D7C`, `#8E3B5E`, `#5E7A2B` | GPX track lines on one map and their legend swatches, in track order (cycles) |
 
 The legacy role names (`primary`, `bg`, `surface`, `accent`...) map onto the palette so older
 screens pick it up. New code may use either, never a hex literal.
@@ -218,9 +219,12 @@ Type scale:
   (directions between the two). Only with both pins (`hasRouteSection`): one pin is already the
   aside's mini map.
 - `TrackSection` (`src/events/TrackSection.tsx`) — "(0n) Track" block, right after "Com arribar":
-  GPX route on the map (+ "Descarrega el GPX"), else a Wikiloc link card (event track, else the
-  crònica's link); never the place pins; hidden with nothing to show (`hasTrackSection`). Each of
-  the two blocks takes a number only when it renders.
+  every GPX track of the event (`event_tracks`, loaded by the page before rendering) on one map,
+  each line in its own `trackColors` colour, fitted to all of them, with a legend row per track
+  (a 24×4 swatch of its colour, the name in body semibold, its distance, and an underlined mono
+  "Descarrega «nom»" link); else a Wikiloc link card (event track, else the crònica's link);
+  never the place pins; hidden with nothing to show (`hasTrackSection`). The crònica shows the
+  outing's tracks the same way. Each of the two blocks takes a number only when it renders.
 - Sortida detail (`OutingDetail` in `src/events/EventLayouts.tsx`): "(0n) Itinerari" rows are a
   display-font time | body-text step between ink rules; "Què cal portar" is a CSS grid
   (`repeat(auto-fill, minmax(min(100%, 240px), 1fr))`, column gap 32) of square-check rows, one per
@@ -230,6 +234,11 @@ Type scale:
   when set.
 
 ### Forms
+
+- `TrackField` (`src/events/TrackField.tsx`) — outings' "Track (Wikiloc o GPX)": the Wikiloc link,
+  then one row per GPX track (a `TextField` "Nom del track N", compact outline ↑/↓ buttons and a
+  ghost "Treu") and a compact outline "Afegeix un GPX" that picks one .gpx (≤ 2 MB) at a time.
+  New files are uploaded after the event is saved (`saveTracks`).
 
 - `TextField` — mono label above, paper-raised input, 1 px ink border, `radius.control` (8 px).
   Its `fieldInput` style is the shared input box (date/time triggers, `PickerPopover` fields).
@@ -360,14 +369,14 @@ Type scale:
 ### Maps (`src/ui/map/`)
 
 - `GoogleMapEmbed` — every read-only map (home "On som", the event aside `PlaceFact`, the
-  "Mapa i track" pins). Web (`GoogleMapEmbed.web.tsx`): an `<iframe>` to Google's free, keyless
+  "Com arribar" route). Web (`GoogleMapEmbed.web.tsx`): an `<iframe>` to Google's free, keyless
   embed (`maps.google.com/maps?q=…&output=embed`, built by `googleEmbedUrl` in `googleEmbed.ts`):
   a pin (`q=lat,lng`), a place by name when there is no pin (`q=<text>`), or a route between the
   meeting point and the destination (`saddr`/`daddr`). `hl` follows the UI language. The iframe
   is created only after hydration (placeholder box before), `loading="lazy"`, with a `title`.
   Native (`GoogleMapEmbed.tsx`): renders nothing, `EMBED_SUPPORTED` is false.
 - `MapView` — the interactive map, used where the free embed can't do the job: the pin picker
-  (`PlacePicker`/`PlaceField`) and drawing a GPX track line (`TrackSection`). Web
+  (`PlacePicker`/`PlaceField`) and drawing the GPX track lines (`TrackSection`). Web
   (`MapView.web.tsx`) picks the provider: the official Google Maps JavaScript API
   (`GoogleMapView.web.tsx`, `@googlemaps/js-api-loader`, helpers in `googleMap.ts`) when
   `EXPO_PUBLIC_GOOGLE_MAPS_KEY` is set (`env.googleMapsKey`); Leaflet + OpenStreetMap
@@ -376,7 +385,8 @@ Type scale:
   Both load their JS lazily in an effect (never during the pre-render) and render the same
   placeholder box first. Google loads once per page in the UI language of the first map. In the
   picker a click drops the pin and the Google pin can also be dragged. Native (`MapView.tsx`):
-  renders nothing and `MAP_SUPPORTED` is false. Props: `pin`, `pins`, `line`, `center`, `zoom`,
+  renders nothing and `MAP_SUPPORTED` is false. Props: `pin`, `pins`, `line` (ink), `lines` (several
+  `{ points, color }` lines, each with a small start dot; the view fits them all), `center`, `zoom`,
   `onPress`, `style`, plus `markers` (tappable pins with a `tone` and an accessible `label`),
   `onMarkerPress(index)` and `maxZoom` (zoom of a lone pin / closest fit). Tests mock this module (or the Google loader); only `LeafletMapView`
   imports `leaflet`.

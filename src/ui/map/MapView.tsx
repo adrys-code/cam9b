@@ -3,14 +3,14 @@
 // Maps JS / Leaflet); keep both exports identical. Without an Android key MAP_SUPPORTED is false
 // and callers keep the text-only fallback (the Google Maps SDK would crash without one).
 import Constants from 'expo-constants';
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 import RNMapView, { Marker, Polyline, PROVIDER_GOOGLE } from 'react-native-maps';
 
 import { colors, radius } from '@/theme/tokens';
 
 import { fitRegion, fromNative, nativeMapsSupported, regionAround, toNative } from './nativeMap';
-import { DEFAULT_CENTER, DEFAULT_ZOOM, type LatLng, type MapMarker, type MapViewProps } from './types';
+import { DEFAULT_CENTER, DEFAULT_ZOOM, routeLines, type LatLng, type MapMarker, type MapViewProps } from './types';
 
 export const MAP_SUPPORTED = nativeMapsSupported(Platform.OS, Constants.expoConfig?.extra);
 
@@ -29,6 +29,7 @@ export function MapView({
   onMarkerPress,
   maxZoom,
   line,
+  lines,
   center,
   zoom = DEFAULT_ZOOM,
   onPress,
@@ -37,8 +38,8 @@ export function MapView({
 }: MapViewProps) {
   const map = useRef<RNMapView>(null);
   const [ready, setReady] = useState(false);
-  const track = line && line.length > 1 ? line : [];
-  const points: LatLng[] = [...track, ...(pins ?? []), ...(markers ?? []).map((m) => ({ lat: m.lat, lng: m.lng }))];
+  const tracks = routeLines(line, lines);
+  const points: LatLng[] = [...tracks.flatMap((l) => l.points), ...(pins ?? []), ...(markers ?? []).map((m) => ({ lat: m.lat, lng: m.lng }))];
   const fit = fitRegion(points, { maxZoom, wide: !!markers?.length });
   // The picker's search result or the current pin, when there is nothing else to frame.
   const focus = center ?? (pin && !points.length ? pin : null);
@@ -93,14 +94,14 @@ export function MapView({
       showsPointsOfInterests={false}
       moveOnMarkerPress={false}
     >
-      {track.length ? (
-        <>
-          <Polyline coordinates={track.map(toNative)} strokeColor={colors.ink} strokeWidth={4} />
-          <Marker coordinate={toNative(track[0])} anchor={CENTRE} tracksViewChanges={false} tappable={false}>
+      {tracks.map((l, i) => (
+        <Fragment key={`l${i}`}>
+          <Polyline coordinates={l.points.map(toNative)} strokeColor={l.color} strokeWidth={4} />
+          <Marker coordinate={toNative(l.points[0])} anchor={CENTRE} tracksViewChanges={false} tappable={false}>
             <Dot small />
           </Marker>
-        </>
-      ) : null}
+        </Fragment>
+      ))}
       {(pins ?? []).map((p, i) => (
         <Marker key={`p${i}`} coordinate={toNative(p)} anchor={CENTRE} tracksViewChanges={false} tappable={false}>
           <Dot />

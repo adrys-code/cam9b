@@ -2,32 +2,33 @@ import { render, screen } from '@testing-library/react-native';
 
 import { RouteSection } from '@/events/RouteSection';
 import { hasTrackSection, TrackSection } from '@/events/TrackSection';
-import type { EventRow } from '@/events/types';
+import { trackColorAt } from '@/events/track';
 import { initI18n } from '@/i18n';
-import { NO_OUTING_DETAILS, NO_PLACES } from '@/test/events';
 
 // Native: the real MapView.tsx / GoogleMapEmbed.tsx over the react-native-maps mock (no web stub).
 jest.mock('@/events/trackApi', () => ({
+  listTracks: jest.fn().mockResolvedValue([]),
   loadGpx: jest.fn().mockResolvedValue(null),
   gpxDownloadUrl: jest.fn().mockResolvedValue(null),
 }));
 
-const event = {
-  id: 'e1',
-  type: 'official_outing',
-  title: 'Pica d’Estats',
-  ...NO_OUTING_DETAILS,
-  ...NO_PLACES,
-} as unknown as EventRow;
-
 beforeAll(() => initI18n('ca'));
 
-it('draws the GPX track on the native map', async () => {
+it('draws every GPX track on the native map, one polyline each in its own colour', async () => {
   const { loadGpx } = jest.requireMock('@/events/trackApi');
-  loadGpx.mockResolvedValueOnce('<gpx><trkpt lat="42.6" lon="1.4"/><trkpt lat="42.61" lon="1.41"/><trkpt lat="42.62" lon="1.42"/></gpx>');
-  await render(<TrackSection label="Track" event={{ ...event, track_path: 'e1/pica.gpx' }} />);
-  const line = await screen.findByTestId('rn-polyline');
-  expect(line.props.coordinates).toHaveLength(3);
+  loadGpx
+    .mockResolvedValueOnce('<gpx><trkpt lat="42.6" lon="1.4"/><trkpt lat="42.61" lon="1.41"/><trkpt lat="42.62" lon="1.42"/></gpx>')
+    .mockResolvedValueOnce('<gpx><trkpt lat="42.62" lon="1.42"/><trkpt lat="42.6" lon="1.43"/></gpx>');
+  const tracks = [
+    { id: 't1', path: 'e1/pujada.gpx', name: 'Pujada', position: 0 },
+    { id: 't2', path: 'e1/baixada.gpx', name: 'Baixada', position: 1 },
+  ];
+  await render(<TrackSection label="Track" tracks={tracks} trackUrl={null} />);
+  const lines = await screen.findAllByTestId('rn-polyline');
+  expect(lines.map((l) => [l.props.coordinates.length, l.props.strokeColor])).toEqual([
+    [3, trackColorAt(0)],
+    [2, trackColorAt(1)],
+  ]);
   expect(screen.getByTestId('rn-map').props.accessibilityLabel).toBe('Mapa de la ruta');
 });
 
@@ -40,6 +41,8 @@ it('"Com arribar" shows the meeting point and destination pins on the native map
   ]);
 });
 
-it('"Track" never falls back to the pins', () => {
-  expect(hasTrackSection({ ...event, meeting_lat: 41.437, meeting_lng: 2.166, destination_lat: 42.66, destination_lng: 1.4 }, null)).toBe(false);
+it('"Track" shows with a GPX or a Wikiloc link, and never falls back to the pins', () => {
+  expect(hasTrackSection([], null)).toBe(false);
+  expect(hasTrackSection([], 'https://www.wikiloc.com/x-1')).toBe(true);
+  expect(hasTrackSection([{ id: 't1', path: 'e1/a.gpx', name: 'A', position: 0 }], null)).toBe(true);
 });

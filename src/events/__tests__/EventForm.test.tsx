@@ -7,12 +7,12 @@ import { initI18n } from '@/i18n';
 import EditEventScreen from '@/app/events/[id]/edit';
 import { deleteEvent, getEvent, getWhatsappLink, updateEvent } from '../api';
 import { EventForm } from '../EventForm';
-import { saveTrack } from '../trackApi';
+import { listTracks, saveTracks } from '../trackApi';
 import type { EventRow } from '../types';
 
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
 jest.mock('@/profile/avatar', () => ({ pickImage: jest.fn() }));
-jest.mock('../trackApi', () => ({ saveTrack: jest.fn().mockResolvedValue(undefined) }));
+jest.mock('../trackApi', () => ({ saveTracks: jest.fn().mockResolvedValue(undefined), listTracks: jest.fn().mockResolvedValue([]) }));
 jest.mock('expo-document-picker', () => ({ getDocumentAsync: jest.fn() }));
 // Leaflet stays behind the adapter: a fake map that "taps" at a fixed point.
 jest.mock('@/ui/map/MapView', () => {
@@ -150,6 +150,27 @@ describe('EventForm', () => {
     );
   });
 
+  it('a new outing keeps the picked GPX files, to upload once the event exists', async () => {
+    const { getDocumentAsync } = jest.requireMock('expo-document-picker');
+    const onSubmit = jest.fn().mockResolvedValue(undefined);
+    await render(<EventForm initialKind="sortida" onSubmit={onSubmit} />);
+    await fireEvent.press(screen.getByRole('radio', { name: 'Oficial' }));
+    getDocumentAsync.mockResolvedValueOnce({ canceled: false, assets: [{ uri: 'blob:a', name: 'Pujada.gpx', size: 1000 }] });
+    await fireEvent.press(screen.getByRole('button', { name: 'Afegeix un GPX' }));
+    getDocumentAsync.mockResolvedValueOnce({ canceled: false, assets: [{ uri: 'blob:b', name: 'Baixada.gpx', size: 1000 }] });
+    await fireEvent.press(screen.getByRole('button', { name: 'Afegeix un GPX' }));
+    expect(await screen.findByDisplayValue('Baixada')).toBeTruthy();
+    await fireEvent.changeText(label('Títol'), 'Pedraforca');
+    await pickDate('Data', 'diumenge, 20 de desembre del 2026');
+    await pickTime('Hora', '08', '00');
+    await fireEvent.press(screen.getByRole('button', { name: 'Publicar' }));
+    await waitFor(() => expect(onSubmit).toHaveBeenCalled());
+    expect(onSubmit.mock.calls[0][0].tracks).toEqual([
+      expect.objectContaining({ name: 'Pujada', file: { uri: 'blob:a', name: 'Pujada.gpx' } }),
+      expect.objectContaining({ name: 'Baixada', file: { uri: 'blob:b', name: 'Baixada.gpx' } }),
+    ]);
+  });
+
   it('rejects a track link that is not Wikiloc', async () => {
     const onSubmit = jest.fn();
     await render(<EventForm initialKind="sortida" onSubmit={onSubmit} />);
@@ -172,7 +193,7 @@ describe('EventForm', () => {
     await pickDate('Data', 'diumenge, 20 de desembre del 2026');
     await pickTime('Hora', '19', '00');
     await fireEvent.press(screen.getByRole('button', { name: 'Publicar' }));
-    await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ type: 'meeting', trackUrl: '', trackFile: null }), null, null));
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ type: 'meeting', trackUrl: '', tracks: [] }), null, null));
   });
 
   it('?kind=sortida preselects the first step', async () => {
@@ -413,7 +434,7 @@ describe('edit event screen', () => {
     await waitFor(() => expect(updateEvent).toHaveBeenCalledWith('e1', expect.objectContaining({ is_public: isPublic })));
   });
 
-  it('loads the saved pins and the GPX, and saves them back (or clears them)', async () => {
+  it('loads the saved pins, and saves them back (or clears them)', async () => {
     (getEvent as jest.Mock).mockResolvedValue({
       ...seeded,
       meeting_point: 'Metro Llucmajor',
@@ -424,20 +445,64 @@ describe('edit event screen', () => {
     await render(<EditEventScreen />);
     expect(await screen.findByDisplayValue('Metro Llucmajor')).toBeTruthy();
     expect(screen.getByText(/Punt marcat · 41.43700, 2.16600/)).toBeTruthy();
-    expect(screen.getByText('vallibierna.gpx')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Desar' }));
-    await waitFor(() =>
-      expect(updateEvent).toHaveBeenCalledWith('e1', expect.objectContaining({ meeting_lat: 41.437, meeting_lng: 2.166, track_path: 'e1/vallibierna.gpx' })),
-    );
-    expect(saveTrack).toHaveBeenCalledWith('e1', expect.objectContaining({ trackFile: null }), 'e1/vallibierna.gpx');
+    await waitFor(() => expect(updateEvent).toHaveBeenCalledWith('e1', expect.objectContaining({ meeting_lat: 41.437, meeting_lng: 2.166 })));
+    // The legacy column is only mirrored by saveTracks, never sent with the event.
+    expect(updateEvent).toHaveBeenCalledWith('e1', expect.not.objectContaining({ track_path: expect.anything() }));
 
     (updateEvent as jest.Mock).mockClear();
     await fireEvent.press(screen.getByRole('button', { name: 'Treure el punt' }));
-    await fireEvent.press(screen.getByRole('button', { name: 'Treure' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Desar' }));
-    await waitFor(() =>
-      expect(updateEvent).toHaveBeenCalledWith('e1', expect.objectContaining({ meeting_lat: null, meeting_lng: null, track_path: null })),
+    await waitFor(() => expect(updateEvent).toHaveBeenCalledWith('e1', expect.objectContaining({ meeting_lat: null, meeting_lng: null })));
+  });
+
+  it('lists the saved GPX tracks: rename, reorder, remove, and add one GPX at a time', async () => {
+    const saved = [
+      { id: 't1', path: 'e1/pujada-aa.gpx', name: 'Pujada', position: 0 },
+      { id: 't2', path: 'e1/baixada-bb.gpx', name: 'Baixada', position: 1 },
+    ];
+    (listTracks as jest.Mock).mockResolvedValue(saved);
+    const { getDocumentAsync } = jest.requireMock('expo-document-picker');
+    await render(<EditEventScreen />);
+    expect(await screen.findByDisplayValue('Pujada')).toBeTruthy();
+    expect(listTracks).toHaveBeenCalledWith('e1');
+    expect(label('Nom del track 2').props.value).toBe('Baixada');
+
+    // Rename, then move it below the second one.
+    await fireEvent.changeText(label('Nom del track 1'), 'Pujada pel refugi');
+    await fireEvent.press(screen.getByRole('button', { name: 'Mou avall el track 1' }));
+    expect(label('Nom del track 1').props.value).toBe('Baixada');
+    expect(label('Nom del track 2').props.value).toBe('Pujada pel refugi');
+    await fireEvent.press(screen.getByRole('button', { name: 'Mou amunt el track 2' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Mou avall el track 1' }));
+
+    // Only .gpx files within the size limit.
+    getDocumentAsync.mockResolvedValueOnce({ canceled: false, assets: [{ uri: 'blob:k', name: 'ruta.kml', size: 100 }] });
+    await fireEvent.press(screen.getByRole('button', { name: 'Afegeix un GPX' }));
+    expect(await screen.findByText('Ha de ser un fitxer .gpx.')).toBeTruthy();
+    getDocumentAsync.mockResolvedValueOnce({ canceled: false, assets: [{ uri: 'blob:b', name: 'gran.gpx', size: 3 * 1024 * 1024 }] });
+    await fireEvent.press(screen.getByRole('button', { name: 'Afegeix un GPX' }));
+    expect(await screen.findByText('El GPX no pot passar de 2 MB.')).toBeTruthy();
+    getDocumentAsync.mockResolvedValueOnce({ canceled: false, assets: [{ uri: 'blob:v', name: 'Variant.gpx', size: 1000 }] });
+    await fireEvent.press(screen.getByRole('button', { name: 'Afegeix un GPX' }));
+    expect(await screen.findByDisplayValue('Variant')).toBeTruthy();
+    expect(screen.queryByText('Ha de ser un fitxer .gpx.')).toBeNull();
+
+    // Remove "Baixada" (now first).
+    await fireEvent.press(screen.getByRole('button', { name: 'Treu el track 1' }));
+    expect(screen.queryByDisplayValue('Baixada')).toBeNull();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Desar' }));
+    await waitFor(() => expect(saveTracks).toHaveBeenCalled());
+    expect(saveTracks).toHaveBeenCalledWith(
+      'e1',
+      [
+        expect.objectContaining({ id: 't1', path: 'e1/pujada-aa.gpx', name: 'Pujada pel refugi' }),
+        expect.objectContaining({ name: 'Variant', file: { uri: 'blob:v', name: 'Variant.gpx' } }),
+      ],
+      saved,
     );
+    expect((saveTracks as jest.Mock).mock.calls[0][1]).toHaveLength(2);
   });
 
   it('loads and saves the outing details of an existing outing', async () => {

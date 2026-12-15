@@ -127,6 +127,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"event_tracks": {
+                  Row: {
+                    "created_at": string,"event_id": string,"id": string,"name": string,"path": string,"position": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"event_id": string,"id"?: string,"name": string,"path": string,"position"?: number
+                  }
+                  Update: {
+                    "created_at"?: string,"event_id"?: string,"id"?: string,"name"?: string,"path"?: string,"position"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "event_tracks_event_id_fkey"
+      columns: ["event_id"]
+isOneToOne: false
+      referencedRelation: "events"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"events": {
                   Row: {
                     "announced_at": string | null,"cover_focus": Json | null,"cover_path": string | null,"created_at": string,"created_by": string | null,"description": string,"destination": string,"destination_lat": number | null,"destination_lng": number | null,"difficulty": string,"discipline": string | null,"distance_km": number | null,"duration_text": string | null,"elevation_gain_m": number | null,"ends_at": string | null,"gear": string,"guide": string | null,"id": string,"is_public": boolean,"itinerary": NonNullable<Json>,"level_notes": string | null,"location": string,"location_lat": number | null,"location_lng": number | null,"max_places": number | null,"meeting_lat": number | null,"meeting_lng": number | null,"meeting_point": string,"minutes_path": string | null,"minutes_text": string | null,"minutes_updated_at": string | null,"price_guest": string | null,"price_member": string | null,"starts_at": string,"title": string,"track_path": string | null,"track_url": string | null,"transport": string | null,"type": Database["public"]['Enums']["event_type"],"updated_at": string
@@ -510,6 +530,9 @@ isOneToOne: false
 "cancel_gear":
 { Args: { "p_res": string }; Returns: undefined
                            },
+"copy_legacy_event_tracks":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
 "current_role_of":
 { Args: { "uid": string }; Returns: Database["public"]['Enums']["app_role"]
                            },
@@ -637,6 +660,9 @@ isOneToOne: false
                            },
 "track_event_id":
 { Args: { "p_name": string }; Returns: string
+                           },
+"track_name_of":
+{ Args: { "p_path": string }; Returns: string
                            },
 "treasury_fee_income":
 { Args: Record<PropertyKey, never>; Returns: {

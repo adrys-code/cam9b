@@ -27,6 +27,7 @@ import { MinutesSection } from '@/events/MinutesSection';
 import { OrganizerPanel } from '@/events/OrganizerPanel';
 import { ParticipationPanel } from '@/events/ParticipationPanel';
 import { buildShareMessage, eventUrl } from '@/events/share';
+import { listTracks, type EventTrack } from '@/events/trackApi';
 import { canHaveReport, isOuting, type EventCounts, type EventRow, type Participant, type ParticipantStatus } from '@/events/types';
 import { env } from '@/lib/env';
 import { supabase } from '@/lib/supabase';
@@ -46,6 +47,8 @@ type Loaded =
       whatsappUrl: string | null;
       hasReport: boolean;
       wikilocUrl: string | null;
+      /** GPX tracks of an outing (event_tracks), loaded before render so the blocks number right. */
+      tracks: EventTrack[];
       participants: Participant[];
       minutesFileUrl: string | null;
     };
@@ -61,7 +64,7 @@ async function loadPage(id: string | undefined, userId: string | null, role: Rol
   if (!event) return { event: null };
   const canManage = !!userId && (event.created_by === userId || role === 'admin');
   const isMember = role === 'member' || role === 'admin';
-  const [myStatus, counts, whatsappUrl, report, participants, minutesFileUrl] = await Promise.all([
+  const [myStatus, counts, whatsappUrl, report, participants, minutesFileUrl, tracks] = await Promise.all([
     getMyStatus(event.id),
     getCounts(event.id),
     getWhatsappLink(event.id),
@@ -70,8 +73,10 @@ async function loadPage(id: string | undefined, userId: string | null, role: Rol
     // everyone; members get only accepted/going (the database filters).
     canManage || (!!userId && isMember) ? listParticipants(event.id) : Promise.resolve([]),
     event.minutes_path && isMember ? minutesUrl(event.minutes_path) : Promise.resolve(null),
+    // A track that can't be listed just leaves the "Track" block out.
+    isOuting(event.type) ? listTracks(event.id).catch(() => []) : Promise.resolve([]),
   ]);
-  return { event, past: isPast(event.starts_at), myStatus, counts, whatsappUrl, hasReport: !!report, wikilocUrl: report?.wikiloc_url ?? null, participants, minutesFileUrl };
+  return { event, past: isPast(event.starts_at), myStatus, counts, whatsappUrl, hasReport: !!report, wikilocUrl: report?.wikiloc_url ?? null, tracks, participants, minutesFileUrl };
 }
 
 const fetchUpcoming = () => listUpcoming(6);
@@ -142,7 +147,7 @@ export default function EventPage() {
     );
   }
 
-  const { event, past, counts, whatsappUrl, hasReport, wikilocUrl, participants, minutesFileUrl } = data;
+  const { event, past, counts, whatsappUrl, hasReport, wikilocUrl, tracks, participants, minutesFileUrl } = data;
   const myStatus = statusOverride && statusOverride.userId === userId ? statusOverride.status : data.myStatus;
   const actions = availableActions({
     type: event.type,
@@ -239,7 +244,7 @@ export default function EventPage() {
   const common = { event, past, counts, lang, actions: panel, extras, more } as const;
   return (
     <Page>
-      {isOuting(event.type) ? <OutingDetail {...common} wikilocUrl={wikilocUrl} lending={lending} /> : <GatheringDetail {...common} />}
+      {isOuting(event.type) ? <OutingDetail {...common} wikilocUrl={wikilocUrl} tracks={tracks} lending={lending} /> : <GatheringDetail {...common} />}
     </Page>
   );
 }
