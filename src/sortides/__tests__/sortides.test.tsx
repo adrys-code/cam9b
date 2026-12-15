@@ -280,6 +280,25 @@ describe('crònica URL by kind', () => {
     expect(router.push).toHaveBeenCalledWith('/sortides/e1/edit');
   });
 
+  it('lets the organizer edit the calendar event (place, dates...) from its crònica', async () => {
+    (getReport as jest.Mock).mockResolvedValue(report);
+    await render(<ReportScreen />);
+    await screen.findByText('Una gran sortida.');
+    expect(screen.queryByRole('button', { name: 'Edita la sortida' })).toBeNull();
+    mockedUseAuth.mockReturnValue({ role: 'member', session: { user: { id: 'org' } }, profile: null, loading: false });
+    await render(<ReportScreen />);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Edita la sortida' }));
+    expect(router.push).toHaveBeenCalledWith('/events/e1/edit');
+  });
+
+  it("names it «Edita l'esdeveniment» on an event crònica", async () => {
+    mockedUseAuth.mockReturnValue({ role: 'admin', session: { user: { id: 'adm' } }, profile: null, loading: false });
+    (getReport as jest.Mock).mockResolvedValue({ ...report, event: { ...event, type: 'event' } });
+    await render(<EventReportScreen />);
+    await fireEvent.press(await screen.findByRole('button', { name: "Edita l'esdeveniment" }));
+    expect(router.push).toHaveBeenCalledWith('/events/e1/edit');
+  });
+
   it('a missing crònica under /esdeveniments speaks of the event and points back to the events archive', async () => {
     (getReport as jest.Mock).mockResolvedValue(null);
     (getEvent as jest.Mock).mockResolvedValue(null);

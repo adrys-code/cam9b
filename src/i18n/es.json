@@ -637,6 +637,7 @@
     "readReport": "Lee la crónica"
   },
   "sortides": {
+    "editOuting": "Editar la salida",
     "title": "Salidas",
     "intro": "Las salidas que hemos hecho",
     "empty": "Todavía no hay ninguna salida publicada.",
@@ -698,6 +699,7 @@
     "hint_other": "{{count}} lugares · Toca un punto para ver sus salidas"
   },
   "esdeveniments": {
+    "editEvent": "Editar el evento",
     "archiveLink": "Eventos pasados →",
     "notFound": "No hemos encontrado la crónica de este evento.",
     "done": "Ya hecho",

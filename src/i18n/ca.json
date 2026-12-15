@@ -637,6 +637,7 @@
     "readReport": "Llegeix la crònica"
   },
   "sortides": {
+    "editOuting": "Edita la sortida",
     "title": "Sortides",
     "intro": "Les sortides que hem fet",
     "empty": "Encara no hi ha cap sortida publicada.",
@@ -698,6 +699,7 @@
     "hint_other": "{{count}} llocs · Toca un punt per veure'n les sortides"
   },
   "esdeveniments": {
+    "editEvent": "Edita l'esdeveniment",
     "archiveLink": "Esdeveniments passats →",
     "notFound": "No hem trobat la crònica d'aquest esdeveniment.",
     "done": "Ja fet",
