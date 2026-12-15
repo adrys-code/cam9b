@@ -73,15 +73,17 @@ export type ShareOutcome = 'shared' | 'cancelled' | 'menu';
  * browser's share sheet when it has one (phones); call this first thing in the press handler, as
  * browsers only allow it during a user gesture. Closing the sheet is not an error.
  */
-export async function shareLink({ title, text, url }: ShareContent): Promise<ShareOutcome> {
+export async function shareLink({ title, text }: ShareContent): Promise<ShareOutcome> {
   if (Platform.OS !== 'web') {
     await Share.share({ message: text });
     return 'shared';
   }
   if (typeof navigator === 'undefined' || typeof navigator.share !== 'function') return 'menu';
   try {
-    // Share targets add `url` to the text themselves: keep it out of the text so it isn't there twice.
-    await navigator.share({ title, text: text.replace(url, '').trimEnd(), url });
+    // The whole message, link included, and no `url` field: Android share targets (WhatsApp…) put
+    // `url` at the top, leaving the message ending in "Més informació i inscripcions:". The link at
+    // the end of the text still builds the preview.
+    await navigator.share({ title, text });
     return 'shared';
   } catch (e) {
     if (e instanceof Error && e.name === 'AbortError') return 'cancelled';
