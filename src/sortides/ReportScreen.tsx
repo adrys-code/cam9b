@@ -164,7 +164,7 @@ export function ReportScreen({ section }: { section: ReportSection }) {
               <Block id="galeria" label={`${n(++block)} ${t('sortides.gallery')}`}>
                 <Grid gap={8}>
                   {photos.map((p, i) => (
-                    <Cell key={p} basis={220}>
+                    <Cell key={p} basis={220} style={{ maxWidth: GALLERY_PHOTO_MAX }}>
                       <Pressable accessibilityRole="imagebutton" accessibilityLabel={t('sortides.photo', { n: i + 1 })} onPress={() => setEnlarged(p)} style={styles.photo}>
                         <Image source={{ uri: p }} style={styles.fill} resizeMode="cover" accessibilityIgnoresInvertColors />
                       </Pressable>
@@ -240,6 +240,9 @@ export function ReportScreen({ section }: { section: ReportSection }) {
     </Page>
   );
 }
+
+/** Widest a gallery photo gets: a crònica with one or two photos keeps them photo-sized, not column-wide. */
+const GALLERY_PHOTO_MAX = 360;
 
 const styles = StyleSheet.create({
   heroTop: { flexDirection: 'row', justifyContent: 'space-between', flexWrap: 'wrap', gap: 16 },
