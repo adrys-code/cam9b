@@ -92,6 +92,11 @@ describe('notification taps', () => {
     expect(urlFromResponse(response({ url: '/events/abc' }))).toBe('/events/abc');
   });
 
+  it('falls back to the raw FCM data on the trigger', () => {
+    const r = { notification: { request: { content: { data: {} }, trigger: { type: 'push', remoteMessage: { data: { url: '/material' } } } } } };
+    expect(urlFromResponse(r as never)).toBe('/material');
+  });
+
   it('ignores missing, external or protocol-relative urls', () => {
     expect(urlFromResponse(response({}))).toBeNull();
     expect(urlFromResponse(response(null))).toBeNull();

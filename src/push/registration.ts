@@ -66,7 +66,10 @@ export function isInternalPath(url: string): boolean {
 
 /** The route a tapped notification points to (its data.url), or null. */
 export function urlFromResponse(response: Notifications.NotificationResponse | null | undefined): string | null {
-  const data = response?.notification?.request?.content?.data as Record<string, unknown> | null | undefined;
-  const url = data?.url;
+  const request = response?.notification?.request;
+  const data = request?.content?.data as Record<string, unknown> | null | undefined;
+  // FCM messages also carry their raw data on the trigger (e.g. a tap that launched the app).
+  const remote = (request?.trigger as { remoteMessage?: { data?: Record<string, unknown> } } | null | undefined)?.remoteMessage?.data;
+  const url = data?.url ?? remote?.url;
   return typeof url === 'string' && isInternalPath(url) ? url : null;
 }
