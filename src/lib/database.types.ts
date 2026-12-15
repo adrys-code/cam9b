@@ -297,14 +297,14 @@ isOneToOne: false
                   ]
                 },"outing_reports": {
                   Row: {
-                    "album_url": string | null,"attendee_ids": (string)[],"body": string,"event_id": string,"guests": string,"photos": (string)[],"updated_at": string,"updated_by": string | null,"wikiloc_url": string | null
+                    "album_url": string | null,"attendee_ids": (string)[],"body": string,"event_id": string,"guests": string,"photos": (string)[],"place": string | null,"place_lat": number | null,"place_lng": number | null,"updated_at": string,"updated_by": string | null,"wikiloc_url": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "album_url"?: string | null,"attendee_ids"?: (string)[],"body"?: string,"event_id": string,"guests"?: string,"photos"?: (string)[],"updated_at"?: string,"updated_by"?: string | null,"wikiloc_url"?: string | null
+                    "album_url"?: string | null,"attendee_ids"?: (string)[],"body"?: string,"event_id": string,"guests"?: string,"photos"?: (string)[],"place"?: string | null,"place_lat"?: number | null,"place_lng"?: number | null,"updated_at"?: string,"updated_by"?: string | null,"wikiloc_url"?: string | null
                   }
                   Update: {
-                    "album_url"?: string | null,"attendee_ids"?: (string)[],"body"?: string,"event_id"?: string,"guests"?: string,"photos"?: (string)[],"updated_at"?: string,"updated_by"?: string | null,"wikiloc_url"?: string | null
+                    "album_url"?: string | null,"attendee_ids"?: (string)[],"body"?: string,"event_id"?: string,"guests"?: string,"photos"?: (string)[],"place"?: string | null,"place_lat"?: number | null,"place_lng"?: number | null,"updated_at"?: string,"updated_by"?: string | null,"wikiloc_url"?: string | null
                   }
                   Relationships: [
                     {
@@ -595,7 +595,7 @@ isOneToOne: false
 { Args: { "p_event": string,"p_going": boolean }; Returns: Database["public"]['Enums']["participant_status"]
                            },
 "save_report":
-{ Args: { "p_album_url": string,"p_attendee_ids": (string)[],"p_body": string,"p_event": string,"p_guests": string,"p_photos": (string)[],"p_wikiloc_url": string }; Returns: undefined
+{ Args: { "p_album_url": string,"p_attendee_ids": (string)[],"p_body": string,"p_event": string,"p_guests": string,"p_photos": (string)[],"p_place"?: string | null,"p_place_lat"?: number | null,"p_place_lng"?: number | null,"p_wikiloc_url": string }; Returns: undefined
                            },
 "set_admin":
 { Args: { "user_id": string,"value": boolean }; Returns: undefined

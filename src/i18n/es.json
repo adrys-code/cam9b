@@ -659,11 +659,16 @@
     "attendeesHint": "Marca quién fue (por defecto, los inscritos aceptados).",
     "noCandidates": "No hay participantes que marcar.",
     "guestsLabel": "Invitados (no socios)",
+    "place": "Lugar",
+    "placeHint": "El de la salida. Cámbialo si acabasteis en otro lugar.",
+    "placeOwnHint": "Lugar propio de la crónica: el mapa de Dónde hemos estado lo usa en lugar del de la salida.",
+    "useOutingPlace": "Usa el lugar de la salida",
     "notFound": "No hemos encontrado esta salida.",
     "notAllowed": "Solo el organizador o un administrador puede editar la crónica.",
     "close": "Cerrar",
     "errors": {
-      "url": "Debe ser un enlace (https://…)."
+      "url": "Debe ser un enlace (https://…).",
+      "placePin": "Marca el lugar en el mapa para que la crónica lo use."
     },
     "sectionReport": "Crónica",
     "sectionLinks": "Enlaces",

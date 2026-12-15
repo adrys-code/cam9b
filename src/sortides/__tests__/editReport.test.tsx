@@ -31,7 +31,19 @@ jest.mock('expo-router', () => ({
 }));
 
 const TRACK = 'https://ca.wikiloc.com/rutes-senderisme/vallibierna-1';
-const event = { id: 'e1', type: 'official_outing', title: 'CAM Vallibierna', created_by: 'org', track_url: TRACK };
+const event = {
+  id: 'e1',
+  type: 'official_outing',
+  title: 'CAM Vallibierna',
+  created_by: 'org',
+  track_url: TRACK,
+  destination: '',
+  destination_lat: null,
+  destination_lng: null,
+  location: '',
+  location_lat: null,
+  location_lng: null,
+};
 
 beforeAll(() => initI18n('ca'));
 beforeEach(() => {
@@ -68,6 +80,69 @@ it('does not touch the outing when the link did not change', async () => {
   await fireEvent.press(screen.getByRole('button', { name: 'Desa' }));
   await waitFor(() => expect(saveReport).toHaveBeenCalled());
   expect(setEventTrackUrl).not.toHaveBeenCalled();
+});
+
+describe('the crònica place', () => {
+  const pinned = { ...event, destination: 'Vallibierna', destination_lat: 42.6, destination_lng: 0.6, location: '', location_lat: null, location_lng: null };
+  const report = (over: object = {}) => ({ body: '', wikiloc_url: null, album_url: null, photos: [], attendee_ids: [], guests: '', place: null, place_lat: null, place_lng: null, ...over });
+  const save = async () => {
+    await fireEvent.press(screen.getByRole('button', { name: 'Desa' }));
+    await waitFor(() => expect(saveReport).toHaveBeenCalled());
+    return (saveReport as jest.Mock).mock.calls[0][1];
+  };
+
+  beforeEach(() => (getEvent as jest.Mock).mockResolvedValue(pinned));
+
+  it('pre-fills the place of the outing when the crònica has none of its own', async () => {
+    (getReport as jest.Mock).mockResolvedValue(report());
+    await render(<EditReportScreen />);
+    expect(await screen.findByLabelText('Lloc')).toHaveProp('value', 'Vallibierna');
+    // Nothing to reset: it already is the outing place.
+    expect(screen.queryByRole('button', { name: 'Usa el lloc de la sortida' })).toBeNull();
+  });
+
+  it('pre-fills the crònica own place when it has one', async () => {
+    (getReport as jest.Mock).mockResolvedValue(report({ place: 'Russell', place_lat: 42.62, place_lng: 0.65 }));
+    await render(<EditReportScreen />);
+    expect(await screen.findByLabelText('Lloc')).toHaveProp('value', 'Russell');
+  });
+
+  it('sends no place (keeps inheriting) when it was not changed', async () => {
+    await render(<EditReportScreen />);
+    await screen.findByLabelText('Lloc');
+    expect(await save()).toMatchObject({ place: null });
+  });
+
+  it('sends the place as the crònica own when it was changed', async () => {
+    await render(<EditReportScreen />);
+    await fireEvent.changeText(await screen.findByLabelText('Lloc'), 'Vallibierna i Russell');
+    expect(await save()).toMatchObject({ place: { text: 'Vallibierna i Russell', lat: 42.6, lng: 0.6 } });
+  });
+
+  it('sends no place when the outing place is typed back', async () => {
+    await render(<EditReportScreen />);
+    await fireEvent.changeText(await screen.findByLabelText('Lloc'), 'Russell');
+    await fireEvent.changeText(screen.getByLabelText('Lloc'), ' Vallibierna ');
+    expect(await save()).toMatchObject({ place: null });
+  });
+
+  it('"Usa el lloc de la sortida" drops the crònica own place', async () => {
+    (getReport as jest.Mock).mockResolvedValue(report({ place: 'Russell', place_lat: 42.62, place_lng: 0.65 }));
+    await render(<EditReportScreen />);
+    await screen.findByLabelText('Lloc');
+    await fireEvent.press(screen.getByRole('button', { name: 'Usa el lloc de la sortida' }));
+    expect(screen.getByLabelText('Lloc')).toHaveProp('value', 'Vallibierna');
+    expect(await save()).toMatchObject({ place: null });
+  });
+
+  it('asks for a map pin before keeping a place of its own (an unpinned one would be ignored)', async () => {
+    (getEvent as jest.Mock).mockResolvedValue({ ...pinned, destination_lat: null, destination_lng: null });
+    await render(<EditReportScreen />);
+    await fireEvent.changeText(await screen.findByLabelText('Lloc'), 'Russell');
+    await fireEvent.press(screen.getByRole('button', { name: 'Desa' }));
+    expect(await screen.findByText('Marca el lloc al mapa perquè la crònica el faci servir.')).toBeTruthy();
+    expect(saveReport).not.toHaveBeenCalled();
+  });
 });
 
 describe('cover framing of the crònica', () => {
