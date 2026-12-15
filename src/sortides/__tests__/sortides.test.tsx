@@ -30,6 +30,7 @@ jest.mock('@/public/SiteFooter', () => ({ SiteFooter: () => null }));
 jest.mock('@/ui/map/GoogleMapEmbed', () => jest.requireActual('@/ui/map/GoogleMapEmbed.web'));
 jest.mock('@/lib/supabase', () => ({ supabase: { storage: { from: () => ({ getPublicUrl: () => ({ data: { publicUrl: '' } }) }) } } }));
 jest.mock('expo-router', () => ({
+  usePathname: () => '/',
   router: { push: jest.fn(), replace: jest.fn(), back: jest.fn() },
   useLocalSearchParams: () => ({ id: 'e1' }),
   Link: ({ children }: { children: React.ReactNode }) => {

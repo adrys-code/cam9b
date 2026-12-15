@@ -4,22 +4,31 @@ import HomeScreen from '@/app/(public)/index';
 import { useAuth } from '@/auth/AuthProvider';
 import { initI18n } from '@/i18n';
 import { colors } from '@/theme/tokens';
+import { View } from 'react-native';
+
+import EventsScreen from '@/app/esdeveniments';
+import { SiteHeader } from '@/public/SiteHeader';
 import { EditBar } from '../EditBar';
+import { EditingFrame } from '../SectionDrawer';
 import { SectionsProvider, TestEditProvider, type Draft } from '../EditProvider';
 import { valueOf } from '../model';
 import { defaultsOf } from '../registry';
 import { replaceSections, resetSectionsStore } from '../store';
 
 jest.mock('@/auth/AuthProvider', () => ({ useAuth: jest.fn() }));
-jest.mock('@/events/api', () => ({ listUpcoming: jest.fn().mockResolvedValue([]), coverUrl: () => null }));
+jest.mock('@/events/api', () => ({ listUpcoming: jest.fn().mockResolvedValue([]), listPast: jest.fn().mockResolvedValue([]), coverUrl: () => null }));
+jest.mock('@/sortides/api', () => ({ listReports: jest.fn().mockResolvedValue([]) }));
+jest.mock('@/sortides/photos', () => ({ pickPhotos: jest.fn().mockResolvedValue([]) }));
 jest.mock('expo-router', () => ({
   router: { push: jest.fn(), replace: jest.fn() },
-  usePathname: () => '/',
+  usePathname: () => mockPath,
   Link: ({ children, href }: { children: React.ReactNode; href: string }) => {
     const { Text, View } = require('react-native');
     return <View testID={`link:${href}`}>{typeof children === 'string' ? <Text>{children}</Text> : children}</View>;
   },
 }));
+
+let mockPath = '/';
 
 const HOME_SECTIONS = ['portada/capcalera', 'portada/qui-som', 'portada/calendari', 'portada/vine', 'portada/xarxes', 'portada/on-som'];
 
@@ -98,7 +107,9 @@ describe('admins', () => {
     (useAuth as jest.Mock).mockReturnValue({ role: 'admin', profile: null, session: null });
     await render(
       <SectionsProvider>
-        <HomeScreen />
+        <EditingFrame>
+          <HomeScreen />
+        </EditingFrame>
       </SectionsProvider>,
     );
     expect(screen.getByTestId('section-edit-bar')).toBeTruthy();
@@ -106,6 +117,62 @@ describe('admins', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Editar la pàgina' }));
     expect(screen.getAllByText('Editar')).toHaveLength(HOME_SECTIONS.length);
     expect(screen.getByRole('button', { name: 'Sortir del mode edició' })).toBeTruthy();
+  });
+
+  it('get the bar once, above the site header, on the home page and on the other pages alike', async () => {
+    (useAuth as jest.Mock).mockReturnValue({ role: 'admin', profile: null, session: null });
+    // Home draws its header in its own scroll view; the other pages get it from the Stack, which the
+    // root layout renders as the frame's child (stood in for here by `SiteHeader` above the page).
+    for (const page of [<HomeScreen key="home" />, <View key="other"><SiteHeader /><EventsScreen /></View>]) {
+      const { unmount } = await render(
+        <SectionsProvider>
+          <EditingFrame>{page}</EditingFrame>
+        </SectionsProvider>,
+      );
+      expect(screen.getAllByTestId('section-edit-bar')).toHaveLength(1);
+      // Tree order is render order: the bar comes before the header.
+      const tree = JSON.stringify(screen.toJSON());
+      expect(tree.indexOf('"section-edit-bar"')).toBeGreaterThan(-1);
+      expect(tree.indexOf('"section-edit-bar"')).toBeLessThan(tree.indexOf('"header-top"'));
+      await unmount();
+    }
+  });
+
+  it('get no bar from the page itself (no duplicate under the header)', async () => {
+    (useAuth as jest.Mock).mockReturnValue({ role: 'admin', profile: null, session: null });
+    await render(
+      <SectionsProvider>
+        <HomeScreen />
+      </SectionsProvider>,
+    );
+    expect(screen.queryByTestId('section-edit-bar')).toBeNull();
+  });
+
+  it('get no bar on a page without sections reached from one with them (the Stack keeps the earlier screen mounted)', async () => {
+    (useAuth as jest.Mock).mockReturnValue({ role: 'admin', profile: null, session: null });
+    mockPath = '/';
+    const tree = (
+      <SectionsProvider>
+        <EditingFrame>
+          <HomeScreen />
+        </EditingFrame>
+      </SectionsProvider>
+    );
+    const { rerender } = await render(tree);
+    expect(screen.getByTestId('section-edit-bar')).toBeTruthy();
+    try {
+      mockPath = '/login';
+      await rerender(
+        <SectionsProvider>
+          <EditingFrame>
+            <HomeScreen />
+          </EditingFrame>
+        </SectionsProvider>,
+      );
+      expect(screen.queryByTestId('section-edit-bar')).toBeNull();
+    } finally {
+      mockPath = '/';
+    }
   });
 
   it('get no bar on a page without editable sections', async () => {
@@ -116,6 +183,19 @@ describe('admins', () => {
       </SectionsProvider>,
     );
     expect(screen.queryByTestId('section-edit-bar')).toBeNull();
+  });
+
+  it('get each EDITAR in a strip of its own above the section, never over its content (the hero logo)', async () => {
+    await render(
+      <TestEditProvider>
+        <HomeScreen />
+      </TestEditProvider>,
+    );
+    for (const a of HOME_SECTIONS) {
+      const strip = within(screen.getByTestId(`section:${a}`)).getByTestId('section-edit-strip');
+      expect(strip).not.toHaveStyle({ position: 'absolute' });
+      expect(within(strip).getByRole('button', { name: /^Editar/ })).not.toHaveStyle({ position: 'absolute' });
+    }
   });
 
   it('open a section with its current content', async () => {

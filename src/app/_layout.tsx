@@ -10,7 +10,7 @@ import { applyStartupLanguage, initI18n, resolveLocale, startupLanguage } from '
 import { afterHydration, pinDocument, shouldHoldForFonts } from '@/lib/startup';
 import { headerOptionsFor } from '@/public/SiteHeader';
 import { SectionsProvider } from '@/sections/EditProvider';
-import { SectionDrawerHost } from '@/sections/SectionDrawer';
+import { EditingFrame, SectionDrawerHost } from '@/sections/SectionDrawer';
 
 export { RootErrorBoundary as ErrorBoundary } from '@/lib/AppErrorBoundary';
 
@@ -52,7 +52,9 @@ export default function RootLayout() {
     <AuthProvider>
       <SectionsProvider>
         <View style={{ flex: 1 }}>
-          <Stack screenOptions={({ route }) => headerOptionsFor(route.name)} />
+          <EditingFrame>
+            <Stack screenOptions={({ route }) => headerOptionsFor(route.name)} />
+          </EditingFrame>
           <SectionDrawerHost />
         </View>
       </SectionsProvider>

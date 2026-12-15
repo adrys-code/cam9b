@@ -18,7 +18,7 @@ export function SectionsProvider({ children }: { children: ReactNode }) {
   const canEdit = role === 'admin';
   const [editing, setEditingState] = useState(false);
   const [draft, setDraft] = useState<Draft | null>(null);
-  const [mounted, setMounted] = useState(0);
+  const [mounted, setMounted] = useState<Record<string, number>>({});
 
   useEffect(() => {
     // Not during hydration: text changing mid-hydration makes React drop the pre-rendered page.
@@ -37,17 +37,18 @@ export function SectionsProvider({ children }: { children: ReactNode }) {
     [],
   );
   const close = useCallback(() => setDraft(null), []);
-  const register = useCallback(() => {
-    setMounted((n) => n + 1);
-    return () => setMounted((n) => n - 1);
+  const register = useCallback((path: string) => {
+    setMounted((m) => ({ ...m, [path]: (m[path] ?? 0) + 1 }));
+    return () => setMounted((m) => ({ ...m, [path]: (m[path] ?? 1) - 1 }));
   }, []);
+  const hasSections = useCallback((path: string) => (mounted[path] ?? 0) > 0, [mounted]);
 
   const value = useMemo<EditState>(
     () =>
       canEdit
-        ? { canEdit, editing, setEditing, draft, open: setDraft, change, close, mounted, register }
+        ? { canEdit, editing, setEditing, draft, open: setDraft, change, close, hasSections, register }
         : { ...READ_ONLY, register },
-    [canEdit, editing, setEditing, draft, change, close, mounted, register],
+    [canEdit, editing, setEditing, draft, change, close, hasSections, register],
   );
   return <EditContext.Provider value={value}>{children}</EditContext.Provider>;
 }

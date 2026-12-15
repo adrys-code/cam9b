@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { usePathname } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import { useViewportWidth } from '@/public/useWide';
-import { clamp, colors, fonts, radius, sections, tracking } from '@/theme/tokens';
+import { clamp, colors, fonts, layout, radius, sections, tracking } from '@/theme/tokens';
 import { useSectionEditing } from './editContext';
 import { footerGap, resolveSection, savePayload, valueOf, type ResolvedSection } from './model';
 import { defaultsOf, sectionNameKey, type SectionAddress } from './registry';
@@ -24,7 +25,8 @@ export function useSectionContent(address: SectionAddress): ResolvedSection {
 /**
  * One editable section: renders `children(content)` with the resolved content. When the saved
  * content arrives after the first paint (cache or fetch) the block fades in instead of jumping.
- * Admins in edit mode get a dashed outline and an EDITAR button that opens the drawer.
+ * Admins in edit mode get a dashed outline and, in a strip above the section (so it never covers
+ * its content), the section's name and an EDITAR button that opens the drawer.
  * `last`: the section right above the ink footer; an ink or photo background gets a paper gap.
  */
 export function EditableSection({ address, last = false, children }: { address: SectionAddress; last?: boolean; children: (c: ResolvedSection) => ReactNode }) {
@@ -36,7 +38,11 @@ export function EditableSection({ address, last = false, children }: { address: 
   const [opacity] = useState(() => new Animated.Value(1));
   const seen = useRef(row);
 
-  useEffect(() => register(), [register]);
+  // The screen's own path, frozen at mount: the Stack keeps earlier screens mounted on web and
+  // `usePathname` follows the URL, so a hidden screen's sections must not count for the new page.
+  const pathname = usePathname();
+  const [path] = useState(pathname);
+  useEffect(() => register(path), [register, path]);
   useEffect(() => {
     if (seen.current === row) return;
     seen.current = row;
@@ -45,6 +51,7 @@ export function EditableSection({ address, last = false, children }: { address: 
   }, [row, opacity]);
 
   const name = t(sectionNameKey(address));
+  const gutter = clamp(layout.gutter[0], layout.gutter[1], layout.gutter[2], width);
   const active = draft?.address === address;
   return (
     <Animated.View testID={`section:${address}`} style={{ opacity }}>
@@ -52,17 +59,25 @@ export function EditableSection({ address, last = false, children }: { address: 
         <>
           {/* Drawn over the band (an outline would hide under a photo background). */}
           <View pointerEvents="none" style={[styles.frame, c.bg === 'mustard' ? styles.frameOnMustard : null, active ? styles.frameActive : null]} />
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t('sections.editLabel', { name })}
-            onPress={() => open({ address, value: valueOf(defaultsOf(address), row) })}
-            style={({ pressed }) => [styles.edit, pressed && { opacity: 0.8 }]}
-          >
-            <Svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke={colors.ink} strokeWidth={2} aria-hidden>
-              <Path d="M4 20h4L19 9l-4-4L4 16z" />
-            </Svg>
-            <Text style={styles.editText}>{t('sections.edit')}</Text>
-          </Pressable>
+          {/* A strip of its own above the section, never over its content (the hero's logo, a header). */}
+          <View testID="section-edit-strip" style={styles.strip}>
+            <View style={[styles.stripInner, { paddingHorizontal: gutter }]}>
+              <Text numberOfLines={1} style={styles.stripName}>
+                {name}
+              </Text>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t('sections.editLabel', { name })}
+                onPress={() => open({ address, value: valueOf(defaultsOf(address), row) })}
+                style={({ pressed }) => [styles.edit, pressed && { opacity: 0.8 }]}
+              >
+                <Svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke={colors.ink} strokeWidth={2} aria-hidden>
+                  <Path d="M4 20h4L19 9l-4-4L4 16z" />
+                </Svg>
+                <Text style={styles.editText}>{t('sections.edit')}</Text>
+              </Pressable>
+            </View>
+          </View>
         </>
       ) : null}
       {children(c)}
@@ -78,11 +93,20 @@ const styles = StyleSheet.create({
   // Mustard on mustard would not show.
   frameOnMustard: { borderColor: colors.ink },
   frameActive: { borderWidth: 3, borderStyle: 'solid' },
+  strip: { backgroundColor: colors.paperRaised, borderBottomWidth: 1, borderBottomColor: colors.ink },
+  stripInner: {
+    width: '100%',
+    maxWidth: layout.maxWidth,
+    alignSelf: 'center',
+    minHeight: 56,
+    paddingVertical: 6,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+  },
+  stripName: { flexShrink: 1, fontFamily: fonts.mono, fontSize: 12, letterSpacing: tracking(12, 0.12), textTransform: 'uppercase', color: colors.ink },
   edit: {
-    position: 'absolute',
-    top: 12,
-    right: 12,
-    zIndex: 5,
     minHeight: 44,
     paddingHorizontal: 14,
     flexDirection: 'row',

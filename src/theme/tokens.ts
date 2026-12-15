@@ -136,12 +136,14 @@ export const pageTop = {
 /**
  * Editable sections (src/sections, docs/DESIGN.md "Editable sections"): the ink scrim over a
  * section's background photo (flat enough that paper text reads anywhere on it), the paper gap
- * kept between a last ink/photo section and the ink footer, and the editor drawer's width.
+ * kept between a last ink/photo section and the ink footer, the editor drawer's width, and the
+ * window width from which the open drawer pushes the page aside instead of covering it.
  */
 export const sections = {
   photoScrim: [[0, 0.72], [1, 0.86]] as [number, number][],
   footerGap: [40, 5, 64] as const,
   drawerWidth: 460,
+  drawerPushFrom: 1024,
 } as const;
 
 /**

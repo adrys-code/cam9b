@@ -17,7 +17,7 @@ import { PhotoCard } from '@/ui/PhotoCard';
 import { Page } from '@/ui/Screen';
 import { Grid, PhotoCardCell, SectionContainer } from '@/ui/Section';
 import { EditablePageHeader } from '@/sections/EditablePageHeader';
-import { EditableSection } from '@/sections/EditableSection';
+import { EditableSection, useSectionContent } from '@/sections/EditableSection';
 import { buttonsFor, SectionIntro, SectionPhotos, SectionBand } from '@/sections/parts';
 
 // The API functions already respect RLS: members-only meetings come back only for members.
@@ -38,6 +38,8 @@ export default function EventsScreen() {
   const coming = (upcoming ?? []).filter((e) => !isOuting(e.type));
   const done = (past ?? []).filter((e) => !isOuting(e.type));
   const reportOf = new Map((reports ?? []).map((r) => [r.eventId, r]));
+  // The calendar band draws its rule only under a paper neighbour (`ruleAfter`).
+  const doneBg = useSectionContent('esdeveniments/fets').bg;
 
   return (
     <Page>
@@ -58,26 +60,26 @@ export default function EventsScreen() {
       {done.length > 0 ? (
         <EditableSection address="esdeveniments/fets">
           {(c) => (
-        <SectionBand c={c} rule innerStyle={{ paddingVertical: clamp(56, 7, 104, width), gap: 32 }}>
-          <SectionIntro c={c} />
-          <Grid gap={clamp(16, 2, 24, width)} rowGap={clamp(24, 3, 40, width)}>
-            {done.map((e) => {
-              const report = reportOf.get(e.id);
-              return (
-                <PhotoCardCell key={e.id}>
-                  <PhotoCard
-                    href={report ? `/sortides/${e.id}` : `/events/${e.id}`}
-                    title={e.title}
-                    image={report?.cover ?? coverUrl(e.cover_path)}
-                    focus={report ? report.coverFocus : focusFor(e.cover_focus, e.cover_path)}
-                    badge={shortDate(e.starts_at, lang, nowYear)}
-                    eyebrow={t(`events.types.${e.type}`)}
-                  />
-                </PhotoCardCell>
-              );
-            })}
-          </Grid>
-        </SectionBand>
+            <SectionBand c={c} rule innerStyle={{ paddingVertical: clamp(56, 7, 104, width), gap: 32 }}>
+              <SectionIntro c={c} />
+              <Grid gap={clamp(16, 2, 24, width)} rowGap={clamp(24, 3, 40, width)}>
+                {done.map((e) => {
+                  const report = reportOf.get(e.id);
+                  return (
+                    <PhotoCardCell key={e.id}>
+                      <PhotoCard
+                        href={report ? `/sortides/${e.id}` : `/events/${e.id}`}
+                        title={e.title}
+                        image={report?.cover ?? coverUrl(e.cover_path)}
+                        focus={report ? report.coverFocus : focusFor(e.cover_focus, e.cover_path)}
+                        badge={shortDate(e.starts_at, lang, nowYear)}
+                        eyebrow={t(`events.types.${e.type}`)}
+                      />
+                    </PhotoCardCell>
+                  );
+                })}
+              </Grid>
+            </SectionBand>
           )}
         </EditableSection>
       ) : null}
@@ -85,7 +87,7 @@ export default function EventsScreen() {
       {/* A paper section by default, never an ink band straight on the ink footer (`last` adds a gap if an admin picks one). */}
       <EditableSection address="esdeveniments/calendari" last>
         {(c) => (
-          <SectionBand c={c} rule innerStyle={{ paddingVertical: clamp(56, 7, 96, width), flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: 32 }}>
+          <SectionBand c={c} rule above={done.length > 0 ? doneBg : undefined} innerStyle={{ paddingVertical: clamp(56, 7, 96, width), flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: 32 }}>
             <SectionIntro c={c} />
             <SectionPhotos c={c} style={{ maxWidth: 420 }} />
             <ButtonLink href="/calendari" label={`${t('nav.calendar')} →`} variant={buttonsFor(c.tone)[1]} />

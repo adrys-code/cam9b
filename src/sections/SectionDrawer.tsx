@@ -1,5 +1,5 @@
 import { Image } from 'expo-image';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
 
@@ -15,8 +15,9 @@ import { MonoLabel } from '@/ui/MonoLabel';
 import { Notice } from '@/ui/Text';
 import { fieldInput, fieldLabel } from '@/ui/TextField';
 import { removeSectionPhotos, resetSection, saveSection, sectionPhotoUrl, uploadSectionPhoto } from './api';
+import { EditBar } from './EditBar';
 import { useSectionEditing } from './editContext';
-import { BACKGROUNDS, FIELDS, LIMITS, MAX_PHOTOS, savePayload, valueOf, type Background, type SectionLang } from './model';
+import { BACKGROUNDS, drawerInset, FIELDS, LIMITS, MAX_PHOTOS, savePayload, valueOf, type Background, type SectionLang } from './model';
 import { defaultsOf, hasData, sectionNameKey, type SectionAddress } from './registry';
 import { putSection, useSectionRow } from './store';
 
@@ -26,10 +27,48 @@ export function SectionDrawerHost() {
   return draft ? <SectionDrawer key={draft.address} address={draft.address} /> : null;
 }
 
+/** Room kept above a section scrolled into view beside the drawer: the edit bar and a sticky header. */
+const SCROLL_MARGIN = 120;
+
+/**
+ * The app under the admin's edit bar (`EditBar`, once, above every page's site header) and beside
+ * the drawer. From `sections.drawerPushFrom` an open drawer pushes it aside
+ * (the page lays out in the width left, see `useViewportWidth`) so the section being edited stays
+ * in view, and that section is scrolled back into view after the page reflows. Narrower, the
+ * drawer covers the page (full width on phones). Lives in the root layout.
+ */
+export function EditingFrame({ children }: { children: ReactNode }) {
+  const { draft } = useSectionEditing();
+  const { width } = useWindowDimensions();
+  const inset = drawerInset(width, draft !== null);
+  const address = draft?.address;
+  useEffect(() => {
+    if (!inset || !address || Platform.OS !== 'web' || typeof document === 'undefined') return;
+    // After the narrower page has laid out: bring the section's top back into view if it left it,
+    // clear of a header stuck to the top of the page (the home page's scrolls with its content).
+    const frame = requestAnimationFrame(() => {
+      const el = document.querySelector<HTMLElement>(`[data-testid="section:${address}"]`);
+      if (!el) return;
+      const top = el.getBoundingClientRect().top;
+      if (top >= SCROLL_MARGIN && top <= window.innerHeight * 0.6) return;
+      el.style.scrollMarginTop = `${SCROLL_MARGIN}px`;
+      el.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [inset, address]);
+  return (
+    <View style={{ flex: 1, marginRight: inset }}>
+      <EditBar />
+      {children}
+    </View>
+  );
+}
+
 const SWATCH: Record<Background, string> = { paper: colors.paper, ink: colors.ink, mustard: colors.mustard, photo: colors.ink2 };
 
 /**
- * The side drawer (full width on phones) that edits one section: CA/ES texts with counters, layout,
+ * The side drawer (full width on phones; beside the page from `sections.drawerPushFrom`, see
+ * `DrawerFrame`) that edits one section: CA/ES texts with counters, layout,
  * background, photos with their focal point. The page previews every change live; Desar saves the
  * row, "Tornar a l'original" deletes it. Closing without saving drops the changes.
  */
@@ -280,6 +319,13 @@ export function SectionDrawer({ address }: { address: SectionAddress }) {
               uri={sectionPhotoUrl(photo.path)}
               value={photo.x === 50 && photo.y === 50 ? null : { x: photo.x, y: photo.y }}
               onChange={(pt) => change((cur) => ({ ...cur, photos: cur.photos.map((q) => (q.path === photo.path ? { ...q, x: pt?.x ?? 50, y: pt?.y ?? 50 } : q)) }))}
+              labels={{
+                title: t('sections.drawer.focus.title'),
+                hint: t('sections.drawer.focus.hint'),
+                picker: t('sections.drawer.focus.picker'),
+                previewHero: t('sections.drawer.focus.previewHero'),
+                previewCard: t('sections.drawer.focus.previewCard'),
+              }}
             />
           ) : null}
         </View>

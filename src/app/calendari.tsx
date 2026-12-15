@@ -16,7 +16,7 @@ import { useLoader } from '@/lib/useLoader';
 import { useNow } from '@/lib/useNow';
 import { useViewportWidth, useWide } from '@/public/useWide';
 import { EditablePageHeader } from '@/sections/EditablePageHeader';
-import { EditableSection } from '@/sections/EditableSection';
+import { EditableSection, useSectionContent } from '@/sections/EditableSection';
 import { buttonsFor, DataPanel, SectionBand, SectionIntro, SectionPhotos } from '@/sections/parts';
 import { listReports } from '@/sortides/api';
 import { ReportCard, sortNewestFirst } from '@/sortides/ReportCard';
@@ -168,6 +168,9 @@ export default function CalendarScreen() {
   const archiveHead = { flexDirection: 'row' as const, justifyContent: 'space-between' as const, alignItems: 'flex-end' as const, flexWrap: 'wrap' as const, gap: 24 };
   const gridGap = clamp(16, 2, 24, width);
   const gridRowGap = clamp(24, 3, 40, width);
+  // The archive bands draw their rule only under a paper neighbour (`ruleAfter`).
+  const subscribeBg = useSectionContent('calendari/subscriu').bg;
+  const outingsBg = useSectionContent('calendari/sortides-fetes').bg;
 
   return (
     <Page stickyHeaderIndices={wide ? [1] : undefined}>
@@ -301,7 +304,7 @@ export default function CalendarScreen() {
       {lastOutings.length > 0 ? (
         <EditableSection address="calendari/sortides-fetes" last={lastEvents.length === 0}>
           {(c) => (
-            <SectionBand c={c} rule innerStyle={archivePad}>
+            <SectionBand c={c} rule above={subscribeBg} innerStyle={archivePad}>
               <View style={archiveHead}>
                 <SectionIntro c={c} />
                 <SectionPhotos c={c} style={{ maxWidth: 420 }} />
@@ -324,7 +327,7 @@ export default function CalendarScreen() {
       {lastEvents.length > 0 ? (
         <EditableSection address="calendari/esdeveniments-fets" last>
           {(c) => (
-            <SectionBand c={c} rule innerStyle={archivePad}>
+            <SectionBand c={c} rule above={lastOutings.length > 0 ? outingsBg : subscribeBg} innerStyle={archivePad}>
               <View style={archiveHead}>
                 <SectionIntro c={c} />
                 <SectionPhotos c={c} style={{ maxWidth: 420 }} />

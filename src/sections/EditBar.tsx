@@ -1,3 +1,4 @@
+import { usePathname } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
 
@@ -9,15 +10,17 @@ import { useSectionEditing } from './editContext';
 
 /**
  * The admin's mustard bar above a page with editable sections: "Editar la pàgina" / "Sortir del
- * mode edició". Rendered by `Page` outside its scroll children (so sticky header indices stay put),
- * and only for admins on pages that have editable sections.
+ * mode edició". Rendered once by the root layout (`EditingFrame`), above the site header on every
+ * page (the home page included, whose header lives in its scroll view), and only for admins on
+ * pages that have editable sections: nothing at all for anyone else.
  */
 export function EditBar() {
   const { t } = useTranslation();
-  const { canEdit, editing, setEditing, mounted } = useSectionEditing();
+  const { canEdit, editing, setEditing, hasSections } = useSectionEditing();
+  const path = usePathname();
   const width = useViewportWidth();
   const wide = useWide(600);
-  if (!canEdit || mounted === 0) return null;
+  if (!canEdit || !hasSections(path)) return null;
   const gutter = clamp(layout.gutter[0], layout.gutter[1], layout.gutter[2], width);
   return (
     <View testID="section-edit-bar" style={styles.bar}>
