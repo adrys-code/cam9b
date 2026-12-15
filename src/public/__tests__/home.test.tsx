@@ -39,7 +39,7 @@ describe('public home (ca)', () => {
     const order = [
       'La muntanya comença a Nou Barris',
       'Un club de muntanya de barri',
-      'Properes sortides',
+      'Properes activitats',
       "Vine a una sortida. Queda't al club.",
       'A les xarxes',
       'Masia de la Guineueta',

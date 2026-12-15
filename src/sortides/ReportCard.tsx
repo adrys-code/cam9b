@@ -11,14 +11,14 @@ export function sortNewestFirst(reports: ReportSummary[]): ReportSummary[] {
 }
 
 /** Archive card of a past outing or event with a crònica: photo, date badge, activity, title. */
-export function ReportCard({ report, aspect, titleSize }: { report: ReportSummary; aspect?: number; titleSize?: number }) {
+export function ReportCard({ report, aspect, titleSize, href }: { report: ReportSummary; aspect?: number; titleSize?: number; href?: string }) {
   const { t, i18n } = useTranslation();
   const lang = i18n.language === 'es' ? 'es' : 'ca';
   const nowYear = useNowYear();
   const eyebrow = report.discipline ? t(`events.page.disciplines.${report.discipline}`, { defaultValue: report.discipline }) : t(`events.types.${report.type}`);
   return (
     <PhotoCard
-      href={`/sortides/${report.eventId}`}
+      href={href ?? `/sortides/${report.eventId}`}
       title={report.title}
       image={report.cover}
       focus={report.coverFocus}

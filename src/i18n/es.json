@@ -228,7 +228,7 @@
     "aboutText2": "Caminamos, corremos y escalamos juntos. Compartimos coches y conocimientos, y nos cuidamos en la montaña: nadie se queda atrás y todo el mundo vuelve a casa.",
     "upcomingLabel": "(02) Calendario",
     "upcomingTitle": "Próximas",
-    "upcomingTitleAccent": "salidas",
+    "upcomingTitleAccent": "actividades",
     "joinTitle": "Ven a una salida.",
     "joinText": "Ven a una reunión informativa en la Masia de la Guineueta: nos conoceremos, conocerás a la gente del club y te explicaremos cómo funcionamos.",
     "joinTitleAccent": "Quédate en el club.",
@@ -634,8 +634,10 @@
     "label": "(Archivo)",
     "totals": {
       "outings": "Salidas",
-      "photos": "Fotos"
+      "since": "Desde"
     },
+    "yearCount_one": "{{count}} salida",
+    "yearCount_other": "{{count}} salidas",
     "activity": "Actividad",
     "allActivities": "Todas",
     "latest": "La última",

@@ -25,7 +25,7 @@ import { PageHeader } from '@/ui/PageTop';
 import { MonoLabel } from '@/ui/MonoLabel';
 import { PhotoCard } from '@/ui/PhotoCard';
 import { Page } from '@/ui/Screen';
-import { Cell, Grid, SectionContainer } from '@/ui/Section';
+import { Grid, PhotoCardCell, SectionContainer } from '@/ui/Section';
 
 type Filter = 'all' | 'outings' | 'meetings' | 'events';
 type View_ = 'list' | 'month';
@@ -273,9 +273,9 @@ export default function CalendarScreen() {
           </View>
           <Grid gap={gridGap} rowGap={gridRowGap}>
             {lastOutings.map((r) => (
-              <Cell key={r.eventId} basis={300} style={{ maxWidth: 440 }}>
+              <PhotoCardCell key={r.eventId}>
                 <ReportCard report={r} aspect={4 / 3} titleSize={24} />
-              </Cell>
+              </PhotoCardCell>
             ))}
           </Grid>
         </SectionContainer>
@@ -291,7 +291,7 @@ export default function CalendarScreen() {
             {lastEvents.map((e) => {
               const report = eventReportOf.get(e.id);
               return (
-                <Cell key={e.id} basis={300} style={{ maxWidth: 440 }}>
+                <PhotoCardCell key={e.id}>
                   <PhotoCard
                     href={report ? `/sortides/${e.id}` : `/events/${e.id}`}
                     title={e.title}
@@ -302,7 +302,7 @@ export default function CalendarScreen() {
                     aspect={4 / 3}
                     titleSize={24}
                   />
-                </Cell>
+                </PhotoCardCell>
               );
             })}
           </Grid>

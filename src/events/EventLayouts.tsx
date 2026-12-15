@@ -12,7 +12,7 @@ import { Headline } from '@/ui/Headline';
 import { MonoLabel } from '@/ui/MonoLabel';
 import { PhotoCard } from '@/ui/PhotoCard';
 import { PageHero } from '@/ui/PageTop';
-import { Cell, Grid, SectionContainer } from '@/ui/Section';
+import { Grid, PhotoCardCell, SectionContainer } from '@/ui/Section';
 import { StatsStrip } from '@/ui/StatsStrip';
 import { TextLink } from '@/ui/TextLink';
 import { Lead } from '@/ui/Text';
@@ -211,7 +211,7 @@ export function OutingDetail({
           </View>
           <Grid gap={clamp(16, 2, 24, width)} rowGap={32}>
             {others.map((e) => (
-              <Cell key={e.id} basis={300}>
+              <PhotoCardCell key={e.id}>
                 <PhotoCard
                   href={`/events/${e.id}`}
                   title={e.title}
@@ -222,7 +222,7 @@ export function OutingDetail({
                   aspect={4 / 3}
                   titleSize={28}
                 />
-              </Cell>
+              </PhotoCardCell>
             ))}
           </Grid>
         </SectionContainer>
