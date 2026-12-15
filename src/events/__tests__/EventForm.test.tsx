@@ -145,6 +145,7 @@ describe('EventForm', () => {
       expect(onSubmit).toHaveBeenCalledWith(
         expect.objectContaining({ meetingPoint: 'Metro Llucmajor', meetingLat: 41.437, meetingLng: 2.166, destinationLat: null }),
         null,
+        null,
       ),
     );
   });
@@ -171,7 +172,7 @@ describe('EventForm', () => {
     await pickDate('Data', 'diumenge, 20 de desembre del 2026');
     await pickTime('Hora', '19', '00');
     await fireEvent.press(screen.getByRole('button', { name: 'Publicar' }));
-    await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ type: 'meeting', trackUrl: '', trackFile: null }), null));
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ type: 'meeting', trackUrl: '', trackFile: null }), null, null));
   });
 
   it('?kind=sortida preselects the first step', async () => {
@@ -193,6 +194,7 @@ describe('EventForm', () => {
       expect(onSubmit).toHaveBeenCalledWith(
         expect.objectContaining({ type: 'official_outing', title: 'Pedraforca', date: '2026-12-20', time: '08:00', maxPlaces: 12 }),
         null,
+        null,
       ),
     );
   });
@@ -208,7 +210,7 @@ describe('EventForm', () => {
     expect(screen.getByRole('radio', { name: 'Difícil' })).toBeTruthy();
     await fireEvent.press(screen.getByRole('radio', { name: 'Moderada' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Publicar' }));
-    await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ difficulty: 'moderate' }), null));
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ difficulty: 'moderate' }), null, null));
   });
 
   it('end date cannot be before the start, and a later start clears it', async () => {
@@ -272,6 +274,7 @@ describe('EventForm', () => {
           itinerary: [{ time: '10:00', text: 'Cim' }],
         }),
         null,
+        null,
       ),
     );
   });
@@ -297,7 +300,7 @@ describe('EventForm', () => {
     expect(screen.queryByRole('button', { name: 'Treu Corda pròpia' })).toBeNull();
     await fireEvent.press(screen.getByRole('checkbox', { name: 'Crampons' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Publicar' }));
-    await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ gear: '@helmet\nMapa\n@crampons' }), null));
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ gear: '@helmet\nMapa\n@crampons' }), null, null));
   });
 
   it('shows errors for a negative distance and an itinerary time without text', async () => {
@@ -361,6 +364,32 @@ describe('edit event screen', () => {
   beforeEach(() => {
     (getEvent as jest.Mock).mockResolvedValue(seeded);
     (getWhatsappLink as jest.Mock).mockResolvedValue(null);
+  });
+
+  it('sets the important point of the existing cover and saves it with that photo', async () => {
+    await render(<EditEventScreen />);
+    await screen.findByDisplayValue('Vallibierna');
+    const picker = screen.getByLabelText('Punt important de la foto');
+    await fireEvent(picker, 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 400, height: 300 } } });
+    await fireEvent(picker, 'responderGrant', { nativeEvent: { locationX: 120, locationY: 60 } });
+    await fireEvent.press(screen.getByRole('button', { name: 'Desar' }));
+    await waitFor(() =>
+      expect(updateEvent).toHaveBeenCalledWith('e1', expect.objectContaining({ cover_focus: { path: '/seed/20261212_vallibierna.jpg', x: 30, y: 20 } })),
+    );
+  });
+
+  it('opens with the saved point, and a new cover starts from the centre', async () => {
+    (getEvent as jest.Mock).mockResolvedValue({ ...seeded, cover_focus: { path: '/seed/20261212_vallibierna.jpg', x: 30, y: 20 } });
+    const { pickImage } = jest.requireMock('@/profile/avatar');
+    pickImage.mockResolvedValue('file:///new.jpg');
+    (jest.requireMock('../api').uploadEventCover as jest.Mock).mockResolvedValue('u/new.jpg');
+    await render(<EditEventScreen />);
+    await screen.findByDisplayValue('Vallibierna');
+    expect(screen.getByLabelText('Punt important de la foto').props.accessibilityValue).toEqual({ text: '30 %, 20 %' });
+    await fireEvent.press(screen.getByRole('button', { name: 'Canvia la portada' }));
+    await waitFor(() => expect(screen.getByLabelText('Punt important de la foto').props.accessibilityValue).toEqual({ text: '50 %, 50 %' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Desar' }));
+    await waitFor(() => expect(updateEvent).toHaveBeenCalledWith('e1', expect.objectContaining({ cover_path: 'u/new.jpg', cover_focus: null })));
   });
 
   it('lets an admin edit a seeded event with created_by null', async () => {

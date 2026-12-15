@@ -6,7 +6,8 @@ import { useAuth } from '@/auth/AuthProvider';
 import { getEvent, listParticipants } from '@/events/api';
 import type { EventRow } from '@/events/types';
 import { useLoader } from '@/lib/useLoader';
-import { getReport, listAttendees, renameEvent, saveReport, type ReportInput } from '@/sortides/api';
+import { focusFor, sameFocus } from '@/events/coverFocus';
+import { getReport, listAttendees, renameEvent, saveReport, setEventCoverFocus, setEventTrackUrl, type ReportInput } from '@/sortides/api';
 import { ReportForm, type AttendeeCandidate } from '@/sortides/ReportForm';
 import { Screen } from '@/ui/Screen';
 import { Body, Notice, Title } from '@/ui/Text';
@@ -40,11 +41,13 @@ async function load(id: string, userId: string, isAdmin: boolean): Promise<Loade
     initial: {
       title: event.title,
       body: report?.body ?? '',
-      wikilocUrl: report?.wikiloc_url ?? null,
+      // The page shows the crònica's link, else the outing's own track link: start from the same one.
+      wikilocUrl: report?.wikiloc_url || event.track_url || null,
       albumUrl: report?.album_url ?? null,
       photos: report?.photos ?? [],
       attendeeIds: saved.length ? saved : accepted.map((p) => p.user_id),
       guests: report?.guests ?? '',
+      coverFocus: focusFor(event.cover_focus, report?.photos?.[0]),
     },
   };
 }
@@ -94,6 +97,15 @@ export default function EditReportScreen() {
         onSubmit={async (input) => {
           if (input.title.trim() !== data.event.title) await renameEvent(data.event.id, input.title);
           await saveReport(data.event.id, input);
+          // The page shows the outing's link first: keep it in step with what was just saved.
+          const link = input.wikilocUrl?.trim() || null;
+          if (link !== (data.event.track_url || null)) await setEventTrackUrl(data.event.id, link);
+          // The header photo's point, tied to that photo; only written when it changed.
+          const first = input.photos[0];
+          const point = input.coverFocus ?? null;
+          if (first && !sameFocus(point, focusFor(data.event.cover_focus, first))) {
+            await setEventCoverFocus(data.event.id, point ? { path: first, ...point } : null);
+          }
           router.replace(`/sortides/${data.event.id}`);
         }}
       />

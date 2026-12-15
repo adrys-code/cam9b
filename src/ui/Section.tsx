@@ -40,3 +40,15 @@ export function Grid({ children, gap = 24, rowGap, style }: { children: ReactNod
 export function Cell({ children, basis, span = 1, style, testID }: { children: ReactNode; basis: number; span?: number; style?: ViewStyle; testID?: string }) {
   return <View testID={testID} style={{ flexGrow: span, flexShrink: 1, flexBasis: basis * span, minWidth: 0, ...style }}>{children}</View>;
 }
+
+/** Widest a photo card gets in a grid: three per row on desktop, and a lone card stays card-sized. */
+export const PHOTO_CARD_MAX = 440;
+
+/** The cell of every photo-card grid (archives, "more" bands, calendar archive): same basis and cap everywhere. */
+export function PhotoCardCell({ children, testID }: { children: ReactNode; testID?: string }) {
+  return (
+    <Cell basis={300} style={{ maxWidth: PHOTO_CARD_MAX }} testID={testID}>
+      {children}
+    </Cell>
+  );
+}

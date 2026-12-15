@@ -13,6 +13,7 @@ import { useLoader } from '@/lib/useLoader';
 import { Button } from '@/ui/Button';
 import { Screen } from '@/ui/Screen';
 import { Body, Notice, Title } from '@/ui/Text';
+import { focusFor, sameFocus, type FocusPoint } from '@/events/coverFocus';
 
 function confirm(message: string): Promise<boolean> {
   if (Platform.OS === 'web') return Promise.resolve(window.confirm(message));
@@ -61,10 +62,14 @@ export default function EditEventScreen() {
   }
 
   const userId = session.user.id;
-  const onSubmit = async (values: EventFormValues, coverUri: string | null) => {
+  const savedFocus = focusFor(event.cover_focus, event.cover_path);
+  const onSubmit = async (values: EventFormValues, coverUri: string | null, focus: FocusPoint | null) => {
     const input = toEventInsert(values);
     // Only touch cover_path when a new image was picked; updateEvent patches the keys it gets.
-    const patch = coverUri ? { ...input, cover_path: await uploadEventCover(userId, coverUri) } : input;
+    const coverPath = coverUri ? await uploadEventCover(userId, coverUri) : event.cover_path;
+    const patch: Parameters<typeof updateEvent>[1] = coverUri ? { ...input, cover_path: coverPath } : { ...input };
+    // The cover's point, tied to the photo it was set on; only sent when it changed.
+    if (coverUri || !sameFocus(focus, savedFocus)) patch.cover_focus = focus && coverPath ? { path: coverPath, ...focus } : null;
     await updateEvent(event.id, patch);
     await saveTrack(event.id, values, event.track_path);
     router.replace(`/events/${event.id}` as Href);
@@ -86,7 +91,7 @@ export default function EditEventScreen() {
   return (
     <Screen maxWidth={640}>
       <Title>{t('events.form.editTitle')}</Title>
-      <EventForm initial={toEventFormValues(event, whatsappUrl)} initialCoverUrl={coverUrl(event.cover_path)} onSubmit={onSubmit} />
+      <EventForm initial={toEventFormValues(event, whatsappUrl)} initialCoverUrl={coverUrl(event.cover_path)} initialFocus={savedFocus} onSubmit={onSubmit} />
       {errorKey ? <Notice tone="error">{t(errorKey)}</Notice> : null}
       <Button label={t('events.form.delete')} variant="danger" loading={deleting} onPress={onDelete} />
     </Screen>

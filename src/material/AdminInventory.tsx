@@ -7,11 +7,12 @@ import { colors, radius, space } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
 import { CARD_GAP, gridColumns, rowsOf } from '@/ui/cardGrid';
 import { confirm } from '@/ui/confirm';
-import { Body, Notice } from '@/ui/Text';
+import { Body, Notice, Title } from '@/ui/Text';
 import { Toggle } from '@/ui/Toggle';
 
 import { AdminItemCard } from './AdminItemCard';
 import { archiveItem, countItemReservations, createItem, deleteItemForever, GearError, updateItem } from './api';
+import { groupByCategory } from './group';
 import { ItemForm } from './ItemForm';
 import { groupByItem, ItemHolders } from './ItemHolders';
 import type { GearItem, GearItemInput, GearReservation } from './types';
@@ -117,6 +118,62 @@ export function AdminInventory({ items, reservations, today, userId, onItemsChan
       <ItemForm key={item?.id ?? 'new'} userId={userId} item={item} onSubmit={save} onCancel={() => setEditing(null)} />
     ) : null;
 
+  const renderRows = (cards: GearItem[]) =>
+    rowsOf(cards, columns).map((row) => {
+      const openHere = row.find((item) => item.id === editingItem?.id) ?? null;
+      return (
+        <Fragment key={row[0].id}>
+          <View style={styles.row}>
+            {row.map((item) => (
+              <View key={item.id} style={[styles.cell, { width: `${100 / columns}%` }]}>
+                <AdminItemCard
+                  item={item}
+                  home={home(item)}
+                  open={openHere?.id === item.id}
+                  onEdit={() => setEditing(openHere?.id === item.id ? null : item.id)}
+                  onShowReservations={() => onShowReservations(item.id)}
+                />
+              </View>
+            ))}
+          </View>
+          {/* The panel opens under the item's row: the small cards have no room for it. */}
+          {openHere ? (
+            <View style={styles.panel} testID={`item-panel-${openHere.id}`}>
+              {form(openHere)}
+              {reservations ? (
+                <ItemHolders
+                  itemId={openHere.id}
+                  totalQty={openHere.total_qty}
+                  reservations={byItem.get(openHere.id) ?? []}
+                  today={today}
+                />
+              ) : null}
+              <View style={styles.actions}>
+                <Button
+                  label={t(openHere.archived ? 'material.admin.unarchive' : 'material.admin.archive')}
+                  accessibilityLabel={t(openHere.archived ? 'material.admin.unarchiveLabel' : 'material.admin.archiveLabel', {
+                    name: openHere.name,
+                  })}
+                  variant="ghost"
+                  onPress={() => toggleArchived(openHere)}
+                  loading={busy}
+                />
+                {openHere.archived ? (
+                  <Button
+                    label={t('material.admin.deleteForever')}
+                    accessibilityLabel={t('material.admin.deleteForeverLabel', { name: openHere.name })}
+                    variant="danger"
+                    onPress={() => deleteForever(openHere)}
+                    disabled={busy}
+                  />
+                ) : null}
+              </View>
+            </View>
+          ) : null}
+        </Fragment>
+      );
+    });
+
   return (
     <View style={styles.root}>
       <View style={styles.bar}>
@@ -130,60 +187,15 @@ export function AdminInventory({ items, reservations, today, userId, onItemsChan
       {shown.length === 0 ? <Body>{t('material.admin.noItems')}</Body> : null}
 
       <View style={styles.grid}>
-        {rowsOf(shown, columns).map((row) => {
-          const openHere = row.find((item) => item.id === editingItem?.id) ?? null;
-          return (
-            <Fragment key={row[0].id}>
-              <View style={styles.row}>
-                {row.map((item) => (
-                  <View key={item.id} style={[styles.cell, { width: `${100 / columns}%` }]}>
-                    <AdminItemCard
-                      item={item}
-                      home={home(item)}
-                      open={openHere?.id === item.id}
-                      onEdit={() => setEditing(openHere?.id === item.id ? null : item.id)}
-                      onShowReservations={() => onShowReservations(item.id)}
-                    />
-                  </View>
-                ))}
-              </View>
-              {/* The panel opens under the item's row: the small cards have no room for it. */}
-              {openHere ? (
-                <View style={styles.panel} testID={`item-panel-${openHere.id}`}>
-                  {form(openHere)}
-                  {reservations ? (
-                    <ItemHolders
-                      itemId={openHere.id}
-                      totalQty={openHere.total_qty}
-                      reservations={byItem.get(openHere.id) ?? []}
-                      today={today}
-                    />
-                  ) : null}
-                  <View style={styles.actions}>
-                    <Button
-                      label={t(openHere.archived ? 'material.admin.unarchive' : 'material.admin.archive')}
-                      accessibilityLabel={t(openHere.archived ? 'material.admin.unarchiveLabel' : 'material.admin.archiveLabel', {
-                        name: openHere.name,
-                      })}
-                      variant="ghost"
-                      onPress={() => toggleArchived(openHere)}
-                      loading={busy}
-                    />
-                    {openHere.archived ? (
-                      <Button
-                        label={t('material.admin.deleteForever')}
-                        accessibilityLabel={t('material.admin.deleteForeverLabel', { name: openHere.name })}
-                        variant="danger"
-                        onPress={() => deleteForever(openHere)}
-                        disabled={busy}
-                      />
-                    ) : null}
-                  </View>
-                </View>
-              ) : null}
-            </Fragment>
-          );
-        })}
+        {/* One section per category, in the club's order (as on /material). */}
+        {groupByCategory(shown).map((g) => (
+          <View key={g.category} style={styles.section}>
+            <Title aria-level={2} style={styles.sectionTitle}>
+              {t(`material.categories.${g.category}`)}
+            </Title>
+            {renderRows(g.items)}
+          </View>
+        ))}
       </View>
     </View>
   );
@@ -193,7 +205,9 @@ const styles = StyleSheet.create({
   root: { gap: space.md },
   bar: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: space.sm },
   toggle: { minWidth: 200 },
-  grid: { gap: CARD_GAP },
+  grid: { gap: space.lg },
+  section: { gap: CARD_GAP },
+  sectionTitle: { fontSize: 20 },
   row: { flexDirection: 'row', marginHorizontal: -CARD_GAP / 2 },
   cell: { paddingHorizontal: CARD_GAP / 2 },
   panel: {

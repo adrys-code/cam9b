@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
 
 import { coverUrl, listPast, listUpcoming } from '@/events/api';
+import { focusFor } from '@/events/coverFocus';
 import { shortDate } from '@/events/dates';
 import { MonthGroups } from '@/events/MonthGroups';
 import { isOuting } from '@/events/types';
@@ -16,7 +17,7 @@ import { PageHeader } from '@/ui/PageTop';
 import { MonoLabel } from '@/ui/MonoLabel';
 import { PhotoCard } from '@/ui/PhotoCard';
 import { Page } from '@/ui/Screen';
-import { Cell, Grid, SectionContainer } from '@/ui/Section';
+import { Grid, PhotoCardCell, SectionContainer } from '@/ui/Section';
 
 // The API functions already respect RLS: members-only meetings come back only for members.
 const fetchUpcoming = () => listUpcoming(50);
@@ -60,15 +61,16 @@ export default function EventsScreen() {
             {done.map((e) => {
               const report = reportOf.get(e.id);
               return (
-                <Cell key={e.id} basis={320} style={{ maxWidth: 560 }}>
+                <PhotoCardCell key={e.id}>
                   <PhotoCard
                     href={report ? `/sortides/${e.id}` : `/events/${e.id}`}
                     title={e.title}
                     image={report?.cover ?? coverUrl(e.cover_path)}
+                    focus={report ? report.coverFocus : focusFor(e.cover_focus, e.cover_path)}
                     badge={shortDate(e.starts_at, lang, nowYear)}
                     eyebrow={t(`events.types.${e.type}`)}
                   />
-                </Cell>
+                </PhotoCardCell>
               );
             })}
           </Grid>

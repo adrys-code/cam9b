@@ -5,6 +5,7 @@ import SortidesScreen from '@/app/sortides/index';
 import ReportScreen from '@/app/sortides/[id]';
 import { useAuth } from '@/auth/AuthProvider';
 import { initI18n } from '@/i18n';
+import { listPastOutings } from '@/events/api';
 import { getReport, listAttendees, listReports } from '@/sortides/api';
 import { ReportForm } from '@/sortides/ReportForm';
 
@@ -18,6 +19,7 @@ jest.mock('@/sortides/api', () => ({
   listAttendees: jest.fn(),
   saveReport: jest.fn(),
 }));
+jest.mock('@/events/api', () => ({ ...jest.requireActual('@/events/api'), listPastOutings: jest.fn() }));
 jest.mock('@/sortides/photos', () => ({
   ...jest.requireActual('@/sortides/photos'),
   pickPhotos: jest.fn().mockResolvedValue([]),
@@ -69,6 +71,7 @@ beforeAll(() => initI18n('ca'));
 beforeEach(() => {
   jest.clearAllMocks();
   mockedUseAuth.mockReturnValue({ role: 'anon', session: null, profile: null, loading: false });
+  (listPastOutings as jest.Mock).mockResolvedValue([]);
 });
 
 describe('/sortides', () => {
@@ -100,11 +103,40 @@ describe('/sortides', () => {
     ]);
     await render(<SortidesScreen />);
     await screen.findByText('CAM Pedraforca');
-    expect(screen.getByText('6')).toBeTruthy(); // photos
+    expect(screen.queryByText('Fotos')).toBeNull();
     expect(screen.queryByText(/Quilòmetres|Desnivell/)).toBeNull();
     await fireEvent.press(screen.getByRole('radio', { name: 'Escalada' }));
     expect(screen.queryByText('CAM Vallibierna–Russell')).toBeNull();
     expect(screen.getByText('CAM Pedraforca')).toBeTruthy();
+  });
+});
+
+describe('/sortides by year', () => {
+  const summary = (id: string, title: string, startsAt: string) => ({ eventId: id, title, startsAt, cover: null, coverFocus: null, type: 'official_outing', discipline: 'hiking', photoCount: 1, excerpt: '' });
+  const past = (id: string, title: string, startsAt: string) => ({ id, title, starts_at: startsAt, type: 'official_outing', discipline: 'hiking', cover_path: null, cover_focus: null });
+
+  beforeEach(() => {
+    (listReports as jest.Mock).mockResolvedValue([summary('a', 'CAM Vallibierna', '2026-12-12T07:00:00Z'), summary('b', 'CAM Pedraforca', '2026-11-07T07:00:00Z')]);
+    (listPastOutings as jest.Mock).mockResolvedValue([
+      past('a', 'CAM Vallibierna', '2026-12-12T07:00:00Z'),
+      past('b', 'CAM Pedraforca', '2026-11-07T07:00:00Z'),
+      past('c', 'CAM Montseny', '2025-10-04T07:00:00Z'),
+    ]);
+  });
+
+  it('counts and lists every past outing, also those still without a crònica', async () => {
+    await render(<SortidesScreen />);
+    expect(await screen.findByText('CAM Montseny')).toBeTruthy();
+    expect(screen.getByText('3')).toBeTruthy();
+  });
+
+  it('groups the outings under one heading per year, newest first, with the first year in the totals', async () => {
+    await render(<SortidesScreen />);
+    await screen.findByText('CAM Montseny');
+    const years = screen.getAllByRole('header').map((h) => h.props.accessibilityLabel ?? h.props.children).filter((x) => /^\d{4}/.test(String(x)));
+    expect(years).toEqual(['2026 · 2 sortides', '2025 · 1 sortida']);
+    expect(screen.getByText('Des de')).toBeTruthy();
+    expect(screen.getAllByText('2025')).toHaveLength(2); // the heading and the total
   });
 });
 

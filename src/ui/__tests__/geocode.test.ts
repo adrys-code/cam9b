@@ -21,7 +21,7 @@ describe('searchPlaces (Nominatim)', () => {
     expect(Object.fromEntries(u.searchParams)).toEqual({
       format: 'jsonv2',
       q: 'Masia Guineueta',
-      countrycodes: 'es',
+      countrycodes: 'es,ad,fr,pt,it,ch', // Andorra and the Pyrenees' French side too
       'accept-language': 'ca',
       limit: '5',
     });

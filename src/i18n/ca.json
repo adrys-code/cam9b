@@ -231,7 +231,7 @@
     "aboutText2": "Caminem, correm i escalem junts. Compartim cotxes i coneixement, i ens cuidem a la muntanya: ningú es queda enrere i tothom torna a casa.",
     "upcomingLabel": "(02) Calendari",
     "upcomingTitle": "Properes",
-    "upcomingTitleAccent": "sortides",
+    "upcomingTitleAccent": "activitats",
     "joinTitle": "Vine a una sortida.",
     "joinText": "Vine a una reunió informativa a la Masia de la Guineueta: ens coneixerem, coneixeràs la gent del club i t'explicarem com funcionem.",
     "joinTitleAccent": "Queda't al club.",
@@ -276,6 +276,14 @@
     ]
   },
   "events": {
+    "focus": {
+      "title": "Enquadre de la portada",
+      "hint": "Toca o arrossega el punt sobre el que és important (les cares, el cim): les retallades de la capçalera i de les targetes el mantindran a la vista.",
+      "picker": "Punt important de la foto",
+      "previewHero": "Capçalera",
+      "previewCard": "Targeta",
+      "reset": "Torna al centre"
+    },
     "errors": {
       "notAllowed": "No pots apuntar-te a aquest esdeveniment.",
       "closed": "Les inscripcions estan tancades.",
@@ -301,6 +309,10 @@
     },
     "calendar": {
       "title": "Calendari",
+      "outingsTitle": "Sortides",
+      "outingsTitleAccent": "que hem fet",
+      "eventsTitle": "Esdeveniments",
+      "eventsTitleAccent": "que hem fet",
       "create": "+ Crear",
       "filterLabel": "Tipus",
       "viewLabel": "Vista",
@@ -625,8 +637,10 @@
     "label": "(Arxiu)",
     "totals": {
       "outings": "Sortides",
-      "photos": "Fotos"
+      "since": "Des de"
     },
+    "yearCount_one": "{{count}} sortida",
+    "yearCount_other": "{{count}} sortides",
     "activity": "Activitat",
     "allActivities": "Totes",
     "latest": "L'última",
@@ -807,6 +821,10 @@
       "confirm": "Confirmar reserva"
     },
     "reserved": "Reserva feta! La trobaràs a «Les meves reserves».",
+    "sections": {
+      "label": "Seccions del material",
+      "reserve": "Reservar material"
+    },
     "mine": {
       "title": "Les meves reserves",
       "empty": "Encara no tens cap reserva.",
@@ -826,7 +844,8 @@
       "incidentHint": "Explica si s'ha fet malbé o falta alguna cosa.",
       "confirmReturn": "Confirmar retorn",
       "incidentSaved": "Incidència: {{text}}"
-    }
+    },
+    "selectedLabel": "Data seleccionada"
   },
   "place": {
     "pin": "Marcar al mapa",
@@ -878,6 +897,7 @@
       "Sortida al Pirineu",
       "Sortida a la neu",
       "Sortida amb raquetes"
-    ]
+    ],
+    "titleAccent": "gent de muntanya de Nou Barris"
   }
 }

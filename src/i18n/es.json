@@ -231,7 +231,7 @@
     "aboutText2": "Caminamos, corremos y escalamos juntos. Compartimos coches y conocimientos, y nos cuidamos en la montaña: nadie se queda atrás y todo el mundo vuelve a casa.",
     "upcomingLabel": "(02) Calendario",
     "upcomingTitle": "Próximas",
-    "upcomingTitleAccent": "salidas",
+    "upcomingTitleAccent": "actividades",
     "joinTitle": "Ven a una salida.",
     "joinText": "Ven a una reunión informativa en la Masia de la Guineueta: nos conoceremos, conocerás a la gente del club y te explicaremos cómo funcionamos.",
     "joinTitleAccent": "Quédate en el club.",
@@ -276,6 +276,14 @@
     ]
   },
   "events": {
+    "focus": {
+      "title": "Encuadre de la portada",
+      "hint": "Toca o arrastra el punto sobre lo importante (las caras, la cima): los recortes de la cabecera y de las tarjetas lo mantendrán a la vista.",
+      "picker": "Punto importante de la foto",
+      "previewHero": "Cabecera",
+      "previewCard": "Tarjeta",
+      "reset": "Volver al centro"
+    },
     "errors": {
       "notAllowed": "No puedes apuntarte a este evento.",
       "closed": "Las inscripciones están cerradas.",
@@ -301,6 +309,10 @@
     },
     "calendar": {
       "title": "Calendario",
+      "outingsTitle": "Salidas",
+      "outingsTitleAccent": "que hemos hecho",
+      "eventsTitle": "Eventos",
+      "eventsTitleAccent": "que hemos hecho",
       "create": "+ Crear",
       "filterLabel": "Tipo",
       "viewLabel": "Vista",
@@ -625,8 +637,10 @@
     "label": "(Archivo)",
     "totals": {
       "outings": "Salidas",
-      "photos": "Fotos"
+      "since": "Desde"
     },
+    "yearCount_one": "{{count}} salida",
+    "yearCount_other": "{{count}} salidas",
     "activity": "Actividad",
     "allActivities": "Todas",
     "latest": "La última",
@@ -807,6 +821,10 @@
       "confirm": "Confirmar reserva"
     },
     "reserved": "¡Reserva hecha! La encontrarás en «Mis reservas».",
+    "sections": {
+      "label": "Secciones del material",
+      "reserve": "Reservar material"
+    },
     "mine": {
       "title": "Mis reservas",
       "empty": "Todavía no tienes ninguna reserva.",
@@ -826,7 +844,8 @@
       "incidentHint": "Explica si se ha estropeado o falta algo.",
       "confirmReturn": "Confirmar devolución",
       "incidentSaved": "Incidencia: {{text}}"
-    }
+    },
+    "selectedLabel": "Fecha seleccionada"
   },
   "place": {
     "pin": "Marcar en el mapa",
@@ -878,6 +897,7 @@
       "Salida al Pirineo",
       "Salida en la nieve",
       "Salida con raquetas"
-    ]
+    ],
+    "titleAccent": "gente de montaña de Nou Barris"
   }
 }

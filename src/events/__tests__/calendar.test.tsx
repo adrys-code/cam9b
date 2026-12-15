@@ -6,6 +6,7 @@ import { useAuth } from '@/auth/AuthProvider';
 import { listEvents, listPast, listUpcoming } from '@/events/api';
 import type { EventRow } from '@/events/types';
 import { initI18n } from '@/i18n';
+import { listReports } from '@/sortides/api';
 
 jest.mock('@/auth/AuthProvider', () => ({ useAuth: jest.fn() }));
 jest.mock('@/events/api', () => ({
@@ -14,6 +15,7 @@ jest.mock('@/events/api', () => ({
   listEvents: jest.fn(),
   coverUrl: (p: string | null) => p,
 }));
+jest.mock('@/sortides/api', () => ({ listReports: jest.fn() }));
 jest.mock('expo-router', () => ({
   Link: ({ children }: { children: React.ReactNode }) => {
     const { Text } = require('react-native');
@@ -62,6 +64,7 @@ beforeEach(() => {
   mockedUseAuth.mockReturnValue({ role: 'anon' });
   mockedListEvents.mockResolvedValue([]);
   mockedPast.mockResolvedValue([]);
+  (listReports as jest.Mock).mockResolvedValue([]);
 });
 
 describe('calendar page', () => {
@@ -190,4 +193,58 @@ it('on the month view counts the types shown in that month, past events included
 it('is titled Calendari, not Esdeveniments', async () => {
   await render(<CalendarScreen />);
   expect(screen.getByRole('header', { name: 'Calendari sortides, trobades i reunions' })).toBeTruthy();
+});
+
+describe('calendar archive sections', () => {
+  const report = (id: string, title: string, startsAt: string) => ({ eventId: id, title, startsAt, type: 'official_outing', discipline: null, cover: null });
+
+  it('shows the three newest outings with a crònica under «Sortides»', async () => {
+    mockedUpcoming.mockResolvedValue([]);
+    (listReports as jest.Mock).mockImplementation(({ kind } = {}) =>
+      Promise.resolve(
+        kind === 'events'
+          ? []
+          : [report('r1', 'Aneto', '2026-08-01T07:00:00Z'), report('r2', 'Vallibierna', '2026-09-01T07:00:00Z'), report('r3', 'Monte Perdido', '2026-10-01T07:00:00Z'), report('r4', 'Montseny', '2026-06-01T07:00:00Z')],
+      ),
+    );
+    await render(<CalendarScreen />);
+    expect(await screen.findByRole('header', { name: 'Sortides que hem fet' })).toBeTruthy();
+    expect(screen.getByText('Monte Perdido')).toBeTruthy();
+    expect(screen.getByText('Vallibierna')).toBeTruthy();
+    expect(screen.getByText('Aneto')).toBeTruthy();
+    expect(screen.queryByText('Montseny')).toBeNull();
+    expect(screen.getByText("Veure l'arxiu →")).toBeTruthy();
+  });
+
+  it('shows past club events (not outings) under «Esdeveniments»', async () => {
+    mockedUpcoming.mockResolvedValue([]);
+    mockedPast.mockResolvedValue([
+      event({ id: 'p1', title: 'Festa de Nadal', type: 'event', starts_at: '2025-12-20T18:00:00Z' }),
+      event({ id: 'p2', title: 'Sortida passada', type: 'official_outing', starts_at: '2025-11-20T07:00:00Z' }),
+    ]);
+    await render(<CalendarScreen />);
+    expect(await screen.findByRole('header', { name: 'Esdeveniments que hem fet' })).toBeTruthy();
+    expect(await screen.findByText('Festa de Nadal')).toBeTruthy();
+    expect(screen.queryByText('Sortida passada')).toBeNull();
+    expect(screen.getByText('Esdeveniments passats →')).toBeTruthy();
+  });
+
+  it('leaves the archive out of the list view, which already ends with «Anteriors»', async () => {
+    mockedUpcoming.mockResolvedValue([]);
+    mockedPast.mockResolvedValue([event({ id: 'p1', title: 'Festa de Nadal', type: 'event', starts_at: '2025-12-20T18:00:00Z' })]);
+    await render(<CalendarScreen />);
+    await screen.findByRole('header', { name: 'Esdeveniments que hem fet' });
+    await fireEvent.press(screen.getByRole('radio', { name: 'Llista' }));
+    expect(await screen.findByText('Anteriors')).toBeTruthy();
+    expect(screen.getAllByText('Festa de Nadal')).toHaveLength(1);
+    expect(screen.queryByRole('header', { name: 'Esdeveniments que hem fet' })).toBeNull();
+  });
+
+  it('no longer ends with the dark archive band', async () => {
+    mockedUpcoming.mockResolvedValue([]);
+    (listReports as jest.Mock).mockResolvedValue([report('r1', 'Aneto', '2026-08-01T07:00:00Z')]);
+    await render(<CalendarScreen />);
+    await screen.findByRole('header', { name: 'Sortides que hem fet' });
+    expect(screen.queryByRole('header', { name: 'Les sortides que hem fet' })).toBeNull();
+  });
 });

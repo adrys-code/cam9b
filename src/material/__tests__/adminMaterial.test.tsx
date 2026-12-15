@@ -173,6 +173,21 @@ describe('/admin/material inventory', () => {
     expect(within(archived).getByText('Arxivat')).toBeTruthy();
   });
 
+  it('groups the cards under one heading per category, in the club order', async () => {
+    (listItems as jest.Mock).mockResolvedValue([
+      { ...rope, id: 'i5', name: 'Samarreta M', category: 'tshirts' },
+      { ...rope, id: 'i6', name: 'Arnès', category: 'climbing' },
+      { ...rope, id: 'i7', name: 'Grampons', category: 'snow' },
+    ]);
+    await render(<AdminMaterialScreen />);
+    await screen.findByTestId('admin-item-card-i6');
+    const sections = screen
+      .getAllByRole('header')
+      .map((h) => [h.props.children].flat().join(''))
+      .filter((h) => ['Escalada', 'Neu', 'Samarretes'].includes(h));
+    expect(sections).toEqual(['Escalada', 'Neu', 'Samarretes']);
+  });
+
   it('creates an item with the values entered', async () => {
     await render(<AdminMaterialScreen />);
     await screen.findByRole('button', { name: 'Editar Corda 60 m' });

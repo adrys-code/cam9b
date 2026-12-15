@@ -10,6 +10,8 @@ import { Button } from "@/ui/Button";
 import { Notice } from "@/ui/Text";
 import { TextField } from "@/ui/TextField";
 import { ReportError, type ReportInput } from "./api";
+import type { FocusPoint } from "@/events/coverFocus";
+import { FocusPicker } from "@/ui/FocusPicker";
 import { compressAndUpload, MAX_PHOTOS, photoUrl, pickPhotos } from "./photos";
 
 const optionalUrl = z
@@ -56,6 +58,14 @@ export function ReportForm({ userId, initial, candidates, onSubmit }: Props) {
       },
     });
   const photos = useWatch({ control, name: "photos" });
+  // The first photo heads the crònica page: its important point, tied to that photo, so removing
+  // or reordering photos starts the new first one from the centre.
+  const [focus, setFocus] = useState<{ path: string; point: FocusPoint | null }>({
+    path: initial.photos[0] ?? "",
+    point: initial.coverFocus ?? null,
+  });
+  const coverPhoto = photos[0] ?? null;
+  const coverPoint = coverPhoto && focus.path === coverPhoto ? focus.point : null;
   const attendeeIds = useWatch({ control, name: "attendeeIds" });
   const full = photos.length >= MAX_PHOTOS;
 
@@ -107,6 +117,7 @@ export function ReportForm({ userId, initial, candidates, onSubmit }: Props) {
         photos: v.photos,
         attendeeIds: v.attendeeIds,
         guests: v.guests,
+        coverFocus: v.photos[0] && focus.path === v.photos[0] ? focus.point : null,
       });
     } catch (e) {
       setError(e instanceof ReportError ? e.key : "common.error");
@@ -206,6 +217,13 @@ export function ReportForm({ userId, initial, candidates, onSubmit }: Props) {
           loading={uploading}
         />
         {full ? <Notice>{t("sortides.maxPhotos")}</Notice> : null}
+        {coverPhoto ? (
+          <FocusPicker
+            uri={photoUrl(coverPhoto)}
+            value={coverPoint}
+            onChange={(point) => setFocus({ path: coverPhoto, point })}
+          />
+        ) : null}
       </Card>
       <Card title={t("sortides.attendees")}>
         <Notice>

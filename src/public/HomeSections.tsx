@@ -107,9 +107,10 @@ export function CalendarPreview() {
   const { t } = useTranslation();
   const { data: events } = useLoader(fetchNextEvents);
   return (
-    // An ink rule across the page: the about section above shares its paper background.
-    <SectionContainer id="calendari" testID="calendar-preview" padded="section" style={styles.ruleTop}>
-      <View style={[styles.headRow, { marginBottom: 40 }]}>
+    // The about section above shares its paper background: an ink rule over the content column
+    // separates them, as «On som» does further down.
+    <SectionContainer id="calendari" testID="calendar-preview" padded="section">
+      <View testID="calendar-preview-rule" style={[styles.sectionRule, styles.headRow, { marginBottom: 40 }]}>
         <Headline line1={t('public.upcomingTitle')} line2={t('public.upcomingTitleAccent')} />
         <Link href="/calendari" style={monoLink}>{`${t('public.seeCalendar')} →`}</Link>
       </View>
@@ -222,7 +223,7 @@ const styles = StyleSheet.create({
   fill: { position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' },
   p: { fontFamily: fonts.body, fontSize: 18, lineHeight: 29, color: colors.ink },
   listTop: { borderTopWidth: 2, borderTopColor: colors.ink },
-  ruleTop: { borderTopWidth: 1, borderTopColor: colors.ink },
+  sectionRule: { borderTopWidth: 2, borderTopColor: colors.ink, paddingTop: 32 },
   empty: { borderBottomWidth: 1, borderBottomColor: colors.ink, paddingVertical: 56 },
   emptyText: { fontFamily: fonts.serifItalic, fontSize: 36, lineHeight: 42, color: colors.ink },
   bottomLinks: { flexDirection: 'row', justifyContent: 'space-between', flexWrap: 'wrap', gap: 16, marginTop: 20 },

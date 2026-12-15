@@ -1,7 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Image, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { hasRole, useAuth } from '@/auth/AuthProvider';
 import { dayParts } from '@/events/dates';
@@ -10,12 +10,14 @@ import { placeOfRow } from '@/events/places';
 import { outingStats, placeOf, splitTitle } from '@/events/presentation';
 import { hasTrackSection, TrackSection } from '@/events/TrackSection';
 import { isOuting } from '@/events/types';
+import { focusFor } from '@/events/coverFocus';
 import { useLoader } from '@/lib/useLoader';
 import { useViewportWidth } from '@/public/useWide';
 import { getReport, listAttendees, listReports, type Attendee } from '@/sortides/api';
 import { photoUrl } from '@/sortides/photos';
 import { ReportCard } from '@/sortides/ReportCard';
 import { clamp, colors, fonts, radius, space, tracking } from '@/theme/tokens';
+import { PhotoLightbox } from '@/ui/PhotoLightbox';
 import { BackLink } from '@/ui/BackLink';
 import { Button } from '@/ui/Button';
 import { ButtonLink } from '@/ui/ButtonLink';
@@ -26,7 +28,7 @@ import { Headline } from '@/ui/Headline';
 import { MonoLabel } from '@/ui/MonoLabel';
 import { PageHero } from '@/ui/PageTop';
 import { Page } from '@/ui/Screen';
-import { Cell, Grid, SectionContainer } from '@/ui/Section';
+import { Cell, Grid, PhotoCardCell, SectionContainer } from '@/ui/Section';
 import { StatsStrip } from '@/ui/StatsStrip';
 import { Lead } from '@/ui/Text';
 
@@ -103,6 +105,7 @@ export default function ReportScreen() {
     <Page>
       <PageHero
         image={heroImage}
+        focus={focusFor(event.cover_focus, report.photos[0])}
         title={{ line1: titleA, line2: titleB || undefined }}
         top={
           <View style={styles.heroTop}>
@@ -190,19 +193,15 @@ export default function ReportScreen() {
           </View>
           <Grid gap={clamp(16, 2, 24, width)} rowGap={32}>
             {others.map((r) => (
-              <Cell key={r.eventId} basis={300}>
+              <PhotoCardCell key={r.eventId}>
                 <ReportCard report={r} aspect={4 / 3} titleSize={28} />
-              </Cell>
+              </PhotoCardCell>
             ))}
           </Grid>
         </SectionContainer>
       ) : null}
 
-      <Modal visible={enlarged !== null} transparent animationType="fade" onRequestClose={() => setEnlarged(null)}>
-        <Pressable style={styles.backdrop} onPress={() => setEnlarged(null)} accessibilityRole="button" accessibilityLabel={t('sortides.close')}>
-          {enlarged ? <Image source={{ uri: enlarged }} style={styles.big} resizeMode="contain" accessibilityIgnoresInvertColors /> : null}
-        </Pressable>
-      </Modal>
+      <PhotoLightbox uri={enlarged} onClose={() => setEnlarged(null)} />
     </Page>
   );
 }
@@ -217,6 +216,4 @@ const styles = StyleSheet.create({
   p: { fontFamily: fonts.body, fontSize: 17, lineHeight: 27, color: colors.ink },
   dateLine: { fontFamily: fonts.serif, fontSize: 34, lineHeight: 36, color: colors.ink },
   moreHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: 24 },
-  backdrop: { flex: 1, backgroundColor: 'rgba(22,41,31,0.92)', alignItems: 'center', justifyContent: 'center', padding: space.md },
-  big: { width: '100%', height: '100%' },
 });

@@ -8,6 +8,11 @@ export type PlaceResult = { lat: number; lng: number; label: string };
 
 const ENDPOINT = 'https://nominatim.openstreetmap.org/search';
 export const MIN_INTERVAL_MS = 1000;
+/**
+ * Where the club goes: Spain, Andorra, and the neighbours of the Pyrenees and the Alps. Limiting
+ * the search keeps homonyms elsewhere in the world out of the five results.
+ */
+const COUNTRIES = 'es,ad,fr,pt,it,ch';
 
 let last = -Infinity;
 
@@ -26,7 +31,7 @@ export async function searchPlaces(query: string, lang: 'ca' | 'es', clock: Cloc
   const wait = last + MIN_INTERVAL_MS - now();
   if (wait > 0) await (clock.sleep ?? realSleep)(wait);
   last = now();
-  const params = new URLSearchParams({ format: 'jsonv2', q, countrycodes: 'es', 'accept-language': lang, limit: '5' });
+  const params = new URLSearchParams({ format: 'jsonv2', q, countrycodes: COUNTRIES, 'accept-language': lang, limit: '5' });
   const res = await fetch(`${ENDPOINT}?${params}`, { credentials: 'omit' });
   if (!res.ok) throw new Error('geocode failed');
   const rows = (await res.json()) as { lat: string; lon: string; display_name: string }[];
