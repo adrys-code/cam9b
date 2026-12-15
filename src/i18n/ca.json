@@ -239,7 +239,8 @@
     "locationTitleAccent": "Guineueta",
     "archiveLink": "Les sortides que hem fet →",
     "aboutEyebrow": "Qui som",
-    "aboutText": "[Text de presentació del club: història, valors i què fem.]"
+    "aboutText": "[Text de presentació del club: història, valors i què fem.]",
+    "aboutMore": "Més sobre el club"
   },
   "privacy": {
     "title": "Política de privacitat",
@@ -839,5 +840,41 @@
     "pickerEyebrow": "(Marca el lloc al mapa)",
     "mapLabel": "Mapa",
     "viewMap": "Mapa del lloc"
+  },
+  "aboutPage": {
+    "title": "Qui som",
+    "eyebrow": "CAM 9B · Nou Barris",
+    "homeText": "El club té la seu a la Masia de la Guineueta, a Nou Barris. Allà ens trobem per preparar les sortides, compartir el material i fer petar la xerrada.",
+    "doTitle": "Què fem",
+    "do": [
+      {
+        "h": "Sortides",
+        "p": "Senderisme, trail, escalada, alpinisme, esquí i raquetes. Sortides d'un dia i de cap de setmana, per a tots els nivells, i sempre compartint cotxe."
+      },
+      {
+        "h": "Formacions",
+        "p": "Fem formacions d'activitats de muntanya: orientació, raquetes de neu i alpinisme. Aprens amb la gent del club, amb calma i amb seguretat."
+      },
+      {
+        "h": "Material",
+        "p": "El club té material per prestar als socis (cordes, cascs, grampons, piolets i més), que es reserva des de la web."
+      },
+      {
+        "h": "Al barri",
+        "p": "El Rocobloc, les trobades a la Masia i els dinars de germanor: la muntanya també es viu a Nou Barris."
+      }
+    ],
+    "joinTitle": "Com unir-te",
+    "joinText1": "Som un club de gent propera i ens agrada conèixer la gent abans que s'uneixi al grup.",
+    "joinText2": "La millor manera és venir a la primera reunió informativa a la Masia de la Guineueta: ens coneixerem, coneixeràs la gent del club i t'explicarem com funcionem. Després, si et ve de gust, fes-te soci.",
+    "photosTitle": "El club en fotos",
+    "photos": [
+      "Cursa dels Bombers de Barcelona",
+      "Paella a la Masia",
+      "Davant d'un refugi",
+      "Sortida al Pirineu",
+      "Sortida a la neu",
+      "Sortida amb raquetes"
+    ]
   }
 }

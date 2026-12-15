@@ -15,3 +15,13 @@ export const SITE_PHOTOS = {
     '/activities/trailrun.jpg',
   ],
 } as const;
+
+/** The Qui som page: club photos shared by the members (public/fotos-club/). */
+export const ABOUT_PHOTOS = [
+  '/fotos-club/cursa-bombers.jpg',
+  '/fotos-club/paella-masia.jpg',
+  '/fotos-club/refugi.jpg',
+  '/fotos-club/pirineu.jpg',
+  '/fotos-club/neu.jpg',
+  '/fotos-club/raquetes.jpg',
+] as const;

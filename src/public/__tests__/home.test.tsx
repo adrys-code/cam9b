@@ -2,7 +2,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react-native
 import { Linking } from 'react-native';
 
 import HomeScreen from '@/app/(public)/index';
-import { PublicHeader } from '@/public/PublicHeader';
+import { navItems, PublicHeader } from '@/public/PublicHeader';
 import { initI18n } from '@/i18n';
 import { useAuth } from '@/auth/AuthProvider';
 import { listUpcoming } from '@/events/api';
@@ -50,6 +50,22 @@ describe('public home (ca)', () => {
   it('invites people to an information meeting in the join band', async () => {
     await render(<HomeScreen />);
     expect(screen.getByText(/Vine a una reunió informativa/)).toBeTruthy();
+  });
+
+  it('separates the calendar from the about section with a rule', async () => {
+    await render(<HomeScreen />);
+    expect(screen.getByTestId('calendar-preview')).toHaveStyle({ borderTopWidth: 1 });
+  });
+
+  it('links the about section to the Qui som page', async () => {
+    await render(<HomeScreen />);
+    expect(screen.getByText('Més sobre el club →')).toBeTruthy();
+    expect(screen.getAllByTestId('link:/qui-som').length).toBeGreaterThan(0);
+  });
+
+  it('sends the Qui som menu item to its own page', () => {
+    const about = navItems('anon', (k) => k, true).find((i) => i.key === 'about');
+    expect(about).toEqual({ key: 'about', label: 'nav.about', href: '/qui-som' });
   });
 
   it('has a real presentation text instead of the placeholder', async () => {
