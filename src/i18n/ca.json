@@ -823,7 +823,8 @@
       "incidentHint": "Explica si s'ha fet malbé o falta alguna cosa.",
       "confirmReturn": "Confirmar retorn",
       "incidentSaved": "Incidència: {{text}}"
-    }
+    },
+    "selectedLabel": "Data seleccionada"
   },
   "place": {
     "pin": "Marcar al mapa",

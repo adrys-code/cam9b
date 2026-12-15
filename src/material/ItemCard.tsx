@@ -8,7 +8,7 @@ import { smallCardFooterStyle, smallCardStyle } from '@/ui/SmallCard';
 import { Title } from '@/ui/Text';
 
 import { gearPhotoUrl } from './api';
-import { formatDay, formatShortRange } from './dates';
+import { formatDay } from './dates';
 import type { GearItem } from './types';
 
 type Props = {
@@ -29,7 +29,7 @@ type Props = {
 /**
  * One item in the member catalogue, in the small-card language of `MemberCard`: photo on top
  * (rounded by the card), centred name, muted category and notes, a bold "Stock" line over today's
- * chip ("1 de 3") and, once dates are chosen, a "19–21/12 [2 de 3]" row, then a pill "Reservar" at the bottom. The reserve form is drawn by the page
+ * chip ("1 de 3"), a bold "Data seleccionada" line over the chip for the chosen dates ("—" until then), then a pill "Reservar" at the bottom. The reserve form is drawn by the page
  * under the card's row, since a ~165 px card has no room for it.
  */
 export function ItemCard({ item, availableNow, available, range, blockedKey, open, onReserve }: Props) {
@@ -66,17 +66,22 @@ export function ItemCard({ item, availableNow, available, range, blockedKey, ope
         <View style={styles.chips}>
           <Text style={styles.stockTitle}>{t('material.stockLabel')}</Text>
           {availableNow !== undefined ? (
-            <Chip
-              label={t('material.stockChip', { n: availableNow, total: item.total_qty })}
-              accessibilityLabel={t('material.availableNow', { n: availableNow, total: item.total_qty })}
-              kind={availableNow > 0 ? 'success' : 'mustard'}
-            />
+            <View style={styles.chipRow}>
+              <Chip
+                label={t('material.stockChip', { n: availableNow, total: item.total_qty })}
+                accessibilityLabel={t('material.availableNow', { n: availableNow, total: item.total_qty })}
+                kind={availableNow > 0 ? 'success' : 'mustard'}
+              />
+            </View>
           ) : (
-            <Chip label={t('material.total', { n: item.total_qty })} />
+            <View style={styles.chipRow}>
+              <Chip label={t('material.total', { n: item.total_qty })} />
+            </View>
           )}
+          {/* Always there (a neutral "—" until dates are chosen), so picking dates never moves the cards. */}
+          <Text style={styles.stockTitle}>{t('material.selectedLabel')}</Text>
           {available !== undefined && range ? (
-            <View style={styles.stockRow}>
-              <Text style={styles.stockLabel}>{formatShortRange(range.from, range.to)}</Text>
+            <View style={styles.chipRow}>
               <Chip
                 label={t('material.stockChip', { n: available, total: item.total_qty })}
                 accessibilityLabel={t('material.availableForDates', {
@@ -88,7 +93,11 @@ export function ItemCard({ item, availableNow, available, range, blockedKey, ope
                 kind={available > 0 ? 'success' : 'mustard'}
               />
             </View>
-          ) : null}
+          ) : (
+            <View style={styles.chipRow}>
+              <Chip label="—" accessibilityLabel={t('material.needDates')} />
+            </View>
+          )}
         </View>
       </View>
       <View style={smallCardFooterStyle}>
@@ -114,8 +123,6 @@ const styles = StyleSheet.create({
   muted: { fontFamily: fonts.body, fontSize: 13, lineHeight: 18, color: colors.muted, textAlign: 'center' },
   notes: { fontFamily: fonts.body, fontSize: 12, lineHeight: 16, color: colors.muted, textAlign: 'center' },
   chips: { marginTop: space.xs, alignItems: 'center', gap: space.xs },
+  chipRow: { alignSelf: 'stretch', flexDirection: 'row', justifyContent: 'center' },
   stockTitle: { fontFamily: fonts.bodySemiBold, fontSize: 13, lineHeight: 18, color: colors.ink, textAlign: 'center' },
-  // "19–21/12 [2 de 3]": the label stays outside the chip so it fits ~165 px cards.
-  stockRow: { flexDirection: 'row', alignItems: 'center', gap: space.xs + 2 },
-  stockLabel: { fontFamily: fonts.body, fontSize: 12, lineHeight: 16, color: colors.muted },
 });

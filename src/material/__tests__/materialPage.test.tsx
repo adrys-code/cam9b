@@ -180,13 +180,23 @@ it('shows each item as a card: placeholder photo, stock chip and a disabled pill
   expect(screen.getByText('Tria les dates per reservar.')).toBeTruthy();
 });
 
+it('keeps the selected-dates line in place before any dates, so the cards do not move', async () => {
+  auth('member');
+  await render(<MaterialPage />);
+  await screen.findByText('Corda 60 m');
+  expect(screen.getByText('Data seleccionada')).toBeTruthy();
+  expect(screen.getByLabelText('Tria les dates per reservar.')).toHaveTextContent('—');
+});
+
 it('shows availability once both dates are valid', async () => {
   auth('member');
   await render(<MaterialPage />);
   await screen.findByText('Corda 60 m');
   await setDates(SAT, MON);
   expect(await screen.findByLabelText('Del 19/12/2026 al 21/12/2026: 2 de 3 disponibles')).toBeTruthy();
-  expect(screen.getByText('19–21/12')).toBeTruthy();
+  // A bold "Data seleccionada" line under Stock, with the chip for the chosen dates (no date text squeezed in).
+  expect(screen.getByText('Data seleccionada')).toHaveStyle({ fontFamily: fonts.bodySemiBold });
+  expect(screen.queryByText('19–21/12')).toBeNull();
   expect(screen.getByText('2 de 3')).toHaveStyle({ backgroundColor: colors.success });
   expect(mocked.getAvailability).toHaveBeenCalledWith('2026-12-19', '2026-12-21');
   expect(screen.getByRole('button', { name: 'Reservar' })).toBeEnabled();
