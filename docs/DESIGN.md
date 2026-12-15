@@ -365,13 +365,22 @@ Type scale:
   placeholder box first. Google loads once per page in the UI language of the first map. In the
   picker a click drops the pin and the Google pin can also be dragged. Native (`MapView.tsx`):
   renders nothing and `MAP_SUPPORTED` is false. Props: `pin`, `pins`, `line`, `center`, `zoom`,
-  `onPress`, `style`. Tests mock this module (or the Google loader); only `LeafletMapView`
+  `onPress`, `style`, plus `markers` (tappable pins with a `tone` and an accessible `label`),
+  `onMarkerPress(index)` and `maxZoom` (zoom of a lone pin / closest fit). Tests mock this module (or the Google loader); only `LeafletMapView`
   imports `leaflet`.
-- Look: rounded `radius.media` box on the placeholder tint, `overflow: 'hidden'`; aside and
-  track maps add a 1 px ink border. Pins (Google and Leaflet) are mustard dots with an ink ring,
+- Look: rounded `radius.media` box on the placeholder tint, `overflow: 'hidden'`; aside, track and
+  places maps add a 1 px ink border. Pins (Google and Leaflet) are mustard dots with an ink ring
+  (an `upcoming` marker is a paper dot with the same ring),
   routes an ink line; keep the provider attribution visible. Default view: Masia de la Guineueta
-  (41.441, 2.170), zoom 13. Pages scroll past maps (Leaflet scroll-wheel zoom off, Google
+  (41.441, 2.170), zoom 13. Pages scroll past maps (Leaflet scroll-wheel zoom off and, on phones, no one-finger drag on read-only maps; Google
   `gestureHandling: 'cooperative'`); the Google picker (in its modal) is `'greedy'`.
+- `PlacesMap` (`src/sortides/PlacesMap.tsx`, "On hem estat i on anirem" on `/sortides`, under the
+  totals strip): one pin per place outings went (destination pin, else location; outings within
+  250 m merge; grouping in `src/sortides/places.ts`), mustard = done, paper = upcoming only, with a
+  circle-swatch legend ("Fetes" / "Properes"). Tapping a pin opens a `radius.panel` card under the
+  map (not a map popup, so it reads the same at 390 px and with either provider): place name,
+  dates and outing titles linking to the crònica (`/sortides/<id>`) or the outing (`/events/<id>`).
+  Map height `clamp(320, 40vw, 520)`, `gestureHandling: 'cooperative'`. Hidden with no pins.
 - Services, within their policies: Google's keyless embed and Maps links, the Google Maps
   JavaScript API with a referrer-restricted key (optional), OSM tiles, Nominatim (≤ 1 request/s,
   explicit search, UI language, no personal data).

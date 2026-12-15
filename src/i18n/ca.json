@@ -663,6 +663,17 @@
     "moreTitle": "Més sortides",
     "moreTitleAccent": "de la temporada"
   },
+  "placesMap": {
+    "title": "On hem estat",
+    "titleAccent": "i on anirem",
+    "past": "Fetes",
+    "upcoming": "Properes",
+    "upcomingOne": "Propera",
+    "mapLabel_one": "Mapa amb {{count}} lloc de les nostres sortides",
+    "mapLabel_other": "Mapa amb els {{count}} llocs de les nostres sortides",
+    "hint_one": "{{count}} lloc · Toca el punt per veure'n les sortides",
+    "hint_other": "{{count}} llocs · Toca un punt per veure'n les sortides"
+  },
   "esdeveniments": {
     "archiveLink": "Esdeveniments passats →",
     "done": "Ja fet",

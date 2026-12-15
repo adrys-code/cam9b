@@ -663,6 +663,17 @@
     "moreTitle": "Más salidas",
     "moreTitleAccent": "de la temporada"
   },
+  "placesMap": {
+    "title": "Dónde hemos estado",
+    "titleAccent": "y adónde iremos",
+    "past": "Hechas",
+    "upcoming": "Próximas",
+    "upcomingOne": "Próxima",
+    "mapLabel_one": "Mapa con {{count}} lugar de nuestras salidas",
+    "mapLabel_other": "Mapa con los {{count}} lugares de nuestras salidas",
+    "hint_one": "{{count}} lugar · Toca el punto para ver sus salidas",
+    "hint_other": "{{count}} lugares · Toca un punto para ver sus salidas"
+  },
   "esdeveniments": {
     "archiveLink": "Eventos pasados →",
     "done": "Ya hecho",
