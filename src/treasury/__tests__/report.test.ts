@@ -67,3 +67,11 @@ it('follows the language', () => {
   expect(html).toContain('Cuotas de socios');
   initI18n('ca');
 });
+
+it('starts every section after the summary on a new printed page', () => {
+  const html = build();
+  const print = html.slice(html.indexOf('@media print'), html.indexOf('</style>'));
+  expect(print).toMatch(/section \+ section \{[^}]*break-before: page;/);
+  // Summary, by category, monthly cash flow, movements: four sections, three page breaks.
+  expect(html.match(/<section>/g)).toHaveLength(4);
+});
