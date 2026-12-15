@@ -55,6 +55,7 @@ function event(over: Partial<EventRow>): EventRow {
     cover_path: null,
     minutes_path: null,
     minutes_text: null,
+    minutes_updated_at: null,
     ...NO_OUTING_DETAILS,
     ...NO_PLACES,
     created_by: null,
