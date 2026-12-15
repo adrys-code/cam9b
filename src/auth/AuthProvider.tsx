@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { resolveLocale, setLanguage, type Language } from '@/i18n';
 import type { Database } from '@/lib/database.types';
 import { supabase } from '@/lib/supabase';
+import { unregisterPush } from '@/push/registration';
 
 export type Profile = Database['public']['Tables']['profiles']['Row'];
 export type Role = 'anon' | 'user' | 'member' | 'admin';
@@ -90,6 +91,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       role: session ? ((profile?.role as Role | undefined) ?? 'user') : 'anon',
       loading,
       signOut: async () => {
+        // This device stops getting the account's notifications. Before signOut: it needs the session.
+        await unregisterPush().catch(() => undefined);
         await supabase.auth.signOut();
       },
       refreshProfile: () => loadProfile(session?.user.id),

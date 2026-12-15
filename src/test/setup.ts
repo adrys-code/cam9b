@@ -11,3 +11,17 @@ jest.mock('@/sections/api', () => ({
   uploadSectionPhoto: jest.fn().mockResolvedValue('u/new.jpg'),
   sectionPhotoUrl: (p: string) => p,
 }));
+
+// Native notifications module: no native side in Jest. Tests drive these mocks directly.
+jest.mock('expo-notifications', () => ({
+  AndroidImportance: { DEFAULT: 3, HIGH: 4, MAX: 5 },
+  getPermissionsAsync: jest.fn().mockResolvedValue({ status: 'granted' }),
+  requestPermissionsAsync: jest.fn().mockResolvedValue({ status: 'granted' }),
+  setNotificationChannelAsync: jest.fn().mockResolvedValue(null),
+  getDevicePushTokenAsync: jest.fn().mockResolvedValue({ type: 'android', data: 'test-token' }),
+  setNotificationHandler: jest.fn(),
+  addNotificationResponseReceivedListener: jest.fn(() => ({ remove: jest.fn() })),
+  addPushTokenListener: jest.fn(() => ({ remove: jest.fn() })),
+  getLastNotificationResponse: jest.fn(() => null),
+  clearLastNotificationResponse: jest.fn(),
+}));

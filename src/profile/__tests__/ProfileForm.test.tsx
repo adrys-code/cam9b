@@ -18,6 +18,7 @@ const profile = {
   avatar_path: null,
   language: 'ca',
   is_federated: false,
+  push_enabled: true,
   licence_number: null,
   licence_expires_on: null,
   role: 'user',
