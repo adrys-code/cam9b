@@ -26,8 +26,8 @@ it('without anything to show, looks at the club (default centre and zoom), read-
   const map = screen.getByTestId('rn-map');
   expect(map.props.accessibilityLabel).toBe('Mapa');
   expect(map.props.initialRegion).toMatchObject({ latitude: DEFAULT_CENTER.lat, longitude: DEFAULT_CENTER.lng, latitudeDelta: deltaForZoom(13) });
-  // Read-only maps never pan with one finger, so the page keeps scrolling past them.
-  expect(map.props.scrollEnabled).toBe(false);
+  // Every map pans with one finger (owner's call): the page scrolls by swiping outside the map.
+  expect(map.props.scrollEnabled).toBe(true);
   expect(map.props.zoomControlEnabled).toBe(true);
   expect(map.props.onPress).toBeUndefined();
   expect(markers()).toHaveLength(0);

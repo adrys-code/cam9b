@@ -14,7 +14,7 @@ it('shows a pin at the given zoom, named by its title, in a box of the given hei
   await render(<GoogleMapEmbed target={{ pin: { lat: 41.44, lng: 2.17 } }} zoom={16} height={440} title="Com arribar" bordered />);
   const map = screen.getByTestId('rn-map');
   expect(map.props.accessibilityLabel).toBe('Com arribar');
-  expect(map.props.scrollEnabled).toBe(false);
+  expect(map.props.scrollEnabled).toBe(true);
   expect(map.props.initialRegion).toMatchObject({ latitude: 41.44, longitude: 2.17, latitudeDelta: deltaForZoom(16) });
   expect(markers().map((m) => m.props.coordinate)).toEqual([{ latitude: 41.44, longitude: 2.17 }]);
   expect(screen.getByTestId('map-embed')).toHaveStyle({ height: 440, borderWidth: 1 });
