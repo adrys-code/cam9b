@@ -6,6 +6,7 @@ import { createClient } from 'jsr:@supabase/supabase-js@2';
 
 import { send as sendMail } from '../_shared/mailer.ts';
 import { buildMembershipEmail, type MembershipEmailKind } from '../_shared/membershipEmail.ts';
+import { pushToUser } from '../_shared/pushSender.ts';
 
 const SITE_URL = Deno.env.get('SITE_URL') ?? 'http://localhost:8081';
 
@@ -50,9 +51,9 @@ Deno.serve(async (req) => {
       const { data: admins } = await admin.from('profiles').select('id, language').eq('role', 'admin');
       for (const a of admins ?? []) {
         const { data: u } = await admin.auth.admin.getUserById(a.id);
-        if (!u.user?.email) continue;
         const m = buildMembershipEmail('new_request', a.language === 'es' ? 'es' : 'ca', request.full_name, SITE_URL);
-        await send([u.user.email], m);
+        if (u.user?.email) await send([u.user.email], m);
+        await pushToUser(admin, a.id, m.subject, '/admin/requests', 'notify-membership');
       }
       return json({ ok: true });
     }
@@ -60,10 +61,9 @@ Deno.serve(async (req) => {
     if (!callerIsAdmin || request.status !== kind) return json({ error: 'forbidden' }, 403);
     const { data: requester } = await admin.from('profiles').select('language, full_name').eq('id', request.user_id).single();
     const { data: u } = await admin.auth.admin.getUserById(request.user_id);
-    if (u.user?.email) {
-      const m = buildMembershipEmail(kind, requester?.language === 'es' ? 'es' : 'ca', requester?.full_name || request.full_name, SITE_URL);
-      await send([u.user.email], m);
-    }
+    const m = buildMembershipEmail(kind, requester?.language === 'es' ? 'es' : 'ca', requester?.full_name || request.full_name, SITE_URL);
+    if (u.user?.email) await send([u.user.email], m);
+    await pushToUser(admin, request.user_id, m.subject, kind === 'approved' ? '/' : '/membership', 'notify-membership');
     return json({ ok: true });
   } catch (e) {
     console.error('[notify-membership]', e);
