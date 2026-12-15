@@ -81,6 +81,10 @@ describe('treasuryYears', () => {
     expect(treasuryYears(2024, [], 2026)).toEqual([2024, 2025, 2026]);
     expect(treasuryYears(2026, buildEntries([mv('2027-01-02', 'expense', 1)], []), 2026)).toEqual([2026, 2027]);
   });
+
+  it('reaches every fiscal year already initialised, future ones included', () => {
+    expect(treasuryYears(2025, [], 2026, [2026, 2027])).toEqual([2025, 2026, 2027]);
+  });
 });
 
 describe('yearSummary', () => {

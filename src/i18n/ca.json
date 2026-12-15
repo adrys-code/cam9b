@@ -142,7 +142,7 @@
       "amount": "Import (€)",
       "editAmount": "Canvia l'import",
       "saveAmount": "Desa l'import",
-      "openYear": "Obrir {{year}}",
+      "openInTreasury": "Els exercicis nous s'inicialitzen a Tresoreria.",
       "paidOnLabel": "Data de pagament",
       "note": "Nota (opcional)",
       "savePayment": "Desa el pagament",
@@ -948,7 +948,14 @@
     "year": {
       "label": "Exercici",
       "previous": "Exercici anterior ({{year}})",
-      "next": "Exercici següent ({{year}})"
+      "next": "Exercici següent ({{year}})",
+      "init": {
+        "title": "L'exercici {{year}} encara no està inicialitzat",
+        "text": "En inicialitzar-lo fixes la quota de socis del {{year}}, i l'any surt a Socis per marcar qui ha pagat.",
+        "fee": "Quota de socis {{year}} (€)",
+        "button": "Inicialitzar l'exercici {{year}}",
+        "done": "Exercici {{year}} inicialitzat. Ja surt a Socis."
+      }
     },
     "stats": {
       "opening": "Saldo inicial",
@@ -1055,7 +1062,6 @@
     },
     "report": {
       "export": "Exportar PDF",
-      "hint": "S'obre l'informe en una pestanya nova; tria «Desa com a PDF» al diàleg d'impressió.",
       "title": "Tresoreria {{year}}",
       "summary": "Resum",
       "movements": "Moviments",
