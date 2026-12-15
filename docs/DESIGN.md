@@ -346,7 +346,7 @@ Type scale:
   places maps add a 1 px ink border. Pins (Google and Leaflet) are mustard dots with an ink ring
   (an `upcoming` marker is a paper dot with the same ring),
   routes an ink line; keep the provider attribution visible. Default view: Masia de la Guineueta
-  (41.441, 2.170), zoom 13. Pages scroll past maps (Leaflet scroll-wheel zoom off, Google
+  (41.441, 2.170), zoom 13. Pages scroll past maps (Leaflet scroll-wheel zoom off and, on phones, no one-finger drag on read-only maps; Google
   `gestureHandling: 'cooperative'`); the Google picker (in its modal) is `'greedy'`.
 - `PlacesMap` (`src/sortides/PlacesMap.tsx`, "On hem estat i on anirem" on `/sortides`, under the
   totals strip): one pin per place outings went (destination pin, else location; outings within

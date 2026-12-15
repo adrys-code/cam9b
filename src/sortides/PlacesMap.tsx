@@ -100,7 +100,7 @@ function PlaceCard({ place, lang, nowYear }: { place: MapPlace; lang: 'ca' | 'es
       </Text>
       {place.visits.map((v) => (
         <View key={v.eventId} style={styles.visit}>
-          <MonoLabel tone={v.upcoming ? 'mustard' : 'muted'} size={11} style={styles.visitDate}>
+          <MonoLabel tone={v.upcoming ? 'mustard' : 'muted'} size={11}>
             {(v.upcoming ? `${t('placesMap.upcomingOne')} · ` : '') + shortDate(v.startsAt, lang, nowYear)}
           </MonoLabel>
           <Link href={v.href as Href} style={visitLink}>
@@ -119,7 +119,7 @@ const visitLink = {
   lineHeight: 22,
   color: colors.ink,
   textDecorationLine: 'underline',
-  flexShrink: 1,
+  alignSelf: 'flex-start',
 } as const;
 
 const styles = StyleSheet.create({
@@ -131,6 +131,5 @@ const styles = StyleSheet.create({
   mapBox: { backgroundColor: colors.placeholder, borderWidth: 1, borderColor: colors.ink, borderRadius: radius.media, overflow: 'hidden' },
   card: { borderWidth: 1, borderColor: colors.ink, borderRadius: radius.panel, backgroundColor: colors.paperRaised, padding: space.lg, gap: 12, maxWidth: 640 },
   placeName: { fontFamily: fonts.serifItalic, fontSize: 32, lineHeight: 36, color: colors.ink },
-  visit: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 12, rowGap: 2, paddingTop: 10, borderTopWidth: 1, borderTopColor: colors.hairline },
-  visitDate: { minWidth: 120 },
+  visit: { gap: 2, paddingTop: 10, borderTopWidth: 1, borderTopColor: colors.hairline },
 });

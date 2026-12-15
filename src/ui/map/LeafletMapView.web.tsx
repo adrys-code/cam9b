@@ -66,7 +66,9 @@ export function LeafletMapView({
     loadLeaflet().then((L) => {
       const el = box.current;
       if (!alive || !el) return;
-      const m = L.map(el, { scrollWheelZoom: false, attributionControl: true });
+      // Read-only maps on phones: no one-finger drag, so a swipe scrolls the page (pinch still
+      // zooms and pans), as Google's 'cooperative'. The picker keeps dragging.
+      const m = L.map(el, { scrollWheelZoom: false, dragging: !!press.current || !L.Browser.mobile, attributionControl: true });
       m.attributionControl.setPrefix(false);
       L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: ATTRIBUTION }).addTo(m);
       m.on('click', (e: Leaflet.LeafletMouseEvent) => press.current?.({ lat: round(e.latlng.lat), lng: round(e.latlng.lng) }));
@@ -114,7 +116,7 @@ export function LeafletMapView({
     if (pin) {
       L.marker([pin.lat, pin.lng], { icon: pinIcon(L), keyboard: false }).addTo(g);
     }
-    if (points.length > 1) m.fitBounds(L.latLngBounds(points.map((p) => [p.lat, p.lng] as [number, number])), { padding: [24, 24], maxZoom: maxZoom ?? 15 });
+    if (points.length > 1) m.fitBounds(L.latLngBounds(points.map((p) => [p.lat, p.lng] as [number, number])), { padding: markers?.length ? [48, 48] : [24, 24], maxZoom: maxZoom ?? 15 });
     else if (points.length === 1) m.setView([points[0].lat, points[0].lng], maxZoom ?? 14);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, key]);

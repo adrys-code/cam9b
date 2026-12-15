@@ -133,7 +133,8 @@ export function GoogleMapView({
     if (points.length > 1) {
       const bounds = new g.core.LatLngBounds();
       for (const p of points) bounds.extend(p);
-      m.fitBounds(bounds, 24);
+      // Tappable markers keep clear of the edges and the zoom buttons.
+      m.fitBounds(bounds, markers?.length ? 48 : 24);
       // fitBounds has no maxZoom: clamp like Leaflet (15) once it settles.
       const most = maxZoom ?? 15;
       g.core.event.addListenerOnce(m, 'idle', () => {
