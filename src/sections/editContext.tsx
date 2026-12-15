@@ -18,9 +18,12 @@ export type EditState = {
   /** A new value, or an update from the latest one (safe after an await). */
   change: (next: SectionValue | ((v: SectionValue) => SectionValue)) => void;
   close: () => void;
-  /** Editable sections mounted on the current page (the bar only shows when there are some). */
-  mounted: number;
-  register: () => () => void;
+  /**
+   * Whether the page at `path` has editable sections mounted (the bar only shows there). Counted
+   * per path: the Stack keeps earlier screens mounted underneath on web.
+   */
+  hasSections: (path: string) => boolean;
+  register: (path: string) => () => void;
 };
 
 export const noop = () => undefined;
@@ -33,7 +36,7 @@ export const READ_ONLY: EditState = {
   open: noop,
   change: noop,
   close: noop,
-  mounted: 0,
+  hasSections: () => false,
   register: () => noop,
 };
 
@@ -43,7 +46,7 @@ export const useSectionEditing = () => useContext(EditContext);
 /** Tests: an admin in edit mode, with a controllable draft. */
 export function TestEditProvider({ children, editing = true, draft = null, open = noop }: { children: ReactNode; editing?: boolean; draft?: Draft | null; open?: (d: Draft) => void }) {
   const value = useMemo<EditState>(
-    () => ({ ...READ_ONLY, canEdit: true, editing, draft, open, mounted: 1 }),
+    () => ({ ...READ_ONLY, canEdit: true, editing, draft, open, hasSections: () => true }),
     [editing, draft, open],
   );
   return <EditContext.Provider value={value}>{children}</EditContext.Provider>;

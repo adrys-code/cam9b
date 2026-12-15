@@ -22,6 +22,7 @@ jest.mock('@/ui/map/MapView', () => ({
   },
 }));
 jest.mock('expo-router', () => ({
+  usePathname: () => '/',
   Link: ({ href, children }: { href: string; children: React.ReactNode }) => {
     const { Text } = jest.requireActual('react-native');
     return <Text accessibilityRole="link" accessibilityHint={href}>{children}</Text>;

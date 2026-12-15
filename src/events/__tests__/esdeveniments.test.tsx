@@ -19,6 +19,7 @@ jest.mock('@/events/api', () => ({
 }));
 jest.mock('@/sortides/api', () => ({ listReports: jest.fn() }));
 jest.mock('expo-router', () => ({
+  usePathname: () => '/',
   Link: ({ children, href }: { children: React.ReactNode; href: string }) => {
     const { Text, View } = require('react-native');
     return <View testID={`link:${href}`}>{typeof children === 'string' ? <Text>{children}</Text> : children}</View>;

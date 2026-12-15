@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { usePathname } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
@@ -37,7 +38,8 @@ export function EditableSection({ address, last = false, children }: { address: 
   const [opacity] = useState(() => new Animated.Value(1));
   const seen = useRef(row);
 
-  useEffect(() => register(), [register]);
+  const path = usePathname();
+  useEffect(() => register(path), [register, path]);
   useEffect(() => {
     if (seen.current === row) return;
     seen.current = row;

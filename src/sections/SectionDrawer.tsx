@@ -15,6 +15,7 @@ import { MonoLabel } from '@/ui/MonoLabel';
 import { Notice } from '@/ui/Text';
 import { fieldInput, fieldLabel } from '@/ui/TextField';
 import { removeSectionPhotos, resetSection, saveSection, sectionPhotoUrl, uploadSectionPhoto } from './api';
+import { EditBar } from './EditBar';
 import { useSectionEditing } from './editContext';
 import { BACKGROUNDS, drawerInset, FIELDS, LIMITS, MAX_PHOTOS, savePayload, valueOf, type Background, type SectionLang } from './model';
 import { defaultsOf, hasData, sectionNameKey, type SectionAddress } from './registry';
@@ -27,12 +28,13 @@ export function SectionDrawerHost() {
 }
 
 /**
- * The app beside the drawer. From `sections.drawerPushFrom` an open drawer pushes it aside
+ * The app under the admin's edit bar (`EditBar`, once, above every page's site header) and beside
+ * the drawer. From `sections.drawerPushFrom` an open drawer pushes it aside
  * (the page lays out in the width left, see `useViewportWidth`) so the section being edited stays
  * in view, and that section is scrolled back into view after the page reflows. Narrower, the
  * drawer covers the page (full width on phones). Lives in the root layout.
  */
-export function DrawerFrame({ children }: { children: ReactNode }) {
+export function EditingFrame({ children }: { children: ReactNode }) {
   const { draft } = useSectionEditing();
   const { width } = useWindowDimensions();
   const inset = drawerInset(width, draft !== null);
@@ -48,7 +50,12 @@ export function DrawerFrame({ children }: { children: ReactNode }) {
     });
     return () => cancelAnimationFrame(frame);
   }, [inset, address]);
-  return <View style={{ flex: 1, marginRight: inset }}>{children}</View>;
+  return (
+    <View style={{ flex: 1, marginRight: inset }}>
+      <EditBar />
+      {children}
+    </View>
+  );
 }
 
 const SWATCH: Record<Background, string> = { paper: colors.paper, ink: colors.ink, mustard: colors.mustard, photo: colors.ink2 };

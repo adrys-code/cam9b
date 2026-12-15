@@ -4,7 +4,6 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Logo } from '@/public/Logo';
 import { SiteFooter } from '@/public/SiteFooter';
-import { EditBar } from '@/sections/EditBar';
 import { colors, radius, space } from '@/theme/tokens';
 
 /**
@@ -32,14 +31,12 @@ export function Screen({ children, maxWidth = 480, footer = true, card = false }
 }
 
 /**
- * Full-width page: bands (SectionContainer) stacked edge to edge, then the footer. Admins get the
- * "Editar la pàgina" bar above it when the page has editable sections (src/sections); it sits
- * outside the scroll children, so `stickyHeaderIndices` keep counting the page's own bands.
+ * Full-width page: bands (SectionContainer) stacked edge to edge, then the footer. The admins'
+ * "Editar la pàgina" bar is not here: the root layout draws it once, above the site header.
  */
 export function Page({ children, footer = true, stickyHeaderIndices }: { children: ReactNode; footer?: boolean; stickyHeaderIndices?: number[] }) {
   return (
     <View style={styles.safe}>
-      <EditBar />
       <ScrollView style={styles.flex} contentContainerStyle={styles.pageScroll} stickyHeaderIndices={stickyHeaderIndices}>
         {children}
         {footer ? <SiteFooter /> : null}
