@@ -22,7 +22,7 @@ const hovered = (state: object) => !!(state as { hovered?: boolean }).hovered;
 export function ExternalButtonLink({ url, label, variant = 'outline', compact, newTab = true, style }: Props) {
   const v = buttonLooks[variant];
   // On web the <a> opens the link itself (an onPress too would open it twice).
-  const open = Platform.OS === 'web' ? undefined : () => Linking.openURL(url);
+  const open = Platform.OS === 'web' ? undefined : () => void Linking.openURL(url).catch(() => undefined); // e.g. webcal:// with no app for it
   return (
     <Pressable
       accessibilityRole="link"

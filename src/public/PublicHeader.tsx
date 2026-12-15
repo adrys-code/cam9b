@@ -115,9 +115,9 @@ function HeaderAvatar() {
 
 type NavItem = { key: string; label: string; href?: string; anchor?: string };
 
+/** `withAnchors`: the «On som» link jumps to a section of the home page, which only the web can do. */
 export function navItems(role: string, t: (k: string) => string, withAnchors: boolean): NavItem[] {
-  const items: NavItem[] = [];
-  if (withAnchors) items.push({ key: 'about', label: t('nav.about'), href: '/qui-som' });
+  const items: NavItem[] = [{ key: 'about', label: t('nav.about'), href: '/qui-som' }];
   items.push(
     { key: 'calendar', label: t('nav.calendar'), href: '/calendari' },
     { key: 'outings', label: t('nav.outings'), href: '/sortides' },

@@ -16,6 +16,8 @@ import {
 } from '../api';
 import type { Movement } from '../ledger';
 import { listFeeYears, setFeeYear } from '@/membership/fees';
+import { printToFileAsync } from 'expo-print';
+import { shareAsync } from 'expo-sharing';
 
 let mockParams: { s?: string; y?: string } = {};
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
@@ -39,6 +41,23 @@ jest.mock('@/membership/api', () => ({
   listPendingRequests: jest.fn(() => Promise.resolve([])),
 }));
 jest.mock('@/ui/confirm', () => ({ confirm: jest.fn() }));
+jest.mock('expo-print', () => ({ printToFileAsync: jest.fn() }));
+jest.mock('expo-sharing', () => ({ shareAsync: jest.fn() }));
+jest.mock('expo-file-system', () => {
+  class File {
+    uri: string;
+    constructor(...parts: (string | { uri: string })[]) {
+      this.uri = parts.map((p) => (typeof p === 'string' ? p : p.uri)).join('/');
+    }
+    async move(dest: { uri: string }) {
+      await Promise.resolve();
+      mockMoved.push([this.uri, dest.uri]);
+      this.uri = dest.uri;
+    }
+  }
+  return { File, Paths: { cache: { uri: 'file:///cache' } } };
+});
+const mockMoved: [string, string][] = [];
 jest.mock('@/membership/fees', () => ({
   ...jest.requireActual('@/membership/fees'),
   listFeeYears: jest.fn(),
@@ -284,5 +303,33 @@ describe('fiscal years', () => {
     await render(<TreasuryScreen />);
     await screen.findByText('Saldo actual');
     expect(screen.queryByText(/Desa com a PDF/)).toBeNull();
+  });
+});
+
+describe('PDF report on the phone', () => {
+  it('prints the report to an A4 PDF and opens the share sheet to save or send it', async () => {
+    mockMoved.length = 0;
+    (printToFileAsync as jest.Mock).mockResolvedValue({ uri: 'file:///cache/Print/abc.pdf' });
+    (shareAsync as jest.Mock).mockResolvedValue(undefined);
+    await render(<TreasuryScreen />);
+    await screen.findByText('Saldo actual');
+    await fireEvent.press(screen.getByRole('button', { name: 'Exportar PDF' }));
+    await waitFor(() => expect(shareAsync).toHaveBeenCalled());
+    const opts = (printToFileAsync as jest.Mock).mock.calls[0][0];
+    expect(opts).toMatchObject({ width: 595, height: 842 });
+    expect(opts.html).toContain('<title>CAM 9B · Tresoreria 2026</title>');
+    // No "Desa en PDF / Imprimeix" button inside the PDF itself.
+    expect(opts.html).not.toContain('id="print"');
+    expect(mockMoved).toEqual([['file:///cache/Print/abc.pdf', 'file:///cache/cam-9b-tresoreria-2026.pdf']]);
+    expect(shareAsync).toHaveBeenCalledWith('file:///cache/cam-9b-tresoreria-2026.pdf', expect.objectContaining({ mimeType: 'application/pdf', UTI: 'com.adobe.pdf' }));
+  });
+
+  it('says so when the PDF cannot be made', async () => {
+    (printToFileAsync as jest.Mock).mockRejectedValue(new Error('no webview'));
+    await render(<TreasuryScreen />);
+    await screen.findByText('Saldo actual');
+    await fireEvent.press(screen.getByRole('button', { name: 'Exportar PDF' }));
+    expect(await screen.findByText("No s'ha pogut generar el PDF. Torna-ho a provar.")).toBeTruthy();
+    expect(shareAsync).not.toHaveBeenCalled();
   });
 });
