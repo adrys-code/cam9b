@@ -27,6 +27,9 @@ export function SectionDrawerHost() {
   return draft ? <SectionDrawer key={draft.address} address={draft.address} /> : null;
 }
 
+/** Room kept above a section scrolled into view beside the drawer: the edit bar and a sticky header. */
+const SCROLL_MARGIN = 120;
+
 /**
  * The app under the admin's edit bar (`EditBar`, once, above every page's site header) and beside
  * the drawer. From `sections.drawerPushFrom` an open drawer pushes it aside
@@ -41,12 +44,15 @@ export function EditingFrame({ children }: { children: ReactNode }) {
   const address = draft?.address;
   useEffect(() => {
     if (!inset || !address || Platform.OS !== 'web' || typeof document === 'undefined') return;
-    // After the narrower page has laid out: bring the section's top back into view if it left it.
+    // After the narrower page has laid out: bring the section's top back into view if it left it,
+    // clear of a header stuck to the top of the page (the home page's scrolls with its content).
     const frame = requestAnimationFrame(() => {
-      const el = document.querySelector(`[data-testid="section:${address}"]`);
+      const el = document.querySelector<HTMLElement>(`[data-testid="section:${address}"]`);
       if (!el) return;
       const top = el.getBoundingClientRect().top;
-      if (top < 0 || top > window.innerHeight * 0.6) el.scrollIntoView({ block: 'start', behavior: 'smooth' });
+      if (top >= SCROLL_MARGIN && top <= window.innerHeight * 0.6) return;
+      el.style.scrollMarginTop = `${SCROLL_MARGIN}px`;
+      el.scrollIntoView({ block: 'start', behavior: 'smooth' });
     });
     return () => cancelAnimationFrame(frame);
   }, [inset, address]);
