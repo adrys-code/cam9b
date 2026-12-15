@@ -1,6 +1,6 @@
 import type { Role } from '@/auth/AuthProvider';
 
-import { isOuting, type EventType, type ParticipantStatus } from './types';
+import { canHaveReport, isOuting, type EventType, type ParticipantStatus } from './types';
 
 export type EventAction =
   | 'join'
@@ -53,7 +53,7 @@ export function availableActions(input: {
 
   if (organizer) {
     actions.push('manage', 'edit');
-    if (past && isOuting(type)) actions.push('writeReport');
+    if (past && canHaveReport(type)) actions.push('writeReport');
     if (past && type === 'meeting') actions.push('uploadMinutes');
   }
   return actions;

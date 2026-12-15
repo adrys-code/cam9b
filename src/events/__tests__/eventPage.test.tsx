@@ -7,6 +7,7 @@ import * as minutes from '@/events/minutes';
 import { initI18n } from '@/i18n';
 import * as material from '@/material/api';
 import EventPage from '@/app/events/[id]';
+import { router } from 'expo-router';
 
 jest.mock('expo-router', () => {
   const { Text } = jest.requireActual('react-native');
@@ -17,8 +18,10 @@ jest.mock('expo-router', () => {
   };
 });
 
+// The crònica row (outing_reports) the page looks up; null = no crònica.
+let mockReportRow: { event_id: string; wikiloc_url: string | null } | null = null;
 jest.mock('@/lib/supabase', () => {
-  const chain = { select: () => chain, eq: () => chain, maybeSingle: () => Promise.resolve({ data: null, error: null }) };
+  const chain = { select: () => chain, eq: () => chain, maybeSingle: () => Promise.resolve({ data: mockReportRow, error: null }) };
   return { supabase: { from: () => chain } };
 });
 
@@ -118,6 +121,7 @@ function auth(role: 'anon' | 'user' | 'member' | 'admin', userId?: string) {
 beforeAll(() => initI18n('ca'));
 beforeEach(() => {
   jest.clearAllMocks();
+  mockReportRow = null;
   mocked.getEvent.mockResolvedValue(outing);
   mocked.getMyStatus.mockResolvedValue(null);
   mocked.getCounts.mockResolvedValue({ accepted: 3, pending: 1, going: 0 });
@@ -635,5 +639,44 @@ describe('meeting minutes file', () => {
     await fireEvent.press(await screen.findByRole('button', { name: 'Treure' }));
     await waitFor(() => expect(mockedMinutes.removeMinutes).toHaveBeenCalledWith('e1'));
     expect(await screen.findByText('Acta treta')).toBeTruthy();
+  });
+});
+
+describe('«Llegeix la crònica» on the event page', () => {
+  const pastEvent = { ...outing, type: 'event' as const, title: '8è Rocobloc', starts_at: '2026-06-13T14:00:00Z', created_by: 'org' };
+
+  it.each(['anon', 'user', 'member'] as const)('shows %s the crònica of a past club event', async (role) => {
+    auth(role, role === 'anon' ? undefined : 'u1');
+    mocked.getEvent.mockResolvedValue(pastEvent);
+    mockReportRow = { event_id: 'e1', wikiloc_url: null };
+    await render(<EventPage />);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Llegeix la crònica' }));
+    expect(router.push).toHaveBeenCalledWith('/esdeveniments/e1');
+  });
+
+  it('shows anon the crònica of a past outing', async () => {
+    auth('anon');
+    mocked.getEvent.mockResolvedValue({ ...outing, starts_at: '2026-06-13T07:00:00Z' });
+    mockReportRow = { event_id: 'e1', wikiloc_url: null };
+    await render(<EventPage />);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Llegeix la crònica' }));
+    expect(router.push).toHaveBeenCalledWith('/sortides/e1');
+  });
+
+  it('offers the organizer of a past club event to write its crònica', async () => {
+    auth('member', 'org');
+    mocked.getEvent.mockResolvedValue(pastEvent);
+    await render(<EventPage />);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Escriure la crònica' }));
+    expect(router.push).toHaveBeenCalledWith('/esdeveniments/e1/edit');
+  });
+
+  it('never offers a crònica on a meeting', async () => {
+    auth('admin', 'org');
+    mocked.getEvent.mockResolvedValue({ ...pastEvent, type: 'meeting', is_public: false });
+    await render(<EventPage />);
+    await screen.findByText('8è Rocobloc');
+    expect(screen.queryByRole('button', { name: 'Escriure la crònica' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Llegeix la crònica' })).toBeNull();
   });
 });

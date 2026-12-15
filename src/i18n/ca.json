@@ -692,6 +692,7 @@
   },
   "esdeveniments": {
     "archiveLink": "Esdeveniments passats →",
+    "notFound": "No hem trobat la crònica d'aquest esdeveniment.",
     "done": "Ja fet",
     "moreTitle": "Més esdeveniments",
     "moreTitleAccent": "que hem fet",

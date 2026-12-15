@@ -129,6 +129,15 @@ describe('crònica URL by kind', () => {
     await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/sortides/e1/edit'));
   });
 
+  it.each([
+    ['/sortides', EditReportScreen],
+    ['/esdeveniments', EditEventReportScreen],
+  ])('sends the editor of a meeting at %s/<id>/edit to its event page', async (_section, Screen) => {
+    (getEvent as jest.Mock).mockResolvedValue({ ...event, type: 'meeting' });
+    await render(<Screen />);
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/events/e1'));
+  });
+
   it('does not move an editor already in its section', async () => {
     await render(<EditReportScreen />);
     await screen.findByLabelText('Enllaç de Wikiloc');

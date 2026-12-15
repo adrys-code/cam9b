@@ -20,7 +20,7 @@ import { EditableSection, useSectionContent } from '@/sections/EditableSection';
 import { buttonsFor, DataPanel, SectionBand, SectionIntro, SectionPhotos } from '@/sections/parts';
 import { listReports } from '@/sortides/api';
 import { ReportCard, sortNewestFirst } from '@/sortides/ReportCard';
-import { reportHref } from '@/sortides/routes';
+import { eventHref } from '@/sortides/routes';
 import { clamp, colors, fonts, radius } from '@/theme/tokens';
 import { ButtonLink } from '@/ui/ButtonLink';
 import { SegmentedChoice } from '@/ui/Choice';
@@ -165,6 +165,9 @@ export default function CalendarScreen() {
   const lastOutings = showArchive ? sortNewestFirst(outingReports ?? []).slice(0, ARCHIVE_COUNT) : [];
   const lastEvents = showArchive ? (pastEvents ?? []).filter((e) => !isOuting(e.type)).slice(0, ARCHIVE_COUNT) : [];
   const eventReportOf = new Map((eventReports ?? []).map((r) => [r.eventId, r]));
+  // A past event with a crònica opens it, everything else its event page (ids loaded once above).
+  const reportIds = outingReports && eventReports ? new Set([...outingReports, ...eventReports].map((r) => r.eventId)) : undefined;
+  const hrefOf = (e: EventRow) => eventHref(e, reportIds, now?.ms);
   const archivePad = { paddingVertical: clamp(56, 7, 104, width), gap: 32 };
   const archiveHead = { flexDirection: 'row' as const, justifyContent: 'space-between' as const, alignItems: 'flex-end' as const, flexWrap: 'wrap' as const, gap: 24 };
   const gridGap = clamp(16, 2, 24, width);
@@ -202,7 +205,7 @@ export default function CalendarScreen() {
                     </Text>
                   </View>
                   {pastListed.map((e) => (
-                    <EventCard key={e.id} event={e} past />
+                    <EventCard key={e.id} event={e} past href={hrefOf(e)} />
                   ))}
                 </View>
               ) : null}
@@ -292,7 +295,7 @@ export default function CalendarScreen() {
             ) : (
               <View style={styles.rule}>
                 {dayEvents.map((e) => (
-                  <EventCard key={e.id} event={e} past={isPastEvent(e)} />
+                  <EventCard key={e.id} event={e} past={isPastEvent(e)} href={hrefOf(e)} />
                 ))}
               </View>
             )}
@@ -341,7 +344,7 @@ export default function CalendarScreen() {
                     return (
                       <PhotoCardCell key={e.id}>
                         <PhotoCard
-                          href={report ? reportHref(e.id, e.type) : `/events/${e.id}`}
+                          href={hrefOf(e)}
                           title={e.title}
                           image={report?.cover ?? coverUrl(e.cover_path)}
                           focus={report ? report.coverFocus : focusFor(e.cover_focus, e.cover_path)}

@@ -27,7 +27,7 @@ import { MinutesSection } from '@/events/MinutesSection';
 import { OrganizerPanel } from '@/events/OrganizerPanel';
 import { ParticipationPanel } from '@/events/ParticipationPanel';
 import { buildShareMessage, eventUrl, shareEvent } from '@/events/share';
-import { isOuting, type EventCounts, type EventRow, type Participant, type ParticipantStatus } from '@/events/types';
+import { canHaveReport, isOuting, type EventCounts, type EventRow, type Participant, type ParticipantStatus } from '@/events/types';
 import { env } from '@/lib/env';
 import { supabase } from '@/lib/supabase';
 import { useLoader } from '@/lib/useLoader';
@@ -50,7 +50,7 @@ type Loaded =
       minutesFileUrl: string | null;
     };
 
-/** The outing's crònica, if any (outing_reports is readable by whoever sees the event): its Wikiloc link for "Mapa i track". */
+/** The crònica of an outing or club event, if any (outing_reports is readable by whoever sees the event): its Wikiloc link for "Mapa i track". */
 async function findReport(id: string): Promise<{ wikiloc_url: string | null } | null> {
   const { data } = await supabase.from('outing_reports').select('event_id, wikiloc_url').eq('event_id', id).maybeSingle();
   return data ? { wikiloc_url: (data as { wikiloc_url: string | null }).wikiloc_url ?? null } : null;
@@ -65,7 +65,7 @@ async function loadPage(id: string | undefined, userId: string | null, role: Rol
     getMyStatus(event.id),
     getCounts(event.id),
     getWhatsappLink(event.id),
-    isOuting(event.type) ? findReport(event.id) : Promise.resolve(null),
+    canHaveReport(event.type) ? findReport(event.id) : Promise.resolve(null),
     // event_participant_list is not executable by anon: only call it with a session. Organizers get
     // everyone; members get only accepted/going (the database filters).
     canManage || (!!userId && isMember) ? listParticipants(event.id) : Promise.resolve([]),

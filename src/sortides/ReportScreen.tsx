@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { hasRole, useAuth } from '@/auth/AuthProvider';
+import { getEvent } from '@/events/api';
 import { dayParts } from '@/events/dates';
 import { PlaceFact } from '@/events/PlaceFact';
 import { placeOfRow } from '@/events/places';
@@ -16,7 +17,7 @@ import { useViewportWidth } from '@/public/useWide';
 import { getReport, listAttendees, listReports, type Attendee } from '@/sortides/api';
 import { photoUrl } from '@/sortides/photos';
 import { ReportCard } from '@/sortides/ReportCard';
-import { reportEditHref, reportHref, reportSection, type ReportSection } from '@/sortides/routes';
+import { canHaveReport, reportEditHref, reportHref, reportSection, type ReportSection } from '@/sortides/routes';
 import { clamp, colors, fonts, radius, space, tracking } from '@/theme/tokens';
 import { PhotoLightbox } from '@/ui/PhotoLightbox';
 import { BackLink } from '@/ui/BackLink';
@@ -77,10 +78,15 @@ export function ReportScreen({ section }: { section: ReportSection }) {
 
   const back = outing ? { href: '/sortides', label: t('sortides.title') } : { href: '/esdeveniments', label: t('nav.events') };
 
-  // Each crònica has one URL: send a link from the other section to it.
-  const type = report?.event.type;
+  // No crònica: still find out whether the id is a meeting, which never has one (see below).
+  const fetchMissing = useCallback(() => (report === null ? getEvent(id).catch(() => null) : Promise.resolve(null)), [report, id]);
+  const { data: missing } = useLoader(fetchMissing);
+
+  // Each crònica has one URL: send a link from the other section to it. A meeting has minutes,
+  // never a crònica: its event page (reportHref gives /events/<id>).
+  const type = report?.event.type ?? (missing?.type === 'meeting' ? missing.type : undefined);
   useEffect(() => {
-    if (type && reportSection(type) !== section) router.replace(reportHref(id, type) as Href);
+    if (type && (!canHaveReport(type) || reportSection(type) !== section)) router.replace(reportHref(id, type) as Href);
   }, [type, section, id]);
 
   if (report === undefined || report === null) {
@@ -89,7 +95,7 @@ export function ReportScreen({ section }: { section: ReportSection }) {
         <SectionContainer innerStyle={{ paddingVertical: 72, gap: space.lg }}>
           {report === null ? (
             <>
-              <Lead>{t('sortides.notFound')}</Lead>
+              <Lead>{t(section === 'sortides' ? 'sortides.notFound' : 'esdeveniments.notFound')}</Lead>
               {section === 'sortides' ? (
                 <BackLink href="/sortides" label={t('sortides.title')} tone="paper" />
               ) : (

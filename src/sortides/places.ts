@@ -1,7 +1,7 @@
 import type { EventRow } from '@/events/types';
 import type { LatLng } from '@/ui/map/types';
 
-import { reportHref } from './routes';
+import { eventHref } from './routes';
 
 /** The columns of an outing the "On hem estat" map needs (all readable by anon). */
 export type OutingPlaceRow = Pick<
@@ -58,7 +58,7 @@ export function buildPlaces(rows: OutingPlaceRow[], reportIds: Iterable<string>,
     const place = placeOf(row);
     if (!place) continue;
     const upcoming = new Date(row.starts_at).getTime() >= now.getTime();
-    const href = !upcoming && withReport.has(row.id) ? reportHref(row.id, row.type) : `/events/${row.id}`;
+    const href = eventHref(row, withReport, now.getTime());
     const item = { row, name: place.name, visit: { eventId: row.id, title: row.title, startsAt: row.starts_at, upcoming, href } };
     const group = groups.find((g) => metres(g.anchor, place) <= SAME_PLACE_METRES);
     if (group) group.items.push(item);
