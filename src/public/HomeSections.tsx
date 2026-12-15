@@ -5,6 +5,7 @@ import { Image, Linking, Pressable, StyleSheet, Text, View } from 'react-native'
 import { useAuth } from '@/auth/AuthProvider';
 import { EventCard } from '@/events/EventCard';
 import { listUpcoming } from '@/events/api';
+import { siteAsset } from '@/lib/siteAsset';
 import { useLoader } from '@/lib/useLoader';
 import { clamp, colors, fonts, radius, tracking } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
@@ -57,6 +58,9 @@ export function TopStrip() {
   );
 }
 
+/** Below this width the five activities no longer fit on one line. */
+const TICKER_ONE_LINE = 768;
+
 /** Senderisme ✕ Trail run ✕ Escalada ✕ Alpinisme ✕ Esquí */
 export function ActivityTicker() {
   const { t } = useTranslation();
@@ -64,14 +68,29 @@ export function ActivityTicker() {
   const words = (['hiking', 'trail', 'climbing', 'mountaineering', 'ski'] as const).map((k) => t(`public.ticker.${k}`));
   const size = clamp(18, 2, 26, width);
   const word = { fontFamily: fonts.condensedBold, fontSize: size, lineHeight: Math.round(size * 1.15), textTransform: 'uppercase', color: colors.ink, letterSpacing: size * 0.02 } as const;
+  const line = (list: string[]) =>
+    list.flatMap((w, i) => [
+      ...(i > 0 ? [<Text key={`x${w}`} style={{ ...word, color: colors.mustardText }} aria-hidden>✕</Text>] : []),
+      <Text key={w} style={word}>
+        {w}
+      </Text>,
+    ]);
+  const frame = { borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.ink };
+  // Phones: a free wrap left rows ragged and ending on a ✕, so the words go in two centred rows.
+  if (width > 0 && width < TICKER_ONE_LINE) {
+    return (
+      <SectionContainer testID="activity-ticker" style={frame} innerStyle={styles.tickerRows}>
+        {[words.slice(0, 3), words.slice(3)].map((row, i) => (
+          <View key={i} testID="activity-ticker-row" style={styles.tickerRow}>
+            {line(row)}
+          </View>
+        ))}
+      </SectionContainer>
+    );
+  }
   return (
-    <SectionContainer testID="activity-ticker" style={{ borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.ink }} innerStyle={styles.ticker}>
-      {words.flatMap((w, i) => [
-        ...(i > 0 ? [<Text key={`x${i}`} style={{ ...word, color: colors.mustardText }} aria-hidden>✕</Text>] : []),
-        <Text key={w} style={word}>
-          {w}
-        </Text>,
-      ])}
+    <SectionContainer testID="activity-ticker" style={frame} innerStyle={styles.ticker}>
+      {line(words)}
     </SectionContainer>
   );
 }
@@ -249,7 +268,7 @@ export function InstagramGrid() {
                   onPress={() => Linking.openURL(INSTAGRAM_URL)}
                   style={styles.tile}
                 >
-                  <Image source={{ uri: src }} style={styles.fill} resizeMode="cover" accessibilityIgnoresInvertColors />
+                  <Image source={{ uri: siteAsset(src) }} style={styles.fill} resizeMode="cover" accessibilityIgnoresInvertColors />
                 </Pressable>
               </Cell>
             ))}
@@ -309,6 +328,8 @@ export function LocationSection() {
 const styles = StyleSheet.create({
   strip: { paddingVertical: 9, flexDirection: 'row', justifyContent: 'space-between', flexWrap: 'wrap', gap: 16 },
   ticker: { paddingVertical: 16, flexDirection: 'row', justifyContent: 'space-between', flexWrap: 'wrap', columnGap: 20, rowGap: 4 },
+  tickerRows: { paddingVertical: 14, gap: 4 },
+  tickerRow: { flexDirection: 'row', justifyContent: 'center', flexWrap: 'wrap', columnGap: 14 },
   headRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: 24 },
   aboutPhoto: { width: '100%', maxWidth: 340, aspectRatio: 4 / 5, borderRadius: radius.media, overflow: 'hidden', backgroundColor: colors.placeholder },
   fill: { position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' },

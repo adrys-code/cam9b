@@ -1,4 +1,5 @@
 import type { Json } from '@/lib/database.types';
+import { siteAsset } from '@/lib/siteAsset';
 import { supabase } from '@/lib/supabase';
 import { compressImage } from '@/sortides/photos';
 import { parseSectionRow, type SectionRow } from './model';
@@ -58,6 +59,6 @@ const isSitePath = (p: string) => p.startsWith('/') || /^https?:\/\//.test(p);
 
 /** Public URL of a section photo. Site paths (/seed/…) and absolute URLs are returned as they are. */
 export function sectionPhotoUrl(path: string): string {
-  if (isSitePath(path)) return path;
+  if (isSitePath(path)) return siteAsset(path);
   return supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
 }

@@ -1,4 +1,5 @@
 import { getReport, listReports, saveReport } from '../api';
+import { env } from '@/lib/env';
 import { supabase } from '@/lib/supabase';
 
 jest.mock('@/lib/supabase', () => ({
@@ -34,7 +35,7 @@ it('lists outings with a report newest first, using the first photo or the event
   expect(select.mock.calls[0][0]).toContain('outing_reports!inner(photos');
   expect(order).toHaveBeenCalledWith('starts_at', { ascending: false });
   expect(limit).toHaveBeenCalledWith(3);
-  expect(reports.map((r) => r.cover)).toEqual(['/seed/a.jpg', 'https://x/storage/v1/object/public/event-covers/u/c.jpg']);
+  expect(reports.map((r) => r.cover)).toEqual([`${env.siteUrl}/seed/a.jpg`, 'https://x/storage/v1/object/public/event-covers/u/c.jpg']);
   expect(reports[0]).toMatchObject({ discipline: 'hiking', photoCount: 2 });
 });
 
@@ -55,7 +56,7 @@ it('lists the reports of events and meetings for the events archive', async () =
   from.mockReturnValue({ select: jest.fn().mockReturnValue({ in: inType }) });
   const reports = await listReports({ kind: 'events' });
   expect(inType).toHaveBeenCalledWith('type', ['event', 'meeting']);
-  expect(reports[0]).toMatchObject({ eventId: 'r1', type: 'event', cover: '/seed/rocobloc_2026.jpg' });
+  expect(reports[0]).toMatchObject({ eventId: 'r1', type: 'event', cover: `${env.siteUrl}/seed/rocobloc_2026.jpg` });
 });
 
 it('saves through the save_report function (which turns blank links into null)', async () => {

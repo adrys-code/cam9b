@@ -1,6 +1,7 @@
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 
+import { siteAsset } from '@/lib/siteAsset';
 import { supabase } from '@/lib/supabase';
 
 export const MAX_PHOTOS = 6;
@@ -8,7 +9,7 @@ const MAX_SIDE = 1600;
 
 /** Public URL of a report photo. Absolute URLs and site paths (e.g. /seed/...) are returned as they are. */
 export function photoUrl(p: string): string {
-  if (p.startsWith('/') || /^https?:\/\//.test(p)) return p;
+  if (p.startsWith('/') || /^https?:\/\//.test(p)) return siteAsset(p);
   return supabase.storage.from('report-photos').getPublicUrl(p).data.publicUrl;
 }
 
