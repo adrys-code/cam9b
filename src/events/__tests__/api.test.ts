@@ -23,6 +23,11 @@ describe('joinOuting', () => {
       body: { eventId: 'e1', userId: 'u1', kind: 'signup' },
     });
   });
+  it('returns without waiting for the notice (email and push go out in the background)', async () => {
+    rpc.mockResolvedValue({ data: 'pending', error: null });
+    (supabase.functions.invoke as jest.Mock).mockReturnValueOnce(new Promise(() => {}));
+    await expect(joinOuting('e1')).resolves.toBe('pending');
+  });
   it('does not notify when the user was already accepted', async () => {
     rpc.mockResolvedValue({ data: 'accepted', error: null });
     await expect(joinOuting('e1')).resolves.toBe('accepted');

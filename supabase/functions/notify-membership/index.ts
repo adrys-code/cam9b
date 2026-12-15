@@ -52,8 +52,11 @@ Deno.serve(async (req) => {
       for (const a of admins ?? []) {
         const { data: u } = await admin.auth.admin.getUserById(a.id);
         const m = buildMembershipEmail('new_request', a.language === 'es' ? 'es' : 'ca', request.full_name, SITE_URL);
-        if (u.user?.email) await send([u.user.email], m);
-        await pushToUser(admin, a.id, m.subject, '/admin/requests', 'notify-membership');
+        // Push and email at once: the push no longer waits for the slower SMTP send.
+        await Promise.all([
+          u.user?.email ? send([u.user.email], m) : null,
+          pushToUser(admin, a.id, m.subject, '/admin/requests', 'notify-membership'),
+        ]);
       }
       return json({ ok: true });
     }
@@ -62,8 +65,10 @@ Deno.serve(async (req) => {
     const { data: requester } = await admin.from('profiles').select('language, full_name').eq('id', request.user_id).single();
     const { data: u } = await admin.auth.admin.getUserById(request.user_id);
     const m = buildMembershipEmail(kind, requester?.language === 'es' ? 'es' : 'ca', requester?.full_name || request.full_name, SITE_URL);
-    if (u.user?.email) await send([u.user.email], m);
-    await pushToUser(admin, request.user_id, m.subject, kind === 'approved' ? '/' : '/membership', 'notify-membership');
+    await Promise.all([
+      u.user?.email ? send([u.user.email], m) : null,
+      pushToUser(admin, request.user_id, m.subject, kind === 'approved' ? '/' : '/membership', 'notify-membership'),
+    ]);
     return json({ ok: true });
   } catch (e) {
     console.error('[notify-membership]', e);

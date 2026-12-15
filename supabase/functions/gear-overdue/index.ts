@@ -62,11 +62,10 @@ Deno.serve(async (req) => {
           pickupDate: r.pickup_date,
           returnDate: r.return_date,
         });
-        if (u.user?.email) {
-          await send([u.user.email], m.subject, m.text, 'gear-overdue', m.html);
-          sent++;
-        }
-        await pushToUser(admin, r.user_id, m.subject, '/material', 'gear-overdue');
+        await Promise.all([
+          u.user?.email ? send([u.user.email], m.subject, m.text, 'gear-overdue', m.html).then(() => sent++) : null,
+          pushToUser(admin, r.user_id, m.subject, '/material', 'gear-overdue'),
+        ]);
       } catch (e) {
         console.error('[gear-overdue]', r.id, e);
       }

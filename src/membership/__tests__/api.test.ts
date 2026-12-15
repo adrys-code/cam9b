@@ -37,6 +37,12 @@ it('creates a pending request for the current user and notifies the admins', asy
   });
 });
 
+it('returns without waiting for the notice (email and push go out in the background)', async () => {
+  mockInsert({ data: { id: 'r1' }, error: null });
+  (supabase.functions.invoke as jest.Mock).mockReturnValueOnce(new Promise(() => {}));
+  await expect(submitMembershipRequest(input)).resolves.toBeUndefined();
+});
+
 it('explains that a request is already pending', async () => {
   mockInsert({ data: null, error: { code: '23505', message: 'duplicate key' } });
   await expect(submitMembershipRequest(input)).rejects.toEqual(new MembershipError('membership.errors.alreadyPending'));

@@ -16,10 +16,11 @@ export class EventError extends Error {
 
 type NotifyKind = 'signup' | 'accepted' | 'rejected' | 'left';
 
-// Emails are best-effort: the database state is the source of truth.
+// Notices (email + push) are best-effort and go out in the background: the database state is
+// the source of truth, so the screen doesn't wait for the Edge Function (several seconds).
 async function notify(eventId: string, userId: string, kind: NotifyKind): Promise<void> {
   try {
-    await supabase.functions.invoke('notify-event', { body: { eventId, userId, kind } });
+    void supabase.functions.invoke('notify-event', { body: { eventId, userId, kind } }).catch(() => undefined);
   } catch {
     // ignore
   }
