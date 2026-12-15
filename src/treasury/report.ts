@@ -115,6 +115,8 @@ tfoot td { border-top: 1px solid var(--ink); border-bottom: 0; font-weight: bold
   thead { display: table-header-group; }
   tr { break-inside: avoid; }
   h2 { break-after: avoid; }
+  /* Every section after the summary starts on its own page. */
+  section + section { break-before: page; }
 }
 </style>
 </head>
