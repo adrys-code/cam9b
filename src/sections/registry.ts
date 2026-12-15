@@ -1,6 +1,6 @@
 import i18next from 'i18next';
 
-import { SITE_PHOTOS } from '@/public/sitePhotos';
+import { ABOUT_PHOTOS, SITE_PHOTOS } from '@/public/sitePhotos';
 import { SECTION_LANGS, type Background, type Cols, type SectionDefaults, type SectionLang, type Texts } from './model';
 
 /**
@@ -51,6 +51,21 @@ export const SECTIONS = {
     bg: 'paper',
     data: true,
   },
+  'qui-som/capcalera': { label: 'aboutPage.eyebrow', title: 'aboutPage.title', accent: 'aboutPage.titleAccent', cols: 1, bg: 'paper' },
+  'qui-som/club': {
+    title: 'public.aboutTitle',
+    accent: 'public.aboutTitleAccent',
+    text: ['public.aboutText1', 'public.aboutText2', 'aboutPage.homeText'],
+    cols: 2,
+    bg: 'paper',
+    photos: [ABOUT_PHOTOS[1]],
+  },
+  'qui-som/que-fem': { title: 'aboutPage.doTitle', cols: 1, bg: 'paper', data: true },
+  'qui-som/fes-te-soci': { title: 'aboutPage.joinTitle', text: ['aboutPage.joinText1', 'aboutPage.joinText2'], cols: 1, bg: 'mustard' },
+  'qui-som/fotos': { title: 'aboutPage.photosTitle', cols: 1, bg: 'paper', data: true },
+  'esdeveniments/capcalera': { title: 'esdeveniments.title', accent: 'esdeveniments.titleAccent', cols: 1, bg: 'paper' },
+  'esdeveniments/fets': { title: 'esdeveniments.moreTitle', accent: 'esdeveniments.moreTitleAccent', cols: 1, bg: 'paper', data: true },
+  'esdeveniments/calendari': { title: 'esdeveniments.calendarTitle', accent: 'esdeveniments.calendarTitleAccent', cols: 1, bg: 'paper' },
 } satisfies Record<string, SectionDef>;
 
 export type SectionAddress = keyof typeof SECTIONS;
