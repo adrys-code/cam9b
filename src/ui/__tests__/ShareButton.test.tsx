@@ -84,7 +84,7 @@ describe('on a desktop browser (no Web Share)', () => {
   });
 
   it('takes a custom label (the event page keeps its own)', async () => {
-    await render(<ShareButton content={content} label="Compartir a WhatsApp" />);
-    expect(screen.getByRole('button', { name: 'Compartir a WhatsApp' })).toBeTruthy();
+    await render(<ShareButton content={content} label="Comparteix" />);
+    expect(screen.getByRole('button', { name: 'Comparteix' })).toBeTruthy();
   });
 });

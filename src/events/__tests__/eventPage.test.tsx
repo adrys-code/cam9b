@@ -137,7 +137,7 @@ it('shows a public outing to anon with a login button', async () => {
   expect(await screen.findByText('Pica d’Estats')).toBeTruthy();
   expect(screen.getByRole('button', { name: "Entra per apuntar-t'hi" })).toBeTruthy();
   expect(screen.getByText('3/10 places')).toBeTruthy();
-  expect(screen.getByRole('button', { name: 'Compartir a WhatsApp' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Comparteix' })).toBeTruthy();
   expect(mocked.listParticipants).not.toHaveBeenCalled();
 });
 
@@ -146,7 +146,7 @@ it('shares the event like a crònica: the menu on a desktop browser', async () =
   const os = jest.replaceProperty(Platform, 'OS', 'web');
   const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
   await render(<EventPage />);
-  await fireEvent.press(await screen.findByRole('button', { name: 'Compartir a WhatsApp' }));
+  await fireEvent.press(await screen.findByRole('button', { name: 'Comparteix' }));
   await fireEvent.press(await screen.findByRole('button', { name: 'WhatsApp' }));
   const text = decodeURIComponent(String(open.mock.calls[0][0]).replace('https://wa.me/?text=', ''));
   expect(text).toContain(`${env.siteUrl.replace(/\/+$/, '')}/events/e1`);
@@ -187,7 +187,7 @@ it('lets the organizer accept a participant', async () => {
 it('shows the WhatsApp group link only when there is one', async () => {
   auth('member', 'u1');
   await render(<EventPage />);
-  await screen.findByRole('button', { name: 'Compartir a WhatsApp' });
+  await screen.findByRole('button', { name: 'Comparteix' });
   expect(screen.queryByText('Grup de WhatsApp de la sortida')).toBeNull();
 });
 
