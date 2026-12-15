@@ -1,7 +1,6 @@
 import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, Platform } from 'react-native';
 
 import { useAuth } from '@/auth/AuthProvider';
 import { useRequireRole } from '@/auth/useRequireRole';
@@ -11,19 +10,11 @@ import { toEventFormValues, toEventInsert, type EventFormValues } from '@/events
 import { saveTrack } from '@/events/trackApi';
 import { useLoader } from '@/lib/useLoader';
 import { Button } from '@/ui/Button';
+import { confirm } from '@/ui/confirm';
 import { Screen } from '@/ui/Screen';
 import { Body, Notice, Title } from '@/ui/Text';
 import { focusFor, sameFocus, type FocusPoint } from '@/events/coverFocus';
 
-function confirm(message: string): Promise<boolean> {
-  if (Platform.OS === 'web') return Promise.resolve(window.confirm(message));
-  return new Promise((resolve) =>
-    Alert.alert('', message, [
-      { text: 'No', style: 'cancel', onPress: () => resolve(false) },
-      { text: 'OK', style: 'destructive', onPress: () => resolve(true) },
-    ]),
-  );
-}
 
 export default function EditEventScreen() {
   const { t } = useTranslation();
