@@ -16,12 +16,19 @@ jest.mock('@/auth/AuthProvider', () => ({
   useAuth: jest.fn(),
   hasRole: jest.requireActual('@/auth/AuthProvider').hasRole,
 }));
+let mockStackProps: { screenOptions?: unknown } = {};
 jest.mock('expo-router', () => {
   const { Text } = require('react-native');
   return {
     router: { push: jest.fn(), replace: jest.fn(), back: jest.fn() },
     usePathname: () => mockPathname,
-    Stack: () => <Text>admin content</Text>,
+    Stack: Object.assign(
+      (props: { screenOptions?: unknown; children?: React.ReactNode }) => {
+        mockStackProps = props;
+        return <Text>admin content</Text>;
+      },
+      { Screen: () => null },
+    ),
     Link: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => (
       <Text {...rest} accessibilityHint={href}>
         {children}
@@ -54,6 +61,12 @@ describe('AdminTabs', () => {
       // A single style object (expo-router Link on web cannot take an array).
       expect(Array.isArray(tab.props.style)).toBe(false);
     }
+  });
+
+  it('switches sections in place: each tab replaces the screen instead of stacking a new one', async () => {
+    mockPathname = '/admin/members';
+    await render(<AdminTabs />);
+    for (const tab of screen.getAllByTestId(/^admin-tab-/)) expect(tab.props.replace).toBe(true);
   });
 
   it('shows the tabs in the owner\'s order: Socis, Tresoreria, Reunions, Material, Sol·licituds', async () => {
@@ -116,5 +129,11 @@ describe('admin layout', () => {
     await render(<AdminLayout />);
     expect(screen.getByText('admin content')).toBeTruthy();
     expect(router.replace).not.toHaveBeenCalled();
+  });
+
+  it('swaps admin sections without the native slide animation', async () => {
+    (useAuth as jest.Mock).mockReturnValue({ role: 'admin', loading: false });
+    await render(<AdminLayout />);
+    expect(mockStackProps.screenOptions).toEqual(expect.objectContaining({ headerShown: false, animation: 'none' }));
   });
 });
