@@ -12,12 +12,13 @@ import { useViewportWidth } from '@/public/useWide';
 import { listReports } from '@/sortides/api';
 import { clamp, colors, fonts } from '@/theme/tokens';
 import { ButtonLink } from '@/ui/ButtonLink';
-import { Headline } from '@/ui/Headline';
-import { PageHeader } from '@/ui/PageTop';
 import { MonoLabel } from '@/ui/MonoLabel';
 import { PhotoCard } from '@/ui/PhotoCard';
 import { Page } from '@/ui/Screen';
 import { Grid, PhotoCardCell, SectionContainer } from '@/ui/Section';
+import { EditablePageHeader } from '@/sections/EditablePageHeader';
+import { EditableSection } from '@/sections/EditableSection';
+import { buttonsFor, SectionIntro, SectionPhotos, SectionBand } from '@/sections/parts';
 
 // The API functions already respect RLS: members-only meetings come back only for members.
 const fetchUpcoming = () => listUpcoming(50);
@@ -40,7 +41,7 @@ export default function EventsScreen() {
 
   return (
     <Page>
-      <PageHeader title={{ line1: t('esdeveniments.title'), line2: t('esdeveniments.titleAccent') }} />
+      <EditablePageHeader address="esdeveniments/capcalera" />
 
       <SectionContainer innerStyle={{ paddingBottom: clamp(56, 7, 104, width) }}>
         {upcoming === undefined ? (
@@ -55,8 +56,10 @@ export default function EventsScreen() {
       </SectionContainer>
 
       {done.length > 0 ? (
-        <SectionContainer rule innerStyle={{ paddingVertical: clamp(56, 7, 104, width), gap: 32 }}>
-          <Headline line1={t('esdeveniments.moreTitle')} line2={t('esdeveniments.moreTitleAccent')} size="band" />
+        <EditableSection address="esdeveniments/fets">
+          {(c) => (
+        <SectionBand c={c} rule innerStyle={{ paddingVertical: clamp(56, 7, 104, width), gap: 32 }}>
+          <SectionIntro c={c} />
           <Grid gap={clamp(16, 2, 24, width)} rowGap={clamp(24, 3, 40, width)}>
             {done.map((e) => {
               const report = reportOf.get(e.id);
@@ -74,14 +77,21 @@ export default function EventsScreen() {
               );
             })}
           </Grid>
-        </SectionContainer>
+        </SectionBand>
+          )}
+        </EditableSection>
       ) : null}
 
-      {/* A paper section, never an ink band: the site footer below is ink and they would merge. */}
-      <SectionContainer rule innerStyle={{ paddingVertical: clamp(56, 7, 96, width), flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: 32 }}>
-        <Headline line1={t('esdeveniments.calendarTitle')} line2={t('esdeveniments.calendarTitleAccent')} size="band" />
-        <ButtonLink href="/calendari" label={`${t('nav.calendar')} →`} variant="outline" />
-      </SectionContainer>
+      {/* A paper section by default, never an ink band straight on the ink footer (`last` adds a gap if an admin picks one). */}
+      <EditableSection address="esdeveniments/calendari" last>
+        {(c) => (
+          <SectionBand c={c} rule innerStyle={{ paddingVertical: clamp(56, 7, 96, width), flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: 32 }}>
+            <SectionIntro c={c} />
+            <SectionPhotos c={c} style={{ maxWidth: 420 }} />
+            <ButtonLink href="/calendari" label={`${t('nav.calendar')} →`} variant={buttonsFor(c.tone)[1]} />
+          </SectionBand>
+        )}
+      </EditableSection>
     </Page>
   );
 }
