@@ -1,6 +1,6 @@
 import { router, type Href } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { Platform, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { colors, fonts, radius, space, tracking } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
@@ -22,7 +22,7 @@ type Props = {
   onLeave: () => void;
   onRsvp: (going: boolean) => void;
   onShare: () => void;
-  /** Only before the event: Google Calendar's pre-filled page, and (web only) the .ics download. */
+  /** Only before the event: Google Calendar's pre-filled page, and the .ics (a download on web, the calendar app on the phone). */
   calendar?: { googleUrl: string; onDownloadIcs: () => void };
 };
 
@@ -70,7 +70,7 @@ export function ParticipationPanel({ eventId, actions, status, whatsappUrl, hasR
         </View>
       ) : null}
 
-      {calendar ? <AddToCalendar googleUrl={calendar.googleUrl} onDownloadIcs={Platform.OS === 'web' ? calendar.onDownloadIcs : undefined} /> : null}
+      {calendar ? <AddToCalendar googleUrl={calendar.googleUrl} onDownloadIcs={calendar.onDownloadIcs} /> : null}
       <Button label={t('events.page.share')} variant="outline" onPress={onShare} />
 
       {hasReport ? <Button label={t('events.page.readReport')} variant="accent" onPress={() => go(`/sortides/${eventId}`)} /> : null}

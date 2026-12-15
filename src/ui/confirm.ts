@@ -7,6 +7,6 @@ export function confirm(message: string): Promise<boolean> {
     Alert.alert('', message, [
       { text: 'No', style: 'cancel', onPress: () => resolve(false) },
       { text: 'OK', style: 'destructive', onPress: () => resolve(true) },
-    ]),
+    ], { cancelable: true, onDismiss: () => resolve(false) }), // Android: back or a tap outside closes it.
   );
 }

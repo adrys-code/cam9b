@@ -1069,6 +1069,7 @@
       "generated": "Generat el {{date}}",
       "print": "Desa en PDF / Imprimeix",
       "blocked": "El navegador ha bloquejat la pestanya de l'informe. Permet les finestres emergents per a aquest lloc i torna-ho a provar.",
+      "failed": "No s'ha pogut generar el PDF. Torna-ho a provar.",
       "columns": {
         "date": "Data",
         "concept": "Concepte",

@@ -191,7 +191,7 @@ export default function EventPage() {
     ? undefined
     : {
         googleUrl: googleCalendarUrl(event, pageUrl),
-        onDownloadIcs: () => downloadIcs(buildIcs(event, { url: pageUrl, now: Date.now() }), icsFileName(event.title)),
+        onDownloadIcs: () => void downloadIcs(buildIcs(event, { url: pageUrl, now: Date.now() }), icsFileName(event.title)).catch(() => undefined),
       };
 
   const panel = (

@@ -75,3 +75,11 @@ it('starts every section after the summary on a new printed page', () => {
   // Summary, by category, monthly cash flow, movements: four sections, three page breaks.
   expect(html.match(/<section>/g)).toHaveLength(4);
 });
+
+it('can leave out the print toolbar (the PDF made on the phone)', () => {
+  const t = initI18n('ca').t;
+  const summary = yearSummary(2026, { year: 2026, openingCents: 100000 }, buildEntries(movements, fees));
+  const html = reportHtml({ summary, t, lang: 'ca', generatedOn: '2026-12-15', fontFaceCss: '', toolbar: false });
+  expect(html).not.toContain('id="print"');
+  expect(build()).toContain('id="print"');
+});

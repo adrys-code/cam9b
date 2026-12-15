@@ -8,6 +8,10 @@ env:
   EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.EXPO_PUBLIC_SUPABASE_URL }}
   EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.EXPO_PUBLIC_SUPABASE_ANON_KEY }}
   EXPO_PUBLIC_SITE_URL: https://cam9b.pages.dev
+  # Maps SDK for Android key (restricted to cat.cam9b.app + the upload keystore SHA-1). Read by
+  # app.config.js in prebuild (AndroidManifest) and the Gradle build (embedded app config).
+  # Without the secret the APK still builds, with the maps hidden.
+  GOOGLE_MAPS_ANDROID_KEY: ${{ secrets.GOOGLE_MAPS_ANDROID_KEY }}
 jobs:
   apk:
     runs-on: ubuntu-latest

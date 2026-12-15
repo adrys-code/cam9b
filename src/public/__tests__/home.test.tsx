@@ -69,6 +69,12 @@ describe('public home (ca)', () => {
     expect(about).toEqual({ key: 'about', label: 'nav.about', href: '/qui-som' });
   });
 
+  it('keeps Qui som in the app menu; only the home-page «On som» anchor is web-only', () => {
+    const keys = navItems('anon', (k) => k, false).map((i) => i.key);
+    expect(keys).toContain('about');
+    expect(keys).not.toContain('location');
+  });
+
   it('has a real presentation text instead of the placeholder', async () => {
     await render(<HomeScreen />);
     expect(screen.queryByText(/\[Text de presentació/)).toBeNull();

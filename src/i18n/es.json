@@ -1069,6 +1069,7 @@
       "generated": "Generado el {{date}}",
       "print": "Guardar en PDF / Imprimir",
       "blocked": "El navegador ha bloqueado la pestaña del informe. Permite las ventanas emergentes para este sitio y vuelve a probar.",
+      "failed": "No se ha podido generar el PDF. Vuelve a intentarlo.",
       "columns": {
         "date": "Fecha",
         "concept": "Concepto",

@@ -25,7 +25,8 @@ describe('searchPlaces (Nominatim)', () => {
       'accept-language': 'ca',
       limit: '5',
     });
-    expect(init?.headers).toBeUndefined();
+    // Only the app's name (Nominatim's policy; jest runs as native, browsers send their own).
+    expect(init?.headers).toEqual({ 'User-Agent': 'cam9b-app (+https://cam9b.pages.dev)' });
     expect(init?.credentials).toBe('omit');
   });
   it('does not call the service for a blank query', async () => {
