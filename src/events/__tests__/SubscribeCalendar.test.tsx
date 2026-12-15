@@ -37,5 +37,6 @@ it('opens the webcal:// site feed for Apple Calendar & co. and Google add-by-URL
   expect(open).toHaveBeenCalledWith(links.webcal);
   await fireEvent.press(screen.getByRole('link', { name: 'Google Calendar' }));
   expect(open).toHaveBeenCalledWith(links.google);
-  expect(links.google).toContain(encodeURIComponent(links.webcal));
+  // Google fetches a webcal:// feed over plain http (a 301 here) and then names it by its URL.
+  expect(links.google).toBe(`https://calendar.google.com/calendar/r?cid=${encodeURIComponent(links.https)}`);
 });

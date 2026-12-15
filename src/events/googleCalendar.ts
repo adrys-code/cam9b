@@ -43,10 +43,12 @@ export const CLUB_FEED_PATH = '/calendari.ics';
 
 /**
  * The club feed on the club's own site: its https URL (to copy), webcal:// (Apple Calendar,
- * Outlook...) and Google's add-by-URL link. So subscribe dialogs read webcal://cam9b.pages.dev/…
+ * Outlook...) and Google's add-by-URL link (with the https URL). So subscribe dialogs read webcal://cam9b.pages.dev/…
  */
 export function clubFeedLinks(siteUrl: string): { https: string; webcal: string; google: string } {
   const https = `${siteUrl.replace(/\/+$/, '')}${CLUB_FEED_PATH}`;
   const webcal = https.replace(/^https?:\/\//, 'webcal://');
-  return { https, webcal, google: `https://calendar.google.com/calendar/r?cid=${encodeURIComponent(webcal)}` };
+  // Google gets the https URL: given webcal:// it fetches over plain http, gets the 301 to https
+  // and names the calendar after its URL instead of X-WR-CALNAME.
+  return { https, webcal, google: `https://calendar.google.com/calendar/r?cid=${encodeURIComponent(https)}` };
 }
