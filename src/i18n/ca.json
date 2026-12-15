@@ -298,6 +298,10 @@
     },
     "calendar": {
       "title": "Calendari",
+      "outingsTitle": "Sortides",
+      "outingsTitleAccent": "que hem fet",
+      "eventsTitle": "Esdeveniments",
+      "eventsTitleAccent": "que hem fet",
       "create": "+ Crear",
       "filterLabel": "Tipus",
       "viewLabel": "Vista",
@@ -804,6 +808,10 @@
       "confirm": "Confirmar reserva"
     },
     "reserved": "Reserva feta! La trobaràs a «Les meves reserves».",
+    "sections": {
+      "label": "Seccions del material",
+      "reserve": "Reservar material"
+    },
     "mine": {
       "title": "Les meves reserves",
       "empty": "Encara no tens cap reserva.",

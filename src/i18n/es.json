@@ -298,6 +298,10 @@
     },
     "calendar": {
       "title": "Calendario",
+      "outingsTitle": "Salidas",
+      "outingsTitleAccent": "que hemos hecho",
+      "eventsTitle": "Eventos",
+      "eventsTitleAccent": "que hemos hecho",
       "create": "+ Crear",
       "filterLabel": "Tipo",
       "viewLabel": "Vista",
@@ -804,6 +808,10 @@
       "confirm": "Confirmar reserva"
     },
     "reserved": "¡Reserva hecha! La encontrarás en «Mis reservas».",
+    "sections": {
+      "label": "Secciones del material",
+      "reserve": "Reservar material"
+    },
     "mine": {
       "title": "Mis reservas",
       "empty": "Todavía no tienes ninguna reserva.",
