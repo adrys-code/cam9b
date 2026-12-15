@@ -9,10 +9,10 @@ import { pillStyle } from '@/ui/Choice';
 
 export const ADMIN_TABS = [
   { key: 'members', href: '/admin/members' },
-  { key: 'requests', href: '/admin/requests' },
-  { key: 'material', href: '/admin/material' },
   { key: 'treasury', href: '/admin/treasury' },
   { key: 'meetings', href: '/admin/meetings' },
+  { key: 'material', href: '/admin/material' },
+  { key: 'requests', href: '/admin/requests' },
 ] as const satisfies readonly { key: string; href: Href }[];
 
 /**
