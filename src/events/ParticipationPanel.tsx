@@ -2,6 +2,7 @@ import { router, type Href } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { reportEditHref, reportHref } from '@/sortides/routes';
 import { colors, fonts, radius, space, tracking } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
 import { ExternalLink } from '@/ui/ExternalLink';
@@ -9,10 +10,12 @@ import { MonoLabel } from '@/ui/MonoLabel';
 
 import type { EventAction } from './actions';
 import { AddToCalendar } from './AddToCalendar';
-import type { ParticipantStatus } from './types';
+import type { EventType, ParticipantStatus } from './types';
 
 type Props = {
   eventId: string;
+  /** Picks the crònica's section: /sortides/<id> for an outing, /esdeveniments/<id> otherwise. */
+  eventType: EventType;
   actions: EventAction[];
   status: ParticipantStatus | null;
   whatsappUrl: string | null;
@@ -32,14 +35,14 @@ export function statusColor(status: ParticipantStatus): string {
   return colors.success;
 }
 
-// /events/<id>/edit and /sortides/... belong to other screens: cast until typed routes know them.
+// /events/<id>/edit and the crònica pages belong to other screens: cast until typed routes know them.
 const go = (href: string) => router.push(href as Href);
 
 /**
  * The actions of an event page (from availableActions): sign up / RSVP, leave, WhatsApp group,
  * share, add to calendar, crònica and edit links. Full-width buttons, stacked, for the aside.
  */
-export function ParticipationPanel({ eventId, actions, status, whatsappUrl, hasReport, busy, onJoin, onLeave, onRsvp, onShare, calendar }: Props) {
+export function ParticipationPanel({ eventId, eventType, actions, status, whatsappUrl, hasReport, busy, onJoin, onLeave, onRsvp, onShare, calendar }: Props) {
   const { t } = useTranslation();
   const has = (a: EventAction) => actions.includes(a);
 
@@ -73,9 +76,9 @@ export function ParticipationPanel({ eventId, actions, status, whatsappUrl, hasR
       {calendar ? <AddToCalendar googleUrl={calendar.googleUrl} onDownloadIcs={calendar.onDownloadIcs} /> : null}
       <Button label={t('events.page.share')} variant="outline" onPress={onShare} />
 
-      {hasReport ? <Button label={t('events.page.readReport')} variant="accent" onPress={() => go(`/sortides/${eventId}`)} /> : null}
+      {hasReport ? <Button label={t('events.page.readReport')} variant="accent" onPress={() => go(reportHref(eventId, eventType))} /> : null}
       {has('writeReport') ? (
-        <Button label={t(hasReport ? 'events.page.editReport' : 'events.page.writeReport')} variant="outline" onPress={() => go(`/sortides/${eventId}/edit`)} />
+        <Button label={t(hasReport ? 'events.page.editReport' : 'events.page.writeReport')} variant="outline" onPress={() => go(reportEditHref(eventId, eventType))} />
       ) : null}
       {has('edit') ? <Button label={t('events.page.edit')} variant="ghost" onPress={() => go(`/events/${eventId}/edit`)} /> : null}
     </View>

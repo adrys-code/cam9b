@@ -3,9 +3,11 @@ import { StyleSheet } from 'react-native';
 
 import SortidesScreen from '@/app/sortides/index';
 import ReportScreen from '@/app/sortides/[id]';
+import EventReportScreen from '@/app/esdeveniments/[id]';
+import { router } from 'expo-router';
 import { useAuth } from '@/auth/AuthProvider';
 import { initI18n } from '@/i18n';
-import { listPastOutings } from '@/events/api';
+import { getEvent, listPastOutings } from '@/events/api';
 import { getReport, listAttendees, listReports } from '@/sortides/api';
 import { ReportForm } from '@/sortides/ReportForm';
 
@@ -19,7 +21,7 @@ jest.mock('@/sortides/api', () => ({
   listAttendees: jest.fn(),
   saveReport: jest.fn(),
 }));
-jest.mock('@/events/api', () => ({ ...jest.requireActual('@/events/api'), listPastOutings: jest.fn() }));
+jest.mock('@/events/api', () => ({ ...jest.requireActual('@/events/api'), listPastOutings: jest.fn(), getEvent: jest.fn() }));
 jest.mock('@/sortides/photos', () => ({
   ...jest.requireActual('@/sortides/photos'),
   pickPhotos: jest.fn().mockResolvedValue([]),
@@ -215,6 +217,78 @@ describe('/sortides/<id>', () => {
     mockedUseAuth.mockReturnValue({ role: 'member', session: { user: { id: 'org' } }, profile: null, loading: false });
     await render(<ReportScreen />);
     expect(await screen.findByRole('button', { name: 'Edita la crònica' })).toBeTruthy();
+  });
+});
+
+describe('crònica URL by kind', () => {
+  beforeEach(() => {
+    (listReports as jest.Mock).mockResolvedValue([]);
+    (listAttendees as jest.Mock).mockResolvedValue([]);
+  });
+
+  it('moves an event crònica opened at the old /sortides/<id> to /esdeveniments/<id>', async () => {
+    (getReport as jest.Mock).mockResolvedValue({ ...report, event: { ...event, type: 'event' } });
+    await render(<ReportScreen />);
+    await screen.findByText('Una gran sortida.');
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/esdeveniments/e1'));
+  });
+
+  it('moves an outing crònica opened at /esdeveniments/<id> to /sortides/<id>', async () => {
+    (getReport as jest.Mock).mockResolvedValue(report);
+    await render(<EventReportScreen />);
+    await screen.findByText('Una gran sortida.');
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/sortides/e1'));
+  });
+
+  it('stays put when the crònica is already under its own section', async () => {
+    (getReport as jest.Mock).mockResolvedValue({ ...report, event: { ...event, type: 'event' } });
+    await render(<EventReportScreen />);
+    await screen.findByText('Una gran sortida.');
+    (getReport as jest.Mock).mockResolvedValue(report);
+    await render(<ReportScreen />);
+    await screen.findByText('Una gran sortida.');
+    expect(router.replace).not.toHaveBeenCalled();
+  });
+
+  it('edits an event crònica at /esdeveniments/<id>/edit', async () => {
+    mockedUseAuth.mockReturnValue({ role: 'member', session: { user: { id: 'org' } }, profile: null, loading: false });
+    (getReport as jest.Mock).mockResolvedValue({ ...report, event: { ...event, type: 'event' } });
+    await render(<EventReportScreen />);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Edita la crònica' }));
+    expect(router.push).toHaveBeenCalledWith('/esdeveniments/e1/edit');
+  });
+
+  it('edits an outing crònica at /sortides/<id>/edit', async () => {
+    mockedUseAuth.mockReturnValue({ role: 'member', session: { user: { id: 'org' } }, profile: null, loading: false });
+    (getReport as jest.Mock).mockResolvedValue(report);
+    await render(<ReportScreen />);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Edita la crònica' }));
+    expect(router.push).toHaveBeenCalledWith('/sortides/e1/edit');
+  });
+
+  it('a missing crònica under /esdeveniments speaks of the event and points back to the events archive', async () => {
+    (getReport as jest.Mock).mockResolvedValue(null);
+    (getEvent as jest.Mock).mockResolvedValue(null);
+    await render(<EventReportScreen />);
+    expect(await screen.findByText('← Esdeveniments')).toBeTruthy();
+    expect(screen.getByText("No hem trobat la crònica d'aquest esdeveniment.")).toBeTruthy();
+    expect(screen.queryByText('No hem trobat aquesta sortida.')).toBeNull();
+  });
+
+  it.each([
+    ['/esdeveniments', EventReportScreen],
+    ['/sortides', ReportScreen],
+  ])('sends a meeting opened at %s/<id> to its event page (meetings have minutes, not a crònica)', async (_section, Screen) => {
+    (getReport as jest.Mock).mockResolvedValue(null);
+    (getEvent as jest.Mock).mockResolvedValue({ ...event, type: 'meeting' });
+    await render(<Screen />);
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/events/e1'));
+  });
+
+  it('sends a meeting with a leftover crònica to its event page too', async () => {
+    (getReport as jest.Mock).mockResolvedValue({ ...report, event: { ...event, type: 'meeting' } });
+    await render(<EventReportScreen />);
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/events/e1'));
   });
 });
 

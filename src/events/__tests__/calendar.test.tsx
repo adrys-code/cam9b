@@ -19,9 +19,9 @@ jest.mock('@/events/api', () => ({
 jest.mock('@/sortides/api', () => ({ listReports: jest.fn() }));
 jest.mock('expo-router', () => ({
   usePathname: () => '/',
-  Link: ({ children }: { children: React.ReactNode }) => {
+  Link: ({ children, href }: { children: React.ReactNode; href: string }) => {
     const { Text } = require('react-native');
-    return <Text>{children}</Text>;
+    return <Text testID={`link:${href}`}>{children}</Text>;
   },
 }));
 
@@ -169,6 +169,62 @@ it('lists past events under "Anteriors" so the club history shows', async () => 
   expect(screen.getByText('Encara no hi ha esdeveniments programats.')).toBeTruthy();
 });
 
+describe('links to past events', () => {
+  const reportOf = (id: string, type: EventRow['type']) => ({ eventId: id, title: id, startsAt: '2026-06-13T14:00:00Z', type, discipline: null, cover: null });
+  beforeEach(() => {
+    (listReports as jest.Mock).mockImplementation(({ kind } = {}) =>
+      Promise.resolve(kind === 'events' ? [reportOf('r1', 'event')] : [reportOf('o1', 'official_outing')]),
+    );
+  });
+
+  it('the «Anteriors» list opens the crònica when there is one, else the event page (meetings always)', async () => {
+    mockedUpcoming.mockResolvedValue([]);
+    mockedPast.mockResolvedValue([
+      event({ id: 'r1', title: '8è Rocobloc', starts_at: '2026-06-13T14:00:00Z' }),
+      event({ id: 'o1', title: 'Pedraforca', type: 'official_outing', starts_at: '2026-06-06T07:00:00Z' }),
+      event({ id: 'x1', title: 'Festa sense crònica', starts_at: '2026-06-01T14:00:00Z' }),
+      event({ id: 'm1', title: 'Junta', type: 'meeting', starts_at: '2026-05-01T17:00:00Z' }),
+    ]);
+    await render(<CalendarScreen />);
+    await fireEvent.press(screen.getByRole('radio', { name: 'Llista' }));
+    await screen.findByText('Anteriors');
+    expect(await screen.findByTestId('link:/esdeveniments/r1')).toBeTruthy();
+    expect(screen.getByTestId('link:/sortides/o1')).toBeTruthy();
+    expect(screen.getByTestId('link:/events/x1')).toBeTruthy();
+    expect(screen.getByTestId('link:/events/m1')).toBeTruthy();
+  });
+
+  it('the day list under the month grid does the same for a past day', async () => {
+    mockedUpcoming.mockResolvedValue([]);
+    const now = new Date();
+    const prev = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+    const ym = `${prev.getFullYear()}-${String(prev.getMonth() + 1).padStart(2, '0')}`;
+    mockedListEvents.mockResolvedValue([
+      event({ id: 'r1', title: 'Rocobloc', starts_at: `${ym}-10T14:00:00Z` }),
+      event({ id: 'x1', title: 'Festa', starts_at: `${ym}-10T18:00:00Z` }),
+      event({ id: 'm1', title: 'Junta', type: 'meeting', starts_at: `${ym}-10T19:00:00Z` }),
+    ]);
+    await render(<CalendarScreen />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Mes anterior' }));
+    await fireEvent.press(await screen.findByLabelText(`${ym}-10`));
+    expect(await screen.findByTestId('link:/esdeveniments/r1')).toBeTruthy();
+    expect(screen.getByTestId('link:/events/x1')).toBeTruthy();
+    expect(screen.getByTestId('link:/events/m1')).toBeTruthy();
+  });
+
+  it('an upcoming day keeps linking to the event page', async () => {
+    mockedUpcoming.mockResolvedValue([]);
+    const now = new Date();
+    const next = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+    const ym = `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, '0')}`;
+    mockedListEvents.mockResolvedValue([event({ id: 'r1', title: 'Rocobloc', starts_at: `${ym}-10T14:00:00Z` })]);
+    await render(<CalendarScreen />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Mes següent' }));
+    await fireEvent.press(await screen.findByLabelText(`${ym}-10`));
+    expect(await screen.findByTestId('link:/events/r1')).toBeTruthy();
+  });
+});
+
 it('groups the list by month with a count, and counts each type on the filter pills', async () => {
   mockedUpcoming.mockResolvedValue([
     event({ id: 'a', title: 'Pica d’Estats', type: 'official_outing', starts_at: '2099-01-10T07:00:00Z' }),
@@ -244,6 +300,18 @@ describe('calendar archive sections', () => {
     expect(await screen.findByText('Festa de Nadal')).toBeTruthy();
     expect(screen.queryByText('Sortida passada')).toBeNull();
     expect(screen.getByText('Esdeveniments passats →')).toBeTruthy();
+  });
+
+  it('links a past event with a crònica to /esdeveniments/<id>', async () => {
+    mockedUpcoming.mockResolvedValue([]);
+    mockedPast.mockResolvedValue([event({ id: 'p1', title: 'Festa de Nadal', type: 'event', starts_at: '2025-12-20T18:00:00Z' })]);
+    (listReports as jest.Mock).mockImplementation(({ kind } = {}) =>
+      Promise.resolve(kind === 'events' ? [{ eventId: 'p1', title: 'Festa de Nadal', startsAt: '2025-12-20T18:00:00Z', type: 'event', discipline: null, cover: null }] : []),
+    );
+    await render(<CalendarScreen />);
+    await screen.findByRole('header', { name: 'Esdeveniments que hem fet' });
+    expect(await screen.findByTestId('link:/esdeveniments/p1')).toBeTruthy();
+    expect(screen.queryByTestId('link:/sortides/p1')).toBeNull();
   });
 
   it('leaves the archive out of the list view, which already ends with «Anteriors»', async () => {

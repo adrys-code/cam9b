@@ -10,6 +10,7 @@ import { useNowYear } from '@/events/useNowYear';
 import { useLoader } from '@/lib/useLoader';
 import { useViewportWidth } from '@/public/useWide';
 import { listReports } from '@/sortides/api';
+import { eventHref } from '@/sortides/routes';
 import { clamp, colors, fonts } from '@/theme/tokens';
 import { ButtonLink } from '@/ui/ButtonLink';
 import { MonoLabel } from '@/ui/MonoLabel';
@@ -38,6 +39,7 @@ export default function EventsScreen() {
   const coming = (upcoming ?? []).filter((e) => !isOuting(e.type));
   const done = (past ?? []).filter((e) => !isOuting(e.type));
   const reportOf = new Map((reports ?? []).map((r) => [r.eventId, r]));
+  const reportIds = reports ? new Set(reportOf.keys()) : undefined;
   // The calendar band draws its rule only under a paper neighbour (`ruleAfter`).
   const doneBg = useSectionContent('esdeveniments/fets').bg;
 
@@ -68,7 +70,7 @@ export default function EventsScreen() {
                   return (
                     <PhotoCardCell key={e.id}>
                       <PhotoCard
-                        href={report ? `/sortides/${e.id}` : `/events/${e.id}`}
+                        href={eventHref(e, reportIds)}
                         title={e.title}
                         image={report?.cover ?? coverUrl(e.cover_path)}
                         focus={report ? report.coverFocus : focusFor(e.cover_focus, e.cover_path)}

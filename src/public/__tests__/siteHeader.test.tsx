@@ -20,7 +20,7 @@ beforeEach(() => (useAuth as jest.Mock).mockReturnValue({ role: 'anon', profile:
 describe('site header', () => {
   it('is shown on every page except the home page (which has its own hero)', () => {
     expect(headerOptionsFor('(public)/index')).toEqual({ headerShown: false });
-    for (const route of ['sortides/index', 'sortides/[id]', 'events/[id]', 'calendari', 'login', 'profile']) {
+    for (const route of ['sortides/index', 'sortides/[id]', 'esdeveniments', 'esdeveniments/[id]', 'events/[id]', 'calendari', 'login', 'profile']) {
       const options = headerOptionsFor(route);
       expect(options.headerShown).toBe(true);
       expect(typeof options.header).toBe('function');

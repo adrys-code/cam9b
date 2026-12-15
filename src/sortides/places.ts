@@ -1,6 +1,8 @@
 import type { EventRow } from '@/events/types';
 import type { LatLng } from '@/ui/map/types';
 
+import { eventHref } from './routes';
+
 /** The columns of an outing the "On hem estat" map needs (all readable by anon). */
 export type OutingPlaceRow = Pick<
   EventRow,
@@ -46,7 +48,7 @@ function metres(a: LatLng, b: LatLng): number {
 /**
  * The map's pins: outings with a pin grouped by place (oldest outing anchors the group, so the
  * result is stable). Past = started before `now`. Links: a past outing with a crònica goes to
- * /sortides/<id>, any other outing to /events/<id> (as the archive).
+ * its crònica (/sortides/<id>), any other outing to /events/<id> (as the archive).
  */
 export function buildPlaces(rows: OutingPlaceRow[], reportIds: Iterable<string>, now: Date): MapPlace[] {
   const withReport = new Set(reportIds);
@@ -56,7 +58,7 @@ export function buildPlaces(rows: OutingPlaceRow[], reportIds: Iterable<string>,
     const place = placeOf(row);
     if (!place) continue;
     const upcoming = new Date(row.starts_at).getTime() >= now.getTime();
-    const href = !upcoming && withReport.has(row.id) ? `/sortides/${row.id}` : `/events/${row.id}`;
+    const href = eventHref(row, withReport, now.getTime());
     const item = { row, name: place.name, visit: { eventId: row.id, title: row.title, startsAt: row.starts_at, upcoming, href } };
     const group = groups.find((g) => metres(g.anchor, place) <= SAME_PLACE_METRES);
     if (group) group.items.push(item);

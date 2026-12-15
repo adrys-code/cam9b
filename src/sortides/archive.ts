@@ -4,6 +4,7 @@ import { utcToMadridParts } from '@/events/dates';
 import type { EventRow } from '@/events/types';
 
 import type { ReportSummary } from './api';
+import { reportHref } from './routes';
 
 /** A card of the /sortides archive: an outing with its crònica, or one still without (it links to the outing). */
 export type ArchiveItem = ReportSummary & { href: string; hasReport: boolean };
@@ -14,7 +15,7 @@ type PastOuting = Pick<EventRow, 'id' | 'title' | 'starts_at' | 'type' | 'discip
 export function buildArchive(reports: ReportSummary[], past: PastOuting[]): ArchiveItem[] {
   const withReport = new Set(reports.map((r) => r.eventId));
   const items: ArchiveItem[] = [
-    ...reports.map((r) => ({ ...r, href: `/sortides/${r.eventId}`, hasReport: true })),
+    ...reports.map((r) => ({ ...r, href: reportHref(r.eventId, r.type), hasReport: true })),
     ...past
       .filter((e) => !withReport.has(e.id))
       .map((e) => ({

@@ -11,6 +11,7 @@ import { useViewportWidth } from '@/public/useWide';
 import { clamp, colors, fonts, radius } from '@/theme/tokens';
 import { MonoLabel } from '@/ui/MonoLabel';
 import type { ReportSummary } from './api';
+import { reportHref } from './routes';
 
 /** The latest crònica, large: photo spanning two thirds and a text panel, inside a 1px ink frame. */
 export function FeaturedReport({ report }: { report: ReportSummary }) {
@@ -23,7 +24,7 @@ export function FeaturedReport({ report }: { report: ReportSummary }) {
   const activity = report.discipline ? t(`events.page.disciplines.${report.discipline}`, { defaultValue: report.discipline }) : t(`events.types.${report.type}`);
   const box = { flexDirection: 'row', flexWrap: 'wrap', borderWidth: 1, borderColor: colors.ink, borderRadius: radius.media, overflow: 'hidden', marginBottom: clamp(24, 3, 40, width) } as const;
   return (
-    <Link href={`/sortides/${report.eventId}` as Href} asChild>
+    <Link href={reportHref(report.eventId, report.type) as Href} asChild>
       <Pressable accessibilityRole="link" accessibilityLabel={report.title} style={box}>
         <View style={{ flexGrow: 2, flexShrink: 1, flexBasis: 840, minHeight: clamp(320, 46, 560, width), backgroundColor: colors.placeholder }}>
           {report.cover ? (

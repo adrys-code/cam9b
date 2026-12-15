@@ -7,3 +7,5 @@
 /events/:id /events/[id] 200
 /sortides/:id/edit /sortides/[id]/edit 200
 /sortides/:id /sortides/[id] 200
+/esdeveniments/:id/edit /esdeveniments/[id]/edit 200
+/esdeveniments/:id /esdeveniments/[id] 200
