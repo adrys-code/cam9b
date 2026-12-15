@@ -28,7 +28,7 @@ import { Headline } from '@/ui/Headline';
 import { MonoLabel } from '@/ui/MonoLabel';
 import { PageHero } from '@/ui/PageTop';
 import { Page } from '@/ui/Screen';
-import { Cell, Grid, SectionContainer } from '@/ui/Section';
+import { Cell, Grid, PhotoCardCell, SectionContainer } from '@/ui/Section';
 import { StatsStrip } from '@/ui/StatsStrip';
 import { Lead } from '@/ui/Text';
 
@@ -193,9 +193,9 @@ export default function ReportScreen() {
           </View>
           <Grid gap={clamp(16, 2, 24, width)} rowGap={32}>
             {others.map((r) => (
-              <Cell key={r.eventId} basis={300}>
+              <PhotoCardCell key={r.eventId}>
                 <ReportCard report={r} aspect={4 / 3} titleSize={28} />
-              </Cell>
+              </PhotoCardCell>
             ))}
           </Grid>
         </SectionContainer>

@@ -15,7 +15,7 @@ import { SegmentedChoice } from '@/ui/Choice';
 import { PageHeader } from '@/ui/PageTop';
 import { MonoLabel } from '@/ui/MonoLabel';
 import { Page } from '@/ui/Screen';
-import { Cell, Grid, SectionContainer } from '@/ui/Section';
+import { Grid, PhotoCardCell, SectionContainer } from '@/ui/Section';
 import { StatsStrip } from '@/ui/StatsStrip';
 
 /** /sortides: the archive of past outings (outings only; events have their own page). */
@@ -80,9 +80,9 @@ export default function SortidesScreen() {
             {featured && g.items.includes(featured) ? <FeaturedReport report={featured} /> : null}
             <Grid gap={clamp(16, 2, 24, width)} rowGap={clamp(24, 3, 40, width)}>
               {g.items.filter((r) => r !== featured).map((r) => (
-                <Cell key={r.eventId} basis={320} style={{ maxWidth: 560 }}>
+                <PhotoCardCell key={r.eventId}>
                   <ReportCard report={r} href={r.href} />
-                </Cell>
+                </PhotoCardCell>
               ))}
             </Grid>
           </View>
