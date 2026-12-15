@@ -476,7 +476,10 @@ the section's photos); **background** `paper` / `ink` / `mustard` / `photo` (onl
 - Registry (`src/sections/registry.ts`): each address with its defaults (i18n keys, cols, bg, photos)
   mirroring what the page renders today. New sections need no migration.
 - `EditableSection address=… last?` renders `children(content)`; build the band with `SectionBand`
-  (background, photo + scrim, `rule` only on paper), `SectionLabel`, `SectionHeadline` (nothing when
+  (background, photo + scrim, `rule` + `above`: the content-width rule is drawn only between two
+  paper sections, `ruleAfter`; pass `above` = the background of the section right above, read with
+  `useSectionContent(address).bg`, so a paper section never gets a rule stuck to an ink, photo or
+  mustard band; every stacked editable section passes it), `SectionLabel`, `SectionHeadline` (nothing when
   title and accent are both empty; an empty title leaves only the serif line), `SectionParagraphs`,
   `SectionPhotos` (photo column) and `DataPanel` (automatic data such as event rows sits on a paper
   panel when the band is ink/photo). Buttons on the band take `buttonsFor(tone)`; text colours
@@ -488,11 +491,17 @@ the section's photos); **background** `paper` / `ink` / `mustard` / `photo` (onl
 - Loading: the static HTML ships the defaults; after hydration (`afterHydration`) the rows come from
   the localStorage cache (`cam9b.sections`), then the table; a block whose content changes fades in
   (240 ms) instead of jumping.
-- Edit mode (admins only): a mustard bar above the page (`EditBar`, rendered by `Page` outside its
-  scroll children) toggles it; each section gets a dashed mustard frame (ink on mustard bands) and an
-  EDITAR button; the side drawer (`SectionDrawer`, 460 px, full width on phones, only its free corners
-  rounded) has CA/ES texts with counters and limits (`LIMITS`), Disposició, Fons, Fotos, Desar and
-  Tornar a l'original, and the page previews every change live. Closing discards.
+- Edit mode (admins only): a mustard bar (`EditBar`) toggles it. The root layout draws it once
+  (`EditingFrame`), above the site header on every page (home included), only on pages with editable
+  sections; visitors get nothing. Each section gets a dashed mustard frame (ink on mustard bands) and,
+  in a paper strip of its own above the section (never over its content: the hero logo, a header),
+  its name and the EDITAR button. The side drawer (`SectionDrawer`, `sections.drawerWidth` 460 px,
+  full width on phones, only its free corners rounded) has CA/ES texts with counters and limits
+  (`LIMITS`), Disposició, Fons, Fotos (the `FocusPicker` with section wording via `labels`: «Com a
+  fons» / «Al costat del text»), Desar and Tornar a l'original, and the page previews every change
+  live. From `sections.drawerPushFrom` (1024 px) the drawer pushes the page aside instead of covering
+  it: `useViewportWidth`/`useWide` return the width left (`drawerInset`), so the page reflows and the
+  edited section is scrolled back into view. Closing discards.
 
 ## Page patterns
 
