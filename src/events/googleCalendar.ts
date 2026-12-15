@@ -38,8 +38,12 @@ export function googleCalendarUrl(e: GoogleEvent, pageUrl: string): string {
   return `https://calendar.google.com/calendar/render?${params.map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&')}`;
 }
 
-/** The feed's path on the site (functions/calendari.ics.ts). */
-export const CLUB_FEED_PATH = '/calendari.ics';
+/**
+ * The feed's path on the site (functions/calendari.ics.ts). Google keeps one shared copy per feed URL
+ * and the plain /calendari.ics got stuck named after its URL: ?v=2 is a URL it had never seen (the
+ * function ignores the query). Bump it only if Google gets stuck again.
+ */
+export const CLUB_FEED_PATH = '/calendari.ics?v=2';
 
 /**
  * The club feed on the club's own site: its https URL (to copy), webcal:// (Apple Calendar,
