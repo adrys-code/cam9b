@@ -151,11 +151,17 @@ describe('/sortides/<id>', () => {
     (listAttendees as jest.Mock).mockResolvedValue([{ user_id: 'u2', full_name: 'Marta Puig', avatar_path: null }]);
   });
 
-  it('maps the destination with a small Google map in the aside', async () => {
+  it('draws no aside map from the destination text alone (only saved pins, like "On hem estat")', async () => {
     await render(<ReportScreen />);
     expect(await screen.findByText('Destinació')).toBeTruthy();
-    const srcs = screen.container.queryAll((n) => n.type === 'iframe').map((f) => f.props.src);
-    expect(srcs).toContain('https://maps.google.com/maps?q=Pedraforca&z=12&hl=ca&output=embed');
+    const srcs = screen.container.queryAll((n) => n.type === 'iframe').map((f) => f.props.src as string);
+    expect(srcs.some((src) => src.includes('q=Pedraforca'))).toBe(false);
+  });
+
+  it('tells the organizer the destination has no pin', async () => {
+    mockedUseAuth.mockReturnValue({ role: 'admin', session: { user: { id: 'adm' } }, profile: null, loading: false });
+    await render(<ReportScreen />);
+    expect(await screen.findByText(/Sense punt al mapa/)).toBeTruthy();
   });
 
   it('shows the crònica own place, when it has one, in the aside map and the hero', async () => {
@@ -309,19 +315,31 @@ describe('crònica URL by kind', () => {
     (getReport as jest.Mock).mockResolvedValue(report);
     await render(<ReportScreen />);
     await screen.findByText('Una gran sortida.');
-    expect(screen.queryByRole('button', { name: 'Edita la sortida' })).toBeNull();
+    expect(screen.queryByRole('button', { name: "Edita l'event del calendari" })).toBeNull();
     mockedUseAuth.mockReturnValue({ role: 'member', session: { user: { id: 'org' } }, profile: null, loading: false });
     await render(<ReportScreen />);
-    await fireEvent.press(await screen.findByRole('button', { name: 'Edita la sortida' }));
+    await fireEvent.press(await screen.findByRole('button', { name: "Edita l'event del calendari" }));
     expect(router.push).toHaveBeenCalledWith('/events/e1/edit');
   });
 
-  it("names it «Edita l'esdeveniment» on an event crònica", async () => {
+  it("offers the same calendar-event edit on an event crònica", async () => {
     mockedUseAuth.mockReturnValue({ role: 'admin', session: { user: { id: 'adm' } }, profile: null, loading: false });
     (getReport as jest.Mock).mockResolvedValue({ ...report, event: { ...event, type: 'event' } });
     await render(<EventReportScreen />);
-    await fireEvent.press(await screen.findByRole('button', { name: "Edita l'esdeveniment" }));
+    await fireEvent.press(await screen.findByRole('button', { name: "Edita l'event del calendari" }));
     expect(router.push).toHaveBeenCalledWith('/events/e1/edit');
+  });
+
+  it('lists the calendar-event edit before the crònica edit', async () => {
+    mockedUseAuth.mockReturnValue({ role: 'admin', session: { user: { id: 'adm' } }, profile: null, loading: false });
+    (getReport as jest.Mock).mockResolvedValue(report);
+    await render(<ReportScreen />);
+    await screen.findByRole('button', { name: 'Edita la crònica' });
+    const all = screen.getAllByRole('button');
+    const iEvent = all.findIndex((b) => b === screen.getByRole('button', { name: "Edita l'event del calendari" }));
+    const iReport = all.findIndex((b) => b === screen.getByRole('button', { name: 'Edita la crònica' }));
+    expect(iEvent).toBeGreaterThanOrEqual(0);
+    expect(iEvent).toBeLessThan(iReport);
   });
 
   it('a missing crònica under /esdeveniments speaks of the event and points back to the events archive', async () => {

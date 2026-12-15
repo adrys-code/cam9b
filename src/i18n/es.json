@@ -637,7 +637,7 @@
     "readReport": "Lee la crónica"
   },
   "sortides": {
-    "editOuting": "Editar la salida",
+    "editCalendarEvent": "Editar el evento del calendario",
     "title": "Salidas",
     "intro": "Las salidas que hemos hecho",
     "empty": "Todavía no hay ninguna salida publicada.",
@@ -704,7 +704,6 @@
     "hint_other": "{{count}} lugares · Toca un punto para ver sus salidas"
   },
   "esdeveniments": {
-    "editEvent": "Editar el evento",
     "archiveLink": "Eventos pasados →",
     "notFound": "No hemos encontrado la crónica de este evento.",
     "done": "Ya hecho",
@@ -902,6 +901,7 @@
     "selectedLabel": "Fecha seleccionada"
   },
   "place": {
+    "noPinHint": "Sin punto en el mapa: no sale en «On hem estat». Márcalo editando la crónica o el evento del calendario.",
     "pin": "Marcar en el mapa",
     "move": "Mover el punto",
     "clear": "Quitar el punto",

@@ -637,7 +637,7 @@
     "readReport": "Llegeix la crònica"
   },
   "sortides": {
-    "editOuting": "Edita la sortida",
+    "editCalendarEvent": "Edita l'event del calendari",
     "title": "Sortides",
     "intro": "Les sortides que hem fet",
     "empty": "Encara no hi ha cap sortida publicada.",
@@ -704,7 +704,6 @@
     "hint_other": "{{count}} llocs · Toca un punt per veure'n les sortides"
   },
   "esdeveniments": {
-    "editEvent": "Edita l'esdeveniment",
     "archiveLink": "Esdeveniments passats →",
     "notFound": "No hem trobat la crònica d'aquest esdeveniment.",
     "done": "Ja fet",
@@ -902,6 +901,7 @@
     "selectedLabel": "Data seleccionada"
   },
   "place": {
+    "noPinHint": "Sense punt al mapa: no surt a «On hem estat». Marca'l editant la crònica o l'event del calendari.",
     "pin": "Marcar al mapa",
     "move": "Moure el punt",
     "clear": "Treure el punt",
