@@ -7,11 +7,13 @@ import { hasRole, useAuth } from '@/auth/AuthProvider';
 import { getEvent } from '@/events/api';
 import { dayParts } from '@/events/dates';
 import { PlaceFact } from '@/events/PlaceFact';
+import { buildReportShareMessage, reportUrl } from '@/events/share';
 import { placeOfRow } from '@/events/places';
 import { outingStats, placeOf, splitTitle } from '@/events/presentation';
 import { hasTrackSection, TrackSection } from '@/events/TrackSection';
 import { isOuting } from '@/events/types';
 import { focusFor } from '@/events/coverFocus';
+import { env } from '@/lib/env';
 import { useLoader } from '@/lib/useLoader';
 import { useViewportWidth } from '@/public/useWide';
 import { getReport, listAttendees, listReports, type Attendee } from '@/sortides/api';
@@ -30,6 +32,7 @@ import { Headline } from '@/ui/Headline';
 import { MonoLabel } from '@/ui/MonoLabel';
 import { PageHero } from '@/ui/PageTop';
 import { Page } from '@/ui/Screen';
+import { ShareButton } from '@/ui/ShareButton';
 import { Cell, Grid, PhotoCardCell, SectionContainer } from '@/ui/Section';
 import { StatsStrip } from '@/ui/StatsStrip';
 import { Lead } from '@/ui/Text';
@@ -119,6 +122,11 @@ export function ReportScreen({ section }: { section: ReportSection }) {
   const place = placeOf(event);
   const activity = event.discipline ? t(`events.page.disciplines.${event.discipline}`, { defaultValue: event.discipline }) : t(`events.types.${event.type}`);
   const others = (more ?? []).filter((r) => r.eventId !== event.id).slice(0, 3);
+  const shareContent = {
+    title: event.title.trim(),
+    text: buildReportShareMessage(report, lang, env.siteUrl),
+    url: reportUrl(env.siteUrl, event.id, event.type),
+  };
   const n = (i: number) => `(0${i})`;
   let block = 0;
 
@@ -188,6 +196,9 @@ export function ReportScreen({ section }: { section: ReportSection }) {
                 {d.weekday}
               </MonoLabel>
               <Text style={styles.dateLine}>{`${d.day} ${d.monthName} ${d.year}`}</Text>
+              <View style={styles.share}>
+                <ShareButton content={shareContent} />
+              </View>
             </AsideSection>
             {member && attendees && attendees.length > 0 ? <Fact label={t('sortides.participants')} value={String(attendees.length)} /> : null}
             {outing ? <PlaceFact label={t('events.page.destination')} place={placeOfRow(event, 'destination')} /> : null}
@@ -237,5 +248,6 @@ const styles = StyleSheet.create({
   name: { fontFamily: fonts.body, fontSize: 18, lineHeight: 26, color: colors.ink, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: colors.hairline },
   p: { fontFamily: fonts.body, fontSize: 17, lineHeight: 27, color: colors.ink },
   dateLine: { fontFamily: fonts.serif, fontSize: 34, lineHeight: 36, color: colors.ink },
+  share: { paddingTop: space.sm },
   moreHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: 24 },
 });

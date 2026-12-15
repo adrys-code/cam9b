@@ -7,9 +7,11 @@ import { colors, fonts, radius, space, tracking } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
 import { ExternalLink } from '@/ui/ExternalLink';
 import { MonoLabel } from '@/ui/MonoLabel';
+import { ShareButton } from '@/ui/ShareButton';
 
 import type { EventAction } from './actions';
 import { AddToCalendar } from './AddToCalendar';
+import type { ShareContent } from './share';
 import type { EventType, ParticipantStatus } from './types';
 
 type Props = {
@@ -24,7 +26,8 @@ type Props = {
   onJoin: () => void;
   onLeave: () => void;
   onRsvp: (going: boolean) => void;
-  onShare: () => void;
+  /** The share button's page: its title, the WhatsApp-style message and the link. */
+  share: ShareContent;
   /** Only before the event: Google Calendar's pre-filled page, and the .ics (a download on web, the calendar app on the phone). */
   calendar?: { googleUrl: string; onDownloadIcs: () => void };
 };
@@ -42,7 +45,7 @@ const go = (href: string) => router.push(href as Href);
  * The actions of an event page (from availableActions): sign up / RSVP, leave, WhatsApp group,
  * share, add to calendar, crònica and edit links. Full-width buttons, stacked, for the aside.
  */
-export function ParticipationPanel({ eventId, eventType, actions, status, whatsappUrl, hasReport, busy, onJoin, onLeave, onRsvp, onShare, calendar }: Props) {
+export function ParticipationPanel({ eventId, eventType, actions, status, whatsappUrl, hasReport, busy, onJoin, onLeave, onRsvp, share, calendar }: Props) {
   const { t } = useTranslation();
   const has = (a: EventAction) => actions.includes(a);
 
@@ -74,7 +77,7 @@ export function ParticipationPanel({ eventId, eventType, actions, status, whatsa
       ) : null}
 
       {calendar ? <AddToCalendar googleUrl={calendar.googleUrl} onDownloadIcs={calendar.onDownloadIcs} /> : null}
-      <Button label={t('events.page.share')} variant="outline" onPress={onShare} />
+      <ShareButton content={share} label={t('events.page.share')} />
 
       {hasReport ? <Button label={t('events.page.readReport')} variant="accent" onPress={() => go(reportHref(eventId, eventType))} /> : null}
       {has('writeReport') ? (

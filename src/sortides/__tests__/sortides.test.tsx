@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
-import { StyleSheet } from 'react-native';
+import { Platform, Share, StyleSheet } from 'react-native';
 
 import SortidesScreen from '@/app/sortides/index';
 import ReportScreen from '@/app/sortides/[id]';
@@ -7,6 +7,7 @@ import EventReportScreen from '@/app/esdeveniments/[id]';
 import { router } from 'expo-router';
 import { useAuth } from '@/auth/AuthProvider';
 import { initI18n } from '@/i18n';
+import { env } from '@/lib/env';
 import { getEvent, listPastOutings } from '@/events/api';
 import { getReport, listAttendees, listReports } from '@/sortides/api';
 import { ReportForm } from '@/sortides/ReportForm';
@@ -208,6 +209,19 @@ describe('/sortides/<id>', () => {
     await screen.findByText('Una gran sortida.');
     expect(screen.getByText('Veure el calendari')).toBeTruthy();
     expect(screen.queryByText('Esdeveniments')).toBeNull();
+  });
+
+  it('lets anyone share the crònica, signed out included', async () => {
+    const os = jest.replaceProperty(Platform, 'OS', 'android');
+    const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction', activityType: undefined });
+    await render(<ReportScreen />);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Comparteix' }));
+    const message = share.mock.calls[0][0].message as string;
+    expect(message.startsWith('*CAM Pedraforca*')).toBe(true);
+    expect(message).toContain('Una gran sortida.');
+    expect(message).toContain(`Llegeix la crònica: ${env.siteUrl.replace(/\/+$/, '')}/sortides/e1`);
+    share.mockRestore();
+    os.restore();
   });
 
   it('offers editing only to the organizer', async () => {
