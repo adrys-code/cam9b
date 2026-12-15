@@ -158,7 +158,7 @@ export function SectionDrawer({ address }: { address: SectionAddress }) {
     >
       <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
         <View style={styles.head}>
-          <Text accessibilityRole="header" style={styles.title}>
+          <Text accessibilityRole="header" aria-level={2} style={styles.title}>
             {name}
           </Text>
           <Pressable accessibilityRole="button" accessibilityLabel={t('sections.drawer.close')} onPress={discard} style={styles.close}>

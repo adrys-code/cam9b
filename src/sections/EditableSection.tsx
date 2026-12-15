@@ -47,34 +47,37 @@ export function EditableSection({ address, last = false, children }: { address: 
   const name = t(sectionNameKey(address));
   const active = draft?.address === address;
   return (
-    <Animated.View
-      testID={`section:${address}`}
-      style={[{ opacity }, editing ? (active ? styles.outlineActive : styles.outline) : null]}
-    >
+    <Animated.View testID={`section:${address}`} style={{ opacity }}>
+      {editing ? (
+        <>
+          {/* Drawn over the band (an outline would hide under a photo background). */}
+          <View pointerEvents="none" style={[styles.frame, c.bg === 'mustard' ? styles.frameOnMustard : null, active ? styles.frameActive : null]} />
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t('sections.editLabel', { name })}
+            onPress={() => open({ address, value: valueOf(defaultsOf(address), row) })}
+            style={({ pressed }) => [styles.edit, pressed && { opacity: 0.8 }]}
+          >
+            <Svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke={colors.ink} strokeWidth={2} aria-hidden>
+              <Path d="M4 20h4L19 9l-4-4L4 16z" />
+            </Svg>
+            <Text style={styles.editText}>{t('sections.edit')}</Text>
+          </Pressable>
+        </>
+      ) : null}
       {children(c)}
       {footerGap(c.bg, last) ? (
         <View testID="section-footer-gap" style={{ height: clamp(sections.footerGap[0], sections.footerGap[1], sections.footerGap[2], width), backgroundColor: colors.paper }} />
-      ) : null}
-      {editing ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t('sections.editLabel', { name })}
-          onPress={() => open({ address, value: valueOf(defaultsOf(address), row) })}
-          style={({ pressed }) => [styles.edit, pressed && { opacity: 0.8 }]}
-        >
-          <Svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke={colors.ink} strokeWidth={2} aria-hidden>
-            <Path d="M4 20h4L19 9l-4-4L4 16z" />
-          </Svg>
-          <Text style={styles.editText}>{t('sections.edit')}</Text>
-        </Pressable>
       ) : null}
     </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
-  outline: { outlineStyle: 'dashed', outlineWidth: 2, outlineColor: colors.mustard, outlineOffset: -2 },
-  outlineActive: { outlineStyle: 'solid', outlineWidth: 3, outlineColor: colors.mustard, outlineOffset: -3 },
+  frame: { ...StyleSheet.absoluteFill, zIndex: 4, borderWidth: 2, borderStyle: 'dashed', borderColor: colors.mustard },
+  // Mustard on mustard would not show.
+  frameOnMustard: { borderColor: colors.ink },
+  frameActive: { borderWidth: 3, borderStyle: 'solid' },
   edit: {
     position: 'absolute',
     top: 12,
