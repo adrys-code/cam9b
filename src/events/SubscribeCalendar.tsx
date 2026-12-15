@@ -1,3 +1,4 @@
+import { setStringAsync } from 'expo-clipboard';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Platform, StyleSheet, Text, View, type TextStyle } from 'react-native';
@@ -15,7 +16,8 @@ import { fieldInput } from '@/ui/TextField';
 import { clubFeedLinks } from './googleCalendar';
 
 async function copy(text: string): Promise<boolean> {
-  if (Platform.OS !== 'web' || typeof navigator === 'undefined' || !navigator.clipboard) return false;
+  if (Platform.OS !== 'web') return setStringAsync(text).catch(() => false);
+  if (typeof navigator === 'undefined' || !navigator.clipboard) return false;
   try {
     await navigator.clipboard.writeText(text);
     return true;
@@ -55,13 +57,11 @@ export function SubscribeCalendar({ last }: { last?: boolean }) {
                 <Text selectable style={urlStyle}>
                   {links.https}
                 </Text>
-                {Platform.OS === 'web' ? (
-                  <Button
-                    label={t(copied ? 'events.calendar.subscribeCopied' : 'events.calendar.subscribeCopy')}
-                    variant="outline"
-                    onPress={() => copy(links.https).then(setCopied)}
-                  />
-                ) : null}
+                <Button
+                  label={t(copied ? 'events.calendar.subscribeCopied' : 'events.calendar.subscribeCopy')}
+                  variant="outline"
+                  onPress={() => copy(links.https).then(setCopied)}
+                />
               </View>
             </View>
             <MonoLabel size={11} tone="muted">
