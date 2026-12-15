@@ -178,7 +178,8 @@ export default function ReportScreen() {
                   {t('sortides.album')}
                 </ExternalLink>
               ) : null}
-              <ButtonLink href={outing ? '/calendari' : '/esdeveniments'} label={outing ? t('public.ctaOutings') : t('nav.events')} variant="outline" block />
+              {/* Forward, not back: after a crònica, what's coming next (the archive link is below). */}
+              <ButtonLink href="/calendari" label={outing ? t('public.ctaOutings') : t('public.seeCalendar')} variant="outline" block />
               {organizer ? <Button label={t('sortides.edit')} variant="ghost" onPress={() => router.push(`/sortides/${event.id}/edit`)} /> : null}
             </AsideSection>
           </Aside>
