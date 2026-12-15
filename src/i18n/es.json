@@ -188,7 +188,8 @@
       "label": "Secciones de administración",
       "members": "Socios",
       "requests": "Solicitudes",
-      "material": "Material"
+      "material": "Material",
+      "treasury": "Tesorería"
     },
     "member": {
       "role": "Rol",
@@ -910,5 +911,144 @@
       "Salida con raquetas"
     ],
     "titleAccent": "gente de montaña de Nou Barris"
+  },
+  "treasury": {
+    "title": "Tesorería",
+    "sections": {
+      "label": "Secciones de la tesorería",
+      "summary": "Resumen",
+      "movements": "Movimientos"
+    },
+    "year": {
+      "label": "Ejercicio",
+      "previous": "Ejercicio anterior ({{year}})",
+      "next": "Ejercicio siguiente ({{year}})"
+    },
+    "stats": {
+      "opening": "Saldo inicial",
+      "income": "Ingresos",
+      "expenses": "Gastos",
+      "balance": "Saldo actual",
+      "closing": "Saldo final"
+    },
+    "kinds": {
+      "label": "Tipo",
+      "income": "Ingreso",
+      "expense": "Gasto"
+    },
+    "categories": {
+      "fees": "Cuotas de socios",
+      "events": "Eventos y fiestas",
+      "material": "Material",
+      "outings": "Salidas",
+      "insurance": "Seguros y federación",
+      "other": "Otros"
+    },
+    "byCategory": {
+      "title": "Por categoría",
+      "net": "Neto"
+    },
+    "monthly": {
+      "title": "Flujo de caja mensual",
+      "month": "Mes",
+      "balance": "Saldo a final de mes",
+      "legend": "Barras: ingresos (oscuro) y gastos (mostaza) de cada mes."
+    },
+    "empty": "Todavía no hay ningún movimiento en este ejercicio.",
+    "beforeStart": "La tesorería empieza en {{year}}.",
+    "fees": {
+      "concept": "Cuotas de socios {{year}}",
+      "payments_one": "{{count}} cuota",
+      "payments_other": "{{count}} cuotas",
+      "auto": "Automático: sale de las cuotas marcadas como pagadas en Socios.",
+      "missingAmount": "La cuota de {{years}} todavía no tiene importe: estos pagos cuentan como 0 € hasta que lo fijes en Socios."
+    },
+    "movements": {
+      "title": "Movimientos {{year}}",
+      "add": "+ Nuevo movimiento",
+      "edit": "Editar",
+      "editLabel": "Editar «{{concept}}»",
+      "delete": "Eliminar",
+      "deleteLabel": "Eliminar «{{concept}}»",
+      "confirmDelete": "¿Seguro que quieres eliminar «{{concept}}» ({{amount}})? No se puede deshacer.",
+      "lastChange": "Último cambio: {{name}}, {{date}}",
+      "lastChangeNoName": "Último cambio: {{date}}",
+      "receipt": "Ver justificante",
+      "event": "Evento: {{title}}",
+      "filter": {
+        "label": "Mostrar",
+        "all": "Todos",
+        "income": "Ingresos",
+        "expense": "Gastos"
+      },
+      "saved": "Movimiento guardado.",
+      "deleted": "Movimiento eliminado."
+    },
+    "form": {
+      "newTitle": "Nuevo movimiento",
+      "editTitle": "Editar movimiento",
+      "date": "Fecha",
+      "amount": "Importe (€)",
+      "concept": "Concepto",
+      "category": "Categoría",
+      "event": "Evento (opcional)",
+      "eventSearch": "Busca un evento",
+      "eventNone": "Ninguno",
+      "notes": "Notas (opcional)",
+      "receipt": "Justificante (opcional)",
+      "attach": "Adjuntar foto o PDF",
+      "replace": "Cambiar justificante",
+      "removeReceipt": "Quitar justificante",
+      "attached": "Justificante adjunto",
+      "save": "Guardar",
+      "cancel": "Cancelar",
+      "feesHint": "Las cuotas de socios no se entran aquí: salen solas de las cuotas marcadas en Socios.",
+      "errors": {
+        "amount": "Escribe un importe positivo, p. ej. 25 o 12,50.",
+        "concept": "Escribe un concepto.",
+        "date": "Elige una fecha."
+      }
+    },
+    "opening": {
+      "title": "Saldo inicial",
+      "hint": "Dinero en caja el 1 de enero del primer ejercicio. Cada ejercicio siguiente empieza con el saldo final del anterior.",
+      "carried": "Viene del saldo final de {{year}}.",
+      "startYear": "Primer ejercicio",
+      "amount": "Saldo inicial (€)",
+      "edit": "Editar saldo inicial",
+      "save": "Guardar saldo inicial",
+      "saved": "Saldo inicial guardado.",
+      "errors": {
+        "amount": "Escribe un importe, p. ej. 1200 o -50.",
+        "year": "Escribe un año entre 2000 y 2100."
+      }
+    },
+    "receipt": {
+      "badType": "El justificante tiene que ser un PDF o una foto.",
+      "uploadError": "No se ha podido subir el justificante."
+    },
+    "report": {
+      "export": "Exportar PDF",
+      "hint": "El informe se abre en una pestaña nueva; elige «Guardar como PDF» en el diálogo de impresión.",
+      "title": "Tesorería {{year}}",
+      "summary": "Resumen",
+      "movements": "Movimientos",
+      "generated": "Generado el {{date}}",
+      "print": "Guardar en PDF / Imprimir",
+      "blocked": "El navegador ha bloqueado la pestaña del informe. Permite las ventanas emergentes para este sitio y vuelve a probar.",
+      "columns": {
+        "date": "Fecha",
+        "concept": "Concepto",
+        "category": "Categoría",
+        "income": "Ingreso",
+        "expense": "Gasto",
+        "balance": "Saldo"
+      },
+      "total": "Total",
+      "none": "Ningún movimiento."
+    },
+    "errors": {
+      "notAllowed": "No tienes permiso para hacer esto."
+    }
   }
 }
