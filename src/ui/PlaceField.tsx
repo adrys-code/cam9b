@@ -24,8 +24,9 @@ type Props = {
 };
 
 /**
- * A place: free text plus an optional map pin. On web, "Marcar al mapa" opens the map picker
- * (search + tap to pin); where maps are not supported (native for now) it is a plain text field.
+ * A place: free text plus an optional map pin. "Marcar al mapa" opens the map picker (search + tap
+ * to pin) on web and in the app; where maps are not supported (an Android build without a Google
+ * Maps key) it is a plain text field.
  */
 export function PlaceField({ label, hint, value, onChange, onBlur, error, placeholder }: Props) {
   const { t } = useTranslation();

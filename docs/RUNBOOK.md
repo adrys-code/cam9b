@@ -22,9 +22,29 @@ Todas las cuentas están a nombre de **Adrià** (titular). Ningún secreto vive 
 | `EXPO_PUBLIC_SUPABASE_URL` | Project Settings → API → Project URL |
 | `EXPO_PUBLIC_SUPABASE_ANON_KEY` | Project Settings → API → `anon` / publishable key (es pública por diseño; la seguridad la dan las políticas RLS) |
 | `EXPO_PUBLIC_GOOGLE_MAPS_KEY` | Opcional. Google Cloud → APIs & Services → Credentials → API key con solo *Maps JavaScript API* habilitada y restringida por *HTTP referrer* a `https://cam9b.pages.dev/*` y `http://localhost:*/*` (va en el bundle, es pública por diseño). Sin ella los mapas interactivos (selector de punto, track GPX) usan Leaflet + OpenStreetMap |
+| `GOOGLE_MAPS_ANDROID_KEY` | Opcional. API key con solo *Maps SDK for Android*, restringida a la app Android (ver «Mapas en la app Android»). `android-release.yml` la pasa a `app.config.js`, que la escribe en el `AndroidManifest`. Sin ella el APK compila igual pero los mapas quedan ocultos en la app (el SDK de Google cierra la app si no hay clave) |
 | `CLOUDFLARE_API_TOKEN` | Cloudflare → My Profile → API Tokens → plantilla "Edit Cloudflare Workers" (o permiso *Cloudflare Pages: Edit*) |
 | `CLOUDFLARE_ACCOUNT_ID` | Cloudflare → Workers & Pages → panel derecho "Account ID" |
 | `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD` | `scripts/create-android-keystore.sh` (una sola vez) |
+
+## Mapas en la app Android (una vez)
+
+La app dibuja los mapas (mapa «On hem estat», track GPX, selector de punto, mapas de lugar) con `react-native-maps` y Google Maps. El *Maps SDK for Android* es gratis y sin límite de cargas de mapa en apps nativas; Google puede pedir una cuenta de facturación vinculada al proyecto aunque no cobre nada (pon una alerta de presupuesto de 1 € si quieres estar tranquilo).
+
+1. **SHA-1 del keystore de subida** (el que firma el APK en CI). En tu Mac, con la contraseña de `ANDROID_KEYSTORE_PASSWORD`:
+   ```bash
+   keytool -list -v -keystore ~/.cam9b/cam9b-upload.jks -alias cam9b
+   ```
+   Copia la línea `SHA1:` (formato `AA:BB:...`). Para probar en local con `npx expo run:android` (firma debug), añade también el SHA-1 de `keytool -list -v -keystore ~/.android/debug.keystore -alias androiddebugkey -storepass android`.
+2. **Google Cloud** (el mismo proyecto que la clave web sirve): console.cloud.google.com → *APIs & Services → Library* → **Maps SDK for Android** → *Enable*.
+3. *APIs & Services → Credentials → Create credentials → API key*. En la clave:
+   - *Application restrictions* → **Android apps** → *Add*: package name `cat.cam9b.app` (el `android.package` de `app.json`) + el SHA-1 del paso 1 (y el de debug si lo quieres).
+   - *API restrictions* → *Restrict key* → solo **Maps SDK for Android**.
+   - Es una clave distinta de `EXPO_PUBLIC_GOOGLE_MAPS_KEY` (la web va restringida por *HTTP referrer*).
+4. **GitHub** → Settings → Secrets and variables → Actions → *New repository secret*: nombre `GOOGLE_MAPS_ANDROID_KEY`, valor la clave. Nunca en el repo ni en `app.json`.
+5. Publica una versión nueva (`git tag vX.Y.Z && git push origin vX.Y.Z`): el APK nuevo ya trae los mapas. Si el mapa sale gris con el logo de Google, la clave no coincide (paquete o SHA-1): revísalos en la restricción.
+
+En local: `GOOGLE_MAPS_ANDROID_KEY=... npx expo run:android`. Comprobar el cableado sin compilar: `GOOGLE_MAPS_ANDROID_KEY=x npx expo config --type prebuild | grep -A2 react-native-maps`.
 
 ## Configuración de Supabase (una vez)
 

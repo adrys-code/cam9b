@@ -23,7 +23,8 @@ const noPlaces = () => Promise.resolve([]);
  * "On hem estat": every place the club's outings went (destination pin), past ones as mustard pins
  * and upcoming ones as paper pins. Tapping a pin lists its outings under the map, linking to the
  * crònica (or the outing). Built from the data, so new outings appear on their own. Client-only map
- * (web); hidden on native, while loading, and when no outing has a pin.
+ * (web after hydration, native map in the app); hidden where maps are not supported (Android build
+ * without a key), while loading, and when no outing has a pin.
  */
 export function PlacesMap({ reportIds }: { reportIds?: readonly string[] }) {
   const { t, i18n } = useTranslation();
