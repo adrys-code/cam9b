@@ -216,7 +216,7 @@
     "openMap": "Abrir el mapa",
     "locationMap": "Mapa de la Masia de la Guineueta",
     "privacyLink": "Privacidad",
-    "seeCalendar": "Ver todos los eventos",
+    "seeCalendar": "Ver el calendario",
     "wordmark": "CAM 9 Barris",
     "footerClub": "Club",
     "heroTitleAccent": "en Nou Barris",
@@ -297,7 +297,7 @@
       "more": "Más información e inscripciones"
     },
     "calendar": {
-      "title": "Eventos",
+      "title": "Calendario",
       "create": "+ Crear",
       "filterLabel": "Tipo",
       "viewLabel": "Vista",
@@ -326,7 +326,7 @@
         "D"
       ],
       "past": "Anteriores",
-      "label": "(Calendario)",
+      "label": "CAM 9B · Nou Barris",
       "titleAccent": "salidas, encuentros y reuniones",
       "activities_one": "{{count}} actividad",
       "activities_other": "{{count}} actividades",

@@ -83,7 +83,7 @@ describe('public home (ca)', () => {
   it('shows the calendar empty state and links to all events', async () => {
     await render(<HomeScreen />);
     expect(await screen.findByText('Aviat publicarem les properes sortides.')).toBeTruthy();
-    expect(screen.getByText('Veure tots els esdeveniments →')).toBeTruthy();
+    expect(screen.getByText('Veure el calendari →')).toBeTruthy();
   });
 
   it('lists at most the next three items of the calendar', async () => {
