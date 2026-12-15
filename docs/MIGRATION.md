@@ -1,7 +1,13 @@
 # cam9b · Migración a la cuenta del club
 
-**Objetivo:** que todo (código, datos, web, app, claves) esté a nombre del CAM 9B y no de una persona,
-**antes** de repartir la app a los socios o publicarla en Google Play. Decidido el 2026-12-15.
+**Objetivo:** que los servicios (datos, web, app, claves, emails) estén a nombre del CAM 9B y no de
+una persona. El **repo de GitHub se queda en la cuenta del mantenedor** (Adrià), que es quien lo
+mantiene; el club no necesita acceso al código.
+
+**Cuándo:** en la siguiente iteración, cuando la web y la app se hayan enseñado al club y den el OK.
+Hasta entonces el titular es el único dueño y el único que usa la app. La iteración incluye, en
+este orden: dominio + email, migrar los servicios a las cuentas del club, rehacer la app (keystore
+nuevo) y pasar la web y la app al dominio. Decidido el 2026-12-15.
 
 Ningún secreto va en este documento: el repo es público. Las claves se guardan en el gestor de
 contraseñas del club y en los secretos de GitHub / Supabase.
@@ -10,7 +16,7 @@ contraseñas del club y en los secretos de GitHub / Supabase.
 
 | Pieza | Qué es | Para qué |
 |---|---|---|
-| **Gmail del club** (p. ej. `cam9barris@gmail.com`) | Identidad dueña de todo | Iniciar sesión en Google Cloud, Firebase, Supabase, Cloudflare y GitHub; enviar los emails de avisos (SMTP) |
+| **Gmail del club** (p. ej. `cam9barris@gmail.com`) | Identidad dueña de los servicios | Iniciar sesión en Google Cloud, Firebase, Supabase y Cloudflare; enviar los emails de avisos (SMTP) |
 | **Dominio** (opcional, más adelante, p. ej. `cam9b.cat`) | Dirección pública | Web en `https://cam9b.cat` y contacto `hola@cam9b.cat`, reenviado al Gmail con Cloudflare Email Routing (gratis) |
 | **Gestor de contraseñas del club** (p. ej. Bitwarden Organizations, gratis para 2 usuarios) | Caja fuerte compartida | Contraseña del Gmail, códigos de recuperación 2FA, contraseña y copia del keystore, contraseña de la BD |
 
@@ -29,11 +35,11 @@ Reglas del Gmail del club:
 Cada paso deja el servicio funcionando. Hasta el paso 5, el titular actual mantiene el acceso.
 
 1. Preparar la cuenta del club y el gestor de contraseñas.
-2. Keystore nuevo de Android (solo mientras nadie más tenga la app instalada).
+2. Keystore nuevo de Android (antes de que nadie más que el titular tenga la app).
 3. Añadir al club como copropietario en cada servicio.
 4. Transferir la propiedad de cada servicio.
-5. Quitar al titular personal (puede quedar como colaborador).
-6. (Opcional) Dominio y email del dominio.
+5. Dejar al titular como administrador técnico (no como dueño).
+6. Dominio y email del dominio (se puede hacer a la vez que el paso 4 de Cloudflare).
 7. (Opcional) Google Play.
 
 ## 1 · Cuenta del club
@@ -51,8 +57,7 @@ equipo que prueba.
 
 - [ ] Mover el actual: `mv ~/.cam9b/cam9b-upload.jks ~/.cam9b/cam9b-upload.old.jks`.
 - [ ] Crear el nuevo con `scripts/create-android-keystore.sh` (pide la contraseña y la sube a
-      `ANDROID_KEYSTORE_BASE64` / `ANDROID_KEYSTORE_PASSWORD`). Si el repo ya se ha movido (paso 4),
-      cambiar antes `--repo` en el script.
+      `ANDROID_KEYSTORE_BASE64` / `ANDROID_KEYSTORE_PASSWORD`).
 - [ ] Guardar en el gestor del club: el archivo `.jks` (adjunto) y su contraseña.
 - [ ] Sacar el SHA-1 nuevo (sin contraseña, desde un APK firmado):
       `keytool -printcert -jarfile cam9b-vX.Y.Z.apk` o
@@ -65,7 +70,6 @@ equipo que prueba.
 
 | Servicio | Cómo |
 |---|---|
-| **GitHub** | Crear la organización gratuita `cam9b` con el Gmail del club (github.com → New organization). El titular actual, miembro *Owner* |
 | **Supabase** | supabase.com con el Gmail del club → crear la organización «CAM 9B». Invitar al titular actual como *Owner* |
 | **Cloudflare** | dash.cloudflare.com con el Gmail del club → crear la cuenta. Invitar al titular actual como *Administrator* |
 | **Google Cloud** (proyecto de los mapas web y del login con Google) | IAM → *Grant access* → el Gmail del club con rol **Owner** |
@@ -74,13 +78,9 @@ equipo que prueba.
 ## 4 · Transferir la propiedad
 
 ### GitHub
-- [ ] Repo → Settings → *Transfer ownership* → organización `cam9b`. GitHub redirige las URLs
-      antiguas, pero hay que actualizar referencias.
-- [ ] Revisar que los secretos de Actions siguen ahí (se mueven con el repo); si no, recrearlos
-      según la tabla de `docs/RUNBOOK.md`.
-- [ ] Sustituir `adrys-code/cam9b` por `cam9b/cam9b` en `scripts/create-android-keystore.sh`,
-      `docs/RUNBOOK.md`, este documento y cualquier enlace.
-- [ ] Comprobar que `deploy.yml`, `ci.yml` y `android-release.yml` pasan en el repo nuevo.
+No se transfiere: el repo `adrys-code/cam9b` sigue siendo del mantenedor. Solo cambian los
+**valores** de sus secretos de Actions (tokens y claves de las cuentas del club), según cada
+servicio de abajo.
 
 ### Supabase
 - [ ] Proyecto → Settings → General → *Transfer project* → organización «CAM 9B». La BD, los
@@ -118,18 +118,17 @@ Los proyectos no cambian: basta con que el club sea *Owner* y quitar al titular 
 - [ ] Enviar una prueba (registro nuevo o «he olvidado la contraseña») y revocar la contraseña de
       aplicación del titular.
 
-## 5 · Quitar al titular personal
+## 5 · El titular pasa a administrador técnico
 
-- [ ] GitHub: el titular pasa a *Member* (o colaborador del repo).
-- [ ] Supabase / Cloudflare: el titular pasa a *Developer* o *Member*, o se elimina.
-- [ ] Google Cloud / Firebase: quitar el rol *Owner* del titular (puede quedar *Editor*).
-- [ ] Borrar del Mac del titular: `~/.cam9b`, `.env.local` con claves de producción y sesiones de CLI
-      (`gh auth logout`, `npx supabase logout`) si ya no debe tener acceso.
+El mantenedor sigue trabajando en todo, pero con un rol que el club puede retirar.
+- [ ] Supabase / Cloudflare: el titular pasa a *Administrator* / *Developer* de la cuenta del club.
+- [ ] Google Cloud / Firebase: el titular pasa de *Owner* a *Editor*.
+- [ ] Guardar en el gestor del club el keystore y todo lo que solo estaba en el Mac del titular.
 - [ ] Actualizar la primera línea de `docs/RUNBOOK.md` («Todas las cuentas están a nombre de…»).
 
-## 6 · (Opcional) Dominio
+## 6 · Dominio
 
-- [ ] Comprarlo en Cloudflare Registrar (precio de coste, ~10 €/año un `.com`; un `.cat` puede ir
+- [ ] Comprarlo a nombre del club en Cloudflare Registrar (precio de coste, ~10 €/año un `.com`; un `.cat` puede ir
       por otro registrador y apuntar los DNS a Cloudflare).
 - [ ] Pages → Custom domains → `cam9b.cat` y `www.cam9b.cat`.
 - [ ] Email Routing → `hola@cam9b.cat` (y las que hagan falta) → reenviar al Gmail del club.
