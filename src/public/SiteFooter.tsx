@@ -20,7 +20,9 @@ const mono = {
   textDecorationLine: 'none',
 } as const;
 // One style object, not an array: expo-router's Link writes web styles straight to the <a>.
-const linkStyle = { fontFamily: fonts.body, fontSize: 15, lineHeight: 22, color: colors.paper, textDecorationLine: 'none' } as const;
+// The padding/negative margin pair grows the tap target to the 34 px row pitch without moving anything.
+const linkStyle = { fontFamily: fonts.body, fontSize: 15, lineHeight: 22, color: colors.paper, textDecorationLine: 'none', paddingVertical: 6, marginVertical: -6 } as const;
+const privacyStyle = { ...mono, paddingVertical: 12, marginVertical: -12 } as const;
 
 /** Home-page section anchor, an <a href="/#id"> on web. */
 function Anchor({ to, label }: { to: string; label: string }) {
@@ -90,7 +92,7 @@ export function SiteFooter() {
       </Grid>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', flexWrap: 'wrap', gap: 16, borderTopWidth: 1, borderTopColor: colors.hairlineOnInk, paddingTop: 20 }}>
         <Text style={mono}>{bottom}</Text>
-        <Link href="/privacitat" style={mono}>
+        <Link href="/privacitat" style={privacyStyle}>
           {t('public.privacyLink')}
         </Link>
       </View>

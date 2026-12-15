@@ -25,3 +25,17 @@ describe('afterHydration', () => {
     jest.useRealTimers();
   });
 });
+
+describe('pinDocument', () => {
+  const { pinDocument } = require('@/lib/startup');
+  it('stops the document from rubber-banding under the app scroll views', () => {
+    const style = () => ({ setProperty: jest.fn() });
+    const doc = { documentElement: { style: style() }, body: { style: style() } };
+    pinDocument(doc);
+    expect(doc.documentElement.style.setProperty).toHaveBeenCalledWith('overscroll-behavior', 'none');
+    expect(doc.body.style.setProperty).toHaveBeenCalledWith('overscroll-behavior', 'none');
+  });
+  it('does nothing without a document (pre-render, native)', () => {
+    expect(() => pinDocument(undefined)).not.toThrow();
+  });
+});

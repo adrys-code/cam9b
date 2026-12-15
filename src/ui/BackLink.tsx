@@ -3,7 +3,17 @@ import { Link, type Href } from 'expo-router';
 import { colors, fonts, tracking } from '@/theme/tokens';
 
 // One style object (not an array): expo-router's Link writes web styles straight to the <a>.
-const onDark = { fontFamily: fonts.mono, fontSize: 12, letterSpacing: tracking(12, 0.12), textTransform: 'uppercase', color: colors.paper, textDecorationLine: 'none' } as const;
+// The padding/negative margin pair gives it a 40 px tap target without moving the layout.
+const onDark = {
+  fontFamily: fonts.mono,
+  fontSize: 12,
+  letterSpacing: tracking(12, 0.12),
+  textTransform: 'uppercase',
+  color: colors.paper,
+  textDecorationLine: 'none',
+  paddingVertical: 12,
+  marginVertical: -12,
+} as const;
 const onPaper = { ...onDark, color: colors.ink } as const;
 
 /** "← Calendari" at the top of detail pages. */

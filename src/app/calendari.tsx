@@ -13,7 +13,7 @@ import { isOuting, type EventRow } from '@/events/types';
 import { useNowYear } from '@/events/useNowYear';
 import { useLoader } from '@/lib/useLoader';
 import { useNow } from '@/lib/useNow';
-import { useViewportWidth } from '@/public/useWide';
+import { useViewportWidth, useWide } from '@/public/useWide';
 import { listReports } from '@/sortides/api';
 import { ReportCard, sortNewestFirst } from '@/sortides/ReportCard';
 import { clamp, colors, fonts, radius } from '@/theme/tokens';
@@ -58,6 +58,15 @@ function cellChip(e: EventRow) {
   };
 }
 
+/** Below this width month cells (~45 px on a phone) are too narrow for titles: they show a dot per event. */
+export const MONTH_DOTS_BELOW = 640;
+
+// Phone month-cell marker: a dot in the event's chip colours.
+function cellDot(e: EventRow) {
+  const base = chipStyle(chipKindFor(e.type));
+  return { width: 8, height: 8, borderRadius: radius.pill, borderWidth: 1, borderColor: base.borderColor, backgroundColor: base.backgroundColor };
+}
+
 function matches(filter: Filter, e: EventRow): boolean {
   if (filter === 'outings') return isOuting(e.type);
   if (filter === 'meetings') return e.type === 'meeting';
@@ -85,6 +94,8 @@ export default function CalendarScreen() {
   const { t, i18n } = useTranslation();
   const lang = i18n.language === 'es' ? 'es' : 'ca';
   const width = useViewportWidth();
+  // The filter bar sticks under the header only where there is height to spare (not on phones).
+  const wide = useWide();
   const [filter, setFilter] = useState<Filter>('all');
   // Month first (the owner's choice); the design's list view is one tap away.
   const [view, setView] = useState<View_>('month');
@@ -141,7 +152,8 @@ export default function CalendarScreen() {
   const dayEvents = selected ? (byDay.get(selected) ?? []) : [];
   const isPastEvent = (e: EventRow) => !!now && new Date(e.starts_at).getTime() < now.ms;
   const weekdays = t('events.calendar.weekdays', { returnObjects: true }) as string[];
-  const cellHeight = width >= 900 ? 128 : 84;
+  const dots = width < MONTH_DOTS_BELOW;
+  const cellHeight = width >= 900 ? 128 : dots ? 60 : 84;
   const weeks = month ? buildMonthGrid(month.year, month.month0) : [];
   const bottomPad = clamp(80, 10, 140, width);
   // The archive at the bottom of the month view: the newest outings with a crònica, and the club's
@@ -156,7 +168,7 @@ export default function CalendarScreen() {
   const gridRowGap = clamp(24, 3, 40, width);
 
   return (
-    <Page stickyHeaderIndices={[1]}>
+    <Page stickyHeaderIndices={wide ? [1] : undefined}>
       <PageHeader eyebrow={t('events.calendar.label')} title={{ line1: t('events.calendar.title'), line2: t('events.calendar.titleAccent') }} />
 
       <SectionContainer style={styles.filterBar} innerStyle={styles.filterInner}>
@@ -192,13 +204,13 @@ export default function CalendarScreen() {
         ) : month ? (
           <View style={{ gap: 20 }}>
             <View style={styles.monthBar}>
-              <Pressable accessibilityRole="button" accessibilityLabel={t('events.calendar.prevMonth')} onPress={() => goMonth(-1)} style={styles.arrow}>
+              <Pressable accessibilityRole="button" accessibilityLabel={t('events.calendar.prevMonth')} onPress={() => goMonth(-1)} style={StyleSheet.flatten([styles.arrow, dots && styles.arrowSmall])}>
                 <Text style={styles.arrowText}>←</Text>
               </Pressable>
-              <Text accessibilityRole="header" aria-level={2} style={[styles.monthTitle, { fontSize: clamp(40, 4.5, 64, width) }]}>
+              <Text accessibilityRole="header" aria-level={2} style={[styles.monthTitle, { fontSize: clamp(26, 4.5, 64, width) }]}>
                 {monthTitle(month, lang)}
               </Text>
-              <Pressable accessibilityRole="button" accessibilityLabel={t('events.calendar.nextMonth')} onPress={() => goMonth(1)} style={styles.arrow}>
+              <Pressable accessibilityRole="button" accessibilityLabel={t('events.calendar.nextMonth')} onPress={() => goMonth(1)} style={StyleSheet.flatten([styles.arrow, dots && styles.arrowSmall])}>
                 <Text style={styles.arrowText}>→</Text>
               </Pressable>
             </View>
@@ -229,13 +241,29 @@ export default function CalendarScreen() {
                         onPress={() => setSelected(day)}
                         style={[styles.day, ...edge, { minHeight: cellHeight }, isToday && styles.today, day === selected && styles.daySelected]}
                       >
-                        <Text style={[styles.dayText, isToday && styles.todayText, !!now && day < now.today && styles.dayPast]}>{Number(day.slice(8))}</Text>
-                        {items.slice(0, MAX_CHIPS).map((e) => (
-                          <Text key={e.id} numberOfLines={2} style={cellChip(e)}>
-                            {e.title}
-                          </Text>
-                        ))}
-                        {items.length > MAX_CHIPS ? <MonoLabel size={10}>{`+${items.length - MAX_CHIPS}`}</MonoLabel> : null}
+                        {/* Drawn inside the cell, so selecting a day never moves the grid's rules. */}
+                        {day === selected ? <View testID="calendar-day-selected" pointerEvents="none" style={styles.selectedFrame} /> : null}
+                        <Text style={[styles.dayText, dots && styles.dayTextSmall, isToday && styles.todayText, !!now && day < now.today && styles.dayPast]}>
+                          {Number(day.slice(8))}
+                        </Text>
+                        {dots ? (
+                          items.length > 0 ? (
+                            <View style={styles.dots} aria-hidden>
+                              {items.slice(0, 3).map((e) => (
+                                <View key={e.id} testID="calendar-dot" style={cellDot(e)} />
+                              ))}
+                            </View>
+                          ) : null
+                        ) : (
+                          <>
+                            {items.slice(0, MAX_CHIPS).map((e) => (
+                              <Text key={e.id} numberOfLines={2} style={cellChip(e)}>
+                                {e.title}
+                              </Text>
+                            ))}
+                            {items.length > MAX_CHIPS ? <MonoLabel size={10}>{`+${items.length - MAX_CHIPS}`}</MonoLabel> : null}
+                          </>
+                        )}
                       </Pressable>
                     );
                   })}
@@ -320,9 +348,10 @@ const styles = StyleSheet.create({
   groupHead: { paddingTop: 24, paddingBottom: 16, borderBottomWidth: 2, borderBottomColor: colors.ink },
   groupTitle: { fontFamily: fonts.serifItalic, fontSize: 44, lineHeight: 46, color: colors.ink },
   rule: { borderTopWidth: 2, borderTopColor: colors.ink },
-  monthBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 16 },
+  monthBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   monthTitle: { fontFamily: fonts.serifItalic, color: colors.ink, textAlign: 'center', flexShrink: 1 },
   arrow: { width: 52, height: 52, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', borderColor: colors.ink, borderWidth: 1 },
+  arrowSmall: { width: 44, height: 44 },
   arrowText: { fontSize: 20, color: colors.ink },
   // A table, so a rounded panel: the frame is the grid's, cells draw only the rules between them.
   grid: { borderWidth: 1, borderTopWidth: 2, borderColor: colors.ink, borderRadius: radius.panel, overflow: 'hidden' },
@@ -333,7 +362,10 @@ const styles = StyleSheet.create({
   day: { flex: 1, minWidth: 0, padding: 6, gap: 4, borderRightWidth: 1, borderBottomWidth: 1, borderColor: colors.ink, overflow: 'hidden' },
   dayOut: { opacity: 0.35 },
   today: { backgroundColor: colors.paperRaised },
-  daySelected: { backgroundColor: colors.paperRaised, borderColor: colors.ink, borderWidth: 2 },
+  daySelected: { backgroundColor: colors.paperRaised },
+  selectedFrame: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderWidth: 2, borderColor: colors.ink },
+  dots: { flexDirection: 'row', flexWrap: 'wrap', gap: 3 },
+  dayTextSmall: { fontSize: 20, lineHeight: 22 },
   dayText: { fontFamily: fonts.display, fontSize: 26, lineHeight: 28, color: colors.ink },
   todayText: { color: colors.mustardText },
   dayPast: { opacity: 0.5 },
