@@ -7,6 +7,7 @@ import { createClient } from 'jsr:@supabase/supabase-js@2';
 import { buildGearEmail } from '../_shared/gearEmail.ts';
 import { madridToday, reminderCutoff } from '../_shared/gearGate.ts';
 import { send } from '../_shared/mailer.ts';
+import { pushToUser } from '../_shared/pushSender.ts';
 
 const SITE_URL = (Deno.env.get('SITE_URL') ?? 'http://localhost:8081').replace(/\/$/, '');
 
@@ -51,19 +52,21 @@ Deno.serve(async (req) => {
         if (!claimed?.length) continue;
 
         const { data: u } = await admin.auth.admin.getUserById(r.user_id);
-        if (!u.user?.email) continue;
         const { data: person } = await admin.from('profiles').select('full_name, language').eq('id', r.user_id).single();
         const item = r.gear_items as unknown as { name: string } | { name: string }[] | null;
         const m = buildGearEmail('overdue', lang(person?.language), {
           siteUrl: SITE_URL,
           itemName: (Array.isArray(item) ? item[0]?.name : item?.name) ?? '',
-          personName: person?.full_name || u.user.email,
+          personName: person?.full_name || (u.user?.email ?? ''),
           qty: r.qty,
           pickupDate: r.pickup_date,
           returnDate: r.return_date,
         });
-        await send([u.user.email], m.subject, m.text, 'gear-overdue', m.html);
-        sent++;
+        if (u.user?.email) {
+          await send([u.user.email], m.subject, m.text, 'gear-overdue', m.html);
+          sent++;
+        }
+        await pushToUser(admin, r.user_id, m.subject, '/material', 'gear-overdue');
       } catch (e) {
         console.error('[gear-overdue]', r.id, e);
       }

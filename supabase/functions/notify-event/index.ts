@@ -6,6 +6,7 @@ import { createClient } from 'jsr:@supabase/supabase-js@2';
 import { buildEventEmail, type EventEmailKind } from '../_shared/eventEmail.ts';
 import { send } from '../_shared/mailer.ts';
 import { noticeDecision } from '../_shared/noticeGate.ts';
+import { pushToUser } from '../_shared/pushSender.ts';
 
 const SITE_URL = (Deno.env.get('SITE_URL') ?? 'http://localhost:8081').replace(/\/$/, '');
 const KINDS: EventEmailKind[] = ['signup', 'accepted', 'rejected', 'left'];
@@ -59,7 +60,8 @@ Deno.serve(async (req) => {
       return error ? json({ error: 'internal' }, 500) : null;
     };
 
-    const eventUrl = `${SITE_URL}/events/${eventId}`;
+    const eventPath = `/events/${eventId}`;
+    const eventUrl = `${SITE_URL}${eventPath}`;
     const { data: person } = await admin.from('profiles').select('full_name, language').eq('id', userId).single();
     const personName = person?.full_name || (userId === caller.user.id ? (caller.user.email ?? '') : '');
 
@@ -75,9 +77,9 @@ Deno.serve(async (req) => {
         : await admin.from('profiles').select('id, language').eq('role', 'admin');
       for (const r of recipients ?? []) {
         const { data: u } = await admin.auth.admin.getUserById(r.id);
-        if (!u.user?.email) continue;
         const m = buildEventEmail(kind, lang(r.language), { eventTitle: event.title, eventUrl, personName });
-        await send([u.user.email], m.subject, m.text, 'notify-event', m.html);
+        if (u.user?.email) await send([u.user.email], m.subject, m.text, 'notify-event', m.html);
+        await pushToUser(admin, r.id, m.subject, eventPath, 'notify-event');
       }
       return json({ ok: true });
     }
@@ -94,10 +96,9 @@ Deno.serve(async (req) => {
       whatsappUrl = links?.whatsapp_url ?? null;
     }
     const { data: u } = await admin.auth.admin.getUserById(userId);
-    if (u.user?.email) {
-      const m = buildEventEmail(kind, lang(person?.language), { eventTitle: event.title, eventUrl, personName, whatsappUrl });
-      await send([u.user.email], m.subject, m.text, 'notify-event', m.html);
-    }
+    const m = buildEventEmail(kind, lang(person?.language), { eventTitle: event.title, eventUrl, personName, whatsappUrl });
+    if (u.user?.email) await send([u.user.email], m.subject, m.text, 'notify-event', m.html);
+    await pushToUser(admin, userId, m.subject, eventPath, 'notify-event');
     return json({ ok: true });
   } catch (e) {
     console.error('[notify-event]', e);

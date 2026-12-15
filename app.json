@@ -35,6 +35,13 @@
       ],
       "expo-localization",
       "expo-secure-store",
+      [
+        "expo-notifications",
+        {
+          "color": "#16291F",
+          "defaultChannel": "default"
+        }
+      ],
       "./plugins/withReleaseSigning",
       "expo-sharing"
     ],

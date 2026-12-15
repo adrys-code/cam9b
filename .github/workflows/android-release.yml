@@ -29,6 +29,17 @@ jobs:
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v4
       - run: pnpm install --frozen-lockfile
+      # Firebase config for push notifications (app.config.js picks it up when the file exists).
+      # Without the secret the APK still builds, just without push.
+      - name: Write google-services.json
+        env:
+          GOOGLE_SERVICES_JSON_B64: ${{ secrets.GOOGLE_SERVICES_JSON_B64 }}
+        run: |
+          if [ -n "$GOOGLE_SERVICES_JSON_B64" ]; then
+            echo "$GOOGLE_SERVICES_JSON_B64" | base64 -d > google-services.json
+          else
+            echo "::warning::GOOGLE_SERVICES_JSON_B64 not set: building without push notifications"
+          fi
       - run: CI=1 npx expo prebuild -p android --no-install
       - name: Restore upload keystore
         run: echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 -d > android/app/cam9b-upload.jks

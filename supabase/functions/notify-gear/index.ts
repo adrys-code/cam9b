@@ -6,6 +6,7 @@ import { createClient } from 'jsr:@supabase/supabase-js@2';
 import { buildGearEmail } from '../_shared/gearEmail.ts';
 import { gearNoticeDecision, type GearNoticeKind } from '../_shared/gearGate.ts';
 import { send } from '../_shared/mailer.ts';
+import { pushToUser } from '../_shared/pushSender.ts';
 
 const SITE_URL = (Deno.env.get('SITE_URL') ?? 'http://localhost:8081').replace(/\/$/, '');
 const KINDS: GearNoticeKind[] = ['reserved', 'incident'];
@@ -69,10 +70,12 @@ Deno.serve(async (req) => {
     const { data: admins } = await admin.from('profiles').select('id, language').eq('role', 'admin');
     for (const a of admins ?? []) {
       const { data: u } = await admin.auth.admin.getUserById(a.id);
-      if (!u.user?.email) continue;
       const m = buildGearEmail(kind, lang(a.language), data);
-      await send([u.user.email], m.subject, m.text, 'notify-gear', m.html);
-      sent++;
+      if (u.user?.email) {
+        await send([u.user.email], m.subject, m.text, 'notify-gear', m.html);
+        sent++;
+      }
+      await pushToUser(admin, a.id, m.subject, '/admin/material', 'notify-gear');
     }
     return json({ sent });
   } catch (e) {

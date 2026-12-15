@@ -329,14 +329,28 @@ isOneToOne: false
                   ]
                 },"profiles": {
                   Row: {
-                    "avatar_path": string | null,"created_at": string,"full_name": string,"id": string,"is_federated": boolean,"language": string,"licence_expires_on": string | null,"licence_number": string | null,"phone": string | null,"role": Database["public"]['Enums']["app_role"]
+                    "avatar_path": string | null,"created_at": string,"full_name": string,"id": string,"is_federated": boolean,"language": string,"licence_expires_on": string | null,"licence_number": string | null,"phone": string | null,"push_enabled": boolean,"role": Database["public"]['Enums']["app_role"]
                   }
                   ComputedFields: never
                   Insert: {
-                    "avatar_path"?: string | null,"created_at"?: string,"full_name"?: string,"id": string,"is_federated"?: boolean,"language"?: string,"licence_expires_on"?: string | null,"licence_number"?: string | null,"phone"?: string | null,"role"?: Database["public"]['Enums']["app_role"]
+                    "avatar_path"?: string | null,"created_at"?: string,"full_name"?: string,"id": string,"is_federated"?: boolean,"language"?: string,"licence_expires_on"?: string | null,"licence_number"?: string | null,"phone"?: string | null,"push_enabled"?: boolean,"role"?: Database["public"]['Enums']["app_role"]
                   }
                   Update: {
-                    "avatar_path"?: string | null,"created_at"?: string,"full_name"?: string,"id"?: string,"is_federated"?: boolean,"language"?: string,"licence_expires_on"?: string | null,"licence_number"?: string | null,"phone"?: string | null,"role"?: Database["public"]['Enums']["app_role"]
+                    "avatar_path"?: string | null,"created_at"?: string,"full_name"?: string,"id"?: string,"is_federated"?: boolean,"language"?: string,"licence_expires_on"?: string | null,"licence_number"?: string | null,"phone"?: string | null,"push_enabled"?: boolean,"role"?: Database["public"]['Enums']["app_role"]
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"push_tokens": {
+                  Row: {
+                    "created_at": string,"id": number,"last_seen_at": string,"platform": string,"token": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: never,"last_seen_at"?: string,"platform"?: string,"token": string,"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: never,"last_seen_at"?: string,"platform"?: string,"token"?: string,"user_id"?: string
                   }
                   Relationships: [
                     
@@ -548,6 +562,12 @@ isOneToOne: false
                            },
 "ping":
 { Args: Record<PropertyKey, never>; Returns: number
+                           },
+"register_push_token":
+{ Args: { "p_platform"?: string,"p_token": string }; Returns: undefined
+                           },
+"unregister_push_token":
+{ Args: { "p_token": string }; Returns: undefined
                            },
 "reject_membership":
 { Args: { "request_id": string }; Returns: undefined

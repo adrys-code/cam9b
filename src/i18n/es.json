@@ -98,6 +98,7 @@
     "title": "Mi perfil",
     "phone": "Teléfono",
     "federated": "Estoy federado/a",
+    "push": "Notificaciones en el móvil",
     "licenceNumber": "Número de licencia",
     "licenceExpiresOn": "Caducidad de la licencia",
     "changeAvatar": "Cambiar la foto",

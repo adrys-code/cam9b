@@ -11,6 +11,7 @@ Todas las cuentas están a nombre de **Adrià** (titular). Ningún secreto vive 
 | Cloudflare Pages `cam9b` | Web en `https://cam9b.pages.dev` | Free | dash.cloudflare.com → Workers & Pages |
 | Google Cloud (OAuth) | "Continuar con Google" | Gratis | console.cloud.google.com → APIs & Services → Credentials |
 | Gmail (SMTP) | Emails de verificación, contraseña y altas | Gratis (~500/día) | myaccount.google.com → Seguridad → Contraseñas de aplicación |
+| Firebase (FCM) | Notificaciones push de la app Android | Gratis (Spark; FCM no tiene coste ni límite práctico) | console.firebase.google.com |
 
 ## Secretos de GitHub Actions
 
@@ -26,6 +27,7 @@ Todas las cuentas están a nombre de **Adrià** (titular). Ningún secreto vive 
 | `CLOUDFLARE_API_TOKEN` | Cloudflare → My Profile → API Tokens → plantilla "Edit Cloudflare Workers" (o permiso *Cloudflare Pages: Edit*) |
 | `CLOUDFLARE_ACCOUNT_ID` | Cloudflare → Workers & Pages → panel derecho "Account ID" |
 | `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD` | `scripts/create-android-keystore.sh` (una sola vez) |
+| `GOOGLE_SERVICES_JSON_B64` | Opcional. `google-services.json` de Firebase en base64 (ver «Notificaciones push»). Sin él el APK se compila igual, pero sin push |
 
 ## Mapas en la app Android (una vez)
 
@@ -59,7 +61,7 @@ En local: `GOOGLE_MAPS_ANDROID_KEY=... npx expo run:android`. Comprobar el cable
    curl -X PATCH "https://api.supabase.com/v1/projects/<PROJECT_REF>/config/auth" \
      -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H "Content-Type: application/json" --data @-
    ```
-6. **Edge Functions → Secrets:** `SITE_URL=https://cam9b.pages.dev`, `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=465`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM="CAM 9B <cuenta@gmail.com>"`. (Las Edge Functions bloquean los puertos 25 y 587: usar 465.)
+6. **Edge Functions → Secrets:** `SITE_URL=https://cam9b.pages.dev`, `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=465`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM="CAM 9B <cuenta@gmail.com>"`. (Las Edge Functions bloquean los puertos 25 y 587: usar 465.) Opcional: `FCM_SERVICE_ACCOUNT` (JSON de la cuenta de servicio de Firebase, ver «Notificaciones push»); sin él no se envían push y los emails siguen igual.
 
 ## Despliegue
 
@@ -76,11 +78,47 @@ En local: `GOOGLE_MAPS_ANDROID_KEY=... npx expo run:android`. Comprobar el cable
 - **Instalar el APK:** abrir el enlace de la release en el móvil → descargar `cam9b-vX.Y.Z.apk` → permitir "instalar apps desconocidas" para el navegador → instalar. Las versiones nuevas se instalan encima sin perder la sesión (misma firma).
 - **iPhone:** abrir `https://cam9b.pages.dev` en Safari → Compartir → "Añadir a pantalla de inicio".
 
+## Notificaciones push (Android)
+
+La app Android recibe como notificación push lo mismo que ya llega por email (mismo texto que el asunto, en el idioma del destinatario): inscripciones, aceptaciones, rechazos y bajas de eventos (`notify-event`), solicitudes de socio y su resolución (`notify-membership`), reservas e incidencias de material para los admins (`notify-gear`) y el recordatorio de material vencido (`gear-overdue`). Al tocarla se abre la página correspondiente (`/events/<id>`, `/admin/material`, `/material`, `/admin/requests`...). El email no cambia.
+
+Cómo funciona, sin EAS ni cuenta de Expo y gratis:
+
+- **App:** tras iniciar sesión en Android pide permiso de notificaciones (Android 13+), crea el canal `default`, obtiene el token FCM nativo (`getDevicePushTokenAsync`) y lo guarda con la RPC `register_push_token` en `push_tokens` (RLS: cada usuario solo ve y borra los suyos; nadie más los lee, ni los admins). Al cerrar sesión lo borra (`unregister_push_token`). En la web no hace nada.
+- **Desactivar:** en *El meu perfil* (solo en la app), interruptor «Notificacions al mòbil» → `profiles.push_enabled`. Los emails siguen llegando.
+- **Servidor:** `supabase/functions/_shared/push.ts` firma un JWT con la cuenta de servicio, lo cambia por un token OAuth (`firebase.messaging`) y envía con FCM HTTP v1. Los tokens que FCM da por muertos (`UNREGISTERED`, token inválido) se borran. Sin el secreto `FCM_SERVICE_ACCOUNT` no envía push y no falla nada.
+
+### Configurar Firebase (una vez)
+
+1. console.firebase.google.com → *Add project* (p. ej. `cam9b`; Google Analytics no hace falta). Plan Spark (gratis).
+2. *Project settings → General → Your apps → Add app → Android*, package name **`cat.cam9b.app`**. Descarga `google-services.json` (no lo subas al repo: está en `.gitignore`).
+3. Secreto de GitHub con ese fichero:
+   ```bash
+   base64 -i google-services.json | tr -d '\n' | gh secret set GOOGLE_SERVICES_JSON_B64 -R adrys-code/cam9b
+   ```
+   `android-release.yml` lo descodifica a `google-services.json` antes del `prebuild` y `app.config.js` lo añade como `android.googleServicesFile` solo si existe.
+4. *Project settings → Service accounts → Generate new private key* (Firebase Admin SDK) → descarga el JSON. Es una clave privada: guárdala en el gestor de contraseñas y bórrala del disco después.
+5. Secreto de Supabase con ese JSON (desde la raíz del repo):
+   ```bash
+   npx supabase secrets set --project-ref <PROJECT_REF> FCM_SERVICE_ACCOUNT="$(cat cuenta-de-servicio.json)"
+   ```
+   La API *Firebase Cloud Messaging API (V1)* viene activada en proyectos nuevos; si FCM responde 403, actívala en *Project settings → Cloud Messaging*.
+
+### Orden de despliegue
+
+1. **Migración** (`push_tokens`, `profiles.push_enabled`, RPCs) y 2. **funciones**: las hace `deploy.yml` al fusionar en `main` (`supabase db push` y luego `functions deploy`). Las funciones nuevas leen `push_tokens`, así que la migración va antes; sin `FCM_SERVICE_ACCOUNT` simplemente no envían push.
+3. **APK:** con `GOOGLE_SERVICES_JSON_B64` ya puesto, `git tag vX.Y.Z && git push origin vX.Y.Z`. Un APK compilado sin ese secreto funciona, pero no recibe push (no puede obtener token).
+
+### Probar
+
+En el móvil con el APK nuevo: iniciar sesión → aceptar el permiso → desde otra cuenta, inscribirse a un evento que organiza esa persona: le llega el email y la notificación; al tocarla abre el evento. Para ver los tokens: `select user_id, platform, last_seen_at from push_tokens` (SQL editor, como `postgres`). En local, sin `FCM_SERVICE_ACCOUNT`, las funciones no envían push; para probar contra FCM real, añade `FCM_SERVICE_ACCOUNT` a `supabase/functions/.env` y usa `--env-file`.
+
 ## Rotación y recuperación
 
 | Qué | Cómo |
 |---|---|
 | Contraseña de Gmail de aplicación | Revocar en Google, crear otra, actualizar en Supabase SMTP y en `SMTP_PASS`. |
+| Clave de la cuenta de servicio de Firebase (push) | Firebase → Service accounts → nueva clave → `supabase secrets set FCM_SERVICE_ACCOUNT=...` → borrar la vieja en Google Cloud → IAM → Service accounts → Keys. |
 | Token de Cloudflare / Supabase | Crear uno nuevo, actualizar el secreto de GitHub, revocar el viejo. |
 | Keystore de Android | **No se puede rotar sin que todos reinstalen.** Copia en `~/.cam9b/cam9b-upload.jks` + guarda la contraseña en tu gestor de contraseñas. Haz una copia en un sitio seguro (p. ej. gestor de contraseñas con adjuntos). |
 | Proyecto Supabase pausado | Dashboard → "Restore project". Revisa que `keepalive.yml` esté en verde. |

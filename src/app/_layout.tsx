@@ -7,6 +7,7 @@ import { Platform, View } from 'react-native';
 
 import { AuthProvider } from '@/auth/AuthProvider';
 import { applyStartupLanguage, initI18n, resolveLocale, startupLanguage } from '@/i18n';
+import { PushNotifications } from '@/push/PushNotifications';
 import { afterHydration, pinDocument, shouldHoldForFonts } from '@/lib/startup';
 import { headerOptionsFor } from '@/public/SiteHeader';
 import { SectionsProvider } from '@/sections/EditProvider';
@@ -56,6 +57,7 @@ export default function RootLayout() {
             <Stack screenOptions={({ route }) => headerOptionsFor(route.name)} />
           </EditingFrame>
           <SectionDrawerHost />
+          <PushNotifications />
         </View>
       </SectionsProvider>
     </AuthProvider>
