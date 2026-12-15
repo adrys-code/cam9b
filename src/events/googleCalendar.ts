@@ -50,5 +50,5 @@ export function clubFeedLinks(siteUrl: string): { https: string; webcal: string;
   const webcal = https.replace(/^https?:\/\//, 'webcal://');
   // Google gets the https URL: given webcal:// it fetches over plain http, gets the 301 to https
   // and names the calendar after its URL instead of X-WR-CALNAME.
-  return { https, webcal, google: `https://calendar.google.com/calendar/r?cid=${encodeURIComponent(https)}` };
+  return { https, webcal, google: `https://calendar.google.com/calendar/render?cid=${encodeURIComponent(https)}` };
 }

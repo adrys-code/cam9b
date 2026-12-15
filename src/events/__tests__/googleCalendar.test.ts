@@ -80,7 +80,7 @@ describe('clubFeedLinks', () => {
   });
 
   it('adds it to Google Calendar by URL (cid = the encoded https URL, so Google reads its name)', () => {
-    expect(links.google).toBe('https://calendar.google.com/calendar/r?cid=https%3A%2F%2Fclub.example%2Fcalendari.ics');
+    expect(links.google).toBe('https://calendar.google.com/calendar/render?cid=https%3A%2F%2Fclub.example%2Fcalendari.ics');
   });
 
   it('keeps http for a local site', () => {
