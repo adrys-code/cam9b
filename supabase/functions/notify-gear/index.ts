@@ -71,11 +71,11 @@ Deno.serve(async (req) => {
     for (const a of admins ?? []) {
       const { data: u } = await admin.auth.admin.getUserById(a.id);
       const m = buildGearEmail(kind, lang(a.language), data);
-      if (u.user?.email) {
-        await send([u.user.email], m.subject, m.text, 'notify-gear', m.html);
-        sent++;
-      }
-      await pushToUser(admin, a.id, m.subject, '/admin/material', 'notify-gear');
+      // Push and email at once: the push no longer waits for the slower SMTP send.
+      await Promise.all([
+        u.user?.email ? send([u.user.email], m.subject, m.text, 'notify-gear', m.html).then(() => sent++) : null,
+        pushToUser(admin, a.id, m.subject, '/admin/material', 'notify-gear'),
+      ]);
     }
     return json({ sent });
   } catch (e) {

@@ -34,10 +34,11 @@ function raise(error: { code?: string; message?: string } | null): void {
   throw new GearError('common.error');
 }
 
-// Emails are best-effort: the database state is the source of truth.
+// Notices (email + push) are best-effort and go out in the background: the database state is
+// the source of truth, so the screen doesn't wait for the Edge Function (several seconds).
 async function notify(reservationId: string, kind: 'reserved' | 'incident'): Promise<void> {
   try {
-    await supabase.functions.invoke('notify-gear', { body: { reservationId, kind } });
+    void supabase.functions.invoke('notify-gear', { body: { reservationId, kind } }).catch(() => undefined);
   } catch {
     // ignore
   }

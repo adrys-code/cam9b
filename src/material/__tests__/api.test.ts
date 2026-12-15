@@ -63,6 +63,12 @@ describe('reserveGear', () => {
     expect(invoke).toHaveBeenCalledWith('notify-gear', { body: { reservationId: 'r1', kind: 'reserved' } });
   });
 
+  it('returns without waiting for the notice (email and push go out in the background)', async () => {
+    rpc.mockResolvedValue({ data: 'r1', error: null });
+    invoke.mockReturnValueOnce(new Promise(() => {}));
+    await expect(reserveGear('i1', 2, '2026-12-20', '2026-12-22')).resolves.toBe('r1');
+  });
+
   it('still succeeds when the email throws or fails', async () => {
     rpc.mockResolvedValue({ data: 'r1', error: null });
     invoke.mockRejectedValueOnce(new Error('smtp down'));

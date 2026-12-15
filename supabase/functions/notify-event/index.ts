@@ -78,8 +78,11 @@ Deno.serve(async (req) => {
       for (const r of recipients ?? []) {
         const { data: u } = await admin.auth.admin.getUserById(r.id);
         const m = buildEventEmail(kind, lang(r.language), { eventTitle: event.title, eventUrl, personName });
-        if (u.user?.email) await send([u.user.email], m.subject, m.text, 'notify-event', m.html);
-        await pushToUser(admin, r.id, m.subject, eventPath, 'notify-event');
+        // Push and email at once: the push no longer waits for the slower SMTP send.
+        await Promise.all([
+          u.user?.email ? send([u.user.email], m.subject, m.text, 'notify-event', m.html) : null,
+          pushToUser(admin, r.id, m.subject, eventPath, 'notify-event'),
+        ]);
       }
       return json({ ok: true });
     }
@@ -97,8 +100,10 @@ Deno.serve(async (req) => {
     }
     const { data: u } = await admin.auth.admin.getUserById(userId);
     const m = buildEventEmail(kind, lang(person?.language), { eventTitle: event.title, eventUrl, personName, whatsappUrl });
-    if (u.user?.email) await send([u.user.email], m.subject, m.text, 'notify-event', m.html);
-    await pushToUser(admin, userId, m.subject, eventPath, 'notify-event');
+    await Promise.all([
+      u.user?.email ? send([u.user.email], m.subject, m.text, 'notify-event', m.html) : null,
+      pushToUser(admin, userId, m.subject, eventPath, 'notify-event'),
+    ]);
     return json({ ok: true });
   } catch (e) {
     console.error('[notify-event]', e);
