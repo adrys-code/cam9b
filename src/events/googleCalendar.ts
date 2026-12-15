@@ -1,0 +1,47 @@
+// Google Calendar without keys or OAuth: the public "add event" template link for one event, and
+// "add by URL" for the club's subscribable feed (the calendar-feed Edge Function).
+import { allDayRange, placeOf, timedRange, utcStamp, type CalendarEvent } from '../../supabase/functions/_shared/ical';
+
+type GoogleEvent = Omit<CalendarEvent, 'updated_at'>;
+
+/** Long descriptions are cut so the link stays well under URL limits. */
+const MAX_DESCRIPTION = 1000;
+
+function datesParam(e: GoogleEvent): string {
+  const allDay = allDayRange(e.starts_at, e.ends_at);
+  if (allDay) return `${allDay.start}/${allDay.end}`;
+  const { start, end } = timedRange(e);
+  return `${utcStamp(start)}/${utcStamp(end)}`;
+}
+
+function details(description: string, pageUrl: string): string {
+  const text = description.trim();
+  const cut = text.length > MAX_DESCRIPTION ? `${text.slice(0, MAX_DESCRIPTION).trimEnd()}…` : text;
+  return [cut, pageUrl].filter(Boolean).join('\n\n');
+}
+
+/**
+ * https://calendar.google.com/calendar/render?action=TEMPLATE&text=…&dates=…&details=…&location=…
+ * Timed events in UTC (20261212T070000Z/…), all-day ones as dates with an exclusive end. Values are
+ * percent-encoded with encodeURIComponent (spaces as %20, never "+").
+ */
+export function googleCalendarUrl(e: GoogleEvent, pageUrl: string): string {
+  const where = placeOf(e);
+  const params: [string, string][] = [
+    ['action', 'TEMPLATE'],
+    ['text', e.title.trim()],
+    ['dates', datesParam(e)],
+    ['details', details(e.description, pageUrl)],
+    ...(where ? ([['location', where]] as [string, string][]) : []),
+  ];
+  return `https://calendar.google.com/calendar/render?${params.map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&')}`;
+}
+
+export const CALENDAR_FEED_FUNCTION = 'calendar-feed';
+
+/** The club feed: its https URL (to copy), webcal:// (Apple Calendar, Outlook...) and Google's add-by-URL link. */
+export function clubFeedLinks(supabaseUrl: string): { https: string; webcal: string; google: string } {
+  const https = `${supabaseUrl.replace(/\/$/, '')}/functions/v1/${CALENDAR_FEED_FUNCTION}`;
+  const webcal = https.replace(/^https?:\/\//, 'webcal://');
+  return { https, webcal, google: `https://calendar.google.com/calendar/r?cid=${encodeURIComponent(webcal)}` };
+}

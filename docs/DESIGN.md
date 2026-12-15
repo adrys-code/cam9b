@@ -138,6 +138,9 @@ Type scale:
   for the action at the foot of a small card (`ItemCard` "Reservar").
 - `ButtonLink` — the same look as a link (`href`). Use for navigation, not `Button` + router.
 - `BackLink` — "← back" mono link at the top of detail pages.
+- `ExternalButtonLink` (`src/ui/ExternalButtonLink.tsx`) — the `Button` look for an external URL: a real
+  `<a href>` on web (new tab by default; `newTab={false}` for `webcal://`), `Linking` elsewhere. Google
+  Calendar links, calendar subscriptions.
 - Links: expo-router `Link` and `<Link asChild>` children take **one style object**, never
   an array. Merge with `StyleSheet.flatten` or spread first.
 
@@ -202,6 +205,13 @@ Type scale:
 - `PlaceFact` (`src/events/PlaceFact.tsx`) — a `Fact`-style place row: text, a small map when the
   place has a pin, and "Com arribar →" (directions to the pin, else a Google Maps search of the
   text). Labels: "On" (meetings/events), "Trobada" and "Destinació" (outings).
+- `AddToCalendar` (`src/events/AddToCalendar.tsx`) — in the event aside, upcoming events only: a
+  `radius.panel` group (like the WhatsApp group) with the mono label "Afegir al calendari" and two compact
+  outline buttons side by side (wrapping on phones): "Google Calendar" (`googleCalendarUrl`, Google's
+  keyless add-event template) and "Apple / Outlook (.ics)" (download, web only).
+- `SubscribeCalendar` (`src/events/SubscribeCalendar.tsx`) — `/calendari` band "Subscriu-te / al calendari
+  del club": Google Calendar add-by-URL (`cid`), `webcal://` for Apple and others, and the feed URL in an
+  input-look box with "Copiar l'enllaç" (web). The feed is the public `calendar-feed` Edge Function.
 - `TrackSection` (`src/events/TrackSection.tsx`) — "(0n) Mapa i track" block of outings: GPX route
   on the map (+ "Descarrega el GPX"), else a Wikiloc link card (event track, else the crònica's
   link), else the meeting/destination pins; hidden with nothing to show (`hasTrackSection`).

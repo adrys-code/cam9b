@@ -32,7 +32,7 @@ describe('buildIcs', () => {
   });
 
   it('escapes commas, semicolons and newlines', () => {
-    expect(ics).toContain('SUMMARY:Pica d’Estats\; ascensió\\, clàssica');
+    expect(ics).toContain('SUMMARY:Pica d’Estats\\; ascensió\\, clàssica');
     expect(ics).toContain('Línia 1\\nLínia 2');
   });
 
