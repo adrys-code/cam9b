@@ -50,7 +50,7 @@ export function PlacesMap({ reportIds }: { reportIds?: readonly string[] }) {
   const maxZoom = view.kind === 'single' ? view.zoom : view.maxZoom;
 
   return (
-    <SectionContainer rule testID="places-map" innerStyle={{ paddingVertical: clamp(56, 7, 104, width), gap: space.lg }}>
+    <SectionContainer testID="places-map" innerStyle={{ paddingVertical: clamp(56, 7, 104, width), gap: space.lg }}>
       <View style={styles.head}>
         <Headline line1={t('placesMap.title')} line2={t('placesMap.titleAccent')} size="band" />
         <View style={styles.legend}>
