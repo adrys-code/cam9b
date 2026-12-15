@@ -8,6 +8,7 @@ import type { EventRow } from '@/events/types';
 import { useLoader } from '@/lib/useLoader';
 import { focusFor, sameFocus } from '@/events/coverFocus';
 import { getReport, listAttendees, renameEvent, saveReport, setEventCoverFocus, setEventTrackUrl, type ReportInput } from '@/sortides/api';
+import { effectivePlaceValue, eventPlaceValue, samePlace, type PlaceText } from '@/sortides/places';
 import { ReportForm, type AttendeeCandidate } from '@/sortides/ReportForm';
 import { canHaveReport, reportEditHref, reportHref, reportSection, type ReportSection } from '@/sortides/routes';
 import { Screen } from '@/ui/Screen';
@@ -16,7 +17,7 @@ import { Body, Notice, Title } from '@/ui/Text';
 type Loaded =
   | { kind: 'notFound' }
   | { kind: 'notAllowed' }
-  | { kind: 'ok'; event: EventRow; initial: ReportInput; candidates: AttendeeCandidate[] };
+  | { kind: 'ok'; event: EventRow; eventPlace: PlaceText; initial: ReportInput; candidates: AttendeeCandidate[] };
 
 async function load(id: string, userId: string, isAdmin: boolean): Promise<Loaded> {
   const event = await getEvent(id);
@@ -38,6 +39,7 @@ async function load(id: string, userId: string, isAdmin: boolean): Promise<Loade
   return {
     kind: 'ok',
     event,
+    eventPlace: eventPlaceValue(event),
     candidates,
     initial: {
       title: event.title,
@@ -49,6 +51,8 @@ async function load(id: string, userId: string, isAdmin: boolean): Promise<Loade
       attendeeIds: saved.length ? saved : accepted.map((p) => p.user_id),
       guests: report?.guests ?? '',
       coverFocus: focusFor(event.cover_focus, report?.photos?.[0]),
+      // The crònica's own place, else the outing's.
+      place: effectivePlaceValue(event, report),
     },
   };
 }
@@ -102,10 +106,13 @@ export function EditReportScreen({ section }: { section: ReportSection }) {
       <ReportForm
         userId={userId}
         initial={data.initial}
+        eventPlace={data.eventPlace}
         candidates={data.candidates}
         onSubmit={async (input) => {
           if (input.title.trim() !== data.event.title) await renameEvent(data.event.id, input.title);
-          await saveReport(data.event.id, input);
+          // The crònica keeps inheriting the outing's place (null) unless it was changed.
+          const place = input.place && !samePlace(input.place, data.eventPlace) ? input.place : null;
+          await saveReport(data.event.id, { ...input, place });
           // The page shows the outing's link first: keep it in step with what was just saved.
           const link = input.wikilocUrl?.trim() || null;
           if (link !== (data.event.track_url || null)) await setEventTrackUrl(data.event.id, link);

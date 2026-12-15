@@ -5,6 +5,7 @@ import { focusFor, type CoverFocus, type FocusPoint } from '@/events/coverFocus'
 import { OUTING_TYPES, type EventRow, type EventType } from '@/events/types';
 
 import { photoUrl } from './photos';
+import type { PlaceText } from './places';
 
 export type OutingReportRow = Database['public']['Tables']['outing_reports']['Row'];
 export type Report = OutingReportRow & { event: EventRow };
@@ -35,6 +36,11 @@ export type ReportInput = {
   guests: string;
   /** The first photo's important point (it heads the crònica page); null = the centre. */
   coverFocus?: FocusPoint | null;
+  /**
+   * The crònica's own place. Saved as given; null (or absent) = inherit the outing's place, so the
+   * editor sends it only when it differs from the outing's. In the form: the effective place.
+   */
+  place?: PlaceText | null;
 };
 
 export type Attendee = { user_id: string; full_name: string; avatar_path: string | null };
@@ -98,7 +104,7 @@ export async function listReports({ kind = 'outings', limit }: { kind?: 'outings
   });
 }
 
-const PUBLIC_REPORT_COLUMNS = 'event_id, body, wikiloc_url, album_url, photos, updated_at';
+const PUBLIC_REPORT_COLUMNS = 'event_id, body, wikiloc_url, album_url, photos, updated_at, place, place_lat, place_lng';
 
 /**
  * null when there is no report, the event is not visible to the caller, or the id is not a uuid.
@@ -119,6 +125,7 @@ export async function getReport(eventId: string): Promise<Report | null> {
 
 /** Creates or replaces the report (organizer or admin only, checked by save_report). */
 export async function saveReport(eventId: string, input: ReportInput): Promise<void> {
+  const place = input.place ?? null;
   const { error } = await supabase.rpc('save_report', {
     p_event: eventId,
     p_body: input.body.trim(),
@@ -127,6 +134,10 @@ export async function saveReport(eventId: string, input: ReportInput): Promise<v
     p_photos: input.photos,
     p_attendee_ids: input.attendeeIds,
     p_guests: input.guests.trim(),
+    // All null: the crònica inherits the outing's place.
+    p_place: place ? place.text.trim() : null,
+    p_place_lat: place ? place.lat : null,
+    p_place_lng: place ? place.lng : null,
   });
   raise(error);
 }

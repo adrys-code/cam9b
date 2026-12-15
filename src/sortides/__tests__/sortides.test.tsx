@@ -158,6 +158,31 @@ describe('/sortides/<id>', () => {
     expect(srcs).toContain('https://maps.google.com/maps?q=Pedraforca&z=12&hl=ca&output=embed');
   });
 
+  it('shows the crònica own place, when it has one, in the aside map and the hero', async () => {
+    (getReport as jest.Mock).mockResolvedValue({ ...report, place: 'Pedraforca, canal nord', place_lat: 42.25, place_lng: 1.71 });
+    await render(<ReportScreen />);
+    expect(await screen.findByText('Destinació')).toBeTruthy();
+    expect(screen.getAllByText('Pedraforca, canal nord')).toHaveLength(2);
+    expect(screen.queryByText('Pedraforca')).toBeNull();
+    const srcs = screen.container.queryAll((n) => n.type === 'iframe').map((f) => f.props.src);
+    expect(srcs.some((src: string) => src.includes('42.25,1.71'))).toBe(true);
+  });
+
+  it('inherits the outing place when the crònica has none of its own', async () => {
+    (getReport as jest.Mock).mockResolvedValue({ ...report, place: null, place_lat: null, place_lng: null });
+    await render(<ReportScreen />);
+    expect(await screen.findByText('Destinació')).toBeTruthy();
+    expect(screen.getAllByText('Pedraforca')).toHaveLength(2);
+  });
+
+  it('shows the place of a club event crònica as its location, overridden by the crònica', async () => {
+    (getReport as jest.Mock).mockResolvedValue({ ...report, place: 'Plaça Major', place_lat: 41.4, place_lng: 2.1, event: { ...event, type: 'event', destination: '', location: 'Rocòdrom' } });
+    await render(<ReportScreen />);
+    expect(await screen.findByText('On')).toBeTruthy();
+    expect(screen.getAllByText('Plaça Major')).toHaveLength(2);
+    expect(screen.queryByText('Rocòdrom')).toBeNull();
+  });
+
   it('shows the Wikiloc and album links', async () => {
     await render(<ReportScreen />);
     expect(await screen.findByText('Una gran sortida.')).toBeTruthy();

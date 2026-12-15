@@ -76,7 +76,7 @@ describe('calendar page', () => {
     expect(screen.getByText('Subscriu-te')).toBeTruthy();
     // Built from the same env the app reads: CI's deploy job sets the production site URL. The feed
     // lives on the club's own site (/calendari.ics), not on the Supabase project URL.
-    const feed = `${env.siteUrl.replace(/\/+$/, '')}/calendari.ics`;
+    const feed = `${env.siteUrl.replace(/\/+$/, '')}/calendari.ics?v=2`;
     const webcal = feed.replace(/^https?:\/\//, 'webcal://');
     const google = screen.getByRole('link', { name: 'Google Calendar' });
     expect((google.props as { href?: string }).href).toBe(`https://calendar.google.com/calendar/r?cid=${encodeURIComponent(webcal)}`);

@@ -8,8 +8,7 @@ import { getEvent } from '@/events/api';
 import { dayParts } from '@/events/dates';
 import { PlaceFact } from '@/events/PlaceFact';
 import { buildReportShareMessage, reportUrl } from '@/events/share';
-import { placeOfRow } from '@/events/places';
-import { outingStats, placeOf, splitTitle } from '@/events/presentation';
+import { outingStats, splitTitle } from '@/events/presentation';
 import { hasTrackSection, TrackSection } from '@/events/TrackSection';
 import { isOuting } from '@/events/types';
 import { focusFor } from '@/events/coverFocus';
@@ -18,6 +17,7 @@ import { useLoader } from '@/lib/useLoader';
 import { useViewportWidth } from '@/public/useWide';
 import { getReport, listAttendees, listReports, type Attendee } from '@/sortides/api';
 import { photoUrl } from '@/sortides/photos';
+import { effectivePlaceValue } from '@/sortides/places';
 import { ReportCard } from '@/sortides/ReportCard';
 import { canHaveReport, reportEditHref, reportHref, reportSection, type ReportSection } from '@/sortides/routes';
 import { clamp, colors, fonts, radius, space, tracking } from '@/theme/tokens';
@@ -119,7 +119,8 @@ export function ReportScreen({ section }: { section: ReportSection }) {
   const heroImage = photos[0] ?? null;
   const [titleA, titleB] = splitTitle(event.title);
   const d = dayParts(event.starts_at, lang);
-  const place = placeOf(event);
+  // The crònica's own place when it has one, else the outing's (the calendar page keeps the outing's).
+  const place = effectivePlaceValue(event, report);
   const activity = event.discipline ? t(`events.page.disciplines.${event.discipline}`, { defaultValue: event.discipline }) : t(`events.types.${event.type}`);
   const others = (more ?? []).filter((r) => r.eventId !== event.id).slice(0, 3);
   const shareContent = {
@@ -139,7 +140,7 @@ export function ReportScreen({ section }: { section: ReportSection }) {
         top={
           <View style={styles.heroTop}>
             <BackLink href={back.href} label={back.label} />
-            {place ? <MonoLabel tone="paper">{place}</MonoLabel> : null}
+            {place.text.trim() ? <MonoLabel tone="paper">{place.text.trim()}</MonoLabel> : null}
           </View>
         }
         eyebrow={
@@ -201,8 +202,7 @@ export function ReportScreen({ section }: { section: ReportSection }) {
               </View>
             </AsideSection>
             {member && attendees && attendees.length > 0 ? <Fact label={t('sortides.participants')} value={String(attendees.length)} /> : null}
-            {outing ? <PlaceFact label={t('events.page.destination')} place={placeOfRow(event, 'destination')} /> : null}
-            {!outing ? <PlaceFact label={t('events.page.location')} place={placeOfRow(event, 'location')} /> : null}
+            <PlaceFact label={t(outing ? 'events.page.destination' : 'events.page.location')} place={place} />
             {event.guide?.trim() ? <Fact label={t('events.page.guide')} value={event.guide.trim()} /> : null}
             <AsideSection last>
               {report.album_url ? (

@@ -1,4 +1,4 @@
-import { buildPlaces, placeOf, placesView, type OutingPlaceRow } from '@/sortides/places';
+import { buildPlaces, effectivePlace, effectivePlaceValue, eventPlaceValue, placeOf, placesView, samePlace, type OutingPlaceRow } from '@/sortides/places';
 
 const NOW = new Date('2026-12-15T12:00:00Z');
 
@@ -103,6 +103,72 @@ describe('buildPlaces', () => {
     const ids = buildPlaces(rows, [], NOW).map((p) => p.id);
     expect(new Set(ids).size).toBe(2);
     expect(buildPlaces(rows, [], NOW).map((p) => p.id)).toEqual(ids);
+  });
+});
+
+describe('the crònica place', () => {
+  const report = (lat: number | null, lng: number | null, place: string | null = 'Pedraforca, canal nord') => ({ place, place_lat: lat, place_lng: lng });
+
+  it('the crònica override wins when it has a pin', () => {
+    expect(effectivePlace(row({ id: 'a' }), report(42.25, 1.71))).toEqual({ name: 'Pedraforca, canal nord', lat: 42.25, lng: 1.71 });
+    // A pinned override without text is named after the outing.
+    expect(effectivePlace(row({ id: 'a' }), report(42.25, 1.71, null))?.name).toBe('Sortida a');
+  });
+
+  it('inherits the event place when the crònica has none (null) or no report at all', () => {
+    const event = row({ id: 'a' });
+    expect(effectivePlace(event, report(null, null, null))).toEqual(placeOf(event));
+    expect(effectivePlace(event, null)).toEqual(placeOf(event));
+    expect(effectivePlace(event)).toEqual(placeOf(event));
+  });
+
+  it('the event place as a field value: destination, else the legacy/club-event location, text kept without a pin', () => {
+    expect(eventPlaceValue(row({ id: 'a', destination_lat: null, destination_lng: null }))).toEqual({ text: 'Pedraforca', lat: null, lng: null });
+    expect(eventPlaceValue(row({ id: 'a', destination: '', destination_lat: null, destination_lng: null, location: 'Rocòdrom', location_lat: 41.4, location_lng: 2.1 }))).toEqual({
+      text: 'Rocòdrom',
+      lat: 41.4,
+      lng: 2.1,
+    });
+    expect(eventPlaceValue(row({ id: 'a', destination: '', destination_lat: null, destination_lng: null }))).toEqual({ text: '', lat: null, lng: null });
+  });
+
+  it('the effective place as a field value: the pinned override, else the event place', () => {
+    const event = row({ id: 'a', destination_lat: null, destination_lng: null });
+    expect(effectivePlaceValue(event, report(42.25, 1.71))).toEqual({ text: 'Pedraforca, canal nord', lat: 42.25, lng: 1.71 });
+    expect(effectivePlaceValue(event, report(null, null))).toEqual({ text: 'Pedraforca', lat: null, lng: null });
+    expect(effectivePlaceValue(event, undefined)).toEqual({ text: 'Pedraforca', lat: null, lng: null });
+  });
+
+  it('compares places by trimmed text and pin', () => {
+    expect(samePlace({ text: ' Pedraforca ', lat: 1, lng: 2 }, { text: 'Pedraforca', lat: 1, lng: 2 })).toBe(true);
+    expect(samePlace({ text: 'Pedraforca', lat: 1, lng: 2 }, { text: 'Pedraforca', lat: 1, lng: 3 })).toBe(false);
+    expect(samePlace({ text: 'Pedraforca', lat: null, lng: null }, { text: 'Cadí', lat: null, lng: null })).toBe(false);
+  });
+
+  it('the map: a past outing with a crònica uses the crònica place', () => {
+    const [p] = buildPlaces([row({ id: 'done', starts_at: '2026-05-10T07:00:00Z', report: report(41.77, 2.4, 'Montseny') })], ['done'], NOW);
+    expect(p).toMatchObject({ name: 'Montseny', lat: 41.77, lng: 2.4, visits: [{ eventId: 'done', href: '/sortides/done' }] });
+  });
+
+  it('the map: a crònica without its own place inherits the event pin', () => {
+    const [p] = buildPlaces([row({ id: 'done', report: report(null, null, null) })], ['done'], NOW);
+    expect(p).toMatchObject({ name: 'Pedraforca', lat: 42.2393, lng: 1.7036 });
+  });
+
+  it('the map: a crònica pin puts an outing without its own pin on the map', () => {
+    const places = buildPlaces([row({ id: 'done', destination_lat: null, destination_lng: null, report: report(41.77, 2.4, 'Montseny') })], ['done'], NOW);
+    expect(places).toHaveLength(1);
+    expect(places[0].name).toBe('Montseny');
+  });
+
+  it('the map: an upcoming outing always uses the event place', () => {
+    const [p] = buildPlaces([row({ id: 'next', starts_at: '2027-01-20T07:00:00Z', report: report(41.77, 2.4, 'Montseny') })], ['next'], NOW);
+    expect(p).toMatchObject({ name: 'Pedraforca', lat: 42.2393, tone: 'upcoming' });
+  });
+
+  it('the map: a past outing not counted as having a crònica uses the event place', () => {
+    const [p] = buildPlaces([row({ id: 'x', report: report(41.77, 2.4, 'Montseny') })], [], NOW);
+    expect(p).toMatchObject({ name: 'Pedraforca', lat: 42.2393 });
   });
 });
 

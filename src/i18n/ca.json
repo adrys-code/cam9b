@@ -659,11 +659,16 @@
     "attendeesHint": "Marca qui hi va anar (per defecte, els inscrits acceptats).",
     "noCandidates": "No hi ha participants per marcar.",
     "guestsLabel": "Convidats (no socis)",
+    "place": "Lloc",
+    "placeHint": "El de la sortida. Canvia'l si vau acabar en un altre lloc.",
+    "placeOwnHint": "Lloc propi de la crònica: el mapa d'On hem estat el fa servir en lloc del de la sortida.",
+    "useOutingPlace": "Usa el lloc de la sortida",
     "notFound": "No hem trobat aquesta sortida.",
     "notAllowed": "Només l'organitzador o un administrador pot editar la crònica.",
     "close": "Tanca",
     "errors": {
-      "url": "Ha de ser un enllaç (https://…)."
+      "url": "Ha de ser un enllaç (https://…).",
+      "placePin": "Marca el lloc al mapa perquè la crònica el faci servir."
     },
     "sectionReport": "Crònica",
     "sectionLinks": "Enllaços",

@@ -7,12 +7,14 @@ import { z } from "zod";
 
 import { colors, fonts, radius } from "@/theme/tokens";
 import { Button } from "@/ui/Button";
+import { PlaceField } from "@/ui/PlaceField";
 import { Notice } from "@/ui/Text";
 import { TextField } from "@/ui/TextField";
 import { ReportError, type ReportInput } from "./api";
 import type { FocusPoint } from "@/events/coverFocus";
 import { FocusPicker } from "@/ui/FocusPicker";
 import { compressAndUpload, MAX_PHOTOS, photoUrl, pickPhotos } from "./photos";
+import { samePlace, type PlaceText } from "./places";
 
 const optionalUrl = z
   .string()
@@ -27,24 +29,39 @@ const reportFormSchema = z.object({
   photos: z.array(z.string()).max(MAX_PHOTOS, "sortides.maxPhotos"),
   attendeeIds: z.array(z.string()),
   guests: z.string(),
+  place: z.object({
+    text: z.string(),
+    lat: z.number().nullable(),
+    lng: z.number().nullable(),
+  }),
 });
 
 type ReportFormValues = z.infer<typeof reportFormSchema>;
 
 export type AttendeeCandidate = { user_id: string; full_name: string };
 
+const NO_PLACE: PlaceText = { text: "", lat: null, lng: null };
+
 type Props = {
   userId: string;
   initial: ReportInput;
+  /** The outing's own place: what the crònica inherits, and where "Usa el lloc de la sortida" goes back to. */
+  eventPlace?: PlaceText;
   candidates: AttendeeCandidate[];
   onSubmit: (input: ReportInput) => Promise<void>;
 };
 
-export function ReportForm({ userId, initial, candidates, onSubmit }: Props) {
+export function ReportForm({
+  userId,
+  initial,
+  eventPlace = NO_PLACE,
+  candidates,
+  onSubmit,
+}: Props) {
   const { t } = useTranslation();
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const { control, handleSubmit, setValue, getValues, formState } =
+  const { control, handleSubmit, setValue, getValues, setError: setFieldError, formState } =
     useForm<ReportFormValues>({
       resolver: zodResolver(reportFormSchema),
       defaultValues: {
@@ -55,8 +72,11 @@ export function ReportForm({ userId, initial, candidates, onSubmit }: Props) {
         photos: initial.photos,
         attendeeIds: initial.attendeeIds,
         guests: initial.guests,
+        place: initial.place ?? eventPlace,
       },
     });
+  const place = useWatch({ control, name: "place" });
+  const ownPlace = !samePlace(place, eventPlace);
   const photos = useWatch({ control, name: "photos" });
   // The first photo heads the crònica page: its important point, tied to that photo, so removing
   // or reordering photos starts the new first one from the centre.
@@ -108,6 +128,12 @@ export function ReportForm({ userId, initial, candidates, onSubmit }: Props) {
 
   const submit = handleSubmit(async (v) => {
     setError(null);
+    // A place of the crònica's own counts only with its pin (see effectivePlace): ask for one
+    // rather than save a place nobody would see.
+    if (!samePlace(v.place, eventPlace) && (v.place.lat === null || v.place.lng === null)) {
+      setFieldError("place", { message: "sortides.errors.placePin" });
+      return;
+    }
     try {
       await onSubmit({
         title: v.title,
@@ -118,6 +144,7 @@ export function ReportForm({ userId, initial, candidates, onSubmit }: Props) {
         attendeeIds: v.attendeeIds,
         guests: v.guests,
         coverFocus: v.photos[0] && focus.path === v.photos[0] ? focus.point : null,
+        place: v.place,
       });
     } catch (e) {
       setError(e instanceof ReportError ? e.key : "common.error");
@@ -155,6 +182,33 @@ export function ReportForm({ userId, initial, candidates, onSubmit }: Props) {
             />
           )}
         />
+        <Controller
+          control={control}
+          name="place"
+          render={({ field, fieldState }) => (
+            <PlaceField
+              label={t("sortides.place")}
+              hint={t(ownPlace ? "sortides.placeOwnHint" : "sortides.placeHint")}
+              value={field.value}
+              onChange={field.onChange}
+              onBlur={field.onBlur}
+              error={err(fieldState.error?.message)}
+            />
+          )}
+        />
+        {ownPlace ? (
+          <Button
+            compact
+            variant="ghost"
+            label={t("sortides.useOutingPlace")}
+            onPress={() =>
+              setValue("place", eventPlace, {
+                shouldDirty: true,
+                shouldValidate: true,
+              })
+            }
+          />
+        ) : null}
       </Card>
       <Card title={t("sortides.sectionLinks")}>
         <Controller

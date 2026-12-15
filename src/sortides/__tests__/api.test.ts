@@ -71,7 +71,20 @@ it('saves through the save_report function (which turns blank links into null)',
     p_photos: ['u/p.jpg'],
     p_attendee_ids: ['u1'],
     p_guests: '',
+    p_place: null,
+    p_place_lat: null,
+    p_place_lng: null,
   });
+});
+
+it('saves the crònica place only as an override; null keeps inheriting the outing place', async () => {
+  const rpc = supabase.rpc as jest.Mock;
+  rpc.mockResolvedValue({ error: null });
+  const base = { title: 'T', body: '', wikilocUrl: null, albumUrl: null, photos: [], attendeeIds: [], guests: '' };
+  await saveReport('e1', { ...base, place: { text: ' Montseny ', lat: 41.77, lng: 2.4 } });
+  expect(rpc.mock.calls[0][1]).toMatchObject({ p_place: 'Montseny', p_place_lat: 41.77, p_place_lng: 2.4 });
+  await saveReport('e1', { ...base, place: null });
+  expect(rpc.mock.calls[1][1]).toMatchObject({ p_place: null, p_place_lat: null, p_place_lng: null });
 });
 
 it('reads the report without the private columns and adds them from report_private', async () => {
@@ -86,6 +99,8 @@ it('reads the report without the private columns and adds them from report_priva
   const report = await getReport('e1');
   expect(select.mock.calls[0][0]).not.toContain('*,');
   expect(select.mock.calls[0][0]).not.toMatch(/guests|attendee_ids/);
+  // The crònica's own place (null = the outing's).
+  expect(select.mock.calls[0][0]).toContain('place, place_lat, place_lng');
   expect(supabase.rpc).toHaveBeenCalledWith('report_private', { p_event: 'e1' });
   expect(report).toMatchObject({ body: 'Bé', attendee_ids: ['u1'], guests: 'Joan' });
 });
