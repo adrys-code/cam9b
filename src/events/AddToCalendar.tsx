@@ -9,7 +9,7 @@ import { MonoLabel } from '@/ui/MonoLabel';
 type Props = {
   /** Google Calendar's pre-filled "add event" page (googleCalendarUrl). */
   googleUrl: string;
-  /** Downloads the .ics (Apple Calendar, Outlook...). Web only: leave it out elsewhere. */
+  /** The .ics (Apple Calendar, Outlook...): a download on web, the calendar app on the phone. */
   onDownloadIcs?: () => void;
 };
 
