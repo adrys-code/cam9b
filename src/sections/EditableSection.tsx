@@ -38,7 +38,10 @@ export function EditableSection({ address, last = false, children }: { address: 
   const [opacity] = useState(() => new Animated.Value(1));
   const seen = useRef(row);
 
-  const path = usePathname();
+  // The screen's own path, frozen at mount: the Stack keeps earlier screens mounted on web and
+  // `usePathname` follows the URL, so a hidden screen's sections must not count for the new page.
+  const pathname = usePathname();
+  const [path] = useState(pathname);
   useEffect(() => register(path), [register, path]);
   useEffect(() => {
     if (seen.current === row) return;

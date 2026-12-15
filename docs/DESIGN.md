@@ -479,7 +479,9 @@ the section's photos); **background** `paper` / `ink` / `mustard` / `photo` (onl
   (background, photo + scrim, `rule` + `above`: the content-width rule is drawn only between two
   paper sections, `ruleAfter`; pass `above` = the background of the section right above, read with
   `useSectionContent(address).bg`, so a paper section never gets a rule stuck to an ink, photo or
-  mustard band; every stacked editable section passes it), `SectionLabel`, `SectionHeadline` (nothing when
+  mustard band; every `SectionBand` with `rule` passes it. The home page's head rules
+  (`calendar-preview-rule`, «On som») sit inside the section's top padding, not on its edge, so they
+  stay), `SectionLabel`, `SectionHeadline` (nothing when
   title and accent are both empty; an empty title leaves only the serif line), `SectionParagraphs`,
   `SectionPhotos` (photo column) and `DataPanel` (automatic data such as event rows sits on a paper
   panel when the band is ink/photo). Buttons on the band take `buttonsFor(tone)`; text colours

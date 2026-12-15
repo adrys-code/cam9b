@@ -21,12 +21,14 @@ jest.mock('@/sortides/api', () => ({ listReports: jest.fn().mockResolvedValue([]
 jest.mock('@/sortides/photos', () => ({ pickPhotos: jest.fn().mockResolvedValue([]) }));
 jest.mock('expo-router', () => ({
   router: { push: jest.fn(), replace: jest.fn() },
-  usePathname: () => '/',
+  usePathname: () => mockPath,
   Link: ({ children, href }: { children: React.ReactNode; href: string }) => {
     const { Text, View } = require('react-native');
     return <View testID={`link:${href}`}>{typeof children === 'string' ? <Text>{children}</Text> : children}</View>;
   },
 }));
+
+let mockPath = '/';
 
 const HOME_SECTIONS = ['portada/capcalera', 'portada/qui-som', 'portada/calendari', 'portada/vine', 'portada/xarxes', 'portada/on-som'];
 
@@ -144,6 +146,33 @@ describe('admins', () => {
       </SectionsProvider>,
     );
     expect(screen.queryByTestId('section-edit-bar')).toBeNull();
+  });
+
+  it('get no bar on a page without sections reached from one with them (the Stack keeps the earlier screen mounted)', async () => {
+    (useAuth as jest.Mock).mockReturnValue({ role: 'admin', profile: null, session: null });
+    mockPath = '/';
+    const tree = (
+      <SectionsProvider>
+        <EditingFrame>
+          <HomeScreen />
+        </EditingFrame>
+      </SectionsProvider>
+    );
+    const { rerender } = await render(tree);
+    expect(screen.getByTestId('section-edit-bar')).toBeTruthy();
+    try {
+      mockPath = '/login';
+      await rerender(
+        <SectionsProvider>
+          <EditingFrame>
+            <HomeScreen />
+          </EditingFrame>
+        </SectionsProvider>,
+      );
+      expect(screen.queryByTestId('section-edit-bar')).toBeNull();
+    } finally {
+      mockPath = '/';
+    }
   });
 
   it('get no bar on a page without editable sections', async () => {
