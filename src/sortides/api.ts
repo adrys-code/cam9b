@@ -132,6 +132,12 @@ export async function listAttendees(eventId: string): Promise<Attendee[]> {
 }
 
 /** Renames the outing (organizer or admin only; RLS on events). */
+/** The outing's own Wikiloc link (`events.track_url`), which the page shows before the crònica's; null clears it. */
+export async function setEventTrackUrl(eventId: string, url: string | null): Promise<void> {
+  const { error } = await supabase.from('events').update({ track_url: url }).eq('id', eventId);
+  raise(error);
+}
+
 export async function renameEvent(eventId: string, title: string): Promise<void> {
   const { error } = await supabase.from('events').update({ title: title.trim() }).eq('id', eventId);
   raise(error);
