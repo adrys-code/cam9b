@@ -1,22 +1,23 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Image } from 'expo-image';
 import { useState } from 'react';
 import { Controller, useFieldArray, useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
 import { pickImage } from '@/profile/avatar';
-import { colors, radius } from '@/theme/tokens';
+import { colors } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
 import { SegmentedChoice } from '@/ui/Choice';
 import { DateField } from '@/ui/DateField';
 import { MonoLabel } from '@/ui/MonoLabel';
+import { FocusPicker } from '@/ui/FocusPicker';
 import { Body, Notice } from '@/ui/Text';
 import { TextField } from '@/ui/TextField';
 import { TimeField } from '@/ui/TimeField';
 import { Toggle } from '@/ui/Toggle';
 
 import { EventError } from './api';
+import type { FocusPoint } from './coverFocus';
 import { GearPicker } from './GearPicker';
 import { KindChooser, type EventKind } from './KindChooser';
 import { PlaceFormField } from './PlaceFormField';
@@ -67,6 +68,7 @@ export function EventForm({
   initial,
   initialKind = null,
   initialCoverUrl = null,
+  initialFocus = null,
   onSubmit,
 }: {
   /** Present when editing: skips the kind cards. */
@@ -74,12 +76,16 @@ export function EventForm({
   /** From `/events/new?kind=…`: preselects the first step. */
   initialKind?: EventKind | null;
   initialCoverUrl?: string | null;
-  onSubmit: (values: EventFormValues, coverUri: string | null) => Promise<void>;
+  /** The saved cover's important point, if it was set on that cover. */
+  initialFocus?: FocusPoint | null;
+  /** `focus`: the cover's important point (null = the centre), for the new cover if one was picked. */
+  onSubmit: (values: EventFormValues, coverUri: string | null, focus: FocusPoint | null) => Promise<void>;
 }) {
   const { t } = useTranslation();
   const editing = !!initial;
   const [type, setType] = useState<EventType | null>(initial?.type ?? null);
   const [coverUri, setCoverUri] = useState<string | null>(null);
+  const [focus, setFocus] = useState<FocusPoint | null>(initialFocus);
   const [errorKey, setErrorKey] = useState<string | null>(null);
   const { control, handleSubmit, setValue, getValues, formState } = useForm<EventFormValues>({
     resolver: zodResolver(eventSchema),
@@ -107,7 +113,7 @@ export function EventForm({
   const submit = handleSubmit(async (v) => {
     setErrorKey(null);
     try {
-      await onSubmit(v, coverUri);
+      await onSubmit(v, coverUri, focus);
     } catch (e) {
       setErrorKey(e instanceof EventError ? e.key : 'common.error');
     }
@@ -167,15 +173,18 @@ export function EventForm({
         <>
           {text('title', 'events.form.title')}
           <View style={styles.cover}>
-            {preview ? (
-              <Image source={{ uri: preview }} style={styles.coverImage} contentFit="cover" accessibilityLabel={t('events.form.cover')} />
-            ) : null}
+            {/* The whole photo with its important point; the site's crops keep that point in view. */}
+            {preview ? <FocusPicker uri={preview} value={focus} onChange={setFocus} /> : null}
             <Button
               label={t(preview ? 'events.form.changeCover' : 'events.form.pickCover')}
               variant="outline"
               onPress={async () => {
                 const uri = await pickImage();
-                if (uri) setCoverUri(uri);
+                if (uri) {
+                  setCoverUri(uri);
+                  // A new photo: its point starts from the centre.
+                  setFocus(null);
+                }
               }}
             />
           </View>
@@ -325,7 +334,6 @@ export function EventForm({
 const styles = StyleSheet.create({
   form: { gap: 16 },
   cover: { gap: 8 },
-  coverImage: { width: '100%', aspectRatio: 16 / 9, borderRadius: radius.media, backgroundColor: colors.border },
   multiline: { minHeight: 120, paddingTop: 12, textAlignVertical: 'top' },
   help: { fontSize: 14, color: colors.sub },
   details: { gap: 16, paddingTop: 16, borderTopWidth: 1, borderTopColor: colors.ink },

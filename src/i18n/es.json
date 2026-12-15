@@ -273,6 +273,14 @@
     ]
   },
   "events": {
+    "focus": {
+      "title": "Encuadre de la portada",
+      "hint": "Toca o arrastra el punto sobre lo importante (las caras, la cima): los recortes de la cabecera y de las tarjetas lo mantendrán a la vista.",
+      "picker": "Punto importante de la foto",
+      "previewHero": "Cabecera",
+      "previewCard": "Tarjeta",
+      "reset": "Volver al centro"
+    },
     "errors": {
       "notAllowed": "No puedes apuntarte a este evento.",
       "closed": "Las inscripciones están cerradas.",

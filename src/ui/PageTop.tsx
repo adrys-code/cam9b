@@ -1,5 +1,8 @@
 import type { ReactNode } from 'react';
-import { Image, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Image } from 'expo-image';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
+
+import { contentPositionOf, type FocusPoint } from '@/events/coverFocus';
 
 import { useHydrated, useViewportWidth, useWide } from '@/public/useWide';
 import { clamp, colors, pageTop } from '@/theme/tokens';
@@ -64,8 +67,11 @@ export function PageHero({
   decoration,
   nativeID,
   variant = 'detail',
+  focus,
 }: {
   image: string | null;
+  /** The photo's important point (events.cover_focus): the crop keeps it in view. Centre if none. */
+  focus?: FocusPoint | null;
   title: Title;
   top?: ReactNode;
   eyebrow?: ReactNode;
@@ -89,7 +95,7 @@ export function PageHero({
     <View testID="page-hero" nativeID={nativeID} style={{ minHeight, backgroundColor: colors.ink, overflow: 'hidden' }}>
       {image ? (
         <>
-          <Image source={{ uri: image }} style={StyleSheet.absoluteFill} resizeMode="cover" accessibilityIgnoresInvertColors />
+          <Image testID="page-hero-image" source={{ uri: image }} style={StyleSheet.absoluteFill} contentFit="cover" contentPosition={contentPositionOf(focus)} accessibilityIgnoresInvertColors />
           <Scrim stops={pageTop.heroScrim} />
         </>
       ) : null}

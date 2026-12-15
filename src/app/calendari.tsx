@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { coverUrl, listEvents, listPast, listUpcoming } from '@/events/api';
+import { focusFor } from '@/events/coverFocus';
 import { madridToUtc, shortDate, utcToMadridParts } from '@/events/dates';
 import { EventCard } from '@/events/EventCard';
 import { MonthGroups } from '@/events/MonthGroups';
@@ -295,6 +296,7 @@ export default function CalendarScreen() {
                     href={report ? `/sortides/${e.id}` : `/events/${e.id}`}
                     title={e.title}
                     image={report?.cover ?? coverUrl(e.cover_path)}
+                    focus={report ? report.coverFocus : focusFor(e.cover_focus, e.cover_path)}
                     badge={shortDate(e.starts_at, lang, nowYear)}
                     eyebrow={t(`events.types.${e.type}`)}
                     aspect={4 / 3}

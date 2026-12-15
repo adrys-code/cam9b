@@ -10,6 +10,7 @@ import { placeOfRow } from '@/events/places';
 import { outingStats, placeOf, splitTitle } from '@/events/presentation';
 import { hasTrackSection, TrackSection } from '@/events/TrackSection';
 import { isOuting } from '@/events/types';
+import { focusFor } from '@/events/coverFocus';
 import { useLoader } from '@/lib/useLoader';
 import { useViewportWidth } from '@/public/useWide';
 import { getReport, listAttendees, listReports, type Attendee } from '@/sortides/api';
@@ -104,6 +105,7 @@ export default function ReportScreen() {
     <Page>
       <PageHero
         image={heroImage}
+        focus={focusFor(event.cover_focus, report.photos[0])}
         title={{ line1: titleA, line2: titleB || undefined }}
         top={
           <View style={styles.heroTop}>

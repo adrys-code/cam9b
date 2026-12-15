@@ -95,3 +95,17 @@ it('gives non-members an empty attendee list and no guests', async () => {
   (supabase.rpc as jest.Mock).mockResolvedValue({ data: [], error: null });
   expect(await getReport('e1')).toMatchObject({ attendee_ids: [], guests: '' });
 });
+
+it('gives each card the cover point only when it was set on the photo the card shows', async () => {
+  const limit = jest.fn().mockResolvedValue({
+    data: [
+      { id: 'e1', title: 'A', starts_at: '2026-12-12T07:00:00Z', cover_path: 'u/c.jpg', cover_focus: { path: '/seed/a.jpg', x: 30, y: 15 }, type: 'official_outing', discipline: null, outing_reports: { photos: ['/seed/a.jpg'] } },
+      { id: 'e2', title: 'B', starts_at: '2026-11-07T07:00:00Z', cover_path: 'u/c.jpg', cover_focus: { path: 'u/c.jpg', x: 60, y: 40 }, type: 'official_outing', discipline: null, outing_reports: { photos: [] } },
+      { id: 'e3', title: 'C', starts_at: '2026-10-07T07:00:00Z', cover_path: 'u/c.jpg', cover_focus: { path: 'u/old.jpg', x: 60, y: 40 }, type: 'official_outing', discipline: null, outing_reports: { photos: ['/seed/new.jpg'] } },
+    ],
+    error: null,
+  });
+  from.mockReturnValue({ select: jest.fn().mockReturnValue({ in: jest.fn().mockReturnValue({ order: jest.fn().mockReturnValue({ limit }) }) }) });
+  const reports = await listReports({ limit: 3 });
+  expect(reports.map((r) => r.coverFocus)).toEqual([{ x: 30, y: 15 }, { x: 60, y: 40 }, null]);
+});

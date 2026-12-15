@@ -1,6 +1,9 @@
 import { Link, type Href } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { Image, Pressable, Text, View } from 'react-native';
+import { Image } from 'expo-image';
+import { Pressable, Text, View } from 'react-native';
+
+import { contentPositionOf } from '@/events/coverFocus';
 
 import { shortDate } from '@/events/dates';
 import { useNowYear } from '@/events/useNowYear';
@@ -24,7 +27,7 @@ export function FeaturedReport({ report }: { report: ReportSummary }) {
       <Pressable accessibilityRole="link" accessibilityLabel={report.title} style={box}>
         <View style={{ flexGrow: 2, flexShrink: 1, flexBasis: 840, minHeight: clamp(320, 46, 560, width), backgroundColor: colors.placeholder }}>
           {report.cover ? (
-            <Image source={{ uri: report.cover }} style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' }} resizeMode="cover" accessibilityIgnoresInvertColors />
+            <Image source={{ uri: report.cover }} style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' }} contentFit="cover" contentPosition={contentPositionOf(report.coverFocus)} accessibilityIgnoresInvertColors />
           ) : null}
         </View>
         <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 420, padding: pad, gap: 32, justifyContent: 'space-between', borderLeftWidth: 1, borderColor: colors.ink }}>

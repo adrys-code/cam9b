@@ -273,6 +273,14 @@
     ]
   },
   "events": {
+    "focus": {
+      "title": "Enquadre de la portada",
+      "hint": "Toca o arrossega el punt sobre el que és important (les cares, el cim): les retallades de la capçalera i de les targetes el mantindran a la vista.",
+      "picker": "Punt important de la foto",
+      "previewHero": "Capçalera",
+      "previewCard": "Targeta",
+      "reset": "Torna al centre"
+    },
     "errors": {
       "notAllowed": "No pots apuntar-te a aquest esdeveniment.",
       "closed": "Les inscripcions estan tancades.",

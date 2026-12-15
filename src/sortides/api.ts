@@ -1,6 +1,7 @@
 import type { Database } from '@/lib/database.types';
 import { supabase } from '@/lib/supabase';
 import { coverUrl, EVENT_COLUMNS } from '@/events/api';
+import { focusFor, type CoverFocus, type FocusPoint } from '@/events/coverFocus';
 import { OUTING_TYPES, type EventRow, type EventType } from '@/events/types';
 
 import { photoUrl } from './photos';
@@ -14,6 +15,8 @@ export type ReportSummary = {
   title: string;
   startsAt: string;
   cover: string | null;
+  /** The cover's important point, when it was set on that very photo. */
+  coverFocus: FocusPoint | null;
   type: EventType;
   discipline: string | null;
   photoCount: number;
@@ -30,6 +33,8 @@ export type ReportInput = {
   photos: string[];
   attendeeIds: string[];
   guests: string;
+  /** The first photo's important point (it heads the crònica page); null = the centre. */
+  coverFocus?: FocusPoint | null;
 };
 
 export type Attendee = { user_id: string; full_name: string; avatar_path: string | null };
@@ -47,7 +52,7 @@ function raise(error: { code?: string; message?: string } | null): void {
   throw new ReportError('common.error');
 }
 
-type SummaryRow = Pick<EventRow, 'id' | 'title' | 'starts_at' | 'cover_path' | 'type' | 'discipline'> & {
+type SummaryRow = Pick<EventRow, 'id' | 'title' | 'starts_at' | 'cover_path' | 'cover_focus' | 'type' | 'discipline'> & {
   outing_reports: { photos: string[]; body?: string | null } | { photos: string[]; body?: string | null }[] | null;
 };
 
@@ -68,7 +73,7 @@ const REPORT_KINDS: Record<'outings' | 'events', EventType[]> = {
 export async function listReports({ kind = 'outings', limit }: { kind?: 'outings' | 'events'; limit?: number } = {}): Promise<ReportSummary[]> {
   let query = supabase
     .from('events')
-    .select('id, title, starts_at, cover_path, type, discipline, outing_reports!inner(photos, body)')
+    .select('id, title, starts_at, cover_path, cover_focus, type, discipline, outing_reports!inner(photos, body)')
     .in('type', REPORT_KINDS[kind])
     .order('starts_at', { ascending: false });
   if (limit) query = query.limit(limit);
@@ -83,6 +88,7 @@ export async function listReports({ kind = 'outings', limit }: { kind?: 'outings
       title: e.title,
       startsAt: e.starts_at,
       cover: photo ? photoUrl(photo) : coverUrl(e.cover_path),
+      coverFocus: focusFor(e.cover_focus, photo ?? e.cover_path),
       type: e.type,
       discipline: e.discipline ?? null,
       photoCount: report?.photos?.length ?? 0,
@@ -129,6 +135,12 @@ export async function listAttendees(eventId: string): Promise<Attendee[]> {
   const { data, error } = await supabase.rpc('report_attendees', { p_event: eventId });
   raise(error);
   return (data ?? []) as Attendee[];
+}
+
+/** The cover's important point, tied to the photo it was set on (organizer or admin only; RLS on events). */
+export async function setEventCoverFocus(eventId: string, focus: CoverFocus | null): Promise<void> {
+  const { error } = await supabase.from('events').update({ cover_focus: focus }).eq('id', eventId);
+  raise(error);
 }
 
 /** Renames the outing (organizer or admin only; RLS on events). */

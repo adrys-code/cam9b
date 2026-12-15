@@ -4,7 +4,7 @@ import EditReportScreen from '@/app/sortides/[id]/edit';
 import { useAuth } from '@/auth/AuthProvider';
 import { getEvent, listParticipants } from '@/events/api';
 import { initI18n } from '@/i18n';
-import { getReport, listAttendees, saveReport, setEventTrackUrl } from '@/sortides/api';
+import { getReport, listAttendees, saveReport, setEventCoverFocus, setEventTrackUrl } from '@/sortides/api';
 
 jest.mock('@/auth/AuthProvider', () => ({ useAuth: jest.fn() }));
 jest.mock('@/events/api', () => ({ getEvent: jest.fn(), listParticipants: jest.fn() }));
@@ -14,6 +14,7 @@ jest.mock('@/sortides/api', () => ({
   renameEvent: jest.fn(),
   saveReport: jest.fn(),
   setEventTrackUrl: jest.fn(),
+  setEventCoverFocus: jest.fn(),
 }));
 jest.mock('@/sortides/photos', () => ({
   ...jest.requireActual('@/sortides/photos'),
@@ -65,4 +66,36 @@ it('does not touch the outing when the link did not change', async () => {
   await fireEvent.press(screen.getByRole('button', { name: 'Desa' }));
   await waitFor(() => expect(saveReport).toHaveBeenCalled());
   expect(setEventTrackUrl).not.toHaveBeenCalled();
+});
+
+describe('cover framing of the crònica', () => {
+  const report = (photos: string[]) => ({ body: '', wikiloc_url: null, album_url: null, photos, attendee_ids: [], guests: '' });
+  const picker = () => screen.getByLabelText('Punt important de la foto');
+
+  it('sets the important point of the first photo (the page header) and saves it with that photo', async () => {
+    (getReport as jest.Mock).mockResolvedValue(report(['e1/a.jpg', 'e1/b.jpg']));
+    await render(<EditReportScreen />);
+    await screen.findByLabelText('Enllaç de Wikiloc');
+    await fireEvent(picker(), 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 200, height: 100 } } });
+    await fireEvent(picker(), 'responderGrant', { nativeEvent: { locationX: 50, locationY: 10 } });
+    await fireEvent.press(screen.getByRole('button', { name: 'Desa' }));
+    await waitFor(() => expect(setEventCoverFocus).toHaveBeenCalledWith('e1', { path: 'e1/a.jpg', x: 25, y: 10 }));
+  });
+
+  it('opens with the saved point of that photo and leaves the outing alone when it did not change', async () => {
+    (getEvent as jest.Mock).mockResolvedValue({ ...event, cover_focus: { path: 'e1/a.jpg', x: 40, y: 20 } });
+    (getReport as jest.Mock).mockResolvedValue(report(['e1/a.jpg']));
+    await render(<EditReportScreen />);
+    await screen.findByLabelText('Enllaç de Wikiloc');
+    expect(picker().props.accessibilityValue).toEqual({ text: '40 %, 20 %' });
+    await fireEvent.press(screen.getByRole('button', { name: 'Desa' }));
+    await waitFor(() => expect(saveReport).toHaveBeenCalled());
+    expect(setEventCoverFocus).not.toHaveBeenCalled();
+  });
+
+  it('has no picker without photos', async () => {
+    await render(<EditReportScreen />);
+    await screen.findByLabelText('Enllaç de Wikiloc');
+    expect(screen.queryByLabelText('Punt important de la foto')).toBeNull();
+  });
 });

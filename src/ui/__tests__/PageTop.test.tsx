@@ -73,3 +73,10 @@ it('rounds the detail aside with the panel radius and clips its content', async 
   expect(box.borderRadius).toBe(radius.panel);
   expect(box.overflow).toBe('hidden');
 });
+
+describe('PageHero focus', () => {
+  it('crops the photo around the cover point', async () => {
+    await render(<PageHero image="https://example.com/a.jpg" focus={{ x: 30, y: 15 }} title={{ line1: 'Pica' }} />);
+    expect(screen.getByTestId('page-hero-image').props.contentPosition).toEqual({ left: '30%', top: '15%' });
+  });
+});
