@@ -90,7 +90,14 @@ Type scale:
 - Use `useWide()` / `useViewportWidth()` / `useHydrated()` from `src/public/useWide.ts`. Never
   read `window` or `Dimensions` during render before hydration.
 - Lay out with flexbox: `Grid` + `Cell` (flexWrap with a basis) instead of fixed columns.
-- Check every page at 390 px and 1440 px. Nothing may overflow horizontally; long rows wrap.
+- Check every page at 360, 390 and 1440 px. Nothing may overflow horizontally; long rows wrap.
+- Phones get no sticky bands besides the site header: a filter bar sticks (`stickyHeaderIndices`)
+  only from `useWide()` (768 px), or it would pin a third of the screen.
+- Tap targets are at least 44 px where there is room (buttons, pills, header controls). Inline text
+  links get a taller target with a padding/negative-margin pair that takes no room (grown upwards only
+  when they draw a bottom border, so the underline stays put).
+- The document never scrolls: `pinDocument` (`src/lib/startup.ts`) sets `overscroll-behavior: none`
+  on `html`/`body`, so iOS rubber-banding and Android pull-to-refresh can't drag the header down.
 
 ## Components
 
@@ -210,7 +217,7 @@ Type scale:
 
 - `TextField` — mono label above, paper-raised input, 1 px ink border, `radius.control` (8 px).
   Its `fieldInput` style is the shared input box (date/time triggers, `PickerPopover` fields).
-- `SegmentedChoice` (`src/ui/Choice.tsx`) — pill radio group for filters and choices;
+- `SegmentedChoice` (`src/ui/Choice.tsx`) — pill radio group for filters and choices (44 px tall pills);
   `inline` puts the label on the same row; options may show a `count`.
   `pillStyle(selected)` from the same file is that pill as one flat style object, for links
   that look like filter pills (e.g. the admin `AdminTabs`).
@@ -346,10 +353,27 @@ Type scale:
 ### Site chrome (`src/public/`)
 
 - `SiteHeader` / `PublicHeader` — paper header, logo + wordmark, nav with mustard underline
-  on the active page, language radios, account (Entrar, or a 36 px round avatar linking to the
-  profile once signed in: photo, or initials in paper on ink) and CTA. Below `HEADER_ONE_ROW` the nav gets
-  its own full-width row. Routes get it via `headerOptionsFor` in `src/app/_layout.tsx`.
-  Nav items come from `navItems(role, t, withAnchors)`: add new sections there.
+  on the active page, language radios, account (Entrar, or a 36 px round avatar with a 44 px touch
+  target, once signed in: photo, or initials in paper on ink) and CTA. The avatar opens a menu (one
+  `radius.panel` box, at least 200 px wide and as wide as its longest item, 44 px rows, never wrapped
+  text) on mouse hover or on tap; a touch never opens it by hover. The header band sits above the page
+  (`zIndex`), so the menu always paints over it. Routes get it via `headerOptionsFor` in
+  `src/app/_layout.tsx`. Nav items come from `navItems(role, t, withAnchors)`: add new sections there.
+  - What sits in the bar at each width comes from the pure `headerLayout(width, signedIn)`
+    (`src/public/headerLayout.ts`, unit-tested). From `HEADER_ONE_ROW` (1180) the links are in the bar
+    (desktop, unchanged). Below it the bar is always **one row** of the same height for every role
+    (~61 px on phones): logo, language switch, avatar and/or CTA, and a 44 px menu button (three ink
+    bars in a `radius.control` box, "Obrir el menú" / "Tancar el menú", `expanded` state).
+  - The menu button opens a panel in a `Modal` (so it behaves the same in the Stack header and in the
+    home page's sticky header): it drops from the top edge over `colors.scrim`, rounds only its bottom
+    corners (`radius.panel`), repeats the logo with a × close button where the menu button was, and
+    lists every nav item (home anchors included) as 52 px rows split by `hairline`, the current page
+    marked with a 3 px mustard bar. Anything the bar had no room for follows as full-width buttons
+    (Entrar on phones; the signed-in CTA below 420 px). A press on a link, the backdrop, Escape or a
+    route change closes it.
+  - Phones (under 600 px) drop the wordmark text (the logo keeps the "CAM 9 Barris" name) and show the
+    join CTA with its short wording (`public.ctaJoinShort`: "Fes-te soci"), so the bar fits at 360 px in
+    both languages.
 - `SiteFooter` — ink footer, identical on every page (home included): logo + club name, Club
   links (home anchors are `/#id`, so they work from any page), location + map + Instagram, and a
   bottom bar with the club name and Privacitat. Below 640 px: tighter spacing and the two link columns side by side. No variants.
@@ -388,7 +412,11 @@ own hero height, top padding or headline size.
 - `PageHeader` — title-only top of list and text pages (`/sortides`, `/calendari`,
   `/esdeveniments`, `/privacitat`): optional mono eyebrow, `page` headline, optional `action` on the
   right (wraps under on phones), paddings `headerPadTop` / `headerPadBottom`, `maxWidth` for text
-  columns. One view, so a sticky filter bar can follow it (`stickyHeaderIndices`).
+  columns. One view, so a sticky filter bar can follow it (`stickyHeaderIndices`, wide screens only).
+- `/calendari` month grid: under 640 px (`MONTH_DOTS_BELOW`) the ~45 px cells show an 8 px dot per
+  event (up to three, in the event's chip colours) instead of titles, which stay in the day list below;
+  the month title steps down to 26 px and the arrows to 44 px so "Desembre del 2026" fits. The selected
+  day's 2 px frame is drawn inside the cell, so selecting a day never moves the grid's rules.
 - Form, account and admin pages (`Screen` + `Title`: `/material`, `/admin/*`, profile, editors)
   keep their compact title inside the column; they have no band.
 

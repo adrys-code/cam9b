@@ -1,19 +1,19 @@
 import { Link, router, usePathname, type Href } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { useState } from 'react';
-import { Image, Platform, Pressable, StyleSheet, Text, View, type TextStyle, type ViewProps } from 'react-native';
+import { Image, Modal, Platform, Pressable, StyleSheet, Text, View, type TextStyle, type ViewProps } from 'react-native';
 
 import { useAuth } from '@/auth/AuthProvider';
 import { type Language } from '@/i18n';
 import { avatarUrl, initialsFor } from '@/profile/avatarUrl';
-import { colors, fonts, radius, tracking } from '@/theme/tokens';
+import { colors, fonts, radius, space, tracking } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
 import { SectionContainer } from '@/ui/Section';
 import { Logo } from './Logo';
-import { useWide } from './useWide';
+import { headerLayout } from './headerLayout';
+import { useViewportWidth } from './useWide';
 
-/** Below this width the links go on their own full-width row (phones and small tablets). */
-export const HEADER_ONE_ROW = 1180;
+export { HEADER_ONE_ROW } from './headerLayout';
 
 const navText: TextStyle = {
   fontFamily: fonts.mono,
@@ -39,6 +39,9 @@ function Anchor({ to, label }: { to: string; label: string }) {
   );
 }
 
+/** Pointer hover only: a tap on a touch screen also fires pointerenter, which would fight onPress. */
+const isMouse = (e?: { nativeEvent?: { pointerType?: string } }) => (e?.nativeEvent?.pointerType ?? 'mouse') === 'mouse';
+
 /**
  * Signed-in account control: a round avatar (photo, or initials on ink) that opens a small menu with
  * Perfil, Admin (admins only) and Tancar sessió — on mouse hover (web) or on tap/click/keyboard (everywhere).
@@ -51,7 +54,10 @@ function HeaderAvatar() {
   const email = session?.user?.email ?? null;
   const name = profile?.full_name?.trim() || email || '';
   const url = avatarUrl(profile?.avatar_path ?? null);
-  const hover = { onPointerEnter: () => setOpen(true), onPointerLeave: () => setOpen(false) } as unknown as ViewProps;
+  const hover = {
+    onPointerEnter: (e?: { nativeEvent?: { pointerType?: string } }) => isMouse(e) && setOpen(true),
+    onPointerLeave: (e?: { nativeEvent?: { pointerType?: string } }) => isMouse(e) && setOpen(false),
+  } as unknown as ViewProps;
   const keys = {
     onKeyDown: (e: { key?: string; nativeEvent?: { key?: string } }) => {
       if ((e.key ?? e.nativeEvent?.key) === 'Escape') setOpen(false);
@@ -64,13 +70,15 @@ function HeaderAvatar() {
         accessibilityLabel={name ? t('nav.profileOf', { name }) : t('nav.profile')}
         accessibilityState={{ expanded: open }}
         onPress={() => setOpen((v) => !v)}
-        style={styles.avatar}
+        style={styles.avatarHit}
       >
+        <View style={styles.avatar}>
         {url ? (
           <Image testID="header-avatar-photo" source={{ uri: url }} style={styles.avatarPhoto} resizeMode="cover" accessibilityIgnoresInvertColors />
         ) : (
           <Text style={styles.avatarInitials}>{initialsFor(profile?.full_name, email) || '?'}</Text>
         )}
+        </View>
       </Pressable>
       {open ? (
         <View testID="header-menu" accessibilityRole="menu" style={styles.menu}>
@@ -120,23 +128,59 @@ export function navItems(role: string, t: (k: string) => string, withAnchors: bo
   return items;
 }
 
+/** The three-bar button that opens the menu panel on phones and tablets. */
+function MenuButton({ open, onPress }: { open: boolean; onPress: () => void }) {
+  const { t } = useTranslation();
+  return (
+    <Pressable
+      testID="header-menu-button"
+      accessibilityRole="button"
+      accessibilityLabel={open ? t('nav.menuClose') : t('nav.menuOpen')}
+      accessibilityState={{ expanded: open }}
+      onPress={onPress}
+      style={styles.burger}
+    >
+      {open ? (
+        <Text style={styles.burgerClose} aria-hidden>
+          ×
+        </Text>
+      ) : (
+        <View style={styles.burgerBars} aria-hidden>
+          <View style={styles.burgerBar} />
+          <View style={styles.burgerBar} />
+          <View style={styles.burgerBar} />
+        </View>
+      )}
+    </Pressable>
+  );
+}
+
 /**
  * Sticky paper header: logo + CAM 9B, the menu, CA/ES, Entrar or the profile avatar, and the CTA.
- * On phones the menu takes its own full-width row so nothing overlaps the language switch.
+ * From HEADER_ONE_ROW the links sit in the bar. Narrower, the bar keeps one row (logo, language
+ * switch, avatar or CTA) and the links open from a menu button in a panel, so the header has the
+ * same height for every role and never wraps (see `headerLayout`).
  */
 export function PublicHeader() {
   const { t, i18n } = useTranslation();
   const { role, changeLanguage } = useAuth();
-  const oneRow = useWide(HEADER_ONE_ROW);
-  const wide = useWide();
+  const width = useViewportWidth();
   const pathname = usePathname() ?? '';
+  // The panel remembers the page it was opened on: any navigation closes it (links also close it on
+  // press, since a link to the current page keeps the path).
+  const [menuOpenAt, setMenuOpenAt] = useState<string | null>(null);
+  const menuOpen = menuOpenAt === pathname;
   const lang = (i18n.language === 'es' ? 'es' : 'ca') as Language;
   const member = role === 'member' || role === 'admin';
-  const items = navItems(role, t, wide && Platform.OS === 'web');
+  const signedIn = role !== 'anon';
+  const bar = headerLayout(width, signedIn);
+  const compact = bar.nav === 'burger';
 
-  const nav = (
-    <View testID="site-nav" style={oneRow ? styles.nav : styles.navFull}>
-      {items.map((item) =>
+  const close = () => setMenuOpenAt(null);
+
+  const navLinks = (
+    <View testID="site-nav" style={styles.nav}>
+      {navItems(role, t, Platform.OS === 'web').map((item) =>
         item.anchor ? (
           <Anchor key={item.key} to={item.anchor} label={item.label} />
         ) : (
@@ -148,75 +192,161 @@ export function PublicHeader() {
     </View>
   );
 
-  const cta = member ? (
-    <Button label={t('nav.create')} variant="outline" compact onPress={() => router.push('/events/new')} />
-  ) : (
-    <Button label={t('public.ctaJoin')} variant="accent" compact onPress={() => router.push(role === 'anon' ? '/register?join=1' : '/membership')} />
+  const ctaLabel = member ? t('nav.create') : t('public.ctaJoin');
+  // A phone bar fits the short wording ("Fes-te soci") beside the language switch and the menu button.
+  const barCtaLabel = member || bar.wordmark ? ctaLabel : t('public.ctaJoinShort');
+  const ctaGo = () => {
+    close();
+    router.push(member ? '/events/new' : role === 'anon' ? '/register?join=1' : '/membership');
+  };
+  const cta = <Button label={barCtaLabel} variant={member ? 'outline' : 'accent'} compact onPress={ctaGo} style={compact ? styles.barCta : undefined} />;
+
+  const langs = (
+    <View style={styles.langs} accessibilityRole="radiogroup" accessibilityLabel={t('common.language')}>
+      {(['ca', 'es'] as const).map((l) => (
+        <Pressable
+          key={l}
+          accessibilityRole="radio"
+          accessibilityLabel={t(`common.languages.${l}`)}
+          accessibilityState={{ checked: lang === l }}
+          onPress={() => changeLanguage(l)}
+          style={StyleSheet.flatten([lang === l ? styles.langOn : styles.lang, compact && styles.langTall])}
+        >
+          <Text style={[styles.langText, lang === l && styles.langTextOn]}>{l.toUpperCase()}</Text>
+        </Pressable>
+      ))}
+    </View>
   );
 
   return (
-    <SectionContainer style={styles.band} innerStyle={styles.inner}>
-      <View testID="header-top" style={styles.top}>
+    <SectionContainer style={styles.band} innerStyle={compact ? styles.innerCompact : styles.inner}>
+      <View testID="header-top" style={compact ? styles.topCompact : styles.top}>
         <Link href="/" asChild>
           <Pressable accessibilityRole="link" accessibilityLabel={t('public.wordmark')} style={styles.brand}>
-            <Logo size={48} label="CAM 9B" />
-            <Text style={styles.wordmark}>{t('common.appName')}</Text>
+            <Logo size={compact ? 40 : 48} label="CAM 9B" />
+            {bar.wordmark ? <Text style={styles.wordmark}>{t('common.appName')}</Text> : null}
           </Pressable>
         </Link>
-        {oneRow ? nav : null}
-        <View style={styles.right}>
-          <View style={styles.langs} accessibilityRole="radiogroup" accessibilityLabel={t('common.language')}>
-            {(['ca', 'es'] as const).map((l) => (
-              <Pressable
-                key={l}
-                accessibilityRole="radio"
-                accessibilityLabel={t(`common.languages.${l}`)}
-                accessibilityState={{ checked: lang === l }}
-                onPress={() => changeLanguage(l)}
-                style={lang === l ? styles.langOn : styles.lang}
-              >
-                <Text style={[styles.langText, lang === l && styles.langTextOn]}>{l.toUpperCase()}</Text>
-              </Pressable>
-            ))}
-          </View>
-          {role === 'anon' ? (
-            <Button label={t('nav.login')} variant="ghost" compact onPress={() => router.push('/login')} style={styles.textButton} />
-          ) : (
+        {compact ? null : navLinks}
+        <View style={compact ? styles.rightCompact : styles.right}>
+          {langs}
+          {signedIn ? (
             <HeaderAvatar />
-          )}
-          {wide ? cta : null}
+          ) : bar.login ? (
+            <Button label={t('nav.login')} variant="ghost" compact onPress={() => router.push('/login')} style={styles.textButton} />
+          ) : null}
+          {bar.cta ? cta : null}
+          {compact ? <MenuButton open={menuOpen} onPress={() => setMenuOpenAt(menuOpen ? null : pathname)} /> : null}
         </View>
       </View>
-      {oneRow ? null : (
-        <View style={styles.bottom}>
-          {nav}
-          {wide ? null : <View style={styles.ctaRow}>{cta}</View>}
-        </View>
-      )}
+      {compact ? (
+        <Modal visible={menuOpen} transparent animationType="none" onRequestClose={close}>
+          <View style={styles.layer}>
+            <Pressable accessibilityLabel={t('nav.menuClose')} focusable={false} onPress={close} style={StyleSheet.flatten([StyleSheet.absoluteFill, styles.scrim])} />
+            <View testID="header-menu-panel" accessibilityViewIsModal style={styles.panel}>
+              <SectionContainer innerStyle={styles.innerCompact}>
+                <View style={styles.top}>
+                  <Link href="/" asChild>
+                    <Pressable accessibilityRole="link" accessibilityLabel={t('public.wordmark')} onPress={close} style={styles.brand}>
+                      <Logo size={40} label="CAM 9B" />
+                      <Text style={styles.wordmark}>{t('common.appName')}</Text>
+                    </Pressable>
+                  </Link>
+                  <MenuButton open onPress={close} />
+                </View>
+              </SectionContainer>
+              <SectionContainer innerStyle={styles.panelInner}>
+                <View testID="site-nav" accessibilityRole="menu" style={styles.panelNav}>
+                  {navItems(role, t, Platform.OS === 'web').map((item) => {
+                    const active = !!item.href && pathname.startsWith(item.href);
+                    const href = (item.anchor ? `/#${item.anchor}` : item.href) as Href;
+                    return (
+                      <Link key={item.key} href={href} asChild>
+                        <Pressable accessibilityRole="menuitem" onPress={close} style={StyleSheet.flatten([styles.panelItem, active && styles.panelItemOn])}>
+                          <Text style={StyleSheet.flatten([styles.panelText, active && styles.panelTextOn])}>{item.label}</Text>
+                        </Pressable>
+                      </Link>
+                    );
+                  })}
+                </View>
+                {!signedIn && !bar.login ? (
+                  <Button
+                    label={t('nav.login')}
+                    variant="outline"
+                    onPress={() => {
+                      close();
+                      router.push('/login');
+                    }}
+                  />
+                ) : null}
+                {bar.cta ? null : <Button label={ctaLabel} variant={member ? 'outline' : 'accent'} onPress={ctaGo} />}
+              </SectionContainer>
+            </View>
+          </View>
+        </Modal>
+      ) : null}
     </SectionContainer>
   );
 }
 
 /** Avatar diameter: between the 32 px language pills and the 40 px compact buttons. */
 const AVATAR = 36;
+/** The avatar's touch target: 44 px square around the 36 px circle. */
+const AVATAR_HIT = 44;
+/** Menu button and compact language pills: 44 px tap targets. */
+const TAP = 44;
 
 const styles = StyleSheet.create({
-  band: { backgroundColor: colors.paper, borderBottomWidth: 1, borderBottomColor: colors.ink },
+  // Positioned with a z-index so the avatar menu always paints over the page below the header.
+  band: { backgroundColor: colors.paper, borderBottomWidth: 1, borderBottomColor: colors.ink, position: 'relative', zIndex: 10 },
   inner: { paddingVertical: 10, gap: 8 },
+  innerCompact: { paddingVertical: 8 },
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 20 },
-  brand: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  topCompact: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  brand: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: TAP, minWidth: TAP, flexShrink: 0 },
   wordmark: { fontFamily: fonts.condensed, fontSize: 20, lineHeight: 22, letterSpacing: 0.4, textTransform: 'uppercase', color: colors.ink },
   nav: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', columnGap: 28, rowGap: 4, flexShrink: 1 },
-  navFull: { width: '100%', flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', columnGap: 20, rowGap: 2 },
-  bottom: { gap: 8, paddingBottom: 2 },
-  ctaRow: { flexDirection: 'row' },
   right: { flexDirection: 'row', alignItems: 'center', gap: 10, flexShrink: 0 },
+  rightCompact: { flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 0 },
   langs: { flexDirection: 'row', gap: 2, borderWidth: 1, borderColor: colors.ink, borderRadius: radius.pill, padding: 2 },
   lang: { minHeight: 32, minWidth: 36, paddingHorizontal: 10, alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill },
   langOn: { minHeight: 32, minWidth: 36, paddingHorizontal: 10, alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill, backgroundColor: colors.ink },
+  langTall: { minHeight: 38, minWidth: 38, paddingHorizontal: 8 },
   langText: { fontFamily: fonts.mono, fontSize: 12, letterSpacing: tracking(12, 0.12), color: colors.ink },
   langTextOn: { color: colors.paper },
   textButton: { paddingHorizontal: 6, minHeight: 40 },
+  barCta: { minHeight: TAP, paddingHorizontal: 12 },
+  burger: {
+    width: TAP,
+    height: TAP,
+    borderWidth: 1,
+    borderColor: colors.ink,
+    borderRadius: radius.control,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  burgerBars: { width: 18, gap: 4 },
+  burgerBar: { height: 2, backgroundColor: colors.ink },
+  burgerClose: { fontFamily: fonts.mono, fontSize: 24, lineHeight: 26, color: colors.ink },
+  // Menu panel: drops from the top edge over a scrim; only its free (bottom) corners round.
+  layer: { flex: 1, justifyContent: 'flex-start' },
+  scrim: { backgroundColor: colors.scrim },
+  panel: {
+    width: '100%',
+    backgroundColor: colors.paper,
+    borderBottomWidth: 1,
+    borderColor: colors.ink,
+    borderBottomLeftRadius: radius.panel,
+    borderBottomRightRadius: radius.panel,
+  },
+  panelInner: { paddingTop: space.sm, paddingBottom: space.lg, gap: space.md },
+  panelNav: { borderTopWidth: 1, borderTopColor: colors.ink },
+  panelItem: { minHeight: 52, justifyContent: 'center', borderBottomWidth: 1, borderBottomColor: colors.hairline, borderLeftWidth: 3, borderLeftColor: 'transparent', paddingLeft: space.sm },
+  panelItemOn: { borderLeftColor: colors.mustard },
+  panelText: { fontFamily: fonts.mono, fontSize: 14, letterSpacing: tracking(14, 0.12), textTransform: 'uppercase', color: colors.ink },
+  panelTextOn: { fontFamily: fonts.monoMedium },
+  // 44 px target around the 36 px circle; the negative margin keeps the 36 px footprint in the bar.
+  avatarHit: { width: AVATAR_HIT, height: AVATAR_HIT, margin: (AVATAR - AVATAR_HIT) / 2, alignItems: 'center', justifyContent: 'center' },
   avatar: {
     width: AVATAR,
     height: AVATAR,
@@ -234,13 +364,12 @@ const styles = StyleSheet.create({
     top: AVATAR,
     right: 0,
     paddingTop: 8,
-    minWidth: 180,
     zIndex: 30,
   },
-  // One rounded bordered box; items are split by hairlines.
-  menuBox: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.ink, borderRadius: radius.panel, overflow: 'hidden' },
-  menuItem: { paddingVertical: 12, paddingHorizontal: 16, borderBottomWidth: 1, borderBottomColor: colors.hairline },
-  menuItemLast: { paddingVertical: 12, paddingHorizontal: 16 },
-  menuText: { fontFamily: fonts.mono, fontSize: 12, letterSpacing: tracking(12, 0.12), textTransform: 'uppercase', color: colors.ink },
+  // One rounded bordered box, as wide as its longest item (never narrower than 200); items split by hairlines.
+  menuBox: { minWidth: 200, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.ink, borderRadius: radius.panel, overflow: 'hidden' },
+  menuItem: { minHeight: TAP, justifyContent: 'center', paddingVertical: 12, paddingHorizontal: 16, borderBottomWidth: 1, borderBottomColor: colors.hairline },
+  menuItemLast: { minHeight: TAP, justifyContent: 'center', paddingVertical: 12, paddingHorizontal: 16 },
+  menuText: { fontFamily: fonts.mono, fontSize: 12, letterSpacing: tracking(12, 0.12), textTransform: 'uppercase', color: colors.ink, ...(Platform.OS === 'web' ? ({ whiteSpace: 'nowrap' } as object) : null) },
   avatarInitials: { fontFamily: fonts.monoMedium, fontSize: 13, letterSpacing: tracking(13, 0.06), color: colors.paper, textTransform: 'uppercase' },
 });

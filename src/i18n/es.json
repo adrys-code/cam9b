@@ -51,7 +51,9 @@
     "outings": "Salidas",
     "create": "+ Crear",
     "calendar": "Calendario",
-    "material": "Material"
+    "material": "Material",
+    "menuOpen": "Abrir el menú",
+    "menuClose": "Cerrar el menú"
   },
   "auth": {
     "email": "Correo electrónico",
@@ -202,6 +204,7 @@
     "heroText": "Salidas de senderismo, trail, escalada, alpinismo y esquí. Abiertas a todo el mundo, ¡ven a conocernos!",
     "ctaOutings": "Próximas salidas",
     "ctaJoin": "Quiero ser socio",
+    "ctaJoinShort": "Hazte socio",
     "aboutTitle": "Un club de montaña",
     "ticker": {
       "hiking": "Senderismo",

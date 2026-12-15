@@ -193,15 +193,53 @@ describe('PublicHeader', () => {
     expect(screen.getByTestId('header-top')).toContainElement(screen.getByRole('button', { name: 'Perfil · Ada' }));
   });
 
-  it('puts the links on their own full-width row on a phone, after the brand and the language switch', async () => {
+  it('collapses the links behind a menu button on a phone, keeping the logo, language switch and CTA in the bar', async () => {
     mockWidth = 390;
     await render(<PublicHeader />);
-    const nav = screen.getByTestId('site-nav');
-    expect(nav.props.style.width).toBe('100%');
     const top = screen.getByTestId('header-top');
-    expect(top).toContainElement(screen.getByText('CAM 9B'));
+    expect(top).toContainElement(screen.getByLabelText('CAM 9B'));
     expect(top).toContainElement(screen.getByRole('radio', { name: 'Català' }));
-    expect(top).not.toContainElement(nav);
-    expect(nav).toContainElement(screen.getByText('Calendari'));
+    expect(top).toContainElement(screen.getByRole('button', { name: 'Fes-te soci' }));
+    expect(screen.queryByTestId('site-nav')).toBeNull();
+    expect(screen.queryByText('Calendari')).toBeNull();
+
+    const button = screen.getByRole('button', { name: 'Obrir el menú' });
+    expect(button.props.accessibilityState).toMatchObject({ expanded: false });
+    await fireEvent.press(button);
+    const nav = screen.getByTestId('site-nav');
+    expect(nav).toContainElement(screen.getByRole('menuitem', { name: 'Calendari' }));
+    expect(nav).toContainElement(screen.getByRole('menuitem', { name: 'Sortides' }));
+    expect(nav).toContainElement(screen.getByRole('menuitem', { name: 'Esdeveniments' }));
+    // Entrar has no room in a phone bar: it moves into the panel.
+    expect(screen.getByTestId('header-menu-panel')).toContainElement(screen.getByRole('button', { name: 'Entrar' }));
+  });
+
+  it('closes the menu panel when a link is pressed', async () => {
+    mockWidth = 360;
+    await render(<PublicHeader />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Obrir el menú' }));
+    await fireEvent.press(screen.getByRole('menuitem', { name: 'Sortides' }));
+    expect(screen.queryByTestId('header-menu-panel')).toBeNull();
+  });
+
+  it('lists Material in the phone menu for members, with + Crear when the bar has no room for it', async () => {
+    mockWidth = 360;
+    (useAuth as jest.Mock).mockReturnValue({ role: 'member', profile: { full_name: 'Ada', avatar_path: null }, session: { user: {} }, changeLanguage: mockChangeLanguage });
+    await render(<PublicHeader />);
+    expect(screen.getByTestId('header-top')).toContainElement(screen.getByRole('button', { name: 'Perfil · Ada' }));
+    expect(screen.queryByText('+ Crear')).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Obrir el menú' }));
+    expect(screen.getByRole('menuitem', { name: 'Material' })).toBeTruthy();
+    expect(screen.getByTestId('header-menu-panel')).toContainElement(screen.getByRole('button', { name: '+ Crear' }));
+  });
+
+  it('does not open the avatar menu from a touch pointerenter (the tap toggles it)', async () => {
+    mockWidth = 390;
+    (useAuth as jest.Mock).mockReturnValue({ role: 'member', profile: { full_name: 'Ada', avatar_path: null }, session: { user: {} }, changeLanguage: mockChangeLanguage });
+    await render(<PublicHeader />);
+    await fireEvent(screen.getByTestId('header-account'), 'pointerEnter', { nativeEvent: { pointerType: 'touch' } });
+    expect(screen.queryByTestId('header-menu')).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Perfil · Ada' }));
+    expect(screen.getByTestId('header-menu')).toBeTruthy();
   });
 });

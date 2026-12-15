@@ -51,7 +51,9 @@
     "outings": "Sortides",
     "create": "+ Crear",
     "calendar": "Calendari",
-    "material": "Material"
+    "material": "Material",
+    "menuOpen": "Obrir el menú",
+    "menuClose": "Tancar el menú"
   },
   "auth": {
     "email": "Correu electrònic",
@@ -202,6 +204,7 @@
     "heroText": "Sortides de senderisme, trail, escalada, alpinisme i esquí. Obertes a tothom, vine a conèixer-nos!",
     "ctaOutings": "Properes sortides",
     "ctaJoin": "Vull ser soci",
+    "ctaJoinShort": "Fes-te soci",
     "aboutTitle": "Un club de muntanya",
     "ticker": {
       "hiking": "Senderisme",

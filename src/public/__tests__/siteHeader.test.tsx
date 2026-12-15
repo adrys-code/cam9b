@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import { headerOptionsFor, SiteHeader } from '@/public/SiteHeader';
 import { initI18n } from '@/i18n';
@@ -30,6 +30,8 @@ describe('site header', () => {
   it('renders the logo, wordmark and menu', async () => {
     await render(<SiteHeader />);
     expect(screen.getByText('CAM 9B')).toBeTruthy();
+    // The test window (750 px) is a tablet: the links open from the menu button.
+    await fireEvent.press(screen.getByRole('button', { name: 'Obrir el menú' }));
     expect(screen.getByText('Calendari')).toBeTruthy();
     expect(screen.getByText('Sortides')).toBeTruthy();
     expect(screen.getByText('Esdeveniments')).toBeTruthy();
