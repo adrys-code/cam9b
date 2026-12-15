@@ -31,7 +31,10 @@ jobs:
       - name: Build release APK
         working-directory: android
         run: |
+          # Only arm64-v8a: every real Android phone of the last years; skipping the emulator and
+          # 32-bit ABIs cuts most of the native (C++) build time.
           ./gradlew assembleRelease --no-daemon \
+            -PreactNativeArchitectures=arm64-v8a \
             -PCAM9B_UPLOAD_STORE_FILE=cam9b-upload.jks \
             -PCAM9B_UPLOAD_STORE_PASSWORD='${{ secrets.ANDROID_KEYSTORE_PASSWORD }}' \
             -PCAM9B_UPLOAD_KEY_ALIAS=cam9b \
@@ -42,4 +45,9 @@ jobs:
         run: |
           TAG="${GITHUB_REF_NAME}"
           cp android/app/build/outputs/apk/release/app-release.apk "cam9b-${TAG}.apk"
-          gh release create "$TAG" "cam9b-${TAG}.apk" --title "CAM 9B ${TAG}" --generate-notes
+          # A release made by hand for the tag already: attach (or replace) the APK there.
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "cam9b-${TAG}.apk" --clobber
+          else
+            gh release create "$TAG" "cam9b-${TAG}.apk" --title "CAM 9B ${TAG}" --generate-notes
+          fi
