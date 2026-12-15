@@ -213,6 +213,8 @@ export function ReportScreen({ section }: { section: ReportSection }) {
               {/* Forward, not back: after a crònica, what's coming next (the archive link is below). */}
               <ButtonLink href="/calendari" label={outing ? t('public.ctaOutings') : t('public.seeCalendar')} variant="outline" block />
               {organizer ? <Button label={t('sortides.edit')} variant="ghost" onPress={() => router.push(reportEditHref(event.id, event.type) as Href)} /> : null}
+              {/* The calendar event behind the crònica (place on the map, dates...): its page is never linked once past. */}
+              {organizer ? <Button label={t(outing ? 'sortides.editOuting' : 'esdeveniments.editEvent')} variant="ghost" onPress={() => router.push(`/events/${event.id}/edit` as Href)} /> : null}
             </AsideSection>
           </Aside>
         }
