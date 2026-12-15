@@ -629,6 +629,13 @@
       "loading": "Cargando el track…"
     }
   },
+  "share": {
+    "button": "Compartir",
+    "whatsapp": "WhatsApp",
+    "copyLink": "Copiar enlace",
+    "copied": "Enlace copiado",
+    "readReport": "Lee la crónica"
+  },
   "sortides": {
     "title": "Salidas",
     "intro": "Las salidas que hemos hecho",

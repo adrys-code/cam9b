@@ -26,7 +26,7 @@ import { minutesUrl } from '@/events/minutes';
 import { MinutesSection } from '@/events/MinutesSection';
 import { OrganizerPanel } from '@/events/OrganizerPanel';
 import { ParticipationPanel } from '@/events/ParticipationPanel';
-import { buildShareMessage, eventUrl, shareEvent } from '@/events/share';
+import { buildShareMessage, eventUrl } from '@/events/share';
 import { isOuting, type EventCounts, type EventRow, type Participant, type ParticipantStatus } from '@/events/types';
 import { env } from '@/lib/env';
 import { supabase } from '@/lib/supabase';
@@ -180,13 +180,10 @@ export default function EventPage() {
     }
   };
 
-  const share = () => {
-    shareEvent(buildShareMessage(event, lang, env.siteUrl)).catch(() => setErrorKey('common.error'));
-  };
-
   const showMinutes = event.type === 'meeting' && isMember && (past || !!event.minutes_text || !!minutesFileUrl);
 
   const pageUrl = eventUrl(env.siteUrl, event.id);
+  const share = { title: event.title.trim(), text: buildShareMessage(event, lang, env.siteUrl), url: pageUrl };
   const calendar = past
     ? undefined
     : {
@@ -211,7 +208,7 @@ export default function EventPage() {
         })
       }
       onRsvp={(going) => run(() => rsvp(event.id, going))}
-      onShare={share}
+      share={share}
       calendar={calendar}
     />
   );

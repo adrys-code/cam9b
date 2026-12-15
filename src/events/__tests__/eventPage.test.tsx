@@ -1,10 +1,12 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
+import { Linking, Platform } from 'react-native';
 import { NO_OUTING_DETAILS, NO_PLACES } from '@/test/events';
 
 import { useAuth } from '@/auth/AuthProvider';
 import * as api from '@/events/api';
 import * as minutes from '@/events/minutes';
 import { initI18n } from '@/i18n';
+import { env } from '@/lib/env';
 import * as material from '@/material/api';
 import EventPage from '@/app/events/[id]';
 
@@ -133,6 +135,19 @@ it('shows a public outing to anon with a login button', async () => {
   expect(screen.getByText('3/10 places')).toBeTruthy();
   expect(screen.getByRole('button', { name: 'Compartir a WhatsApp' })).toBeTruthy();
   expect(mocked.listParticipants).not.toHaveBeenCalled();
+});
+
+it('shares the event like a crònica: the menu on a desktop browser', async () => {
+  auth('anon');
+  const os = jest.replaceProperty(Platform, 'OS', 'web');
+  const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+  await render(<EventPage />);
+  await fireEvent.press(await screen.findByRole('button', { name: 'Compartir a WhatsApp' }));
+  await fireEvent.press(await screen.findByRole('button', { name: 'WhatsApp' }));
+  const text = decodeURIComponent(String(open.mock.calls[0][0]).replace('https://wa.me/?text=', ''));
+  expect(text).toContain(`${env.siteUrl.replace(/\/+$/, '')}/events/e1`);
+  open.mockRestore();
+  os.restore();
 });
 
 it('lets a user join and shows the pending status', async () => {

@@ -629,6 +629,13 @@
       "loading": "Carregant el track…"
     }
   },
+  "share": {
+    "button": "Comparteix",
+    "whatsapp": "WhatsApp",
+    "copyLink": "Copia l'enllaç",
+    "copied": "Enllaç copiat",
+    "readReport": "Llegeix la crònica"
+  },
   "sortides": {
     "title": "Sortides",
     "intro": "Les sortides que hem fet",
