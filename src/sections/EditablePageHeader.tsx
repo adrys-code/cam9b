@@ -57,7 +57,7 @@ export function EditablePageHeader({
         // Paper and no intro: exactly the PageHeader every list page had.
         if (c.bg === 'paper' && !intro) return header;
         return (
-          <SectionBand c={c} innerStyle={{ paddingHorizontal: 0, maxWidth: undefined }}>
+          <SectionBand c={c} testID="page-header-band" innerStyle={{ paddingHorizontal: 0, maxWidth: undefined }}>
             {header}
             {intro}
           </SectionBand>
