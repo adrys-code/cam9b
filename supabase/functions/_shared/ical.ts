@@ -133,14 +133,24 @@ export function singleEventCalendar(e: CalendarEvent, opts: { url: string; now: 
   return serialize([...HEADER, ...veventLines(e, opts), 'END:VCALENDAR']);
 }
 
+/** The club feed's name and description, as calendar apps show them. */
+export const CLUB_CALENDAR = {
+  name: 'CAM 9B · Activitats',
+  description: "Sortides i activitats del Centre d'Activitats de Muntanya 9 Barris",
+};
+
 /**
  * The club's subscribable calendar: one VEVENT per event, each linking its page (in URL and at the
  * end of DESCRIPTION, since Google Calendar ignores URL). Clients refresh it about every 6 h.
  */
-export function buildCalendar(events: CalendarEvent[], { siteUrl, now, name }: { siteUrl: string; now: number; name: string }): string {
+export function buildCalendar(
+  events: CalendarEvent[],
+  { siteUrl, now, name, description }: { siteUrl: string; now: number; name: string; description?: string },
+): string {
   return serialize([
     ...HEADER,
     `X-WR-CALNAME:${escapeText(name)}`,
+    ...(description ? [`X-WR-CALDESC:${escapeText(description)}`] : []),
     `X-WR-TIMEZONE:${TIME_ZONE}`,
     'REFRESH-INTERVAL;VALUE=DURATION:PT6H',
     'X-PUBLISHED-TTL:PT6H',

@@ -1,3 +1,5 @@
+import { env } from '@/lib/env';
+
 import { madridToUtc } from '../dates';
 import { clubFeedLinks, googleCalendarUrl } from '../googleCalendar';
 
@@ -67,21 +69,27 @@ describe('googleCalendarUrl', () => {
 });
 
 describe('clubFeedLinks', () => {
-  const links = clubFeedLinks('https://abc.supabase.co/');
+  const links = clubFeedLinks('https://club.example/');
 
-  it('points at the calendar-feed function', () => {
-    expect(links.https).toBe('https://abc.supabase.co/functions/v1/calendar-feed');
+  it("points at the site's own /calendari.ics (a Pages Function proxying calendar-feed)", () => {
+    expect(links.https).toBe('https://club.example/calendari.ics');
   });
 
   it('offers the webcal:// form for Apple Calendar and others', () => {
-    expect(links.webcal).toBe('webcal://abc.supabase.co/functions/v1/calendar-feed');
+    expect(links.webcal).toBe('webcal://club.example/calendari.ics');
   });
 
   it('adds it to Google Calendar by URL (cid = the encoded webcal URL)', () => {
-    expect(links.google).toBe('https://calendar.google.com/calendar/r?cid=webcal%3A%2F%2Fabc.supabase.co%2Ffunctions%2Fv1%2Fcalendar-feed');
+    expect(links.google).toBe('https://calendar.google.com/calendar/r?cid=webcal%3A%2F%2Fclub.example%2Fcalendari.ics');
   });
 
-  it('keeps http for a local Supabase', () => {
-    expect(clubFeedLinks('http://127.0.0.1:54321').webcal).toBe('webcal://127.0.0.1:54321/functions/v1/calendar-feed');
+  it('keeps http for a local site', () => {
+    expect(clubFeedLinks('http://localhost:8788').webcal).toBe('webcal://localhost:8788/calendari.ics');
+  });
+
+  it('builds from the configured site URL, never the Supabase one', () => {
+    const fromEnv = clubFeedLinks(env.siteUrl);
+    expect(fromEnv.https).toBe(`${env.siteUrl.replace(/\/+$/, '')}/calendari.ics`);
+    expect(fromEnv.https).not.toContain('/functions/v1/');
   });
 });

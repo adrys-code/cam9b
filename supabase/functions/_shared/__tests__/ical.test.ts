@@ -1,4 +1,4 @@
-import { allDayRange, buildCalendar, escapeText, foldLine, utcStamp, type CalendarEvent } from '../ical';
+import { allDayRange, buildCalendar, CLUB_CALENDAR, escapeText, foldLine, utcStamp, type CalendarEvent } from '../ical';
 
 const base: CalendarEvent = {
   id: '4f8e',
@@ -77,6 +77,26 @@ describe('buildCalendar', () => {
     expect(lines).toContain('REFRESH-INTERVAL;VALUE=DURATION:PT6H');
     expect(lines).toContain('X-PUBLISHED-TTL:PT6H');
     expect(lines).toContain('METHOD:PUBLISH');
+  });
+
+  it("names the club feed in Catalan", () => {
+    expect(CLUB_CALENDAR).toEqual({
+      name: 'CAM 9B · Activitats',
+      description: "Sortides i activitats del Centre d'Activitats de Muntanya 9 Barris",
+    });
+  });
+
+  it('has no X-WR-CALDESC unless a description is given', () => {
+    expect(ics).not.toContain('X-WR-CALDESC');
+  });
+
+  it('describes the calendar when asked (escaped and folded like any TEXT)', () => {
+    const desc = "Sortides i activitats del Centre d'Activitats de Muntanya 9 Barris";
+    const withDesc = buildCalendar([base], { ...opts, name: 'CAM 9B · Activitats', description: desc });
+    const unfolded = withDesc.replace(/\r\n /g, '').split('\r\n');
+    expect(unfolded).toContain('X-WR-CALNAME:CAM 9B · Activitats');
+    expect(unfolded).toContain(`X-WR-CALDESC:${desc}`);
+    expect(withDesc.split('\r\n').every((l) => new TextEncoder().encode(l).length <= 75)).toBe(true);
   });
 
   it('uses UTC times, the same UID as the single-event .ics and LAST-MODIFIED', () => {

@@ -1,5 +1,6 @@
 // Google Calendar without keys or OAuth: the public "add event" template link for one event, and
-// "add by URL" for the club's subscribable feed (the calendar-feed Edge Function).
+// "add by URL" for the club's subscribable feed (/calendari.ics on the site, a Pages Function that
+// proxies the calendar-feed Edge Function).
 import { allDayRange, placeOf, timedRange, utcStamp, type CalendarEvent } from '../../supabase/functions/_shared/ical';
 
 type GoogleEvent = Omit<CalendarEvent, 'updated_at'>;
@@ -37,11 +38,15 @@ export function googleCalendarUrl(e: GoogleEvent, pageUrl: string): string {
   return `https://calendar.google.com/calendar/render?${params.map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&')}`;
 }
 
-export const CALENDAR_FEED_FUNCTION = 'calendar-feed';
+/** The feed's path on the site (functions/calendari.ics.ts). */
+export const CLUB_FEED_PATH = '/calendari.ics';
 
-/** The club feed: its https URL (to copy), webcal:// (Apple Calendar, Outlook...) and Google's add-by-URL link. */
-export function clubFeedLinks(supabaseUrl: string): { https: string; webcal: string; google: string } {
-  const https = `${supabaseUrl.replace(/\/$/, '')}/functions/v1/${CALENDAR_FEED_FUNCTION}`;
+/**
+ * The club feed on the club's own site: its https URL (to copy), webcal:// (Apple Calendar,
+ * Outlook...) and Google's add-by-URL link. So subscribe dialogs read webcal://cam9b.pages.dev/…
+ */
+export function clubFeedLinks(siteUrl: string): { https: string; webcal: string; google: string } {
+  const https = `${siteUrl.replace(/\/+$/, '')}${CLUB_FEED_PATH}`;
   const webcal = https.replace(/^https?:\/\//, 'webcal://');
   return { https, webcal, google: `https://calendar.google.com/calendar/r?cid=${encodeURIComponent(webcal)}` };
 }
