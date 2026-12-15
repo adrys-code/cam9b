@@ -294,6 +294,12 @@ Type scale:
   (`historial`) · Per material (`material`, `&item=<id>`) · Inventari (`inventari`). An unknown `s`
   falls back to Reserves. Page-level data (items, open reservations, the calendar month's returns)
   stays loaded across sections, so pickups/returns/cancellations still refresh everything.
+- `/admin/meetings` ("Reunions", `src/app/admin/meetings.tsx`) — every meeting under serif italic year
+  headings (newest first, 2 px ink rule), rows between `hairline` rules: mono date, title (link to the
+  meeting), a status `Chip` (`outline` "Sense acta", `success` "Acta pujada · 15 des. 2026") and a `pill`
+  "Pujar l'acta" / "Editar l'acta" (ink "Tancar" while open) that opens the meeting page's
+  `MinutesSection` under the row. Meetings still to come show "Encara no s'ha fet" instead. The meeting
+  page's `MinutesSection` adds a muted mono line "Acta actualitzada el …" (`events.minutes_updated_at`).
 - `ReservationHistory` (`src/material/ReservationHistory.tsx`, "Historial de reserves" on
   `/admin/material`) — returned and cancelled reservations, newest first (pickup date), 20 at a time
   with an outline "Carregar més". One filter only: a "Cerca per material o persona" `TextField` with

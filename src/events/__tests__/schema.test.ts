@@ -148,7 +148,7 @@ describe('toEventFormValues', () => {
   const row: EventRow = {
     id: 'e1', type: 'official_outing', title: 'Pedraforca', description: '', cover_path: null,
     starts_at: '2026-07-01T06:00:00Z', ends_at: null, location: '', destination: '', meeting_point: 'Gósol',
-    gear: 'Casc', difficulty: 'hard', max_places: 10, discipline: 'hiking', is_public: true, minutes_text: null,
+    gear: 'Casc', difficulty: 'hard', max_places: 10, discipline: 'hiking', is_public: true, minutes_text: null, minutes_updated_at: null,
     minutes_path: null, created_by: null, created_at: '2026-06-01T00:00:00Z', updated_at: '2026-06-01T00:00:00Z',
     ...NO_OUTING_DETAILS, ...NO_PLACES,
   };

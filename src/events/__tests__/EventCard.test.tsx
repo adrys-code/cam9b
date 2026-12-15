@@ -38,7 +38,7 @@ function event(startsAt: string): EventRow {
     max_places: null,
     cover_path: null,
     minutes_path: null,
-    minutes_text: null,
+    minutes_text: null, minutes_updated_at: null,
     ...NO_OUTING_DETAILS, ...NO_PLACES,
     created_by: null,
     created_at: '2026-12-01T00:00:00Z',

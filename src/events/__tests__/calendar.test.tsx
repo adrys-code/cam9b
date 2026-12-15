@@ -6,6 +6,7 @@ import { useAuth } from '@/auth/AuthProvider';
 import { listEvents, listPast, listUpcoming } from '@/events/api';
 import type { EventRow } from '@/events/types';
 import { initI18n } from '@/i18n';
+import { env } from '@/lib/env';
 import { listReports } from '@/sortides/api';
 
 jest.mock('@/auth/AuthProvider', () => ({ useAuth: jest.fn() }));
@@ -46,7 +47,7 @@ function event(over: Partial<EventRow>): EventRow {
     max_places: null,
     cover_path: null,
     minutes_path: null,
-    minutes_text: null,
+    minutes_text: null, minutes_updated_at: null,
     ...NO_OUTING_DETAILS, ...NO_PLACES,
     created_by: null,
     created_at: '2026-12-01T00:00:00Z',
@@ -72,13 +73,13 @@ describe('calendar page', () => {
     mockedUpcoming.mockResolvedValue([]);
     await render(<CalendarScreen />);
     expect(screen.getByText('Subscriu-te')).toBeTruthy();
-    const feed = 'http://127.0.0.1:54321/functions/v1/calendar-feed';
+    // Built from the same env the app reads: CI's deploy job sets the production Supabase URL.
+    const feed = `${env.supabaseUrl}/functions/v1/calendar-feed`;
+    const webcal = feed.replace(/^https?:\/\//, 'webcal://');
     const google = screen.getByRole('link', { name: 'Google Calendar' });
-    expect((google.props as { href?: string }).href).toBe(
-      `https://calendar.google.com/calendar/r?cid=${encodeURIComponent('webcal://127.0.0.1:54321/functions/v1/calendar-feed')}`,
-    );
+    expect((google.props as { href?: string }).href).toBe(`https://calendar.google.com/calendar/r?cid=${encodeURIComponent(webcal)}`);
     const apple = screen.getByRole('link', { name: 'Apple Calendar i altres' });
-    expect((apple.props as { href?: string }).href).toBe('webcal://127.0.0.1:54321/functions/v1/calendar-feed');
+    expect((apple.props as { href?: string }).href).toBe(webcal);
     expect(screen.getByText(feed)).toBeTruthy();
   });
 

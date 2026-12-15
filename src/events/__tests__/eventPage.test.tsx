@@ -102,7 +102,7 @@ const outing = {
   created_at: '2026-12-01T00:00:00Z',
   updated_at: '2026-12-01T00:00:00Z',
   minutes_path: null,
-  minutes_text: null,
+  minutes_text: null, minutes_updated_at: null,
   ...NO_OUTING_DETAILS, ...NO_PLACES,
 };
 
@@ -538,6 +538,21 @@ describe('meeting minutes file', () => {
     expect(screen.queryByRole('button', { name: "Pujar l'acta (PDF o foto)" })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Substituir' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Treure' })).toBeNull();
+  });
+
+  it('says when the minutes were last updated', async () => {
+    auth('member', 'u1');
+    mocked.getEvent.mockResolvedValue({ ...withFile, minutes_updated_at: '2026-12-15T10:00:00Z' });
+    await render(<EventPage />);
+    expect(await screen.findByText('Acta actualitzada el 15 des. 2026')).toBeTruthy();
+  });
+
+  it('shows no update date without minutes', async () => {
+    auth('member', 'u1');
+    mocked.getEvent.mockResolvedValue({ ...meeting, minutes_updated_at: '2026-12-15T10:00:00Z' });
+    await render(<EventPage />);
+    await screen.findByText('Encara no hi ha acta.');
+    expect(screen.queryByText(/Acta actualitzada/)).toBeNull();
   });
 
   it('shows nothing of the minutes to a signed-in non-member', async () => {
