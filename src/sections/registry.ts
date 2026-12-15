@@ -66,6 +66,19 @@ export const SECTIONS = {
   'esdeveniments/capcalera': { title: 'esdeveniments.title', accent: 'esdeveniments.titleAccent', cols: 1, bg: 'paper' },
   'esdeveniments/fets': { title: 'esdeveniments.moreTitle', accent: 'esdeveniments.moreTitleAccent', cols: 1, bg: 'paper', data: true },
   'esdeveniments/calendari': { title: 'esdeveniments.calendarTitle', accent: 'esdeveniments.calendarTitleAccent', cols: 1, bg: 'paper' },
+  'calendari/capcalera': { label: 'events.calendar.label', title: 'events.calendar.title', accent: 'events.calendar.titleAccent', cols: 1, bg: 'paper' },
+  'calendari/subscriu': {
+    title: 'events.calendar.subscribeTitle',
+    accent: 'events.calendar.subscribeTitleAccent',
+    text: ['events.calendar.subscribeText'],
+    cols: 1,
+    bg: 'paper',
+    data: true,
+  },
+  'calendari/sortides-fetes': { title: 'events.calendar.outingsTitle', accent: 'events.calendar.outingsTitleAccent', cols: 1, bg: 'paper', data: true },
+  'calendari/esdeveniments-fets': { title: 'events.calendar.eventsTitle', accent: 'events.calendar.eventsTitleAccent', cols: 1, bg: 'paper', data: true },
+  'sortides/capcalera': { label: 'sortides.label', title: 'sortides.archiveTitle', accent: 'sortides.archiveTitleAccent', cols: 1, bg: 'paper' },
+  'sortides/mapa': { title: 'placesMap.title', accent: 'placesMap.titleAccent', cols: 1, bg: 'paper', data: true },
 } satisfies Record<string, SectionDef>;
 
 export type SectionAddress = keyof typeof SECTIONS;

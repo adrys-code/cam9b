@@ -1131,6 +1131,16 @@
         "capcalera": "Cabecera",
         "fets": "Eventos que hemos hecho",
         "calendari": "Todo el calendario"
+      },
+      "calendari": {
+        "capcalera": "Cabecera",
+        "subscriu": "Suscríbete al calendario",
+        "sortides-fetes": "Salidas que hemos hecho",
+        "esdeveniments-fets": "Eventos que hemos hecho"
+      },
+      "sortides": {
+        "capcalera": "Cabecera",
+        "mapa": "Dónde hemos estado"
       }
     }
   }
