@@ -50,3 +50,21 @@ it('goes back to the centre', async () => {
   // 'center' (expo-image reports it as 50 % / 50 %).
   expect(screen.getByTestId('focus-preview-hero').props.contentPosition).toEqual({ left: '50%', top: '50%' });
 });
+
+it("keeps the event-cover wording by default and takes the caller's labels instead", async () => {
+  const { unmount } = await render(<Harness />);
+  expect(screen.getByText('Enquadre de la portada')).toBeTruthy();
+  await unmount();
+
+  await render(
+    <FocusPicker
+      uri="https://example.com/a.jpg"
+      value={null}
+      onChange={jest.fn()}
+      labels={{ title: 'Enquadre de la foto', hint: 'Una pista', picker: 'Punt de la foto', previewHero: 'De fons', previewCard: 'Al costat' }}
+    />,
+  );
+  expect(screen.queryByText('Enquadre de la portada')).toBeNull();
+  for (const text of ['Enquadre de la foto', 'Una pista', 'De fons', 'Al costat']) expect(screen.getByText(text)).toBeTruthy();
+  expect(screen.getByLabelText('Punt de la foto')).toBeTruthy();
+});

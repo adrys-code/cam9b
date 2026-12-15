@@ -15,12 +15,33 @@ const MARKER = 36;
 /** Tallest the picker gets: a portrait photo narrows instead of filling the screen. */
 const MAX_HEIGHT = 420;
 
+/** The picker's copy; each one left out keeps the event-cover wording (`events.focus.*`). */
+export type FocusPickerLabels = { title?: string; hint?: string; picker?: string; previewHero?: string; previewCard?: string };
+
 /**
- * Sets a cover's important point: tap or drag on the whole photo, with live previews of the two
- * crops the site makes of it (the wide page hero and the 4:3 card). `null` = the centre.
+ * Sets a photo's important point: tap or drag on the whole photo, with live previews of the two
+ * crops the site makes of it (wide, 4:3). `null` = the centre. Worded for event covers (page hero
+ * and card) unless the caller passes `labels` (the section drawer: background and side photo).
  */
-export function FocusPicker({ uri, value, onChange }: { uri: string; value: FocusPoint | null; onChange: (p: FocusPoint | null) => void }) {
+export function FocusPicker({
+  uri,
+  value,
+  onChange,
+  labels,
+}: {
+  uri: string;
+  value: FocusPoint | null;
+  onChange: (p: FocusPoint | null) => void;
+  labels?: FocusPickerLabels;
+}) {
   const { t } = useTranslation();
+  const copy = {
+    title: labels?.title ?? t('events.focus.title'),
+    hint: labels?.hint ?? t('events.focus.hint'),
+    picker: labels?.picker ?? t('events.focus.picker'),
+    previewHero: labels?.previewHero ?? t('events.focus.previewHero'),
+    previewCard: labels?.previewCard ?? t('events.focus.previewCard'),
+  };
   const [size, setSize] = useState({ width: 0, height: 0 });
   const [aspect, setAspect] = useState(DEFAULT_ASPECT);
   const point = value ?? { x: 50, y: 50 };
@@ -34,12 +55,12 @@ export function FocusPicker({ uri, value, onChange }: { uri: string; value: Focu
 
   return (
     <View style={styles.wrap}>
-      <MonoLabel size={12}>{t('events.focus.title')}</MonoLabel>
-      <Notice>{t('events.focus.hint')}</Notice>
+      <MonoLabel size={12}>{copy.title}</MonoLabel>
+      <Notice>{copy.hint}</Notice>
       <View
         accessible
         accessibilityRole="adjustable"
-        accessibilityLabel={t('events.focus.picker')}
+        accessibilityLabel={copy.picker}
         accessibilityValue={{ text: `${point.x} %, ${point.y} %` }}
         onLayout={onLayout}
         onStartShouldSetResponder={() => true}
@@ -65,13 +86,13 @@ export function FocusPicker({ uri, value, onChange }: { uri: string; value: Focu
       <View style={styles.previews}>
         <View style={styles.previewHero}>
           <MonoLabel size={11} tone="muted">
-            {t('events.focus.previewHero')}
+            {copy.previewHero}
           </MonoLabel>
           <Image testID="focus-preview-hero" source={{ uri }} contentFit="cover" contentPosition={position} style={styles.previewWide} />
         </View>
         <View style={styles.previewCard}>
           <MonoLabel size={11} tone="muted">
-            {t('events.focus.previewCard')}
+            {copy.previewCard}
           </MonoLabel>
           <Image testID="focus-preview-card" source={{ uri }} contentFit="cover" contentPosition={position} style={styles.previewCrop} />
         </View>

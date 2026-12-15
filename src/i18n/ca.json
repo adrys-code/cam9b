@@ -1118,6 +1118,13 @@
       "photo": "Foto {{n}}",
       "removePhoto": "Treure la foto {{n}}",
       "focusPhoto": "Punt d'enfocament de la foto {{n}}",
+      "focus": {
+        "title": "Enquadre de la foto",
+        "hint": "Toca o arrossega el punt sobre el que és important (les cares, el cim): quan la foto fa de fons de la secció o va al costat del text, es retalla mantenint-lo a la vista.",
+        "picker": "Punt important de la foto",
+        "previewHero": "Com a fons",
+        "previewCard": "Al costat del text"
+      },
       "dataHint": "Les dades (activitats, mapa, fotos d'Instagram…) es mantenen automàtiques: aquí només edites l'embolcall de la secció.",
       "save": "Desar",
       "saved": "Desat.",

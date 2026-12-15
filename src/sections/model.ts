@@ -5,6 +5,7 @@
  * holds: a missing text key, or a null `cols`/`bg`/`photos`, keeps today's default, and an empty
  * string hides that field. No row = the page exactly as it ships.
  */
+import { sections } from '@/theme/tokens';
 
 export const SECTION_LANGS = ['ca', 'es'] as const;
 export type SectionLang = (typeof SECTION_LANGS)[number];
@@ -86,6 +87,25 @@ export function sidePhotos(c: { cols: Cols; bg: Background; photos: SectionPhoto
 /** The last section of a page is followed by the ink footer: an ink or photo band needs a paper gap. */
 export function footerGap(bg: Background, last: boolean): boolean {
   return last && (bg === 'ink' || bg === 'photo');
+}
+
+/**
+ * The content-width rule (`SectionContainer rule`) separates two paper sections: on a paper section
+ * whose neighbour above is paper too, or a plain block of the page (`undefined`). Under an ink,
+ * photo or mustard band the band's own edge already separates them, and a rule there reads as a
+ * stray line stuck to it.
+ */
+export function ruleAfter(bg: Background, above: Background | undefined): boolean {
+  return bg === 'paper' && (above === undefined || above === 'paper');
+}
+
+/**
+ * Width the open section drawer takes off the page: from `sections.drawerPushFrom` the page
+ * shrinks beside it so what is being edited stays in view; narrower, the drawer covers the page
+ * (full width on phones) and the page keeps the whole window.
+ */
+export function drawerInset(windowWidth: number, open: boolean): number {
+  return open && windowWidth >= sections.drawerPushFrom ? sections.drawerWidth : 0;
 }
 
 function textOf(defaults: SectionDefaults, row: SectionRow | null, lang: SectionLang, field: Field): string {

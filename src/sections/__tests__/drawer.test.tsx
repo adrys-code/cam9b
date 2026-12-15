@@ -6,7 +6,7 @@ import { initI18n } from '@/i18n';
 import { confirm } from '@/ui/confirm';
 import { listSections, removeSectionPhotos, resetSection, saveSection } from '../api';
 import { useSectionContent } from '../EditableSection';
-import { SectionsProvider, useSectionEditing } from '../EditProvider';
+import { SectionsProvider, TestEditProvider, useSectionEditing } from '../EditProvider';
 import { valueOf } from '../model';
 import { defaultsOf } from '../registry';
 import { SectionDrawerHost } from '../SectionDrawer';
@@ -120,6 +120,19 @@ it('removes a saved photo from storage once it is taken out and saved', async ()
   await fireEvent.press(screen.getByRole('button', { name: 'Desar' }));
   // The harness opened from the defaults (no photos): the saved photo is gone.
   expect(removeSectionPhotos).toHaveBeenCalledWith(['admin-1/a.jpg']);
+});
+
+it('frames a section photo with section wording, not the event-cover one', async () => {
+  const value = { ...valueOf(defaultsOf('portada/vine'), null), photos: [{ path: 'admin-1/a.jpg', x: 50, y: 50 }] };
+  await render(
+    <TestEditProvider draft={{ address: 'portada/vine', value }}>
+      <SectionDrawerHost />
+    </TestEditProvider>,
+  );
+  expect(screen.getByText('Enquadre de la foto')).toBeTruthy();
+  expect(screen.getByText('Com a fons')).toBeTruthy();
+  expect(screen.getByText('Al costat del text')).toBeTruthy();
+  expect(screen.queryByText('Enquadre de la portada')).toBeNull();
 });
 
 describe('store', () => {

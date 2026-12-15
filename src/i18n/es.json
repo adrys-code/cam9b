@@ -1118,6 +1118,13 @@
       "photo": "Foto {{n}}",
       "removePhoto": "Quitar la foto {{n}}",
       "focusPhoto": "Punto de enfoque de la foto {{n}}",
+      "focus": {
+        "title": "Encuadre de la foto",
+        "hint": "Toca o arrastra el punto sobre lo importante (las caras, la cima): cuando la foto hace de fondo de la sección o va al lado del texto, se recorta manteniéndolo a la vista.",
+        "picker": "Punto importante de la foto",
+        "previewHero": "Como fondo",
+        "previewCard": "Al lado del texto"
+      },
       "dataHint": "Los datos (actividades, mapa, fotos de Instagram…) siguen automáticos: aquí solo editas el envoltorio de la sección.",
       "save": "Guardar",
       "saved": "Guardado.",

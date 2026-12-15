@@ -1,11 +1,14 @@
+import { sections } from '@/theme/tokens';
 import {
   BACKGROUNDS,
+  drawerInset,
   footerGap,
   LIMITS,
   MAX_PHOTOS,
   paragraphsOf,
   parseSectionRow,
   resolveSection,
+  ruleAfter,
   savePayload,
   sidePhotos,
   toneOf,
@@ -104,6 +107,34 @@ describe('footerGap (never an ink band straight on the ink footer)', () => {
     expect(footerGap('paper', true)).toBe(false);
     expect(footerGap('mustard', true)).toBe(false);
     expect(footerGap('ink', false)).toBe(false);
+  });
+});
+
+describe('ruleAfter (the content-width rule only separates two paper sections)', () => {
+  it('draws it on paper under paper, or under a plain block of the page', () => {
+    expect(ruleAfter('paper', 'paper')).toBe(true);
+    expect(ruleAfter('paper', undefined)).toBe(true);
+  });
+  it('drops it under a coloured band (ink, photo or mustard): the band edge already separates them', () => {
+    expect(ruleAfter('paper', 'ink')).toBe(false);
+    expect(ruleAfter('paper', 'photo')).toBe(false);
+    expect(ruleAfter('paper', 'mustard')).toBe(false);
+  });
+  it('never draws it on a coloured band', () => {
+    expect(ruleAfter('ink', 'paper')).toBe(false);
+    expect(ruleAfter('mustard', undefined)).toBe(false);
+  });
+});
+
+describe('drawerInset (the open drawer pushes the page on wide screens)', () => {
+  it('takes the drawer width off the page from the push breakpoint', () => {
+    expect(drawerInset(1440, true)).toBe(sections.drawerWidth);
+    expect(drawerInset(sections.drawerPushFrom, true)).toBe(sections.drawerWidth);
+  });
+  it('leaves the page alone with the drawer closed, or below the breakpoint (it overlays there)', () => {
+    expect(drawerInset(1440, false)).toBe(0);
+    expect(drawerInset(sections.drawerPushFrom - 1, true)).toBe(0);
+    expect(drawerInset(390, true)).toBe(0);
   });
 });
 
