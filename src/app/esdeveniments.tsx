@@ -55,7 +55,7 @@ export default function EventsScreen() {
       </SectionContainer>
 
       {done.length > 0 ? (
-        <SectionContainer style={{ borderTopWidth: 1, borderTopColor: colors.ink }} innerStyle={{ paddingVertical: clamp(56, 7, 104, width), gap: 32 }}>
+        <SectionContainer rule innerStyle={{ paddingVertical: clamp(56, 7, 104, width), gap: 32 }}>
           <Headline line1={t('esdeveniments.moreTitle')} line2={t('esdeveniments.moreTitleAccent')} size="band" />
           <Grid gap={clamp(16, 2, 24, width)} rowGap={clamp(24, 3, 40, width)}>
             {done.map((e) => {
@@ -77,9 +77,10 @@ export default function EventsScreen() {
         </SectionContainer>
       ) : null}
 
-      <SectionContainer style={{ backgroundColor: colors.ink }} innerStyle={{ paddingVertical: clamp(56, 7, 96, width), flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: 32 }}>
-        <Headline line1={t('esdeveniments.calendarTitle')} line2={t('esdeveniments.calendarTitleAccent')} tone="ink" size="band" />
-        <ButtonLink href="/calendari" label={`${t('nav.calendar')} →`} variant="paper" />
+      {/* A paper section, never an ink band: the site footer below is ink and they would merge. */}
+      <SectionContainer rule innerStyle={{ paddingVertical: clamp(56, 7, 96, width), flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: 32 }}>
+        <Headline line1={t('esdeveniments.calendarTitle')} line2={t('esdeveniments.calendarTitleAccent')} size="band" />
+        <ButtonLink href="/calendari" label={`${t('nav.calendar')} →`} variant="outline" />
       </SectionContainer>
     </Page>
   );

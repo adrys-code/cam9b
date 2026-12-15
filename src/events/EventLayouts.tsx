@@ -204,7 +204,7 @@ export function OutingDetail({
         }
       />
       {others.length > 0 ? (
-        <SectionContainer style={styles.moreBand} innerStyle={{ paddingVertical: clamp(56, 7, 104, width), gap: 32 }}>
+        <SectionContainer rule innerStyle={{ paddingVertical: clamp(56, 7, 104, width), gap: 32 }}>
           <View style={styles.moreHead}>
             <Headline line1={t('public.upcomingTitle')} line2={t('public.upcomingTitleAccent')} size="band" />
             <BackLink href="/calendari" label={t('public.seeCalendar')} tone="paper" />
@@ -307,7 +307,7 @@ export function GatheringDetail({ event, past, lang, actions, extras, more, coun
         }
       />
       {more.length > 0 ? (
-        <SectionContainer style={styles.moreBand} innerStyle={{ paddingVertical: clamp(56, 7, 104, width), gap: 24 }}>
+        <SectionContainer rule innerStyle={{ paddingVertical: clamp(56, 7, 104, width), gap: 24 }}>
           <View style={styles.moreHead}>
             <Headline line1={t('events.page.alsoTitle')} line2={t('events.page.alsoTitleAccent')} size="band" />
             <BackLink href="/calendari" label={t('public.seeCalendar')} tone="paper" />
@@ -339,7 +339,6 @@ const styles = StyleSheet.create({
   placesCount: { fontFamily: fonts.display, fontSize: 30, lineHeight: 32, color: colors.ink },
   track: { height: 8, backgroundColor: colors.placeholder },
   bar: { height: 8, backgroundColor: colors.ink },
-  moreBand: { borderTopWidth: 1, borderTopColor: colors.ink },
   moreHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: 24 },
   coverBox: { backgroundColor: colors.ink2, borderRadius: radius.media, overflow: 'hidden' },
   dateTab: { position: 'absolute', top: 0, right: 0, borderBottomLeftRadius: radius.card, backgroundColor: colors.mustard, paddingVertical: 14, paddingHorizontal: 18, alignItems: 'center' },

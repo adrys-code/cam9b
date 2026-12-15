@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { View, type ViewStyle } from 'react-native';
 
 import { useViewportWidth } from '@/public/useWide';
-import { clamp, layout } from '@/theme/tokens';
+import { clamp, colors, layout } from '@/theme/tokens';
 
 type Props = {
   /** Becomes the DOM id on web (anchor links like /#qui-som). */
@@ -14,17 +14,31 @@ type Props = {
   innerStyle?: ViewStyle;
   /** Vertical padding: 'section' = clamp(80px,10vw,140px); 'none' leaves it to innerStyle. */
   padded?: 'section' | 'none';
+  /**
+   * The separator between two paper sections: a 2px ink rule over the content column (not the
+   * whole page), the same on every page.
+   */
+  rule?: boolean;
   testID?: string;
 };
 
 /** Full-width band with a centred 1480px column and the design's fluid side padding. */
-export function SectionContainer({ id, children, style, innerStyle, padded = 'none', testID }: Props) {
+export function SectionContainer({ id, children, style, innerStyle, padded = 'none', rule = false, testID }: Props) {
   const width = useViewportWidth();
   const gutter = clamp(layout.gutter[0], layout.gutter[1], layout.gutter[2], width);
   const v = padded === 'section' ? clamp(layout.section[0], layout.section[1], layout.section[2], width) : 0;
   return (
     <View nativeID={id} testID={testID} style={style}>
-      <View style={{ width: '100%', maxWidth: layout.maxWidth, alignSelf: 'center', paddingHorizontal: gutter, paddingVertical: v, ...innerStyle }}>
+      <View
+        style={{
+          ...(rule
+            ? // The rule spans the content only: the gutters become margins, so the border stops where the text does.
+              { marginHorizontal: Math.max(gutter, (width - layout.maxWidth) / 2 + gutter), borderTopWidth: 2, borderTopColor: colors.ink }
+            : { width: '100%', maxWidth: layout.maxWidth, alignSelf: 'center', paddingHorizontal: gutter }),
+          paddingVertical: v,
+          ...innerStyle,
+        }}
+      >
         {children}
       </View>
     </View>

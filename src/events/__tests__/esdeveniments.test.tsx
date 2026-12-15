@@ -1,4 +1,7 @@
 import { render, screen } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
+
+import { colors } from '@/theme/tokens';
 import { NO_OUTING_DETAILS, NO_PLACES } from '@/test/events';
 
 import EventsScreen from '@/app/esdeveniments';
@@ -72,4 +75,14 @@ it('opens with the title only, without the "(Esdeveniments)" eyebrow', async () 
   expect(await screen.findByText('Assemblea anual')).toBeTruthy();
   expect(screen.queryByText('(Esdeveniments)')).toBeNull();
   expect(screen.getAllByRole('header').length).toBeGreaterThan(0);
+});
+
+it('ends with a paper section, not an ink band that would merge with the ink footer', async () => {
+  await render(<EventsScreen />);
+  const head = await screen.findByRole('header', { name: 'Tot el calendari' });
+  let node: ReturnType<typeof screen.getByRole> | null = head;
+  while (node) {
+    expect(StyleSheet.flatten(node.props.style ?? {})?.backgroundColor).not.toBe(colors.ink);
+    node = node.parent as typeof node;
+  }
 });
