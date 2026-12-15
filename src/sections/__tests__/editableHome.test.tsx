@@ -118,6 +118,19 @@ describe('admins', () => {
     expect(screen.queryByTestId('section-edit-bar')).toBeNull();
   });
 
+  it('get each EDITAR in a strip of its own above the section, never over its content (the hero logo)', async () => {
+    await render(
+      <TestEditProvider>
+        <HomeScreen />
+      </TestEditProvider>,
+    );
+    for (const a of HOME_SECTIONS) {
+      const strip = within(screen.getByTestId(`section:${a}`)).getByTestId('section-edit-strip');
+      expect(strip).not.toHaveStyle({ position: 'absolute' });
+      expect(within(strip).getByRole('button', { name: /^Editar/ })).not.toHaveStyle({ position: 'absolute' });
+    }
+  });
+
   it('open a section with its current content', async () => {
     const open = jest.fn();
     await render(
