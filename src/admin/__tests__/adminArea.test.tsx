@@ -56,6 +56,13 @@ describe('AdminTabs', () => {
     }
   });
 
+  it('shows the tabs in the owner\'s order: Socis, Tresoreria, Reunions, Material, Sol·licituds', async () => {
+    mockPathname = '/admin/members';
+    await render(<AdminTabs />);
+    const labels = screen.getAllByTestId(/^admin-tab-/).map((tab) => tab.props.children);
+    expect(labels).toEqual(['Socis', 'Tresoreria', 'Reunions', 'Material', 'Sol·licituds']);
+  });
+
   it('uses the design\'s filter pills: mono uppercase, ink border, ink fill when active', async () => {
     mockPathname = '/admin/material';
     await render(<AdminTabs />);
