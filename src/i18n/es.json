@@ -333,6 +333,7 @@
       "subscribeCopy": "Copiar el enlace",
       "subscribeCopied": "Enlace copiado",
       "subscribeNote": "Solo aparecen las actividades abiertas a todo el mundo. Google Calendar puede tardar unas horas en mostrar los cambios.",
+      "subscribeNoteMember": "Es tu calendario personal: también aparecen las salidas privadas y las reuniones. El enlace es solo para ti, no lo compartas. Google Calendar puede tardar unas horas en mostrar los cambios.",
       "title": "Calendario",
       "outingsTitle": "Salidas",
       "outingsTitleAccent": "que hemos hecho",

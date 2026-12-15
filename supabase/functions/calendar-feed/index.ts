@@ -8,11 +8,12 @@
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 
 import { buildCalendar, CLUB_CALENDAR, type CalendarEvent } from '../_shared/ical.ts';
+import { FEED_MAX_EVENTS, FEED_PAST_DAYS } from '../_shared/memberCalendar.ts';
 
 const SITE_URL = (Deno.env.get('SITE_URL') ?? 'http://localhost:8081').replace(/\/$/, '');
-/** Past events kept in the feed, so subscribers keep the recent history. */
-const PAST_DAYS = 365;
-const MAX_EVENTS = 500;
+// The window is shared with the members' feed (calendar-feed-members).
+const PAST_DAYS = FEED_PAST_DAYS;
+const MAX_EVENTS = FEED_MAX_EVENTS;
 const COLUMNS = 'id, title, description, starts_at, ends_at, location, destination, meeting_point, updated_at';
 
 const HEADERS = {

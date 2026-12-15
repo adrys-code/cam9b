@@ -1,6 +1,6 @@
 // Writes scripts/functionsConfig.js (gitignored) with the public Supabase URL and anon key for the
 // Cloudflare Pages Functions: event link previews (functions/events/[id].ts) and the club's
-// calendar feed at /calendari.ics (functions/calendari.ics.ts).
+// calendar feeds at /calendari.ics and /calendari-socis.ics (functions/calendari*.ics.ts).
 // They are the same EXPO_PUBLIC_* values already inlined in the web bundle, so nothing secret;
 // generating them keeps them out of the repo. The Function prefers Cloudflare env vars
 // SUPABASE_URL / SUPABASE_ANON_KEY when set. Missing values mean generic previews only and a 502

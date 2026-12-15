@@ -274,3 +274,10 @@ export async function saveMinutes(id: string, input: { text: string }): Promise<
   const { error } = await supabase.from('events').update({ minutes_text: input.text.trim() || null }).eq('id', id);
   raise(error);
 }
+
+/** The caller's personal calendar-feed token (created on first call); null unless member or admin. */
+export async function myCalendarToken(): Promise<string | null> {
+  const { data, error } = await supabase.rpc('my_calendar_token');
+  if (error) throw error;
+  return data ?? null;
+}

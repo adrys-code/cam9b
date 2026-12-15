@@ -1,7 +1,7 @@
 import { env } from '@/lib/env';
 
 import { madridToUtc } from '../dates';
-import { clubFeedLinks, googleCalendarUrl } from '../googleCalendar';
+import { clubFeedLinks, googleCalendarUrl, memberFeedLinks, subscribeLinks } from '../googleCalendar';
 
 const base = {
   id: '4f8e',
@@ -92,5 +92,39 @@ describe('clubFeedLinks', () => {
     const fromEnv = clubFeedLinks(env.siteUrl);
     expect(fromEnv.https).toBe(`${env.siteUrl.replace(/\/+$/, '')}/calendari.ics?v=2`);
     expect(fromEnv.https).not.toContain('/functions/v1/');
+  });
+});
+
+describe('memberFeedLinks', () => {
+  const TOKEN = '0123456789abcdef'.repeat(4);
+  const links = memberFeedLinks('https://club.example/', TOKEN);
+
+  it("points at the member's personal /calendari-socis.ics?k=<token>", () => {
+    expect(links.https).toBe(`https://club.example/calendari-socis.ics?k=${TOKEN}`);
+    expect(links.webcal).toBe(`webcal://club.example/calendari-socis.ics?k=${TOKEN}`);
+  });
+
+  it("keeps Google's r?cid=<encoded webcal URL> form", () => {
+    expect(links.google).toBe(`https://calendar.google.com/calendar/r?cid=${encodeURIComponent(links.webcal)}`);
+  });
+});
+
+describe('subscribeLinks', () => {
+  const TOKEN = 'f'.repeat(64);
+  const site = env.siteUrl;
+
+  it.each(['member', 'admin'] as const)('gives a %s with a token their personal feed', (role) => {
+    expect(subscribeLinks(site, role, TOKEN)).toEqual({ personal: true, links: memberFeedLinks(site, TOKEN) });
+  });
+
+  it.each([
+    ['anon', TOKEN],
+    ['user', TOKEN],
+    ['member', undefined],
+    ['member', null],
+    ['admin', ''],
+    ['member', 'not-a-token'],
+  ] as const)('gives the public feed to %s with token %p', (role, token) => {
+    expect(subscribeLinks(site, role, token)).toEqual({ personal: false, links: clubFeedLinks(site) });
   });
 });

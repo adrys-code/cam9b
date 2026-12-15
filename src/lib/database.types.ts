@@ -23,7 +23,27 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            "event_links": {
+            "calendar_tokens": {
+                  Row: {
+                    "created_at": string,"profile_id": string,"token": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"profile_id": string,"token": string
+                  }
+                  Update: {
+                    "created_at"?: string,"profile_id"?: string,"token"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "calendar_tokens_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: true
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"event_links": {
                   Row: {
                     "event_id": string,"whatsapp_url": string
                   }
@@ -478,6 +498,9 @@ isOneToOne: false
 "assert_not_last_admin":
 { Args: { "target": string }; Returns: undefined
                            },
+"calendar_feed":
+{ Args: { "p_limit": number,"p_since": string,"p_token": string }; Returns: Json
+                           },
 "can_manage_minutes":
 { Args: { "p_name": string }; Returns: boolean
                            },
@@ -556,6 +579,9 @@ isOneToOne: false
                            },
 "leave_event":
 { Args: { "p_event": string }; Returns: Database["public"]['Enums']["participant_status"]
+                           },
+"my_calendar_token":
+{ Args: Record<PropertyKey, never>; Returns: string
                            },
 "pick_up_gear":
 { Args: { "p_res": string }; Returns: undefined

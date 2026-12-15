@@ -139,6 +139,12 @@ export const CLUB_CALENDAR = {
   description: "Sortides i activitats del Centre d'Activitats de Muntanya 9 Barris",
 };
 
+/** The members' personal feed (calendar-feed-members): every event, private outings and meetings too. */
+export const MEMBERS_CALENDAR = {
+  name: 'CAM 9B · Socis',
+  description: "Totes les activitats del CAM 9B per als socis: sortides obertes i privades, activitats de socis i reunions. Enllaç personal, no el comparteixis.",
+};
+
 /**
  * The club's subscribable calendar: one VEVENT per event, each linking its page (in URL and at the
  * end of DESCRIPTION, since Google Calendar ignores URL). Clients refresh it about every 6 h.

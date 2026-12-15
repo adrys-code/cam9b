@@ -142,3 +142,12 @@ describe('buildCalendar', () => {
     expect(empty).not.toContain('BEGIN:VEVENT');
   });
 });
+
+describe('buildCalendar output is limited to the safe columns', () => {
+  it('emits only title, dates, place, page URL and description per event (the members feed relies on it)', () => {
+    const lines = buildCalendar([base], opts).split('\r\n');
+    const vevent = lines.slice(lines.indexOf('BEGIN:VEVENT') + 1, lines.indexOf('END:VEVENT'));
+    const keys = vevent.filter((l) => !l.startsWith(' ')).map((l) => l.split(/[:;]/)[0]);
+    expect(keys.sort()).toEqual(['DESCRIPTION', 'DTEND', 'DTSTAMP', 'DTSTART', 'LAST-MODIFIED', 'LOCATION', 'SUMMARY', 'UID', 'URL']);
+  });
+});

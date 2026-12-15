@@ -47,6 +47,8 @@ jobs:
       - run: supabase functions deploy gear-overdue --project-ref "$SUPABASE_PROJECT_REF" --no-verify-jwt --yes
       # Public on purpose (calendar apps send no auth; anon-readable public events only): see docs/RUNBOOK.md.
       - run: supabase functions deploy calendar-feed --project-ref "$SUPABASE_PROJECT_REF" --no-verify-jwt --yes
+      # Public on purpose (calendar apps send no auth; the secret is the member's token): see docs/RUNBOOK.md.
+      - run: supabase functions deploy calendar-feed-members --project-ref "$SUPABASE_PROJECT_REF" --no-verify-jwt --yes
 
   web:
     needs: db
