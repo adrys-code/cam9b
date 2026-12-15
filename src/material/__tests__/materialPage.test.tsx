@@ -12,7 +12,7 @@ jest.mock('expo-router', () => {
   const { Text } = jest.requireActual('react-native');
   return {
     Link: ({ children }: { children: unknown }) => <Text>{children}</Text>,
-    router: { push: jest.fn() },
+    router: { push: jest.fn(), setParams: jest.fn() },
     useLocalSearchParams: () => mockParams,
   };
 });
@@ -111,6 +111,7 @@ const MON = 'dilluns, 21 de desembre del 2026';
 beforeAll(() => initI18n('ca'));
 beforeEach(() => {
   jest.clearAllMocks();
+  mockParams = {};
   mocked.listItems.mockResolvedValue([rope]);
   // Today (14 Dec) one unit is free; for any chosen dates, two.
   mocked.getAvailability.mockImplementation(async (from: string) => (from === '2026-12-14' ? { i1: 1 } : { i1: 2 }));
@@ -295,6 +296,7 @@ it('returns picked-up gear with an incident', async () => {
   auth('member');
   mocked.listMyReservations.mockResolvedValue([reservation({ status: 'picked_up' })]);
   await render(<MaterialPage />);
+  await fireEvent.press(await screen.findByRole('tab', { name: 'Les meves reserves (1)' }));
   await fireEvent.press(await screen.findByRole('button', { name: 'Retornat' }));
   await fireEvent.changeText(screen.getByLabelText('Incidències (opcional)'), 'text');
   await fireEvent.press(screen.getByRole('button', { name: 'Confirmar retorn' }));
@@ -305,6 +307,7 @@ it('offers pick-up and cancel for a reservation and flags overdue ones', async (
   auth('member');
   mocked.listMyReservations.mockResolvedValue([reservation({ pickup_date: '2000-01-01', return_date: '2000-01-02' })]);
   await render(<MaterialPage />);
+  await fireEvent.press(await screen.findByRole('tab', { name: 'Les meves reserves (1)' }));
   expect(await screen.findByText('Retorn endarrerit')).toBeTruthy();
   await fireEvent.press(screen.getByRole('button', { name: 'Cancel·lar' }));
   await waitFor(() => expect(mocked.cancelReservation).toHaveBeenCalledWith('r1'));
@@ -327,4 +330,36 @@ it('groups the full inventory under one heading per category, in the club order'
   // One category picked: no section headings.
   await fireEvent.press(within(screen.getByLabelText('Categoria')).getByRole('radio', { name: 'Neu' }));
   expect(screen.getAllByRole('header').map((h) => h.props.children)).not.toContain('Neu');
+});
+
+describe('sub-menu', () => {
+  it('opens on «Reservar material», like the admin sections, with my reservations one tab away', async () => {
+    auth('member');
+    mocked.listMyReservations.mockResolvedValue([reservation({ status: 'reserved' })]);
+    await render(<MaterialPage />);
+    expect((await screen.findByRole('tab', { name: 'Reservar material' })).props.accessibilityState).toMatchObject({ selected: true });
+    expect(await screen.findByText('Corda 60 m')).toBeTruthy();
+    expect(screen.queryByText('Encara no tens cap reserva.')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Cancel·lar' })).toBeNull();
+
+    await fireEvent.press(await screen.findByRole('tab', { name: 'Les meves reserves (1)' }));
+    expect(await screen.findByRole('button', { name: 'Cancel·lar' })).toBeTruthy();
+    expect(jest.requireMock('expo-router').router.setParams).toHaveBeenLastCalledWith({ s: 'reserves' });
+    expect(screen.queryByText('Corda 60 m')).toBeNull();
+  });
+
+  it('counts only open reservations on the tab', async () => {
+    auth('member');
+    mocked.listMyReservations.mockResolvedValue([reservation({ id: 'a', status: 'reserved' }), reservation({ id: 'b', status: 'returned' })]);
+    await render(<MaterialPage />);
+    expect(await screen.findByRole('tab', { name: 'Les meves reserves (1)' })).toBeTruthy();
+  });
+
+  it('opens on my reservations with ?s=reserves', async () => {
+    auth('member');
+    mockParams = { s: 'reserves' };
+    await render(<MaterialPage />);
+    expect(await screen.findByText('Encara no tens cap reserva.')).toBeTruthy();
+    expect(screen.getByRole('tab', { name: 'Les meves reserves' }).props.accessibilityState).toMatchObject({ selected: true });
+  });
 });
