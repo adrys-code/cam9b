@@ -8,6 +8,7 @@ import { useViewportWidth } from '@/public/useWide';
 import { listReports } from '@/sortides/api';
 import { buildArchive, groupByYear, yearOf } from '@/sortides/archive';
 import { FeaturedReport } from '@/sortides/FeaturedReport';
+import { PlacesMap } from '@/sortides/PlacesMap';
 import { ReportCard } from '@/sortides/ReportCard';
 import { clamp, colors, fonts } from '@/theme/tokens';
 import { ButtonLink } from '@/ui/ButtonLink';
@@ -49,6 +50,7 @@ export default function SortidesScreen() {
         action={<ButtonLink href="/calendari" label={`${t('public.ctaOutings')} →`} variant="primary" />}
       />
       <StatsStrip stats={stats} size="lg" />
+      <PlacesMap reportIds={data?.map((r) => r.eventId)} />
       {disciplines.length > 0 ? (
         <SectionContainer innerStyle={{ paddingVertical: 20 }}>
           <SegmentedChoice

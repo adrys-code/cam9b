@@ -68,6 +68,20 @@ beforeEach(() => {
 });
 
 describe('calendar page', () => {
+  it('offers to subscribe to the club calendar (Google by URL, webcal, copyable URL)', async () => {
+    mockedUpcoming.mockResolvedValue([]);
+    await render(<CalendarScreen />);
+    expect(screen.getByText('Subscriu-te')).toBeTruthy();
+    const feed = 'http://127.0.0.1:54321/functions/v1/calendar-feed';
+    const google = screen.getByRole('link', { name: 'Google Calendar' });
+    expect((google.props as { href?: string }).href).toBe(
+      `https://calendar.google.com/calendar/r?cid=${encodeURIComponent('webcal://127.0.0.1:54321/functions/v1/calendar-feed')}`,
+    );
+    const apple = screen.getByRole('link', { name: 'Apple Calendar i altres' });
+    expect((apple.props as { href?: string }).href).toBe('webcal://127.0.0.1:54321/functions/v1/calendar-feed');
+    expect(screen.getByText(feed)).toBeTruthy();
+  });
+
   it('lists the upcoming events', async () => {
     mockedUpcoming.mockResolvedValue([outing, meeting]);
     await render(<CalendarScreen />);

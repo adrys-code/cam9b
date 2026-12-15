@@ -37,13 +37,14 @@ beforeEach(() => {
 });
 
 describe('AdminTabs', () => {
-  it('renders the three sections with their hrefs, the current one selected', async () => {
+  it('renders the four sections with their hrefs, the current one selected', async () => {
     mockPathname = '/admin/material';
     await render(<AdminTabs />);
     const tabs = [
       ['members', 'Socis', '/admin/members'],
       ['requests', 'Sol·licituds', '/admin/requests'],
       ['material', 'Material', '/admin/material'],
+      ['treasury', 'Tresoreria', '/admin/treasury'],
     ];
     for (const [key, label, href] of tabs) {
       const tab = screen.getByTestId(`admin-tab-${key}`);

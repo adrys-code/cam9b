@@ -10,14 +10,17 @@ import { env } from '@/lib/env';
 import { colors, radius } from '@/theme/tokens';
 
 import { buildMapOptions, loadGoogleMaps, onGoogleAuthFailure, toLatLng, type GoogleLibs } from './googleMap';
-import { DEFAULT_CENTER, DEFAULT_ZOOM, type LatLng, type MapViewProps } from './types';
+import { DEFAULT_CENTER, DEFAULT_ZOOM, type LatLng, type MapMarker, type MapViewProps } from './types';
 
-/** Same look as the Leaflet pins: a mustard dot with an ink ring (SVG circle centred on 0,0). */
-function pinIcon(small = false): google.maps.Symbol {
+/**
+ * Same look as the Leaflet pins: a mustard dot with an ink ring (SVG circle centred on 0,0); an
+ * 'upcoming' marker is a paper dot with the same ring.
+ */
+function pinIcon(small = false, tone: MapMarker['tone'] = 'past'): google.maps.Symbol {
   const r = small ? 6.5 : 9;
   return {
     path: `M ${-r},0 a ${r},${r} 0 1,0 ${2 * r},0 a ${r},${r} 0 1,0 ${-2 * r},0`,
-    fillColor: colors.mustard,
+    fillColor: tone === 'upcoming' ? colors.paper : colors.mustard,
     fillOpacity: 1,
     strokeColor: colors.ink,
     strokeWeight: 3,
@@ -30,6 +33,9 @@ type Overlay = { setMap(map: google.maps.Map | null): void };
 export function GoogleMapView({
   pin = null,
   pins,
+  markers,
+  onMarkerPress,
+  maxZoom,
   line,
   center,
   zoom = DEFAULT_ZOOM,
@@ -43,13 +49,15 @@ export function GoogleMapView({
   const lib = useRef<GoogleLibs | null>(null);
   const overlays = useRef<Overlay[]>([]);
   const press = useRef(onPress);
+  const markerPress = useRef(onMarkerPress);
   const fail = useRef(onFail);
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
     press.current = onPress;
+    markerPress.current = onMarkerPress;
     fail.current = onFail;
-  }, [onPress, onFail]);
+  }, [onPress, onMarkerPress, onFail]);
 
   // Create the map once, after mount.
   useEffect(() => {
@@ -83,7 +91,7 @@ export function GoogleMapView({
   }, []);
 
   // Draw pins/line and frame them.
-  const key = JSON.stringify([pin, pins, line, !!onPress]);
+  const key = JSON.stringify([pin, pins, markers, line, !!onPress, maxZoom]);
   useEffect(() => {
     const g = lib.current;
     const m = map.current;
@@ -105,6 +113,12 @@ export function GoogleMapView({
       marker(p);
       points.push(p);
     }
+    (markers ?? []).forEach((p, i) => {
+      const mk = new g.marker.Marker({ map: m, position: { lat: p.lat, lng: p.lng }, icon: pinIcon(false, p.tone), clickable: true, draggable: false, title: p.label });
+      mk.addListener('click', () => markerPress.current?.(i));
+      drawn.push(mk);
+      points.push({ lat: p.lat, lng: p.lng });
+    });
     if (pin) {
       // In the picker the pin can also be dragged.
       const mk = marker(pin, false, !!onPress);
@@ -119,20 +133,22 @@ export function GoogleMapView({
     if (points.length > 1) {
       const bounds = new g.core.LatLngBounds();
       for (const p of points) bounds.extend(p);
-      m.fitBounds(bounds, 24);
+      // Tappable markers keep clear of the edges and the zoom buttons.
+      m.fitBounds(bounds, markers?.length ? 48 : 24);
       // fitBounds has no maxZoom: clamp like Leaflet (15) once it settles.
+      const most = maxZoom ?? 15;
       g.core.event.addListenerOnce(m, 'idle', () => {
-        if ((m.getZoom() ?? 0) > 15) m.setZoom(15);
+        if ((m.getZoom() ?? 0) > most) m.setZoom(most);
       });
     } else if (points.length === 1) {
-      m.setCenter(points[0]);
-      m.setZoom(14);
+      m.setCenter({ lat: points[0].lat, lng: points[0].lng });
+      m.setZoom(maxZoom ?? 14);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, key]);
 
   // Centre: the picker's search result or the current pin; only when it changes.
-  const c = center ?? (pin && !pins?.length && !line?.length ? pin : null);
+  const c = center ?? (pin && !pins?.length && !markers?.length && !line?.length ? pin : null);
   const cKey = c ? `${c.lat},${c.lng},${zoom}` : '';
   useEffect(() => {
     const m = map.current;
@@ -140,7 +156,7 @@ export function GoogleMapView({
     if (c) {
       m.setCenter(c);
       m.setZoom(Math.max(zoom, m.getZoom() ?? zoom));
-    } else if (!pins?.length && !line?.length) {
+    } else if (!pins?.length && !markers?.length && !line?.length) {
       m.setCenter(DEFAULT_CENTER);
       m.setZoom(zoom);
     }

@@ -1,0 +1,238 @@
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
+import { router } from 'expo-router';
+
+import TreasuryScreen from '@/app/admin/treasury';
+import { initI18n } from '@/i18n';
+import { confirm } from '@/ui/confirm';
+
+import {
+  addMovement,
+  deleteMovement,
+  getTreasuryStart,
+  listFeeIncome,
+  listMovements,
+  setTreasuryStart,
+  updateMovement,
+} from '../api';
+import type { Movement } from '../ledger';
+
+let mockParams: { s?: string; y?: string } = {};
+jest.mock('@/lib/supabase', () => ({ supabase: {} }));
+jest.mock('expo-router', () => {
+  const { Text } = require('react-native');
+  return {
+    router: { setParams: jest.fn() },
+    useLocalSearchParams: () => mockParams,
+    usePathname: () => '/admin/treasury',
+    Link: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => (
+      <Text {...rest} accessibilityHint={href}>
+        {children}
+      </Text>
+    ),
+  };
+});
+jest.mock('@/events/useNowYear', () => ({ useNowYear: () => 2026 }));
+jest.mock('@/lib/useNow', () => ({ useNow: () => Date.UTC(2026, 11, 15, 12) }));
+jest.mock('@/membership/api', () => ({
+  ...jest.requireActual('@/membership/api'),
+  listPendingRequests: jest.fn(() => Promise.resolve([])),
+}));
+jest.mock('@/ui/confirm', () => ({ confirm: jest.fn() }));
+jest.mock('../api', () => ({
+  ...jest.requireActual('../api'),
+  listMovements: jest.fn(),
+  listFeeIncome: jest.fn(),
+  getTreasuryStart: jest.fn(),
+  setTreasuryStart: jest.fn(),
+  addMovement: jest.fn(),
+  updateMovement: jest.fn(),
+  deleteMovement: jest.fn(),
+  listLinkableEvents: jest.fn(() => Promise.resolve([{ id: 'e1', title: 'Rocobloc', date: '2026-06-14' }])),
+}));
+
+const base = { eventId: null, eventTitle: null, notes: '', receiptPath: null, updatedAt: '2026-06-20T10:00:00Z', updatedBy: 'Admin Prova' };
+const roco: Movement = { ...base, id: 'm1', date: '2026-06-14', kind: 'income', amountCents: 50000, concept: 'Rocobloc', category: 'events', eventId: 'e1', eventTitle: 'Rocobloc' };
+const ropes: Movement = { ...base, id: 'm2', date: '2026-03-02', kind: 'expense', amountCents: 12050, concept: 'Cordes', category: 'material' };
+const old: Movement = { ...base, id: 'm0', date: '2025-05-01', kind: 'expense', amountCents: 10000, concept: 'Farmaciola', category: 'other' };
+
+beforeAll(() => initI18n('ca'));
+beforeEach(() => {
+  jest.clearAllMocks();
+  mockParams = {};
+  (listMovements as jest.Mock).mockResolvedValue([old, ropes, roco]);
+  (listFeeIncome as jest.Mock).mockResolvedValue([{ date: '2026-01-20', feeYear: 2026, payments: 3, amountCents: 12000 }]);
+  (getTreasuryStart as jest.Mock).mockResolvedValue({ year: 2025, openingCents: 100000 });
+  (addMovement as jest.Mock).mockResolvedValue(undefined);
+  (updateMovement as jest.Mock).mockResolvedValue(undefined);
+  (deleteMovement as jest.Mock).mockResolvedValue(undefined);
+  (setTreasuryStart as jest.Mock).mockResolvedValue(undefined);
+});
+
+const stat = (label: string) => {
+  const cell = screen.getAllByTestId('stats-cell').find((c) => within(c).queryByText(label));
+  if (!cell) throw new Error(`no stat ${label}`);
+  return cell;
+};
+
+describe('summary', () => {
+  it('shows the year with the balance carried over from the previous year', async () => {
+    await render(<TreasuryScreen />);
+    await screen.findByText('Saldo actual');
+    // 2025: 1.000 € − 100 € = 900 €, carried into 2026.
+    expect(within(stat('Saldo inicial')).getByText('900,00 €')).toBeTruthy();
+    expect(within(stat('Ingressos')).getByText('620,00 €')).toBeTruthy();
+    expect(within(stat('Despeses')).getByText('120,50 €')).toBeTruthy();
+    expect(within(stat('Saldo actual')).getByText('1.399,50 €')).toBeTruthy();
+    expect(screen.getByText('Ve del saldo final del 2025.')).toBeTruthy();
+  });
+
+  it('breaks the year down by category and month', async () => {
+    await render(<TreasuryScreen />);
+    await screen.findByText('Per categoria');
+    expect(screen.getByTestId('category-fees')).toBeTruthy();
+    expect(screen.getByTestId('category-events')).toBeTruthy();
+    expect(screen.getByTestId('category-material')).toBeTruthy();
+    expect(screen.queryByTestId('category-outings')).toBeNull();
+    expect(screen.getAllByTestId(/^month-/)).toHaveLength(12);
+    expect(within(screen.getByTestId('month-6')).getByText('+500,00 €')).toBeTruthy();
+  });
+
+  it('moves between years through the URL', async () => {
+    await render(<TreasuryScreen />);
+    await screen.findByText('Saldo actual');
+    await fireEvent.press(screen.getByRole('button', { name: 'Exercici anterior (2025)' }));
+    expect(router.setParams).toHaveBeenCalledWith({ y: '2025' });
+  });
+
+  it('lets the admin edit the opening balance on the first year only', async () => {
+    mockParams = { y: '2025' };
+    await render(<TreasuryScreen />);
+    await screen.findByText('Saldo final');
+    expect(within(stat('Saldo inicial')).getByText('1.000,00 €')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Editar saldo inicial' }));
+    await fireEvent.changeText(screen.getByLabelText('Saldo inicial (€)'), '1.250,50');
+    await fireEvent.press(screen.getByRole('button', { name: 'Desar saldo inicial' }));
+    await waitFor(() => expect(setTreasuryStart).toHaveBeenCalledWith({ year: 2025, openingCents: 125050 }));
+  });
+
+  it('warns when a fee year has no amount yet', async () => {
+    (listFeeIncome as jest.Mock).mockResolvedValue([{ date: '2026-01-20', feeYear: 2026, payments: 3, amountCents: null }]);
+    await render(<TreasuryScreen />);
+    expect(await screen.findByText(/La quota de 2026 encara no té import/)).toBeTruthy();
+  });
+});
+
+describe('movements', () => {
+  beforeEach(() => {
+    mockParams = { s: 'moviments' };
+  });
+
+  it('lists the year\'s movements, fees as an automatic line that cannot be edited', async () => {
+    await render(<TreasuryScreen />);
+    expect(await screen.findByText('Cordes')).toBeTruthy();
+    expect(screen.getByText('Rocobloc')).toBeTruthy();
+    expect(screen.queryByText('Farmaciola')).toBeNull();
+    expect(screen.getByText('Quotes de socis 2026 · 3 quotes')).toBeTruthy();
+    expect(screen.getAllByRole('button', { name: /^Editar «/ })).toHaveLength(2);
+    expect(screen.getAllByText('Últim canvi: Admin Prova, 20/06/2026')).toHaveLength(2);
+  });
+
+  it('adds an expense in cents', async () => {
+    await render(<TreasuryScreen />);
+    await screen.findByText('Cordes');
+    await fireEvent.press(screen.getByRole('button', { name: '+ Nou moviment' }));
+    await fireEvent.press(screen.getByRole('radio', { name: 'Despesa' }));
+    await fireEvent.changeText(screen.getByLabelText('Import (€)'), '12,5');
+    await fireEvent.changeText(screen.getByLabelText('Concepte'), '  Mosquetons ');
+    await fireEvent.press(screen.getByRole('radio', { name: 'Material' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Desar' }));
+    await waitFor(() =>
+      expect(addMovement).toHaveBeenCalledWith({
+        date: '2026-12-15',
+        kind: 'expense',
+        amountCents: 1250,
+        concept: 'Mosquetons',
+        category: 'material',
+        eventId: null,
+        notes: '',
+        receiptPath: null,
+      }),
+    );
+    expect(listMovements).toHaveBeenCalledTimes(2);
+    expect(await screen.findByText('Moviment desat.')).toBeTruthy();
+  });
+
+  it('adds income linked to an event', async () => {
+    await render(<TreasuryScreen />);
+    await screen.findByText('Cordes');
+    await fireEvent.press(screen.getByRole('button', { name: '+ Nou moviment' }));
+    await fireEvent.changeText(screen.getByLabelText('Import (€)'), '500');
+    await fireEvent.changeText(screen.getByLabelText('Concepte'), 'Barra Rocobloc');
+    await fireEvent.press(screen.getByRole('radio', { name: 'Esdeveniments i festes' }));
+    await fireEvent.changeText(screen.getByLabelText('Cerca un esdeveniment'), 'roco');
+    await fireEvent.press(await screen.findByRole('radio', { name: 'Rocobloc · 14/06/2026' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Desar' }));
+    await waitFor(() =>
+      expect(addMovement).toHaveBeenCalledWith(expect.objectContaining({ kind: 'income', amountCents: 50000, category: 'events', eventId: 'e1' })),
+    );
+  });
+
+  it('cuts long event titles so the pill fits a phone', async () => {
+    const { listLinkableEvents } = jest.requireMock('../api');
+    (listLinkableEvents as jest.Mock).mockResolvedValueOnce([{ id: 'e2', title: '7è Rocobloc · Blocada popular de 9 Barris', date: '2025-06-07' }]);
+    await render(<TreasuryScreen />);
+    await screen.findByText('Cordes');
+    await fireEvent.press(screen.getByRole('button', { name: '+ Nou moviment' }));
+    await fireEvent.changeText(screen.getByLabelText('Cerca un esdeveniment'), 'blocada');
+    expect(await screen.findByRole('radio', { name: '7è Rocobloc · Blocada… · 07/06/2025' })).toBeTruthy();
+  });
+
+  it('does not offer member fees as a category', async () => {
+    await render(<TreasuryScreen />);
+    await screen.findByText('Cordes');
+    await fireEvent.press(screen.getByRole('button', { name: '+ Nou moviment' }));
+    expect(screen.queryByRole('radio', { name: 'Quotes de socis' })).toBeNull();
+  });
+
+  it('refuses an invalid amount or an empty concept', async () => {
+    await render(<TreasuryScreen />);
+    await screen.findByText('Cordes');
+    await fireEvent.press(screen.getByRole('button', { name: '+ Nou moviment' }));
+    await fireEvent.changeText(screen.getByLabelText('Import (€)'), '0');
+    await fireEvent.press(screen.getByRole('button', { name: 'Desar' }));
+    expect(await screen.findByText('Escriu un import positiu, p. ex. 25 o 12,50.')).toBeTruthy();
+    expect(screen.getByText('Escriu un concepte.')).toBeTruthy();
+    expect(addMovement).not.toHaveBeenCalled();
+  });
+
+  it('edits a movement', async () => {
+    await render(<TreasuryScreen />);
+    await screen.findByText('Cordes');
+    await fireEvent.press(screen.getByRole('button', { name: 'Editar «Cordes»' }));
+    expect(screen.getByLabelText('Import (€)').props.value).toBe('120,50');
+    await fireEvent.changeText(screen.getByLabelText('Import (€)'), '130');
+    await fireEvent.press(screen.getByRole('button', { name: 'Desar' }));
+    await waitFor(() =>
+      expect(updateMovement).toHaveBeenCalledWith('m2', expect.objectContaining({ amountCents: 13000, concept: 'Cordes', kind: 'expense', category: 'material', date: '2026-03-02' })),
+    );
+  });
+
+  it('asks before deleting', async () => {
+    (confirm as jest.Mock).mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+    await render(<TreasuryScreen />);
+    await screen.findByText('Cordes');
+    await fireEvent.press(screen.getByRole('button', { name: 'Eliminar «Cordes»' }));
+    expect(confirm).toHaveBeenCalledWith('Segur que vols eliminar «Cordes» (120,50 €)? No es pot desfer.');
+    expect(deleteMovement).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByRole('button', { name: 'Eliminar «Cordes»' }));
+    await waitFor(() => expect(deleteMovement).toHaveBeenCalledWith(expect.objectContaining({ id: 'm2' })));
+  });
+
+  it('filters income and expenses', async () => {
+    await render(<TreasuryScreen />);
+    await screen.findByText('Cordes');
+    await fireEvent.press(screen.getByRole('radio', { name: 'Despeses' }));
+    expect(screen.getByText('Cordes')).toBeTruthy();
+    expect(screen.queryByText('Rocobloc')).toBeNull();
+  });
+});
