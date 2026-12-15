@@ -212,12 +212,15 @@ it('uses the fee year passed by the list', async () => {
 });
 
 it('marks the fee as paid with a date and a note', async () => {
+  // The form defaults to today's date from the real clock: pin it so the test does not depend on the day it runs.
+  const now = jest.spyOn(Date, 'now').mockReturnValue(Date.UTC(2026, 11, 14, 10));
   mockedGet.mockResolvedValue({ ...anna, fee_paid_on: null, fee_note: null });
   await render(<MemberScreen />);
   await fireEvent.press(await screen.findByRole('button', { name: 'Marcar pagada' }));
   await fireEvent.changeText(screen.getByLabelText('Nota (opcional)'), 'Bizum');
   await fireEvent.press(screen.getByRole('button', { name: 'Desa el pagament' }));
   await waitFor(() => expect(setFee).toHaveBeenCalledWith('u1', 2026, true, { paidOn: '2026-12-14', note: 'Bizum' }));
+  now.mockRestore();
 });
 
 it('makes a member admin and back', async () => {

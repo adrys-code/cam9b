@@ -41,10 +41,15 @@ describe('public home (ca)', () => {
       'Un club de muntanya de barri',
       'Properes sortides',
       "Vine a una sortida. Queda't al club.",
-      'Des de la muntanya',
+      'A les xarxes',
       'Masia de la Guineueta',
     ];
     expect(headings().filter((h) => order.includes(h))).toEqual(order);
+  });
+
+  it('invites people to an information meeting in the join band', async () => {
+    await render(<HomeScreen />);
+    expect(screen.getByText(/Vine a una reunió informativa/)).toBeTruthy();
   });
 
   it('has a real presentation text instead of the placeholder', async () => {
@@ -65,9 +70,9 @@ describe('public home (ca)', () => {
     expect(screen.getByText('Veure tots els esdeveniments →')).toBeTruthy();
   });
 
-  it('lists the next four items of the calendar', async () => {
+  it('lists at most the next three items of the calendar', async () => {
     await render(<HomeScreen />);
-    expect(listUpcoming).toHaveBeenCalledWith(4);
+    expect(listUpcoming).toHaveBeenCalledWith(3);
   });
 
   it('no longer has the activities section with its photo cards and the Material band', async () => {

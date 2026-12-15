@@ -93,9 +93,9 @@ export function AboutSection() {
   );
 }
 
-const fetchNextEvents = () => listUpcoming(4);
+const fetchNextEvents = () => listUpcoming(3);
 
-/** Next 4 items of the calendar (any kind), as rows. */
+/** Next 3 items of the calendar (any kind), as rows: the full list is on /calendari. */
 export function CalendarPreview() {
   const { t } = useTranslation();
   const { data: events } = useLoader(fetchNextEvents);
@@ -132,12 +132,13 @@ export function JoinBand() {
   const member = role === 'member' || role === 'admin';
   return (
     <SectionContainer id="soci" style={{ backgroundColor: colors.mustard }} innerStyle={{ paddingVertical: 110 }}>
-      <Grid gap={40} style={{ alignItems: 'flex-end' }}>
+      <Grid gap={40} style={{ alignItems: 'flex-start' }}>
         <Cell basis={380}>
           <Headline line1={t('public.joinTitle')} line2={t('public.joinTitleAccent')} tone="mustard" size="cta" />
         </Cell>
         <Cell basis={380} style={{ gap: 24, maxWidth: 400, alignItems: 'flex-start' }}>
           <Logo size={110} style={{ transform: [{ rotate: '10deg' }] }} />
+          <Text style={styles.p}>{t('public.joinText')}</Text>
           <View style={styles.ctas}>
             {member ? null : <Button label={t('public.ctaJoin')} variant="primary" onPress={() => router.push(role === 'anon' ? '/register?join=1' : '/membership')} />}
             <ButtonLink href="/calendari" label={t('public.ctaOutings')} variant="outline" />
