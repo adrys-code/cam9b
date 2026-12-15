@@ -1061,5 +1061,65 @@
     "errors": {
       "notAllowed": "No tens permís per fer això."
     }
+  },
+  "sections": {
+    "bar": {
+      "label": "Admin",
+      "viewing": "Estàs veient la web com un visitant.",
+      "editing": "Mode edició: toca EDITAR a la secció que vulguis canviar.",
+      "enter": "Editar la pàgina",
+      "exit": "Sortir del mode edició"
+    },
+    "edit": "Editar",
+    "editLabel": "Editar «{{name}}»",
+    "drawer": {
+      "close": "Tancar",
+      "texts": "Textos",
+      "language": "Idioma",
+      "fields": {
+        "label": "Etiqueta",
+        "title": "Títol",
+        "accent": "Subtítol (cursiva)",
+        "text": "Text"
+      },
+      "count": "{{n}}/{{max}}",
+      "emptyHint": "Buit = no es mostra",
+      "textHint": "Deixa una línia en blanc entre paràgrafs.",
+      "layout": "Disposició",
+      "cols1": "1 columna",
+      "cols2": "2 columnes · text + foto",
+      "background": "Fons",
+      "bgs": {
+        "paper": "Paper",
+        "ink": "Tinta",
+        "mustard": "Mostassa",
+        "photo": "Foto"
+      },
+      "photos": "Fotos de la secció",
+      "photosHint": "Amb 2 columnes es mostren al costat del text; amb fons «Foto», la primera fa de fons. Cada foto amb el seu punt d'enfocament.",
+      "noPhotoBg": "Sense fotos, el fons «Foto» es veu com «Tinta».",
+      "addPhoto": "+ Afegir",
+      "uploading": "Pujant…",
+      "photo": "Foto {{n}}",
+      "removePhoto": "Treure la foto {{n}}",
+      "focusPhoto": "Punt d'enfocament de la foto {{n}}",
+      "dataHint": "Les dades (activitats, mapa, fotos d'Instagram…) es mantenen automàtiques: aquí només edites l'embolcall de la secció.",
+      "save": "Desar",
+      "saved": "Desat.",
+      "reset": "Tornar a l'original",
+      "resetConfirm": "Tornar aquesta secció als textos i l'aspecte originals? Es perdran els canvis desats.",
+      "error": "No s'ha pogut desar. Torna-ho a provar.",
+      "uploadError": "No s'ha pogut pujar la foto."
+    },
+    "names": {
+      "portada": {
+        "capcalera": "Capçalera",
+        "qui-som": "Qui som",
+        "calendari": "Properes activitats",
+        "vine": "Vine a una sortida",
+        "xarxes": "A les xarxes",
+        "on-som": "On som"
+      }
+    }
   }
 }

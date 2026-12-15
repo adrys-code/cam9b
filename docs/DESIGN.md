@@ -455,6 +455,39 @@ own hero height, top padding or headline size.
 - Form, account and admin pages (`Screen` + `Title`: `/material`, `/admin/*`, profile, editors)
   keep their compact title inside the column; they have no band.
 
+## Editable sections (`src/sections/`)
+
+Admins edit the wrapper of page sections straight on the site (no PR). Every editable section
+shares one skeleton: per language (ca, es) a **label** (eyebrow), **title**, **accent** (the serif
+second line) and **text** (paragraphs split by a blank line); **layout** 1 or 2 columns (2 = text +
+the section's photos); **background** `paper` / `ink` / `mustard` / `photo` (only these four; `photo`
+= the first photo behind the band at its focal point under the `sections.photoScrim` ink scrim,
+`ink` when there is no photo); up to **3 photos**, each with a focal point (`FocusPicker`).
+
+- Data: `page_sections` (one row per edited section, keyed `"<page>/<section>"`). No row = the page
+  as it ships. A missing text key or a null `cols`/`bg`/`photos` keeps the default; `""` hides that
+  field. Saving stores only what differs from the defaults; "Tornar a l'original" deletes the row.
+- Registry (`src/sections/registry.ts`): each address with its defaults (i18n keys, cols, bg, photos)
+  mirroring what the page renders today. New sections need no migration.
+- `EditableSection address=… last?` renders `children(content)`; build the band with `SectionBand`
+  (background, photo + scrim, `rule` only on paper), `SectionLabel`, `SectionHeadline` (nothing when
+  title and accent are both empty; an empty title leaves only the serif line), `SectionParagraphs`,
+  `SectionPhotos` (photo column) and `DataPanel` (automatic data such as event rows sits on a paper
+  panel when the band is ink/photo). Buttons on the band take `buttonsFor(tone)`; text colours
+  `textColor(tone)`. Page tops use `PageHero` (which takes a `tone` for paper/mustard bands).
+- Automatic data (calendar rows, archives, maps, the Instagram tiles, CTAs) never becomes editable:
+  only the wrapper is.
+- Footer rule: the last section passes `last`; if an admin makes it ink or photo, a paper gap
+  (`sections.footerGap`) keeps it off the ink footer.
+- Loading: the static HTML ships the defaults; after hydration (`afterHydration`) the rows come from
+  the localStorage cache (`cam9b.sections`), then the table; a block whose content changes fades in
+  (240 ms) instead of jumping.
+- Edit mode (admins only): a mustard bar above the page (`EditBar`, rendered by `Page` outside its
+  scroll children) toggles it; each section gets a dashed mustard frame (ink on mustard bands) and an
+  EDITAR button; the side drawer (`SectionDrawer`, 460 px, full width on phones, only its free corners
+  rounded) has CA/ES texts with counters and limits (`LIMITS`), Disposició, Fons, Fotos, Desar and
+  Tornar a l'original, and the page previews every change live. Closing discards.
+
 ## Page patterns
 
 - **Archive / list page** (`/sortides`, `/esdeveniments`, `/calendari`): `Page` → `PageHeader`

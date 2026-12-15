@@ -30,7 +30,7 @@ const COLORS: Record<HeadlineTone, [string, string]> = {
 };
 
 type Props = {
-  /** Archivo condensed uppercase. */
+  /** Archivo condensed uppercase. Empty = only the serif line (an editable section's emptied title). */
   line1: string;
   /** Instrument Serif italic in the accent colour. */
   line2?: string;
@@ -50,12 +50,14 @@ export function Headline({ line1, line2, size = 'section', tone = 'paper', level
   const s1 = clamp(a[0], a[1], a[2], width);
   const s2 = clamp(b[0], b[1], b[2], width);
   const [c1, c2] = COLORS[tone];
-  const label = line2 ? `${line1} ${line2}` : line1;
+  const label = [line1, line2].filter(Boolean).join(' ');
   return (
     <View accessible accessibilityRole="header" aria-level={level} accessibilityLabel={label} style={style}>
-      <Text style={{ fontFamily: fonts.display, fontSize: s1, lineHeight: Math.round(s1 * 0.9), color: c1, textTransform: 'uppercase' }}>
-        {line1}
-      </Text>
+      {line1 ? (
+        <Text style={{ fontFamily: fonts.display, fontSize: s1, lineHeight: Math.round(s1 * 0.9), color: c1, textTransform: 'uppercase' }}>
+          {line1}
+        </Text>
+      ) : null}
       {line2 ? (
         <Text style={{ fontFamily: fonts.serifItalic, fontSize: s2, lineHeight: Math.round(s2 * 1.0), color: c2, letterSpacing: -s2 * 0.01 }}>
           {line2}
