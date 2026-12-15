@@ -35,9 +35,12 @@ export function AdminTabs({ pending }: { pending?: number } = {}) {
           (tab.key === 'members' && (pathname === '/admin' || pathname === '/admin/'));
         return (
           // One style object per Link: expo-router writes it straight onto the <a> on web.
+          // `replace`: switching section swaps the screen rather than stacking one per tap, so
+          // Android's back button leaves the admin area instead of walking back through the tabs.
           <Link
             key={tab.key}
             href={tab.href}
+            replace
             role="tab"
             aria-selected={active}
             testID={`admin-tab-${tab.key}`}
