@@ -216,7 +216,7 @@ export async function shareReportPdf(html: string, title: string): Promise<void>
   const { uri } = await printToFileAsync({ html, width: 595, height: 842 });
   // A readable name instead of the print cache's random one.
   const pdf = new File(uri);
-  pdf.move(new File(Paths.cache, reportFileName(title)), { overwrite: true });
+  await pdf.move(new File(Paths.cache, reportFileName(title)), { overwrite: true });
   await shareAsync(pdf.uri, { mimeType: 'application/pdf', UTI: 'com.adobe.pdf', dialogTitle: title });
 }
 

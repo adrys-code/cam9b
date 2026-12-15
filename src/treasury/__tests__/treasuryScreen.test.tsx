@@ -49,7 +49,8 @@ jest.mock('expo-file-system', () => {
     constructor(...parts: (string | { uri: string })[]) {
       this.uri = parts.map((p) => (typeof p === 'string' ? p : p.uri)).join('/');
     }
-    move(dest: { uri: string }) {
+    async move(dest: { uri: string }) {
+      await Promise.resolve();
       mockMoved.push([this.uri, dest.uri]);
       this.uri = dest.uri;
     }
