@@ -31,8 +31,8 @@ export function hasTrackSection(event: EventRow, reportWikiloc: string | null | 
 /**
  * "(04) Mapa i track": the GPX route on the map (with download), else a Wikiloc link card, else
  * the meeting/destination pins on a Google map (the route between them when both exist). The GPX
- * is read client-side and drawn with Leaflet (the free Google embed can't draw a line), loaded
- * only after hydration.
+ * is read client-side and drawn on the interactive map (Google Maps JS / Leaflet on web, the
+ * native map in the app; the free Google embed can't draw a line), loaded only after hydration.
  */
 export function TrackSection({ label, event, reportWikiloc }: { label: string; event: EventRow; reportWikiloc?: string | null }) {
   const { t } = useTranslation();
