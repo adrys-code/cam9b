@@ -113,12 +113,12 @@ describe('state changes', () => {
     expect(invoke).toHaveBeenCalledWith('notify-gear', { body: { reservationId: 'r1', kind: 'incident' } });
   });
 
-  it('returns without an incident and sends no email', async () => {
+  it('returns without an incident and still tells the admins it is back', async () => {
     rpc.mockResolvedValue({ data: null, error: null });
     await returnGear('r1', '   ');
     expect(rpc).toHaveBeenCalledWith('return_gear', { p_res: 'r1', p_incident: null });
-    await returnGear('r1', null);
-    expect(invoke).not.toHaveBeenCalled();
+    expect(invoke).toHaveBeenCalledWith('notify-gear', { body: { reservationId: 'r1', kind: 'returned' } });
+    expect(invoke).toHaveBeenCalledTimes(1);
   });
 });
 

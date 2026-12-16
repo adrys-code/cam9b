@@ -1,5 +1,5 @@
-// Emails the admins about gear reservations. Invoked by the app after a reservation ('reserved')
-// and after a return with an incident ('incident'). Only the reservation's owner may call it, and
+// Emails the admins about gear reservations. Invoked by the app after a reservation ('reserved'),
+// after a return ('returned') and after a return with an incident ('incident'). Only the reservation's owner may call it, and
 // each notice goes out once: it is claimed with an update ... where notified_*_at is null.
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 
@@ -9,7 +9,8 @@ import { send } from '../_shared/mailer.ts';
 import { pushToUser } from '../_shared/pushSender.ts';
 
 const SITE_URL = (Deno.env.get('SITE_URL') ?? 'http://localhost:8081').replace(/\/$/, '');
-const KINDS: GearNoticeKind[] = ['reserved', 'incident'];
+const KINDS: GearNoticeKind[] = ['reserved', 'incident', 'returned'];
+const COLUMN: Record<GearNoticeKind, string> = { reserved: 'notified_reserved_at', incident: 'notified_incident_at', returned: 'notified_returned_at' };
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -35,7 +36,7 @@ Deno.serve(async (req) => {
 
     const { data: res } = await admin
       .from('gear_reservations')
-      .select('id, user_id, qty, pickup_date, return_date, incident, notified_reserved_at, notified_incident_at, gear_items(name)')
+      .select('id, user_id, status, qty, pickup_date, return_date, incident, notified_reserved_at, notified_incident_at, notified_returned_at, gear_items(name)')
       .eq('id', reservationId)
       .maybeSingle();
     // A missing reservation is also 403, so ids of others' reservations reveal nothing.
@@ -44,7 +45,7 @@ Deno.serve(async (req) => {
     if (decision === 'skip' || !res) return json({ skipped: true });
 
     // Atomic claim: of two concurrent calls only one gets the row back.
-    const column = kind === 'reserved' ? 'notified_reserved_at' : 'notified_incident_at';
+    const column = COLUMN[kind];
     const { data: claimed, error } = await admin
       .from('gear_reservations')
       .update({ [column]: new Date().toISOString() })

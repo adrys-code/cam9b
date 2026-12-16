@@ -9,9 +9,17 @@ const base = {
   returnDate: '2026-12-22',
   incident: 'Un tros pelat a 10 m del cap',
 };
-const kinds: GearEmailKind[] = ['reserved', 'incident', 'overdue'];
+const kinds: GearEmailKind[] = ['reserved', 'incident', 'overdue', 'returned'];
 
 describe('buildGearEmail', () => {
+  it('tells the admins who returned what', () => {
+    const ca = buildGearEmail('returned', 'ca', base);
+    expect(ca.subject).toBe('CAM 9B · «Corda 60 m» retornat');
+    expect(ca.text).toContain('Ada Lovelace ha retornat 2 × «Corda 60 m»');
+    expect(ca.text).toContain('https://cam9b.pages.dev/admin/material');
+    expect(buildGearEmail('returned', 'es', base).text).toContain('Ada Lovelace ha devuelto 2 × «Corda 60 m»');
+  });
+
   it('tells the admins who reserved what, how many and for which dates', () => {
     const m = buildGearEmail('reserved', 'ca', base);
     expect(m.text).toContain('Ada Lovelace');

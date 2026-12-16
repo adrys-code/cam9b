@@ -3,7 +3,7 @@
 // renderEmail escapes title, paragraphs and links: pass raw strings, never pre-escaped ones.
 import { renderEmail, type EmailLink } from './emailLayout.ts';
 
-export type GearEmailKind = 'reserved' | 'incident' | 'overdue';
+export type GearEmailKind = 'reserved' | 'incident' | 'overdue' | 'returned';
 type GearEmailLang = 'ca' | 'es';
 
 export type GearEmailParams = {
@@ -45,6 +45,13 @@ const copy: Record<GearEmailLang, Record<GearEmailKind, (p: P) => Copy>> = {
       button: { label: 'Veure el material', url: p.adminUrl },
       text: `${p.personName} ha retornat «${p.itemName}» amb aquesta incidència:\n\n${p.incident ?? ''}\n\nRevisa-ho a ${p.adminUrl}`,
     }),
+    returned: (p) => ({
+      subject: `CAM 9B · «${p.itemName}» retornat`,
+      title: 'Material retornat',
+      paragraphs: [`${p.personName} ha retornat ${p.qty} × «${p.itemName}» (reserva del ${p.from} al ${p.to}).`],
+      button: { label: 'Veure el material', url: p.adminUrl },
+      text: `${p.personName} ha retornat ${p.qty} × «${p.itemName}» (reserva del ${p.from} al ${p.to}).\n\nConsulta-ho a ${p.adminUrl}`,
+    }),
     overdue: (p) => ({
       subject: `CAM 9B · Cal retornar «${p.itemName}»`,
       title: 'Cal retornar el material',
@@ -71,6 +78,13 @@ const copy: Record<GearEmailLang, Record<GearEmailKind, (p: P) => Copy>> = {
       paragraphs: [`${p.personName} ha devuelto «${p.itemName}» con esta incidencia:`, p.incident ?? ''],
       button: { label: 'Ver el material', url: p.adminUrl },
       text: `${p.personName} ha devuelto «${p.itemName}» con esta incidencia:\n\n${p.incident ?? ''}\n\nRevísalo en ${p.adminUrl}`,
+    }),
+    returned: (p) => ({
+      subject: `CAM 9B · «${p.itemName}» devuelto`,
+      title: 'Material devuelto',
+      paragraphs: [`${p.personName} ha devuelto ${p.qty} × «${p.itemName}» (reserva del ${p.from} al ${p.to}).`],
+      button: { label: 'Ver el material', url: p.adminUrl },
+      text: `${p.personName} ha devuelto ${p.qty} × «${p.itemName}» (reserva del ${p.from} al ${p.to}).\n\nConsúltalo en ${p.adminUrl}`,
     }),
     overdue: (p) => ({
       subject: `CAM 9B · Tienes que devolver «${p.itemName}»`,
