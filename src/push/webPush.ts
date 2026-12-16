@@ -63,17 +63,44 @@ export async function webPushState(e: BrowserEnv): Promise<WebPushState> {
   }
 }
 
-/** From a tap (iOS only shows the permission prompt for one): ask, subscribe and save. */
-export async function enableWebPush(e: BrowserEnv): Promise<WebPushState> {
+/** Rejects when `p` has not settled after `ms`, so the button never spins forever. */
+function within<T>(p: Promise<T>, ms: number): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error('timeout')), ms);
+    p.then(
+      (v) => {
+        clearTimeout(timer);
+        resolve(v);
+      },
+      (err) => {
+        clearTimeout(timer);
+        reject(err);
+      },
+    );
+  });
+}
+
+/**
+ * From a tap (iOS only shows the permission prompt for one): ask, subscribe and save. Every step
+ * has a deadline (a prompt left unanswered, a worker that never activates): then it gives up as
+ * 'off' and the person can try again.
+ */
+export async function enableWebPush(
+  e: BrowserEnv,
+  { permissionTimeoutMs = 60_000, stepTimeoutMs = 15_000 }: { permissionTimeoutMs?: number; stepTimeoutMs?: number } = {},
+): Promise<WebPushState> {
   try {
-    const permission = await e.requestPermission();
+    const permission = await within(e.requestPermission(), permissionTimeoutMs);
     if (permission !== 'granted') return permission === 'denied' ? 'denied' : 'off';
-    const reg = await e.register(SW_URL);
-    await e.ready();
+    const reg = await within(e.register(SW_URL), stepTimeoutMs);
+    await within(e.ready(), stepTimeoutMs);
     const sub =
-      (await reg.pushManager.getSubscription()) ??
-      (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(e.vapidKey) }));
-    return (await e.save(JSON.stringify(sub.toJSON()))) ? 'on' : 'off';
+      (await within(reg.pushManager.getSubscription(), stepTimeoutMs)) ??
+      (await within(
+        reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(e.vapidKey) }),
+        stepTimeoutMs,
+      ));
+    return (await within(e.save(JSON.stringify(sub.toJSON())), stepTimeoutMs)) ? 'on' : 'off';
   } catch {
     return 'off';
   }
