@@ -78,7 +78,9 @@ export const SECTIONS = {
   'calendari/sortides-properes': { title: 'events.calendar.outingsTitle', accent: 'events.calendar.upcomingOutingsTitleAccent', cols: 1, bg: 'paper', data: true },
   'calendari/sortides-fetes': { title: 'events.calendar.outingsTitle', accent: 'events.calendar.outingsTitleAccent', cols: 1, bg: 'paper', data: true },
   'calendari/esdeveniments-fets': { title: 'events.calendar.eventsTitle', accent: 'events.calendar.eventsTitleAccent', cols: 1, bg: 'paper', data: true },
-  'sortides/capcalera': { label: 'sortides.label', title: 'sortides.archiveTitle', accent: 'sortides.archiveTitleAccent', cols: 1, bg: 'paper' },
+  'sortides/capcalera': { title: 'sortides.title', accent: 'sortides.titleAccent', cols: 1, bg: 'paper' },
+  'sortides/properes': { title: 'sortides.upcomingTitle', accent: 'sortides.upcomingTitleAccent', cols: 1, bg: 'paper', data: true },
+  'sortides/fetes': { title: 'sortides.archiveTitle', accent: 'sortides.archiveTitleAccent', cols: 1, bg: 'paper', data: true },
   'sortides/mapa': { title: 'placesMap.title', accent: 'placesMap.titleAccent', cols: 1, bg: 'paper', data: true },
 } satisfies Record<string, SectionDef>;
 

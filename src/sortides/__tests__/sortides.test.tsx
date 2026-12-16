@@ -12,6 +12,7 @@ import { getEvent, listPastOutings, listUpcoming } from '@/events/api';
 import { NO_OUTING_DETAILS, NO_PLACES } from '@/test/events';
 import type { EventRow } from '@/events/types';
 import { getReport, listAttendees, listReports } from '@/sortides/api';
+import { listOutingPlaces } from '@/sortides/placesApi';
 import { ReportForm } from '@/sortides/ReportForm';
 
 jest.mock('@/auth/AuthProvider', () => ({
@@ -43,6 +44,7 @@ jest.mock('@/ui/map/MapView', () => {
     MapView: ({ lines }: { lines?: { points: unknown[] }[] }) => <Text>{`map lines=${(lines ?? []).map((l) => l.points.length).join(',')}`}</Text>,
   };
 });
+jest.mock('@/sortides/placesApi', () => ({ listOutingPlaces: jest.fn().mockResolvedValue([]) }));
 jest.mock('@/public/SiteFooter', () => ({ SiteFooter: () => null }));
 jest.mock('@/ui/map/GoogleMapEmbed', () => jest.requireActual('@/ui/map/GoogleMapEmbed.web'));
 jest.mock('@/lib/supabase', () => ({ supabase: { storage: { from: () => ({ getPublicUrl: () => ({ data: { publicUrl: '' } }) }) } } }));
@@ -104,7 +106,7 @@ describe('/sortides', () => {
     // The site footer also starts with "CAM 9B": only the report titles count here.
     const titles = screen.getAllByText(/^CAM [^9]/).map((n) => n.props.children);
     expect(titles).toEqual(['CAM Vallibierna–Russell', 'CAM Pedraforca']);
-    expect(screen.getByText('Sortides')).toBeTruthy();
+    expect(screen.getAllByText('Sortides').length).toBeGreaterThan(0);
     expect(listReports).toHaveBeenCalledWith({ kind: 'outings' });
   });
 
@@ -157,6 +159,33 @@ describe('/sortides: the outings to come', () => {
     expect(headers.indexOf('Gener 2099')).toBeGreaterThanOrEqual(0);
     expect(headers.indexOf('Gener 2099')).toBeLessThan(headers.indexOf('Febrer 2099'));
     expect(headers.indexOf('Febrer 2099')).toBeLessThan(headers.findIndex((h) => h.startsWith('2026 ·')));
+  });
+
+  it('reads top to bottom: the map, the outings we will do, then the ones we did with their totals, filter and years', async () => {
+    (listOutingPlaces as jest.Mock).mockResolvedValue([
+      { id: 'u1', title: 'Pica d’Estats', starts_at: '2099-01-16T07:00:00Z', type: 'official_outing', destination: 'Pica d’Estats', destination_lat: 42.66, destination_lng: 1.39, location: '', location_lat: null, location_lng: null },
+    ]);
+    (listUpcoming as jest.Mock).mockResolvedValue([upcoming({})]);
+    (listReports as jest.Mock).mockResolvedValue([
+      { eventId: 'e1', title: 'CAM Vallibierna', startsAt: '2026-12-12T07:00:00Z', cover: null, type: 'official_outing', discipline: 'hiking', photoCount: 0, excerpt: '' },
+    ]);
+    await render(<SortidesScreen />);
+    await screen.findByText('Pica d’Estats');
+    await screen.findByTestId('places-map');
+    const page = JSON.stringify(screen.toJSON());
+    const at = (s: string) => {
+      const i = page.indexOf(s);
+      expect(i).toBeGreaterThanOrEqual(0);
+      return i;
+    };
+    // The page header is not "the ones we did" any more: each list has its own title.
+    expect(screen.getAllByText('que hem fet')).toHaveLength(1);
+    expect(at('places-map')).toBeLessThan(at('que farem'));
+    expect(at('que farem')).toBeLessThan(at('Gener 2099'));
+    expect(at('Gener 2099')).toBeLessThan(at('que hem fet'));
+    expect(at('que hem fet')).toBeLessThan(at('Des de'));
+    expect(at('Des de')).toBeLessThan(at('Totes'));
+    expect(at('Totes')).toBeLessThan(at('CAM Vallibierna'));
   });
 
   it('says so when no outing is planned', async () => {

@@ -766,3 +766,43 @@ describe('«Llegeix la crònica» on the event page', () => {
     expect(screen.queryByRole('button', { name: 'Llegeix la crònica' })).toBeNull();
   });
 });
+
+describe('the next ones, under the page', () => {
+  const next = (id: string, title: string, starts_at: string, type: 'official_outing' | 'meeting' | 'event' = 'official_outing') => ({ ...outing, id, title, starts_at, type });
+
+  it('an outing lists only the next outings (asked to the server, so meetings never take their place), at most 3, never itself', async () => {
+    auth('anon');
+    mocked.listUpcoming.mockResolvedValue([
+      next('e1', 'Pica d’Estats', '2099-07-01T06:00:00.000Z'),
+      next('o2', 'Puigmal', '2099-07-08T06:00:00.000Z'),
+      next('o3', 'Carlit', '2099-07-15T06:00:00.000Z'),
+      next('o4', 'Aneto', '2099-07-22T06:00:00.000Z'),
+      next('o5', 'Posets', '2099-07-29T06:00:00.000Z'),
+    ]);
+    await render(<EventPage />);
+    expect(await screen.findByRole('link', { name: /Puigmal/ })).toBeTruthy();
+    expect(mocked.listUpcoming).toHaveBeenCalledWith(4, 'outings');
+    expect(screen.getByRole('link', { name: /Carlit/ })).toBeTruthy();
+    expect(screen.getByRole('link', { name: /Aneto/ })).toBeTruthy();
+    expect(screen.queryByRole('link', { name: /Posets/ })).toBeNull();
+    expect(screen.getByText('Properes')).toBeTruthy();
+    expect(screen.getByText('sortides')).toBeTruthy();
+    expect(screen.getByText('← Totes les sortides')).toBeTruthy();
+  });
+
+  it('a meeting or club event lists only the next club events and meetings, at most 3', async () => {
+    auth('member', 'u1');
+    mocked.getEvent.mockResolvedValue({ ...outing, type: 'meeting', title: 'Assemblea', max_places: null });
+    mocked.listUpcoming.mockResolvedValue([
+      next('m2', 'Junta de gener', '2099-07-08T18:00:00.000Z', 'meeting'),
+      next('v3', 'Sopar de Nadal', '2099-07-15T18:00:00.000Z', 'event'),
+    ]);
+    await render(<EventPage />);
+    expect(await screen.findByText('Junta de gener')).toBeTruthy();
+    expect(mocked.listUpcoming).toHaveBeenCalledWith(4, 'gatherings');
+    expect(screen.getByText('Sopar de Nadal')).toBeTruthy();
+    expect(screen.getByText('Propers')).toBeTruthy();
+    expect(screen.getByText('esdeveniments')).toBeTruthy();
+    expect(screen.getByText('← Tots els esdeveniments')).toBeTruthy();
+  });
+});

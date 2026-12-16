@@ -155,7 +155,7 @@ describe('Calendari: the rule between stacked sections', () => {
 });
 
 describe('Sortides', () => {
-  it('has an EDITAR on the header only (the year archive stays automatic)', async () => {
+  it('has an EDITAR on the header and on the head of each list (the lists themselves stay automatic)', async () => {
     (listReports as jest.Mock).mockResolvedValue([outingReport]);
     await render(
       <TestEditProvider>
@@ -163,7 +163,9 @@ describe('Sortides', () => {
       </TestEditProvider>,
     );
     await screen.findAllByText('CAM Pedraforca');
-    expect(screen.getAllByText('Editar')).toHaveLength(1);
+    expect(screen.getAllByText('Editar')).toHaveLength(3);
+    expect(screen.getByTestId('section:sortides/properes')).toBeTruthy();
+    expect(screen.getByTestId('section:sortides/fetes')).toBeTruthy();
   });
 
   it('shows a saved header and keeps its button', async () => {

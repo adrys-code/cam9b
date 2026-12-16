@@ -8,6 +8,8 @@ import { isOuting } from '@/events/types';
 import { useLoader } from '@/lib/useLoader';
 import { useViewportWidth } from '@/public/useWide';
 import { EditablePageHeader } from '@/sections/EditablePageHeader';
+import { EditableSection } from '@/sections/EditableSection';
+import { DataPanel, SectionBand, SectionIntro } from '@/sections/parts';
 import { listReports } from '@/sortides/api';
 import { buildArchive, groupByYear, yearOf } from '@/sortides/archive';
 import { FeaturedReport } from '@/sortides/FeaturedReport';
@@ -18,13 +20,13 @@ import { ButtonLink } from '@/ui/ButtonLink';
 import { SegmentedChoice } from '@/ui/Choice';
 import { MonoLabel } from '@/ui/MonoLabel';
 import { Page } from '@/ui/Screen';
-import { Grid, PhotoCardCell, SectionContainer } from '@/ui/Section';
+import { Grid, PhotoCardCell } from '@/ui/Section';
 import { StatsStrip } from '@/ui/StatsStrip';
 
 // RLS decides what comes back: private outings only for members.
 const fetchUpcoming = () => listUpcoming(50);
 
-/** /sortides: what's coming, then the archive of past outings (outings only; events have their own page). Same shape as /esdeveniments. */
+/** /sortides: the places map, the outings to come, then the ones we did (outings only; events have their own page). */
 export default function SortidesScreen() {
   const { t, i18n } = useTranslation();
   const lang = i18n.language === 'es' ? 'es' : 'ca';
@@ -56,58 +58,73 @@ export default function SortidesScreen() {
         testID="sortides-title"
         action={(onInk) => <ButtonLink href="/calendari" label={`${t('public.ctaOutings')} →`} variant={onInk ? 'paper' : 'primary'} />}
       />
-      <SectionContainer innerStyle={{ paddingBottom: clamp(56, 7, 104, width) }}>
-        {upcoming === undefined ? (
-          <MonoLabel tone="muted">{t('common.loading')}</MonoLabel>
-        ) : coming.length === 0 ? (
-          <View style={{ borderTopWidth: 2, borderTopColor: colors.ink, paddingVertical: 40 }}>
-            <Text style={{ fontFamily: fonts.serifItalic, fontSize: 30, lineHeight: 36, color: colors.ink }}>{t('sortides.upcomingEmpty')}</Text>
-          </View>
-        ) : (
-          <MonthGroups events={coming} lang={lang} />
-        )}
-      </SectionContainer>
-      <StatsStrip stats={stats} size="lg" />
+      {/* Where we go and went, then what's coming, then what we did. */}
       <PlacesMap reportIds={data?.map((r) => r.eventId)} />
-      {disciplines.length > 0 ? (
-        <SectionContainer innerStyle={{ paddingVertical: 20 }}>
-          <SegmentedChoice
-            inline
-            label={t('sortides.activity')}
-            value={activity}
-            onChange={setActivity}
-            options={[{ value: 'all', label: t('sortides.allActivities') }, ...disciplines.map((d) => ({ value: d, label: t(`events.page.disciplines.${d}`, { defaultValue: d }) }))]}
-          />
-        </SectionContainer>
-      ) : null}
-      <SectionContainer innerStyle={{ paddingTop: 12, paddingBottom: clamp(80, 10, 140, width) }}>
-        {reports === undefined ? <MonoLabel tone="muted">{t('common.loading')}</MonoLabel> : null}
-        {reports && listed.length === 0 ? (
-          <Text style={{ fontFamily: fonts.serifItalic, fontSize: 36, lineHeight: 42, color: colors.ink, paddingVertical: 56 }}>{t('sortides.empty')}</Text>
-        ) : null}
-        {years.map((g) => (
-          <View key={g.year} style={styles.year}>
-            <View
-              style={styles.yearHead}
-              accessible
-              accessibilityRole="header"
-              aria-level={2}
-              accessibilityLabel={`${g.year} · ${t('sortides.yearCount', { count: g.items.length })}`}
-            >
-              <Text style={styles.yearTitle}>{g.year}</Text>
-              <MonoLabel tone="muted">{t('sortides.yearCount', { count: g.items.length })}</MonoLabel>
-            </View>
-            {featured && g.items.includes(featured) ? <FeaturedReport report={featured} /> : null}
-            <Grid gap={clamp(16, 2, 24, width)} rowGap={clamp(24, 3, 40, width)}>
-              {g.items.filter((r) => r !== featured).map((r) => (
-                <PhotoCardCell key={r.eventId}>
-                  <ReportCard report={r} href={r.href} />
-                </PhotoCardCell>
+      <EditableSection address="sortides/properes">
+        {(c) => (
+          <SectionBand c={c} rule innerStyle={{ paddingVertical: clamp(56, 7, 104, width), gap: 32 }}>
+            <SectionIntro c={c} />
+            <DataPanel c={c}>
+              {upcoming === undefined ? (
+                <MonoLabel tone="muted">{t('common.loading')}</MonoLabel>
+              ) : coming.length === 0 ? (
+                <View style={{ borderTopWidth: 2, borderTopColor: colors.ink, paddingVertical: 40 }}>
+                  <Text style={{ fontFamily: fonts.serifItalic, fontSize: 30, lineHeight: 36, color: colors.ink }}>{t('sortides.upcomingEmpty')}</Text>
+                </View>
+              ) : (
+                <MonthGroups events={coming} lang={lang} />
+              )}
+            </DataPanel>
+          </SectionBand>
+        )}
+      </EditableSection>
+      <EditableSection address="sortides/fetes" last>
+        {(c) => (
+          <SectionBand c={c} rule innerStyle={{ paddingTop: clamp(56, 7, 104, width), paddingBottom: clamp(80, 10, 140, width), gap: 32 }}>
+            <SectionIntro c={c} />
+            <DataPanel c={c}>
+              <StatsStrip stats={stats} size="lg" />
+              {disciplines.length > 0 ? (
+                <View style={{ paddingVertical: 20 }}>
+                  <SegmentedChoice
+                    inline
+                    label={t('sortides.activity')}
+                    value={activity}
+                    onChange={setActivity}
+                    options={[{ value: 'all', label: t('sortides.allActivities') }, ...disciplines.map((d) => ({ value: d, label: t(`events.page.disciplines.${d}`, { defaultValue: d }) }))]}
+                  />
+                </View>
+              ) : null}
+              {reports === undefined ? <MonoLabel tone="muted">{t('common.loading')}</MonoLabel> : null}
+              {reports && listed.length === 0 ? (
+                <Text style={{ fontFamily: fonts.serifItalic, fontSize: 36, lineHeight: 42, color: colors.ink, paddingVertical: 56 }}>{t('sortides.empty')}</Text>
+              ) : null}
+              {years.map((g) => (
+                <View key={g.year} style={styles.year}>
+                  <View
+                    style={styles.yearHead}
+                    accessible
+                    accessibilityRole="header"
+                    aria-level={2}
+                    accessibilityLabel={`${g.year} · ${t('sortides.yearCount', { count: g.items.length })}`}
+                  >
+                    <Text style={styles.yearTitle}>{g.year}</Text>
+                    <MonoLabel tone="muted">{t('sortides.yearCount', { count: g.items.length })}</MonoLabel>
+                  </View>
+                  {featured && g.items.includes(featured) ? <FeaturedReport report={featured} /> : null}
+                  <Grid gap={clamp(16, 2, 24, width)} rowGap={clamp(24, 3, 40, width)}>
+                    {g.items.filter((r) => r !== featured).map((r) => (
+                      <PhotoCardCell key={r.eventId}>
+                        <ReportCard report={r} href={r.href} />
+                      </PhotoCardCell>
+                    ))}
+                  </Grid>
+                </View>
               ))}
-            </Grid>
-          </View>
-        ))}
-      </SectionContainer>
+            </DataPanel>
+          </SectionBand>
+        )}
+      </EditableSection>
     </Page>
   );
 }
