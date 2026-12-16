@@ -3,7 +3,7 @@
 import { existsSync, readdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { injectShareMeta } from './share-meta.mjs';
+import { injectAppMeta, injectShareMeta } from './share-meta.mjs';
 
 const root = process.argv[2] ?? 'dist';
 const from = join(root, 'assets', 'node_modules');
@@ -16,7 +16,7 @@ function walk(dir) {
     else if (/\.(html|js|css|json)$/.test(name)) {
       const text = readFileSync(p, 'utf8');
       let fixed = text.replaceAll('/assets/node_modules/', '/assets/vendor/');
-      if (name.endsWith('.html')) fixed = injectShareMeta(fixed);
+      if (name.endsWith('.html')) fixed = injectAppMeta(injectShareMeta(fixed));
       if (fixed !== text) writeFileSync(p, fixed);
     }
   }

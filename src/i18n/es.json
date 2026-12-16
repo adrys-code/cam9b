@@ -112,7 +112,13 @@
       "licenceDate": "Elige una fecha válida.",
       "avatar": "No se ha podido subir la foto."
     },
-    "removeAvatar": "Quitar la foto"
+    "removeAvatar": "Quitar la foto",
+    "webPush": {
+      "install": "Para recibir notificaciones en el iPhone o el iPad, instala la app: en Safari toca Compartir y luego «Añadir a pantalla de inicio». Ábrela desde allí y actívalas aquí.",
+      "enable": "Activa las notificaciones",
+      "denied": "Has bloqueado las notificaciones de este sitio. Puedes volver a permitirlas en la configuración del navegador.",
+      "toggle": "Notificaciones"
+    }
   },
   "membership": {
     "title": "Hacerme socio",

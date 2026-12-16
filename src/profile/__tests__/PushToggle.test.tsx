@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react-nativ
 
 import { initI18n } from '@/i18n';
 import { supabase } from '@/lib/supabase';
+import type { BrowserEnv } from '@/push/webPush';
 import { PushToggle } from '../PushToggle';
 
 const update = jest.fn();
@@ -38,7 +39,69 @@ it('goes back and says so when saving fails', async () => {
   expect(toggle().props.value).toBe(false);
 });
 
-it('is not shown on the web (no web push)', async () => {
-  await render(<PushToggle userId="u1" enabled onSaved={jest.fn()} os="web" />);
-  expect(screen.queryByLabelText('Notificacions al mòbil')).toBeNull();
+describe('web (installed web app)', () => {
+  const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Safari/604.1';
+  const VAPID = 'BP4z9KsN6nGRTbVYI_c7VJSPQTBtkgcy27mlmlMoZIIgDll6e3vCYLocInmYWAmS6TlzAC8wEqKK6PBru3jl7A8';
+
+  function webEnv(over: Partial<BrowserEnv> & { subscribed?: boolean } = {}): BrowserEnv {
+    let sub = over.subscribed ? { toJSON: () => ({ endpoint: 'https://push.example/x' }) } : null;
+    const reg = {
+      pushManager: {
+        getSubscription: async () => sub,
+        subscribe: async () => (sub = { toJSON: () => ({ endpoint: 'https://push.example/x' }) }),
+      },
+    };
+    let permission: NotificationPermission = over.subscribed ? 'granted' : 'default';
+    return {
+      userAgent: IPHONE,
+      maxTouchPoints: 5,
+      standalone: true,
+      pushSupported: true,
+      vapidKey: VAPID,
+      permission: () => permission,
+      requestPermission: async () => (permission = 'granted'),
+      getRegistration: async () => reg,
+      register: async () => reg,
+      ready: async () => undefined,
+      save: async () => true,
+      ...over,
+    };
+  }
+
+  it('asks iPhone users in a Safari tab to add the app to the home screen', async () => {
+    await render(<PushToggle userId="u1" enabled onSaved={jest.fn()} os="web" webEnv={webEnv({ standalone: false, pushSupported: false })} />);
+    expect(await screen.findByText(/Afegeix a la pantalla d'inici/)).toBeTruthy();
+  });
+
+  it('turns notifications on for this device with a tap, then shows the setting', async () => {
+    await render(<PushToggle userId="u1" enabled onSaved={jest.fn()} os="web" webEnv={webEnv()} />);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Activa les notificacions' }));
+    expect(await screen.findByLabelText('Notificacions')).toBeTruthy();
+  });
+
+  it('shows the setting straight away when this device is already subscribed', async () => {
+    await render(<PushToggle userId="u1" enabled onSaved={jest.fn()} os="web" webEnv={webEnv({ subscribed: true })} />);
+    expect((await screen.findByLabelText('Notificacions')).props.value).toBe(true);
+  });
+
+  it('explains how to unblock them when the browser blocks them', async () => {
+    await render(<PushToggle userId="u1" enabled onSaved={jest.fn()} os="web" webEnv={webEnv({ permission: () => 'denied' })} />);
+    expect(await screen.findByText(/Has bloquejat les notificacions/)).toBeTruthy();
+  });
+
+  it('says so when turning them on fails', async () => {
+    await render(<PushToggle userId="u1" enabled onSaved={jest.fn()} os="web" webEnv={webEnv({ save: async () => false })} />);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Activa les notificacions' }));
+    expect(await screen.findByText('Alguna cosa ha fallat. Torna-ho a provar.')).toBeTruthy();
+  });
+
+  it('shows nothing where the browser has no push', async () => {
+    await render(<PushToggle userId="u1" enabled onSaved={jest.fn()} os="web" webEnv={webEnv({ userAgent: 'Firefox', maxTouchPoints: 0, pushSupported: false })} />);
+    await waitFor(() => expect(screen.toJSON()).toBeNull());
+  });
+});
+
+it('is not shown on iOS (the native iOS app does not exist)', async () => {
+  await render(<PushToggle userId="u1" enabled onSaved={jest.fn()} os="ios" />);
+  expect(screen.toJSON()).toBeNull();
 });

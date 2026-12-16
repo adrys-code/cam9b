@@ -112,7 +112,13 @@
       "licenceDate": "Tria una data vàlida.",
       "avatar": "No s'ha pogut pujar la foto."
     },
-    "removeAvatar": "Treure la foto"
+    "removeAvatar": "Treure la foto",
+    "webPush": {
+      "install": "Per rebre notificacions a l'iPhone o l'iPad, instal·la l'app: a Safari toca Compartir i després «Afegeix a la pantalla d'inici». Obre-la des d'allà i activa-les aquí.",
+      "enable": "Activa les notificacions",
+      "denied": "Has bloquejat les notificacions d'aquest lloc. Pots tornar-les a permetre a la configuració del navegador.",
+      "toggle": "Notificacions"
+    }
   },
   "membership": {
     "title": "Fer-me soci",

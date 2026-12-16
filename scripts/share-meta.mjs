@@ -39,6 +39,28 @@ export function shareMetaTags(s = SHARE) {
   ].join('');
 }
 
+/**
+ * Installable web app (home screen on iPhone/iPad, dock on Mac, install in Chrome): the manifest,
+ * the iOS icon and title, and standalone mode. public/ holds manifest.webmanifest and icons/.
+ */
+export function appMetaTags() {
+  return [
+    '<link rel="manifest" href="/manifest.webmanifest"/>',
+    '<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png"/>',
+    '<meta name="theme-color" content="#16291F"/>',
+    '<meta name="mobile-web-app-capable" content="yes"/>',
+    '<meta name="apple-mobile-web-app-capable" content="yes"/>',
+    '<meta name="apple-mobile-web-app-title" content="CAM 9B"/>',
+    '<meta name="apple-mobile-web-app-status-bar-style" content="default"/>',
+  ].join('');
+}
+
+/** Adds the app tags right after <head>, once. */
+export function injectAppMeta(html) {
+  if (html.includes('rel="manifest"')) return html;
+  return html.replace(/<head>/, `<head>${appMetaTags()}`);
+}
+
 /** Adds the tags right after <head>, unless the page already has a title or og:image. */
 export function injectShareMeta(html) {
   if (/<title>|property="og:image"/.test(html)) return html;
