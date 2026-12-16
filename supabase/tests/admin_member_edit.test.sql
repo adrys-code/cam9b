@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(30);
+select plan(31);
 
 -- Fixtures: the only admin (seeded email), two members and a plain user.
 insert into auth.users (id, email, raw_user_meta_data, email_confirmed_at) values
@@ -10,6 +10,9 @@ insert into auth.users (id, email, raw_user_meta_data, email_confirmed_at) value
   ('00000000-0000-0000-0000-0000000000e3', 'carla@test.cat', '{"full_name":"Carla Usuària"}', now());
 update public.profiles set role = 'member'
  where id in ('00000000-0000-0000-0000-0000000000e1', '00000000-0000-0000-0000-0000000000e2');
+-- Carla asked to join: making her a soci from her page answers that request too.
+insert into public.membership_requests (user_id, full_name, phone) values
+  ('00000000-0000-0000-0000-0000000000e3', 'Carla Usuària', '600000003');
 insert into public.membership_fees (user_id, year, paid_on, note) values
   ('00000000-0000-0000-0000-0000000000e1', 2026, '2026-01-10', 'Bizum');
 
@@ -76,6 +79,8 @@ select is((select role::text from public.profiles where id = '00000000-0000-0000
 select public.admin_update_profile('00000000-0000-0000-0000-0000000000e3', 'Carla Usuària', 'ca', false, 'member');
 select is((select role::text from public.profiles where id = '00000000-0000-0000-0000-0000000000e3'), 'member',
   'the admin turns a plain user into a member');
+select is((select status::text from public.membership_requests where user_id = '00000000-0000-0000-0000-0000000000e3'), 'approved',
+  'and her pending request to join is approved with it (as admin_set_role does)');
 
 select throws_ok($$select public.admin_update_profile('00000000-0000-0000-0000-0000000000ea', 'Admin', 'ca', false, 'member')$$,
   'last admin', 'the last admin cannot demote themselves');
