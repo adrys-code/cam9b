@@ -10,6 +10,7 @@ import {
   getCounts,
   getEvent,
   getMyStatus,
+  getOrganizer,
   getWhatsappLink,
   joinOuting,
   leaveEvent,
@@ -24,11 +25,12 @@ import { googleCalendarUrl } from '@/events/googleCalendar';
 import { buildIcs, downloadIcs, icsFileName } from '@/events/ics';
 import { minutesUrl } from '@/events/minutes';
 import { MinutesSection } from '@/events/MinutesSection';
+import { OrganizerCard } from '@/events/OrganizerCard';
 import { OrganizerPanel } from '@/events/OrganizerPanel';
 import { ParticipationPanel } from '@/events/ParticipationPanel';
 import { buildShareMessage, eventUrl } from '@/events/share';
 import { listTracks, type EventTrack } from '@/events/trackApi';
-import { canHaveReport, isOuting, type EventCounts, type EventRow, type Participant, type ParticipantStatus } from '@/events/types';
+import { canHaveReport, isOuting, type EventCounts, type EventRow, type Organizer, type Participant, type ParticipantStatus } from '@/events/types';
 import { env } from '@/lib/env';
 import { supabase } from '@/lib/supabase';
 import { useLoader } from '@/lib/useLoader';
@@ -50,6 +52,8 @@ type Loaded =
       /** GPX tracks of an outing (event_tracks), loaded before render so the blocks number right. */
       tracks: EventTrack[];
       participants: Participant[];
+      /** Members only: the "Organitza" card. */
+      organizer: Organizer | null;
       minutesFileUrl: string | null;
     };
 
@@ -64,7 +68,7 @@ async function loadPage(id: string | undefined, userId: string | null, role: Rol
   if (!event) return { event: null };
   const canManage = !!userId && (event.created_by === userId || role === 'admin');
   const isMember = role === 'member' || role === 'admin';
-  const [myStatus, counts, whatsappUrl, report, participants, minutesFileUrl, tracks] = await Promise.all([
+  const [myStatus, counts, whatsappUrl, report, participants, minutesFileUrl, tracks, organizer] = await Promise.all([
     getMyStatus(event.id),
     getCounts(event.id),
     getWhatsappLink(event.id),
@@ -75,8 +79,11 @@ async function loadPage(id: string | undefined, userId: string | null, role: Rol
     event.minutes_path && isMember ? minutesUrl(event.minutes_path) : Promise.resolve(null),
     // A track that can't be listed just leaves the "Track" block out.
     isOuting(event.type) ? listTracks(event.id).catch(() => []) : Promise.resolve([]),
+    // Not executable by anon, and empty for non-members: only ask with a member's session. Not
+    // knowing who organizes never blocks the page.
+    !!userId && isMember ? getOrganizer(event.id).catch(() => null) : Promise.resolve(null),
   ]);
-  return { event, past: isPast(event.starts_at), myStatus, counts, whatsappUrl, hasReport: !!report, wikilocUrl: report?.wikiloc_url ?? null, tracks, participants, minutesFileUrl };
+  return { event, past: isPast(event.starts_at), myStatus, counts, whatsappUrl, hasReport: !!report, wikilocUrl: report?.wikiloc_url ?? null, tracks, participants, organizer, minutesFileUrl };
 }
 
 // The footer: the next ones of the same kind (one more, in case the page's own event is among them).
@@ -153,7 +160,7 @@ export default function EventPage() {
     );
   }
 
-  const { event, past, counts, whatsappUrl, hasReport, wikilocUrl, tracks, participants, minutesFileUrl } = data;
+  const { event, past, counts, whatsappUrl, hasReport, wikilocUrl, tracks, participants, organizer, minutesFileUrl } = data;
   const myStatus = statusOverride && statusOverride.userId === userId ? statusOverride.status : data.myStatus;
   const actions = availableActions({
     type: event.type,
@@ -247,7 +254,8 @@ export default function EventPage() {
   );
 
   const more = (upcoming ?? []).filter((e) => e.id !== event.id).slice(0, MORE_LIMIT);
-  const common = { event, past, counts, lang, actions: panel, extras, more } as const;
+  const organizerCard = organizer ? <OrganizerCard name={organizer.full_name} avatarPath={organizer.avatar_path} /> : null;
+  const common = { event, past, counts, lang, actions: panel, extras, organizer: organizerCard, more } as const;
   return (
     <Page>
       {isOuting(event.type) ? <OutingDetail {...common} wikilocUrl={wikilocUrl} tracks={tracks} lending={lending} /> : <GatheringDetail {...common} />}

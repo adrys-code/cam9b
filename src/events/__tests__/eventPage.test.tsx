@@ -67,6 +67,7 @@ jest.mock('@/events/api', () => {
     getCounts: jest.fn(),
     getWhatsappLink: jest.fn(),
     listParticipants: jest.fn(),
+    getOrganizer: jest.fn(),
     joinOuting: jest.fn(),
     rsvp: jest.fn(),
     leaveEvent: jest.fn(),
@@ -133,6 +134,7 @@ beforeEach(() => {
   mocked.getCounts.mockResolvedValue({ accepted: 3, pending: 1, going: 0 });
   mocked.getWhatsappLink.mockResolvedValue(null);
   mocked.listParticipants.mockResolvedValue([]);
+  mocked.getOrganizer.mockResolvedValue({ full_name: 'Anna Organitzadora', avatar_path: null });
 });
 
 it('shows a public outing to anon with a login button', async () => {
@@ -812,5 +814,39 @@ describe('the next ones, under the page', () => {
     expect(screen.getByText('Propers')).toBeTruthy();
     expect(screen.getByText('esdeveniments')).toBeTruthy();
     expect(screen.getByText('← Tots els esdeveniments')).toBeTruthy();
+  });
+});
+
+describe('who organizes it', () => {
+  it('a member sees the organizer at the top of the aside', async () => {
+    auth('member', 'u1');
+    await render(<EventPage />);
+    expect(await screen.findByText('Anna Organitzadora')).toBeTruthy();
+    expect(screen.getByText('Organitza')).toBeTruthy();
+    expect(mocked.getOrganizer).toHaveBeenCalledWith('e1');
+  });
+
+  it('on a club event too', async () => {
+    auth('member', 'u1');
+    mocked.getEvent.mockResolvedValue({ ...outing, type: 'event', title: 'Sopar de Nadal', is_public: false });
+    await render(<EventPage />);
+    expect(await screen.findByText('Anna Organitzadora')).toBeTruthy();
+  });
+
+  it.each([['anon', undefined], ['user', 'u9']] as const)('%s does not ask for it nor see it', async (role, id) => {
+    auth(role, id);
+    await render(<EventPage />);
+    expect(await screen.findByText('Pica d’Estats')).toBeTruthy();
+    expect(mocked.getOrganizer).not.toHaveBeenCalled();
+    expect(screen.queryByText('Organitza')).toBeNull();
+  });
+
+  it('an event with no organizer (seeded) shows no card', async () => {
+    auth('member', 'u1');
+    mocked.getOrganizer.mockResolvedValue(null);
+    await render(<EventPage />);
+    expect(await screen.findByText('Pica d’Estats')).toBeTruthy();
+    await waitFor(() => expect(mocked.getOrganizer).toHaveBeenCalled());
+    expect(screen.queryByText('Organitza')).toBeNull();
   });
 });

@@ -41,6 +41,8 @@ type Common = {
   actions: ReactNode;
   /** Error notice, participants, minutes: under the main text. */
   extras: ReactNode;
+  /** The "Organitza" card, at the top of the aside (members only). */
+  organizer?: ReactNode;
   /** Next items of the calendar, without this one. */
   more: EventRow[];
 };
@@ -75,6 +77,7 @@ export function OutingDetail({
   lang,
   actions,
   extras,
+  organizer,
   more,
   wikilocUrl,
   tracks,
@@ -189,6 +192,7 @@ export function OutingDetail({
         }
         aside={
           <Aside>
+            {organizer}
             <DateBox event={event} lang={lang} />
             {!past ? (
               <AsideSection>
@@ -250,7 +254,7 @@ export function OutingDetail({
 }
 
 /** Meeting or event: ink hero (photo with date tab, or a big outlined date), body and aside. */
-export function GatheringDetail({ event, past, lang, actions, extras, more, counts }: Common) {
+export function GatheringDetail({ event, past, lang, actions, extras, organizer, more, counts }: Common) {
   const { t } = useTranslation();
   const width = useViewportWidth();
   const nowYear = useNowYear();
@@ -314,6 +318,7 @@ export function GatheringDetail({ event, past, lang, actions, extras, more, coun
         }
         aside={
           <Aside>
+            {organizer}
             <Fact label={t('events.stats.date')} value={`${d.weekday} ${d.day} ${d.monthName} ${d.year}`} />
             <Fact label={t('events.stats.time')} value={timeRange(event.starts_at, event.ends_at)} />
             <PlaceFact label={t('events.page.location')} place={placeOfRow(event, 'location')} />
