@@ -9,7 +9,14 @@ const url = `${env.siteUrl.replace(/\/+$/, '')}/sortides/e1`;
 const content = { title: 'Pedraforca', text: `*Pedraforca*\n\nLlegeix la crònica: ${url}`, url };
 const waUrl = `https://wa.me/?text=${encodeURIComponent(content.text)}`;
 
-function setNavigator(key: 'share' | 'clipboard', value: unknown) {
+jest.mock('@/ui/instagramShare', () => ({ shareToInstagram: jest.fn() }));
+// eslint-disable-next-line import/first
+import { shareToInstagram } from '@/ui/instagramShare';
+
+const PHONE = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 Chrome/131.0 Mobile Safari/537.36';
+const MAC = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Version/18.0 Safari/605.1.15';
+
+function setNavigator(key: 'share' | 'clipboard' | 'userAgent', value: unknown) {
   if (value === undefined) delete (globalThis.navigator as unknown as Record<string, unknown>)[key];
   else Object.defineProperty(globalThis.navigator, key, { value, configurable: true });
 }
@@ -18,6 +25,7 @@ const press = (name: string) => fireEvent.press(screen.getByRole('button', { nam
 
 beforeAll(() => initI18n('ca'));
 afterEach(() => {
+  setNavigator('userAgent', undefined);
   setNavigator('share', undefined);
   setNavigator('clipboard', undefined);
   jest.restoreAllMocks();
@@ -47,16 +55,36 @@ describe('in the app', () => {
     expect(open).toHaveBeenCalledWith(waUrl);
   });
 
-  it.each(['Instagram', 'Més opcions'])('%s opens the system share sheet (Instagram is there)', async (name) => {
+  it('Més opcions opens the system share sheet', async () => {
     const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction', activityType: undefined });
     await render(<ShareButton content={content} />);
-    await press(name);
+    await press('Més opcions');
     expect(share).toHaveBeenCalledWith({ message: content.text });
+  });
+
+  it('Instagram opens Instagram itself with the message, without the share sheet', async () => {
+    (shareToInstagram as jest.Mock).mockResolvedValue(true);
+    const share = jest.spyOn(Share, 'share');
+    await render(<ShareButton content={content} />);
+    await press('Instagram');
+    expect(shareToInstagram).toHaveBeenCalledWith(content.text);
+    expect(share).not.toHaveBeenCalled();
+  });
+
+  it('Instagram falls back to the share sheet when Instagram cannot be opened', async () => {
+    (shareToInstagram as jest.Mock).mockResolvedValue(false);
+    const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction', activityType: undefined });
+    await render(<ShareButton content={content} />);
+    await press('Instagram');
+    await waitFor(() => expect(share).toHaveBeenCalledWith({ message: content.text }));
   });
 });
 
 describe('on a phone browser (Web Share)', () => {
-  beforeEach(() => jest.replaceProperty(Platform, 'OS', 'web'));
+  beforeEach(() => {
+    jest.replaceProperty(Platform, 'OS', 'web');
+    setNavigator('userAgent', PHONE);
+  });
 
   it.each(['Instagram', 'Més opcions'])('%s opens the browser share sheet', async (name) => {
     const share = jest.fn().mockResolvedValue(undefined);
@@ -76,7 +104,10 @@ describe('on a phone browser (Web Share)', () => {
 });
 
 describe('on a desktop browser (no Web Share)', () => {
-  beforeEach(() => jest.replaceProperty(Platform, 'OS', 'web'));
+  beforeEach(() => {
+    jest.replaceProperty(Platform, 'OS', 'web');
+    setNavigator('userAgent', MAC);
+  });
 
   it('WhatsApp opens wa.me with the message', async () => {
     const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
@@ -109,5 +140,32 @@ describe('on a desktop browser (no Web Share)', () => {
     expect(writeText).toHaveBeenCalledWith(url);
     expect(await screen.findByText("Enllaç copiat: enganxa'l al missatge d'Instagram")).toBeTruthy();
     expect(open).toHaveBeenCalledWith('https://www.instagram.com/direct/inbox/');
+  });
+});
+
+describe('on a Mac browser with Web Share (Safari, recent Chrome)', () => {
+  beforeEach(() => {
+    jest.replaceProperty(Platform, 'OS', 'web');
+    setNavigator('userAgent', MAC);
+  });
+
+  it('Instagram copies the link and opens Instagram: the Mac share sheet has no Instagram', async () => {
+    const share = jest.fn().mockResolvedValue(undefined);
+    setNavigator('share', share);
+    setNavigator('clipboard', { writeText: jest.fn().mockResolvedValue(undefined) });
+    const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+    await render(<ShareButton content={content} />);
+    await press('Instagram');
+    expect(share).not.toHaveBeenCalled();
+    expect(open).toHaveBeenCalledWith('https://www.instagram.com/direct/inbox/');
+    expect(await screen.findByText("Enllaç copiat: enganxa'l al missatge d'Instagram")).toBeTruthy();
+  });
+
+  it('Més opcions still opens the Mac share sheet', async () => {
+    const share = jest.fn().mockResolvedValue(undefined);
+    setNavigator('share', share);
+    await render(<ShareButton content={content} />);
+    await press('Més opcions');
+    expect(share).toHaveBeenCalledWith({ title: 'Pedraforca', text: content.text });
   });
 });

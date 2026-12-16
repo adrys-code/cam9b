@@ -6,6 +6,7 @@ import Svg, { Path } from 'react-native-svg';
 import { copyLink, openWhatsappShare, shareLink, type ShareContent } from '@/events/share';
 import { colors, fonts, radius, space, tracking } from '@/theme/tokens';
 import { InstagramGlyph } from '@/ui/InstagramLink';
+import { shareToInstagram } from '@/ui/instagramShare';
 import { MonoLabel } from '@/ui/MonoLabel';
 
 const COPIED_MS = 2500;
@@ -77,11 +78,20 @@ function IconButton({ label, text, icon, onPress, square }: { label: string; tex
 
 const canWebShare = () => typeof navigator !== 'undefined' && typeof navigator.share === 'function';
 
+/** A phone or tablet browser: its share sheet lists the installed apps, Instagram included. */
+function isPhoneBrowser(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  const ua = navigator.userAgent ?? '';
+  // iPadOS says "Macintosh": only its touch screen tells it apart from a Mac.
+  return /Android|iPhone|iPad|iPod|Mobile/i.test(ua) || (/Macintosh/.test(ua) && (navigator.maxTouchPoints ?? 0) > 1);
+}
+
 /**
  * Share a page: WhatsApp (the whole message, link included), Instagram and the system share sheet.
- * Instagram takes no text from outside: in the app and on a phone it is picked in the system sheet;
- * on a desktop browser the link is copied and Instagram's inbox opens. On a desktop browser the
- * last button copies the link.
+ * Instagram: the Android app opens Instagram Direct with the message; elsewhere Instagram takes no
+ * text from outside, so a phone (or the iOS app) opens the system sheet, where Instagram is, and a
+ * computer copies the link and opens Instagram (a Mac's share sheet has no Instagram). On a desktop
+ * browser without Web Share the last button copies the link.
  */
 export function ShareButton({ content, label }: Props) {
   const { t } = useTranslation();
@@ -110,9 +120,16 @@ export function ShareButton({ content, label }: Props) {
   };
 
   const onInstagram = async () => {
-    if (sheet) return openSheet();
-    if (await copyLink(content.url)) say(t('share.instagramCopied'));
+    if (Platform.OS !== 'web') {
+      if (!(await shareToInstagram(content.text))) openSheet();
+      return;
+    }
+    // A phone's share sheet first thing in the press: browsers only open it during the gesture.
+    if (isPhoneBrowser() && canWebShare()) return openSheet();
+    // Both start during the click: Safari blocks a new tab opened after an await.
+    const copying = copyLink(content.url);
     void Linking.openURL(INSTAGRAM_INBOX).catch(() => undefined);
+    if (await copying) say(t('share.instagramCopied'));
   };
 
   return (
