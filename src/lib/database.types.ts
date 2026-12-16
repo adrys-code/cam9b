@@ -669,7 +669,7 @@ isOneToOne: false
                            },
 "treasury_fee_income":
 { Args: Record<PropertyKey, never>; Returns: {
-              "amount_cents": number,"fee_year": number,"paid_on": string,"payments": number
+              "amount_cents": number | null,"avatar_path": string | null,"fee_year": number,"member_name": string,"paid_on": string,"user_id": string
             }[]
                            }
           }

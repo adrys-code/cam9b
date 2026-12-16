@@ -96,7 +96,11 @@ beforeEach(() => {
   jest.clearAllMocks();
   mockParams = {};
   (listMovements as jest.Mock).mockResolvedValue([old, ropes, roco]);
-  (listFeeIncome as jest.Mock).mockResolvedValue([{ date: '2026-01-20', feeYear: 2026, payments: 3, amountCents: 12000 }]);
+  (listFeeIncome as jest.Mock).mockResolvedValue([
+    { date: '2026-01-20', feeYear: 2026, amountCents: 4000, member: { id: 'u1', name: 'Adrian Rebollo', avatarPath: null } },
+    { date: '2026-01-20', feeYear: 2026, amountCents: 4000, member: { id: 'u2', name: 'Bet Soler', avatarPath: null } },
+    { date: '2026-01-20', feeYear: 2026, amountCents: 4000, member: { id: 'u3', name: 'Carla Puig', avatarPath: null } },
+  ]);
   (getTreasuryStart as jest.Mock).mockResolvedValue({ year: 2025, openingCents: 100000 });
   (addMovement as jest.Mock).mockResolvedValue(undefined);
   (updateMovement as jest.Mock).mockResolvedValue(undefined);
@@ -156,7 +160,7 @@ describe('summary', () => {
   });
 
   it('warns when a fee year has no amount yet', async () => {
-    (listFeeIncome as jest.Mock).mockResolvedValue([{ date: '2026-01-20', feeYear: 2026, payments: 3, amountCents: null }]);
+    (listFeeIncome as jest.Mock).mockResolvedValue([{ date: '2026-01-20', feeYear: 2026, amountCents: null, member: { id: 'u1', name: 'Adrian Rebollo', avatarPath: null } }]);
     await render(<TreasuryScreen />);
     expect(await screen.findByText(/La quota de 2026 encara no té import/)).toBeTruthy();
   });
@@ -167,12 +171,15 @@ describe('movements', () => {
     mockParams = { s: 'moviments' };
   });
 
-  it('lists the year\'s movements, fees as an automatic line that cannot be edited', async () => {
+  it('lists the year\'s movements; each fee is a line of its own with who paid and their photo, that cannot be edited', async () => {
     await render(<TreasuryScreen />);
     expect(await screen.findByText('Cordes')).toBeTruthy();
     expect(screen.getByText('Rocobloc')).toBeTruthy();
     expect(screen.queryByText('Farmaciola')).toBeNull();
-    expect(screen.getByText('Quotes de socis 2026 · 3 quotes')).toBeTruthy();
+    expect(screen.getByText('Quota soci 2026 · Adrian Rebollo')).toBeTruthy();
+    expect(screen.getByText('Quota soci 2026 · Bet Soler')).toBeTruthy();
+    expect(within(screen.getByTestId('entry-f:2026-01-20:2026:u1')).getByText('AR', { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.queryByText(/^Automàtic/)).toBeNull();
     expect(screen.getAllByRole('button', { name: /^Editar «/ })).toHaveLength(2);
     expect(screen.getAllByText('Últim canvi: Admin Prova, 20/06/2026')).toHaveLength(2);
   });

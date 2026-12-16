@@ -1089,10 +1089,8 @@
     "beforeStart": "La tresoreria comença el {{year}}.",
     "fees": {
       "concept": "Quotes de socis {{year}}",
-      "payments_one": "{{count}} quota",
-      "payments_other": "{{count}} quotes",
-      "auto": "Automàtic: surt de les quotes marcades com a pagades a Socis.",
-      "missingAmount": "La quota de {{years}} encara no té import: aquests pagaments compten com 0 € fins que el fixis a Socis."
+      "missingAmount": "La quota de {{years}} encara no té import: aquests pagaments compten com 0 € fins que el fixis a Quotes.",
+      "memberConcept": "Quota soci {{year}} · {{name}}"
     },
     "movements": {
       "title": "Moviments {{year}}",

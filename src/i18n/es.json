@@ -1089,10 +1089,8 @@
     "beforeStart": "La tesorería empieza en {{year}}.",
     "fees": {
       "concept": "Cuotas de socios {{year}}",
-      "payments_one": "{{count}} cuota",
-      "payments_other": "{{count}} cuotas",
-      "auto": "Automático: sale de las cuotas marcadas como pagadas en Socios.",
-      "missingAmount": "La cuota de {{years}} todavía no tiene importe: estos pagos cuentan como 0 € hasta que lo fijes en Socios."
+      "missingAmount": "La cuota de {{years}} todavía no tiene importe: estos pagos cuentan como 0 € hasta que lo fijes en Cuotas.",
+      "memberConcept": "Cuota socio {{year}} · {{name}}"
     },
     "movements": {
       "title": "Movimientos {{year}}",
