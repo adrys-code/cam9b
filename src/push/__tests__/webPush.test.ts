@@ -101,6 +101,20 @@ describe('enableWebPush', () => {
     expect(order).toEqual(['ready', 'subscribe']);
   });
 
+  it('gives up instead of loading forever when a step never finishes', async () => {
+    const { env, save } = browser({});
+    env.ready = () => new Promise(() => undefined);
+    expect(await enableWebPush(env, { stepTimeoutMs: 20 })).toBe('off');
+    expect(save).not.toHaveBeenCalled();
+  });
+
+  it('gives up when the permission prompt is never answered', async () => {
+    const { env, register } = browser({});
+    env.requestPermission = () => new Promise(() => undefined);
+    expect(await enableWebPush(env, { permissionTimeoutMs: 20 })).toBe('off');
+    expect(register).not.toHaveBeenCalled();
+  });
+
   it('stops when the person says no', async () => {
     const { env, register, save } = browser({ ask: 'denied' });
     expect(await enableWebPush(env)).toBe('denied');
