@@ -12,7 +12,7 @@ import { Notice } from '@/ui/Text';
 import { profileDefaults, ProfileFields } from './ProfileFields';
 import { profileSchema, type ProfileInput } from './schema';
 
-export function ProfileForm({ profile, onSaved }: { profile: Profile; onSaved: () => void }) {
+export function ProfileForm({ profile, onSaved, role }: { profile: Profile; onSaved: () => void; role?: string }) {
   const { t } = useTranslation();
   const [status, setStatus] = useState<'idle' | 'saved' | 'error'>('idle');
   const { control, handleSubmit, formState } = useForm<ProfileInput>({
@@ -41,7 +41,7 @@ export function ProfileForm({ profile, onSaved }: { profile: Profile; onSaved: (
 
   return (
     <View style={{ gap: 16 }}>
-      <ProfileFields control={control} />
+      <ProfileFields control={control} roleLabel={role ? t(`profile.roles.${role}`) : undefined} />
       {status === 'saved' ? <Notice tone="success">{t('common.saved')}</Notice> : null}
       {status === 'error' ? <Notice tone="error">{t('common.error')}</Notice> : null}
       <Button label={t('common.save')} onPress={() => onSubmit()} loading={formState.isSubmitting} />

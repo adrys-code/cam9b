@@ -118,7 +118,8 @@
       "enable": "Activa les notificacions",
       "denied": "Has bloquejat les notificacions d'aquest lloc. Pots tornar-les a permetre a la configuració del navegador.",
       "toggle": "Notificacions"
-    }
+    },
+    "role": "Rol"
   },
   "membership": {
     "title": "Fer-me soci",
@@ -136,10 +137,7 @@
     },
     "fees": {
       "title": "Quota {{year}}",
-      "titleAmount": "Quota {{year}} ({{amount}})",
-      "paid": "pagada",
       "paidOn": "pagada ({{date}})",
-      "pending": "pendent",
       "markPaid": "Marcar pagada",
       "unmark": "Desmarcar",
       "year": "Any",

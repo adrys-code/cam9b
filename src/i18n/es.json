@@ -118,7 +118,8 @@
       "enable": "Activa las notificaciones",
       "denied": "Has bloqueado las notificaciones de este sitio. Puedes volver a permitirlas en la configuración del navegador.",
       "toggle": "Notificaciones"
-    }
+    },
+    "role": "Rol"
   },
   "membership": {
     "title": "Hacerme socio",
@@ -136,10 +137,7 @@
     },
     "fees": {
       "title": "Cuota {{year}}",
-      "titleAmount": "Cuota {{year}} ({{amount}})",
-      "paid": "pagada",
       "paidOn": "pagada ({{date}})",
-      "pending": "pendiente",
       "markPaid": "Marcar pagada",
       "unmark": "Desmarcar",
       "year": "Año",
