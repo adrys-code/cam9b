@@ -300,7 +300,11 @@
       },
       "open": "Exporta",
       "close": "Tanca l'exportació",
-      "format": "Format"
+      "format": "Format",
+      "who": "Qui",
+      "and": "i",
+      "none": "Tria qui vols exportar.",
+      "group": "{{label}} ({{count}})"
     }
   },
   "public": {

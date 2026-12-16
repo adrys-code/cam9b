@@ -300,7 +300,11 @@
       },
       "open": "Exportar",
       "close": "Cerrar la exportación",
-      "format": "Formato"
+      "format": "Formato",
+      "who": "Quién",
+      "and": "y",
+      "none": "Elige a quién quieres exportar.",
+      "group": "{{label}} ({{count}})"
     }
   },
   "public": {

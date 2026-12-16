@@ -18,12 +18,16 @@ import { MonoLabel } from '@/ui/MonoLabel';
 import { Notice, Title } from '@/ui/Text';
 import { TextField } from '@/ui/TextField';
 import { Button } from '@/ui/Button';
+import { CheckChip } from '@/ui/CheckChip';
 import { SubTabs } from '@/ui/SubTabs';
 
 type RoleTab = 'users' | 'members' | 'admins';
 /** Who each tab lists: admins are socis too. */
 const ROLES_OF: Record<RoleTab, AppRole[]> = { users: ['user'], members: ['member', 'admin'], admins: ['admin'] };
 const TABS: RoleTab[] = ['users', 'members', 'admins'];
+/** The export's groups: one role each (unlike the tabs, Socis there means just the socis). */
+const EXPORT_ROLES: AppRole[] = ['user', 'member', 'admin'];
+const LIST_OF: Record<AppRole, RoleTab> = { user: 'users', member: 'members', admin: 'admins' };
 
 /**
  * /admin/members: every account in three tabs (Usuaris, Socis with the admins, Admins) and the
@@ -42,19 +46,31 @@ export default function MembersScreen() {
   const [importing, setImporting] = useState(false);
   const [exportError, setExportError] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
+  /** Who goes in the export (multi-choice): user, member, admin. Starts as the tab on screen. */
+  const [exportRoles, setExportRoles] = useState<AppRole[]>([]);
 
   const counts = Object.fromEntries(TABS.map((k) => [k, members?.filter((m) => ROLES_OF[k].includes(m.role)).length ?? 0])) as Record<RoleTab, number>;
   const needle = normalize(query.trim());
   const shown = members?.filter((m) => ROLES_OF[tab].includes(m.role) && (!needle || normalize(`${m.full_name ?? ''} ${m.email}`).includes(needle)));
-  /** The people listed right now (tab + search), with every field the export needs. */
-  const exportRows = async () => {
-    const ids = new Set((shown ?? []).map((m) => m.id));
-    return (await listMembersForExport()).filter((m) => ids.has(m.id));
+  /** Everyone with a ticked role, with every field the export needs (the search does not apply). */
+  const exportRows = async () => (await listMembersForExport()).filter((m) => exportRoles.includes(m.role));
+  const roleCount = (r: AppRole) => members?.filter((m) => m.role === r).length ?? 0;
+  /** "Socis", "Socis i admins", "Usuaris, socis i admins": the PDF's title and the file name. */
+  const listTitle = EXPORT_ROLES.filter((r) => exportRoles.includes(r))
+    .map((r, i) => {
+      const label = t(`admin.export.lists.${LIST_OF[r]}`);
+      return i === 0 ? label : label.toLowerCase();
+    })
+    .reduce((acc, label, i, all) => (i === 0 ? label : `${acc}${i === all.length - 1 ? ` ${t('admin.export.and')} ` : ', '}${label}`), '');
+  const toggleExport = () => {
+    if (!exporting) setExportRoles(ROLES_OF[tab]);
+    setExporting((v) => !v);
   };
-  const listTitle = t(`admin.export.lists.${tab}`);
+  const toggleRole = (r: AppRole) => setExportRoles((rs) => (rs.includes(r) ? rs.filter((x) => x !== r) : [...rs, r]));
 
   const exportCsv = async () => {
     setExportError(null);
+    if (!exportRoles.length) return;
     try {
       const csv = membersCsv(await exportRows(), i18n.language === 'es' ? 'es' : 'ca');
       await saveCsv(csv, exportFileName(listTitle, localToday(), 'csv'), Platform.OS);
@@ -65,6 +81,7 @@ export default function MembersScreen() {
 
   const exportPdf = async () => {
     setExportError(null);
+    if (!exportRoles.length) return;
     // Web: open the tab inside the click (popup blockers), fill it once the data is in.
     const tab = Platform.OS === 'web' ? window.open('', '_blank') : null;
     if (Platform.OS === 'web' && !tab) return setExportError('admin.export.blocked');
@@ -104,11 +121,25 @@ export default function MembersScreen() {
             label={t(exporting ? 'admin.export.close' : 'admin.export.open')}
             variant="outline"
             compact
-            onPress={() => setExporting((v) => !v)}
+            onPress={toggleExport}
           />
         </View>
         {exporting ? (
           <View style={styles.exportBox}>
+            <MonoLabel size={11} tone="muted">
+              {t('admin.export.who')}
+            </MonoLabel>
+            <View style={styles.row}>
+              {EXPORT_ROLES.map((r) => (
+                <CheckChip
+                  key={r}
+                  label={t('admin.export.group', { label: t(`admin.export.lists.${LIST_OF[r]}`), count: roleCount(r) })}
+                  checked={exportRoles.includes(r)}
+                  onPress={() => toggleRole(r)}
+                />
+              ))}
+            </View>
+            {exportRoles.length ? null : <Notice>{t('admin.export.none')}</Notice>}
             <MonoLabel size={11} tone="muted">
               {t('admin.export.format')}
             </MonoLabel>

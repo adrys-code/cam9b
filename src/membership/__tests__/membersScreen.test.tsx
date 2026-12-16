@@ -202,21 +202,62 @@ describe('Exporta (CSV / PDF)', () => {
     (shareReportPdf as jest.Mock).mockResolvedValue(undefined);
   });
 
-  it('exports exactly the people listed: the tab and the search', async () => {
+  const check = (name: RegExp) => screen.getByRole('checkbox', { name });
+
+  it('starts with the current tab ticked (Socis = socis and admins) and exports those roles, whatever the search', async () => {
     await render(<MembersScreen />);
     await screen.findByText('Anna Sòcia');
     await fireEvent.changeText(screen.getByLabelText('Cerca'), 'bernat');
     await fireEvent.press(screen.getByRole('button', { name: 'Exporta' }));
+    expect(check(/^Usuaris/).props.accessibilityState.checked).toBe(false);
+    expect(check(/^Socis/).props.accessibilityState.checked).toBe(true);
+    expect(check(/^Admins/).props.accessibilityState.checked).toBe(true);
     await fireEvent.press(screen.getByRole('button', { name: 'CSV (Excel)' }));
     await waitFor(() => expect(saveCsv).toHaveBeenCalled());
     const [csv, fileName] = (saveCsv as jest.Mock).mock.calls[0];
+    expect(csv).toContain('Anna Sòcia;anna@test.cat;soci');
     expect(csv).toContain('Bernat Soci;bernat@test.cat;soci');
-    expect(csv).not.toContain('Anna');
+    expect(csv).toContain('Ada Admin;ada@test.cat;admin');
     expect(csv).not.toContain('Uri');
-    expect(fileName).toMatch(/^cam-9b-socis-\d{4}-\d{2}-\d{2}\.csv$/);
+    expect(fileName).toMatch(/^cam-9b-socis-i-admins-\d{4}-\d{2}-\d{2}\.csv$/);
   });
 
-  it('exports the Usuaris tab on its own', async () => {
+  it('exports several groups at once (multi-choice)', async () => {
+    await render(<MembersScreen />);
+    await screen.findByText('Anna Sòcia');
+    await fireEvent.press(screen.getByRole('button', { name: 'Exporta' }));
+    await fireEvent.press(check(/^Usuaris/));
+    await fireEvent.press(check(/^Admins/));
+    await fireEvent.press(screen.getByRole('button', { name: 'CSV (Excel)' }));
+    await waitFor(() => expect(saveCsv).toHaveBeenCalled());
+    const [csv, fileName] = (saveCsv as jest.Mock).mock.calls[0];
+    expect(csv).toContain('Uri Usuari;uri@test.cat;usuari');
+    expect(csv).toContain('Anna Sòcia');
+    expect(csv).not.toContain('Ada Admin');
+    expect(fileName).toMatch(/^cam-9b-usuaris-i-socis-/);
+  });
+
+  it('shows how many each group has', async () => {
+    await render(<MembersScreen />);
+    await screen.findByText('Anna Sòcia');
+    await fireEvent.press(screen.getByRole('button', { name: 'Exporta' }));
+    expect(check(/^Usuaris \(1\)/)).toBeTruthy();
+    expect(check(/^Socis \(2\)/)).toBeTruthy();
+    expect(check(/^Admins \(1\)/)).toBeTruthy();
+  });
+
+  it('asks to tick someone before exporting', async () => {
+    await render(<MembersScreen />);
+    await screen.findByText('Anna Sòcia');
+    await fireEvent.press(screen.getByRole('button', { name: 'Exporta' }));
+    await fireEvent.press(check(/^Socis/));
+    await fireEvent.press(check(/^Admins/));
+    expect(screen.getByText('Tria qui vols exportar.')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'CSV (Excel)' }));
+    expect(saveCsv).not.toHaveBeenCalled();
+  });
+
+  it('exports the Usuaris tab on its own when you are on it', async () => {
     await render(<MembersScreen />);
     await screen.findByText('Anna Sòcia');
     await fireEvent.press(tab(/^Usuaris/));
@@ -235,7 +276,7 @@ describe('Exporta (CSV / PDF)', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'PDF' }));
     await waitFor(() => expect(shareReportPdf).toHaveBeenCalled());
     const [html, title, opts] = (shareReportPdf as jest.Mock).mock.calls[0];
-    expect(title).toBe('Socis');
+    expect(title).toBe('Socis i admins');
     expect(opts).toEqual(expect.objectContaining({ landscape: true }));
     expect(html).toContain('Anna Sòcia');
     expect(html).toContain('Ada Admin');
