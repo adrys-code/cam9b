@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import { Platform, Share, StyleSheet } from 'react-native';
 
 import SortidesScreen from '@/app/sortides/index';
@@ -180,12 +180,18 @@ describe('/sortides: the outings to come', () => {
     };
     // The page header is not "the ones we did" any more: each list has its own title.
     expect(screen.getAllByText('que hem fet')).toHaveLength(1);
+    // No "Properes sortides →" up top: the outings to come are right below.
+    expect(screen.queryByText('Properes sortides →')).toBeNull();
     expect(at('places-map')).toBeLessThan(at('que farem'));
     expect(at('que farem')).toBeLessThan(at('Gener 2099'));
     expect(at('Gener 2099')).toBeLessThan(at('que hem fet'));
     expect(at('que hem fet')).toBeLessThan(at('Des de'));
     expect(at('Des de')).toBeLessThan(at('Totes'));
     expect(at('Totes')).toBeLessThan(at('CAM Vallibierna'));
+    // A rule between paper sections, the map included (it sits right under the paper header).
+    for (const a of ['sortides/mapa', 'sortides/properes', 'sortides/fetes']) {
+      expect(within(screen.getByTestId(`section:${a}`)).queryByTestId('section-rule')).toBeTruthy();
+    }
   });
 
   it('says so when no outing is planned', async () => {

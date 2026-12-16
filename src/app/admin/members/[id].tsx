@@ -7,7 +7,7 @@ import { AdminTabs } from '@/admin/AdminTabs';
 import { MemberEditForm } from '@/admin/MemberEditForm';
 import { useAuth } from '@/auth/AuthProvider';
 import { useNowYear } from '@/events/useNowYear';
-import { getMember, setMemberAvatar, type AdminMember } from '@/membership/adminMember';
+import { getMember, setMemberAvatar, setRole, type AdminMember } from '@/membership/adminMember';
 import { MembershipError, removeMember, setAdmin } from '@/membership/api';
 import { FeeStatus } from '@/membership/FeeStatus';
 import { setFee } from '@/membership/fees';
@@ -120,6 +120,19 @@ export default function AdminMemberScreen() {
                 note={member.fee_note}
                 onMark={(v) => run(() => setFee(member.id, year, true, v))}
                 onUnmark={() => run(() => setFee(member.id, year, false))}
+              />
+            </View>
+          ) : null}
+          {member.role === 'user' ? (
+            <View style={styles.actions}>
+              <Button
+                label={t('admin.people.makeMember')}
+                variant="outline"
+                onPress={async () => {
+                  if (await confirm(t('admin.people.confirm.member', { name: member.full_name || member.email }))) {
+                    await run(() => setRole(member.id, 'member'));
+                  }
+                }}
               />
             </View>
           ) : null}

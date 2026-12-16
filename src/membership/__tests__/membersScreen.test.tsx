@@ -3,7 +3,6 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react-nativ
 import MembersScreen from '@/app/admin/members';
 import { useAuth } from '@/auth/AuthProvider';
 import { initI18n } from '@/i18n';
-import { MemberCard } from '@/membership/MemberCard';
 import { listMembersWithFees, type MemberWithFee } from '@/membership/fees';
 import { setRole } from '@/membership/adminMember';
 import { previewImport, runImport } from '@/membership/importUsers';
@@ -70,16 +69,16 @@ beforeEach(() => {
   (confirm as jest.Mock).mockResolvedValue(true);
 });
 
-it('splits the accounts in Usuaris, Socis and Admins, with counts; Socis first', async () => {
+it('splits the accounts in Usuaris, Socis (admins are socis too) and Admins, with counts; Socis first', async () => {
   await render(<MembersScreen />);
   expect(await screen.findByText('Anna Sòcia')).toBeTruthy();
   expect(tab(/^Usuaris/).props.accessibilityLabel ?? '').toBeDefined();
   expect(screen.getByText('Usuaris (1)')).toBeTruthy();
-  expect(screen.getByText('Socis (2)')).toBeTruthy();
+  expect(screen.getByText('Socis (3)')).toBeTruthy();
   expect(screen.getByText('Admins (1)')).toBeTruthy();
   expect(screen.getByText('Bernat Soci')).toBeTruthy();
+  expect(screen.getByText('Ada Admin')).toBeTruthy();
   expect(screen.queryByText('Uri Usuari')).toBeNull();
-  expect(screen.queryByText('Ada Admin')).toBeNull();
   await fireEvent.press(tab(/^Usuaris/));
   expect(screen.getByText('Uri Usuari')).toBeTruthy();
   expect(screen.queryByText('Anna Sòcia')).toBeNull();
@@ -90,42 +89,23 @@ it('splits the accounts in Usuaris, Socis and Admins, with counts; Socis first',
   expect(mockedList).toHaveBeenCalledWith(2026);
 });
 
-it('shows each member as a small profile card with role, licence and the fee of the current year', async () => {
+it('shows each member as a small profile card with role and licence, and nothing about fees (that is Tresoreria)', async () => {
   await render(<MembersScreen />);
   expect(await screen.findByText('Anna Sòcia')).toBeTruthy();
   expect(screen.getByTestId('member-subtitle-u1').props.children).toBe('Soci · Federat/da');
   expect(screen.getByTestId('member-subtitle-u2').props.children).toBe('Soci');
-  expect(screen.getByTestId('fee-chip-u1').props.children).toBe('2026 ✓ pagada');
-  expect(screen.getByTestId('fee-chip-u2').props.children).toBe('2026 · pendent');
+  expect(screen.queryByTestId('fee-chip-u1')).toBeNull();
+  expect(screen.queryByTestId('fee-chip-u2')).toBeNull();
+  expect(screen.queryByText(/pagada|pendent|Quota|Quotes/)).toBeNull();
   expect(screen.queryByText('anna@test.cat')).toBeNull();
-  // The fees are managed in Tresoreria → Quotes now.
-  expect(screen.queryByText(/^Quota 2026/)).toBeNull();
 });
 
-it('changes roles from the list: Fes soci, Fes admin, Treu de soci, Treu admin (never yourself)', async () => {
+it('changes no role from the list: that is done on each person\'s page', async () => {
   await render(<MembersScreen />);
   await screen.findByText('Anna Sòcia');
-  await fireEvent.press(screen.getByRole('button', { name: 'Fes admin: Anna Sòcia' }));
-  await waitFor(() => expect(setRole).toHaveBeenCalledWith('u1', 'admin'));
-  await fireEvent.press(screen.getByRole('button', { name: 'Treu de soci: Bernat Soci' }));
-  await waitFor(() => expect(setRole).toHaveBeenCalledWith('u2', 'user'));
-  expect(confirm).toHaveBeenCalledTimes(2);
+  expect(screen.queryByRole('button', { name: /^(Fes admin|Treu de soci|Fes soci|Treu admin)/ })).toBeNull();
   await fireEvent.press(tab(/^Usuaris/));
-  await fireEvent.press(screen.getByRole('button', { name: 'Fes soci: Uri Usuari' }));
-  await waitFor(() => expect(setRole).toHaveBeenCalledWith('u3', 'member'));
-  await fireEvent.press(tab(/^Admins/));
-  // Ada is the signed-in admin: no button to demote herself.
-  expect(screen.queryByRole('button', { name: 'Treu admin: Ada Admin' })).toBeNull();
-  expect(mockedList.mock.calls.length).toBeGreaterThan(1);
-});
-
-it('does nothing when the change is not confirmed', async () => {
-  (confirm as jest.Mock).mockResolvedValue(false);
-  await render(<MembersScreen />);
-  await screen.findByText('Anna Sòcia');
-  await fireEvent.press(screen.getByRole('button', { name: 'Treu de soci: Bernat Soci' }));
-  await waitFor(() => expect(confirm).toHaveBeenCalled());
-  expect(setRole).not.toHaveBeenCalled();
+  expect(screen.queryByRole('button', { name: /^Fes soci/ })).toBeNull();
 });
 
 it('links each card to the member page', async () => {
@@ -154,13 +134,6 @@ it("shows each member's profile photo, or their initials without one", async () 
   const photo = screen.getByTestId('member-avatar-photo-u1', { includeHiddenElements: true });
   expect(photo.props.source).toEqual({ uri: expect.stringMatching(/\/storage\/v1\/object\/public\/avatars\/u1\/avatar\.jpg$/) });
   expect(screen.getByText('BS', { includeHiddenElements: true })).toBeTruthy();
-});
-
-it('shows the full fee chip on wider cards and the short one on narrow cards', async () => {
-  await render(<MemberCard member={bernat} year={2026} />);
-  expect(screen.getByTestId('fee-chip-u2').props.children).toBe('Quota 2026 · pendent');
-  await render(<MemberCard member={anna} year={2026} narrow />);
-  expect(screen.getByTestId('fee-chip-u1').props.children).toBe('2026 ✓ pagada');
 });
 
 describe('Alta en bloc (CSV)', () => {

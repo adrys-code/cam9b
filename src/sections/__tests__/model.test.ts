@@ -5,6 +5,7 @@ import {
   footerGap,
   LIMITS,
   MAX_PHOTOS,
+  maxPhotosOf,
   paragraphsOf,
   parseSectionRow,
   resolveSection,
@@ -198,8 +199,13 @@ describe('parseSectionRow', () => {
 });
 
 describe('limits', () => {
-  it('allows at most three photos and has a limit for every field', () => {
+  it('allows at most three photos (six on the social-media grid) and has a limit for every field', () => {
     expect(MAX_PHOTOS).toBe(3);
+    expect(maxPhotosOf('portada/vine')).toBe(3);
+    expect(maxPhotosOf('portada/xarxes')).toBe(6);
+    const six = Array.from({ length: 7 }, (_, i) => ({ path: `p${i}.jpg`, x: 50, y: 50 }));
+    expect(parseSectionRow({ address: 'portada/xarxes', texts: {}, photos: six })?.photos).toHaveLength(6);
+    expect(parseSectionRow({ address: 'portada/vine', texts: {}, photos: six })?.photos).toHaveLength(3);
     expect(Object.keys(LIMITS).sort()).toEqual(['accent', 'label', 'text', 'title']);
   });
 });

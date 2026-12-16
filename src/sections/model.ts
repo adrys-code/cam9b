@@ -21,6 +21,10 @@ export const BACKGROUNDS = ['paper', 'ink', 'mustard', 'photo'] as const;
 export type Background = (typeof BACKGROUNDS)[number];
 export type Cols = 1 | 2;
 export const MAX_PHOTOS = 3;
+/** Sections that hold more photos than MAX_PHOTOS (the database checks the same numbers). */
+const PHOTO_LIMITS: Record<string, number> = { 'portada/xarxes': 6 };
+/** How many photos a section takes: the home's social-media grid has six tiles. */
+export const maxPhotosOf = (address: string): number => PHOTO_LIMITS[address] ?? MAX_PHOTOS;
 
 /** A section photo: storage path in `section-photos` (or a site path like /seed/…) and its focal point in %. */
 export type SectionPhoto = { path: string; x: number; y: number };
@@ -184,7 +188,7 @@ export function parseSectionRow(raw: unknown): SectionRow | null {
   const photos = Array.isArray(r.photos)
     ? r.photos
         .filter((p): p is SectionPhoto => !!p && typeof p === 'object' && typeof p.path === 'string' && !!p.path && isPct(p.x) && isPct(p.y))
-        .slice(0, MAX_PHOTOS)
+        .slice(0, maxPhotosOf(r.address))
         .map(({ path, x, y }) => ({ path, x, y }))
     : null;
   return {

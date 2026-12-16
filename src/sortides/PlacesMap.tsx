@@ -9,6 +9,7 @@ import { useLoader } from '@/lib/useLoader';
 import { useNow } from '@/lib/useNow';
 import { useHydrated, useViewportWidth } from '@/public/useWide';
 import { EditableSection } from '@/sections/EditableSection';
+import type { Background } from '@/sections/model';
 import { DataPanel, SectionBand, SectionIntro, SectionPhotos } from '@/sections/parts';
 import { clamp, colors, fonts, radius, space } from '@/theme/tokens';
 import { MapView, MAP_SUPPORTED } from '@/ui/map/MapView';
@@ -26,7 +27,7 @@ const noPlaces = () => Promise.resolve([]);
  * (web after hydration, native map in the app); hidden where maps are not supported (Android build
  * without a key), while loading, and when no outing has a pin.
  */
-export function PlacesMap({ reportIds }: { reportIds?: readonly string[] }) {
+export function PlacesMap({ reportIds, above }: { reportIds?: readonly string[]; /** Background of the section above, for the rule between paper sections. */ above?: Background }) {
   const { t, i18n } = useTranslation();
   const width = useViewportWidth();
   const hydrated = useHydrated();
@@ -54,7 +55,7 @@ export function PlacesMap({ reportIds }: { reportIds?: readonly string[] }) {
   return (
     <EditableSection address="sortides/mapa">
       {(c) => (
-        <SectionBand c={c} testID="places-map" innerStyle={{ paddingVertical: clamp(56, 7, 104, width), gap: space.lg }}>
+        <SectionBand c={c} testID="places-map" rule above={above} innerStyle={{ paddingVertical: clamp(56, 7, 104, width), gap: space.lg }}>
           <View style={styles.head}>
             <SectionIntro c={c} />
             <SectionPhotos c={c} style={{ maxWidth: 420 }} />

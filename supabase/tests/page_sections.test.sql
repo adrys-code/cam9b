@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(16);
+select plan(18);
 
 -- Fixtures: admin A, member B.
 insert into auth.users (id, email, raw_user_meta_data, email_confirmed_at) values
@@ -23,6 +23,14 @@ select throws_ok($$insert into public.page_sections (address, texts) values ('po
 select throws_ok($$insert into public.page_sections (address, photos) values ('portada/vine',
     '[{"path":"a","x":1,"y":1},{"path":"b","x":1,"y":1},{"path":"c","x":1,"y":1},{"path":"d","x":1,"y":1}]')$$,
   '23514', null, 'at most three photos');
+-- The home's social-media grid holds six tiles: up to six photos there, never seven.
+select lives_ok($$insert into public.page_sections (address, photos) values ('portada/xarxes',
+    '[{"path":"a","x":1,"y":1},{"path":"b","x":1,"y":1},{"path":"c","x":1,"y":1},{"path":"d","x":1,"y":1},{"path":"e","x":1,"y":1},{"path":"f","x":1,"y":1}]')$$,
+  'the social-media grid takes six photos');
+select throws_ok($$update public.page_sections set photos =
+    '[{"path":"a","x":1,"y":1},{"path":"b","x":1,"y":1},{"path":"c","x":1,"y":1},{"path":"d","x":1,"y":1},{"path":"e","x":1,"y":1},{"path":"f","x":1,"y":1},{"path":"g","x":1,"y":1}]'
+    where address = 'portada/xarxes'$$,
+  '23514', null, 'but not seven');
 select throws_ok($$insert into public.page_sections (address, photos) values ('portada/vine', '[{"path":"a","x":101,"y":1}]')$$,
   '23514', null, 'a focal point lies within the photo');
 
