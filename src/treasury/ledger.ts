@@ -32,8 +32,13 @@ export type Movement = {
   updatedBy: string | null;
 };
 
-/** Fee payments recorded on one day for one fee year. `amountCents` = payments × that year's fee. */
-export type FeePayments = { date: string; feeYear: number; payments: number; amountCents: number | null };
+/** One member's fee payment: that year's fee (null while the year has no amount), on the day it was paid. */
+export type FeePayment = {
+  date: string;
+  feeYear: number;
+  amountCents: number | null;
+  member: { id: string; name: string; avatarPath: string | null };
+};
 
 /** Where the treasury starts: its first year and the cash on hand at 1 January of that year. */
 export type TreasuryStart = { year: number; openingCents: number };
@@ -41,7 +46,7 @@ export type TreasuryStart = { year: number; openingCents: number };
 type EntryBase = { key: string; date: string; kind: MovementKind; amountCents: number; category: Category };
 export type Entry =
   | (EntryBase & { source: 'manual'; movement: Movement })
-  | (EntryBase & { source: 'fees'; fee: FeePayments & { missingAmount: boolean } });
+  | (EntryBase & { source: 'fees'; fee: FeePayment & { missingAmount: boolean } });
 
 export type CategoryTotal = { category: Category; incomeCents: number; expenseCents: number };
 export type MonthFlow = { month: number; incomeCents: number; expenseCents: number; balanceCents: number };
@@ -63,7 +68,7 @@ export type YearSummary = {
 const yearOf = (date: string) => Number(date.slice(0, 4));
 
 /** Every movement and fee payment as one list, oldest first. */
-export function buildEntries(movements: Movement[], fees: FeePayments[]): Entry[] {
+export function buildEntries(movements: Movement[], fees: FeePayment[]): Entry[] {
   const entries: Entry[] = [];
   for (const m of movements) {
     if ((m.category as Category) === 'fees') throw new Error('member fees come from the fee records, not from movements');
@@ -71,7 +76,7 @@ export function buildEntries(movements: Movement[], fees: FeePayments[]): Entry[
   }
   for (const f of fees) {
     entries.push({
-      key: `f:${f.date}:${f.feeYear}`,
+      key: `f:${f.date}:${f.feeYear}:${f.member.id}`,
       date: f.date,
       kind: 'income',
       amountCents: f.amountCents ?? 0,

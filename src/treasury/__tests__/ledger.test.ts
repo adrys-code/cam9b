@@ -5,7 +5,7 @@ import {
   treasuryStartYear,
   treasuryYears,
   yearSummary,
-  type FeePayments,
+  type FeePayment,
   type Movement,
 } from '../ledger';
 
@@ -28,11 +28,13 @@ function mv(date: string, kind: Movement['kind'], amountCents: number, category:
   };
 }
 
-const fee = (date: string, feeYear: number, payments: number, amountCents: number | null): FeePayments => ({
+let paid = 0;
+/** A fee income line (the amount already summed; `_payments` only documents how it was built). */
+const fee = (date: string, feeYear: number, _payments: number, amountCents: number | null): FeePayment => ({
   date,
   feeYear,
-  payments,
   amountCents,
+  member: { id: `u${++paid}`, name: `Soci ${paid}`, avatarPath: null },
 });
 
 describe('categories', () => {
