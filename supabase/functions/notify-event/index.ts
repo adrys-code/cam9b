@@ -1,5 +1,7 @@
-// Sends event participation emails. Invoked by the app after a sign-up, a decision or a leave.
-// Callers are verified: signup/left must come from the participant, decisions from the organizer or an admin.
+// Sends event participation emails and pushes. Invoked by the app after a sign-up, a decision, a leave
+// or an answer to a meeting/club event (going / not_going).
+// Callers are verified: signup/left/going/not_going must come from the participant, decisions from the
+// organizer or an admin.
 // event_notices limits each (event, person, kind) email, and "left" needs a leave recorded by leave_event.
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 
@@ -10,7 +12,9 @@ import { ADMIN_RECIPIENT_COLUMNS, adminChannels } from '../_shared/adminNotices.
 import { pushToUser } from '../_shared/pushSender.ts';
 
 const SITE_URL = (Deno.env.get('SITE_URL') ?? 'http://localhost:8081').replace(/\/$/, '');
-const KINDS: EventEmailKind[] = ['signup', 'accepted', 'rejected', 'left'];
+const KINDS: EventEmailKind[] = ['signup', 'accepted', 'rejected', 'left', 'going', 'not_going'];
+/** Told to the organizer (or the admins), sent by the participant themself. */
+const TO_ORGANIZER: EventEmailKind[] = ['signup', 'left', 'going', 'not_going'];
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -66,10 +70,12 @@ Deno.serve(async (req) => {
     const { data: person } = await admin.from('profiles').select('full_name, language').eq('id', userId).single();
     const personName = person?.full_name || (userId === caller.user.id ? (caller.user.email ?? '') : '');
 
-    if (kind === 'signup' || kind === 'left') {
+    if (TO_ORGANIZER.includes(kind)) {
       if (userId !== caller.user.id) return json({ error: 'forbidden' }, 403);
       if (kind === 'signup' && row?.status !== 'pending') return json({ error: 'forbidden' }, 403);
       if (kind === 'left' && row) return json({ error: 'forbidden' }, 403);
+      // The answer must still be the one notified (the pending notice proves it changed).
+      if ((kind === 'going' || kind === 'not_going') && row?.status !== kind) return json({ error: 'forbidden' }, 403);
       const stop = await claim();
       if (stop) return stop;
 
@@ -78,6 +84,8 @@ Deno.serve(async (req) => {
         ? await admin.from('profiles').select('id, language').eq('id', event.created_by)
         : await admin.from('profiles').select(ADMIN_RECIPIENT_COLUMNS).eq('role', 'admin');
       for (const r of recipients ?? []) {
+        // Nobody is told about their own answer (an organizer answering their own meeting).
+        if (r.id === userId) continue;
         const to = event.created_by ? { push: true, email: true } : adminChannels(r);
         const { data: u } = await admin.auth.admin.getUserById(r.id);
         const m = buildEventEmail(kind, lang(r.language), { eventTitle: event.title, eventUrl, personName });

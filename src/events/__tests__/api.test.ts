@@ -1,4 +1,4 @@
-import { createEvent, decideParticipant, EventError, getCounts, getEvent, joinOuting, leaveEvent, listPast, listUpcoming, updateEvent } from '../api';
+import { createEvent, decideParticipant, EventError, getCounts, getEvent, joinOuting, leaveEvent, listPast, listUpcoming, rsvp, updateEvent } from '../api';
 import { supabase } from '@/lib/supabase';
 
 jest.mock('@/lib/supabase', () => ({
@@ -105,6 +105,23 @@ describe('leaveEvent', () => {
   it('does not notify when a pending participant leaves', async () => {
     rpc.mockResolvedValue({ data: 'pending', error: null });
     await leaveEvent('e1');
+    expect(supabase.functions.invoke).not.toHaveBeenCalled();
+  });
+});
+
+describe('rsvp', () => {
+  it.each(['going', 'not_going'] as const)('answers through the database and asks to notify the organizer (%s)', async (status) => {
+    rpc.mockResolvedValue({ data: status, error: null });
+    await expect(rsvp('e1', status === 'going')).resolves.toBe(status);
+    expect(rpc).toHaveBeenCalledWith('rsvp', { p_event: 'e1', p_going: status === 'going' });
+    // The server sends it only when rsvp recorded a real change of answer.
+    expect(supabase.functions.invoke).toHaveBeenCalledWith('notify-event', {
+      body: { eventId: 'e1', userId: 'u1', kind: status },
+    });
+  });
+  it('does not notify when the answer is not allowed', async () => {
+    rpc.mockResolvedValue({ data: null, error: { message: 'not allowed' } });
+    await expect(rsvp('e1', true)).rejects.toEqual(new EventError('events.errors.notAllowed'));
     expect(supabase.functions.invoke).not.toHaveBeenCalled();
   });
 });
