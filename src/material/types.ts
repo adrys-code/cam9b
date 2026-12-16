@@ -19,6 +19,8 @@ export type GearReservation = Omit<ReservationRow, 'notified_reserved_at' | 'not
   item_name: string;
   member_name: string | null;
   member_avatar_path: string | null;
+  /** The reserved item's photo (`gear_items.photo_path`), for the admin lists. */
+  item_photo_path: string | null;
 };
 
 /** The club's categories, in display order: the only ones offered in the item form and the filter pills. */

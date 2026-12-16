@@ -15,13 +15,15 @@ type Props = {
   avatarTestID: string;
   /** The text that names the member (a `Body`); wraps beside the avatar. */
   children: ReactNode;
+  /** Avatar size; the inline size by default. */
+  size?: number;
 };
 
 /** A member's photo (or initials) vertically centred beside the text that names them. */
-export function MemberLine({ name, avatarPath, avatarTestID, children }: Props) {
+export function MemberLine({ name, avatarPath, avatarTestID, children, size = MEMBER_AVATAR }: Props) {
   return (
     <View style={styles.row}>
-      <Avatar path={avatarPath} name={name} size={MEMBER_AVATAR} testID={avatarTestID} />
+      <Avatar path={avatarPath} name={name} size={size} testID={avatarTestID} />
       <View style={styles.text}>{children}</View>
     </View>
   );

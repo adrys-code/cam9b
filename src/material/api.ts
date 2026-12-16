@@ -146,12 +146,12 @@ export async function reserveGear(itemId: string, qty: number, from: string, to:
 
 // Readable columns only: the notified_* / last_reminded_at bookkeeping is not granted to clients.
 // prettier-ignore
-const MY_RESERVATION_COLUMNS = 'id, item_id, user_id, qty, pickup_date, return_date, status, incident, picked_up_at, returned_at, created_at, gear_items(name)';
+const MY_RESERVATION_COLUMNS = 'id, item_id, user_id, qty, pickup_date, return_date, status, incident, picked_up_at, returned_at, created_at, gear_items(name, photo_path)';
 // prettier-ignore
-const OPEN_RESERVATION_COLUMNS = 'id, item_id, user_id, qty, pickup_date, return_date, status, incident, picked_up_at, returned_at, created_at, gear_items(name), profiles(full_name, avatar_path)';
+const OPEN_RESERVATION_COLUMNS = 'id, item_id, user_id, qty, pickup_date, return_date, status, incident, picked_up_at, returned_at, created_at, gear_items(name, photo_path), profiles(full_name, avatar_path)';
 
 type Embedded = {
-  gear_items: { name: string } | null;
+  gear_items: { name: string; photo_path?: string | null } | null;
   profiles?: { full_name: string; avatar_path: string | null } | null;
 };
 
@@ -159,12 +159,14 @@ function flatten<T extends Embedded>({ gear_items, profiles, ...r }: T): Omit<T,
   item_name: string;
   member_name: string | null;
   member_avatar_path: string | null;
+  item_photo_path: string | null;
 } {
   return {
     ...r,
     item_name: gear_items?.name ?? '',
     member_name: profiles?.full_name ?? null,
     member_avatar_path: profiles?.avatar_path ?? null,
+    item_photo_path: gear_items?.photo_path ?? null,
   };
 }
 
@@ -195,7 +197,7 @@ export async function listOpenReservations(): Promise<GearReservation[]> {
 }
 
 // prettier-ignore
-const HISTORY_COLUMNS = 'id, item_id, user_id, qty, pickup_date, return_date, status, incident, picked_up_at, returned_at, created_at, gear_items(name)';
+const HISTORY_COLUMNS = 'id, item_id, user_id, qty, pickup_date, return_date, status, incident, picked_up_at, returned_at, created_at, gear_items(name, photo_path)';
 
 export type HistoryQuery = {
   offset: number;

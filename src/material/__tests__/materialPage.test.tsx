@@ -81,6 +81,7 @@ function reservation(over: Partial<GearReservation>): GearReservation {
     item_name: 'Corda 60 m',
     member_name: null,
     member_avatar_path: null,
+    item_photo_path: null,
     ...over,
   };
 }
