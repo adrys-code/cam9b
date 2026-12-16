@@ -17,6 +17,7 @@ function res(over: Partial<GearReservation>): GearReservation {
     item_name: 'Corda',
     member_name: 'Bernat',
     member_avatar_path: null,
+    item_photo_path: null,
     ...over,
   };
 }

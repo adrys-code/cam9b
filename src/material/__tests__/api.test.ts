@@ -228,7 +228,7 @@ describe('reservations', () => {
       error: null,
     });
     await expect(listMyReservations()).resolves.toEqual([
-      { id: 'r1', status: 'reserved', item_name: 'Corda', member_name: null, member_avatar_path: null },
+      { id: 'r1', status: 'reserved', item_name: 'Corda', member_name: null, member_avatar_path: null, item_photo_path: null },
     ]);
     expect(from).toHaveBeenCalledWith('gear_reservations');
     expect(calls).toContainEqual(['eq', ['user_id', 'u1']]);
@@ -237,22 +237,23 @@ describe('reservations', () => {
     expect(columns).not.toMatch(/\*|notified|last_reminded/);
   });
 
-  it('lists open reservations for the admin with item and member (name and photo), by return date', async () => {
+  it('lists open reservations for the admin with item and member (name and photo of each), by return date', async () => {
     const calls = query({
       data: [
-        { id: 'r2', gear_items: { name: 'Casc' }, profiles: { full_name: 'Bernat', avatar_path: 'u2/avatar.jpg' } },
+        { id: 'r2', gear_items: { name: 'Casc', photo_path: 'a1/casc.jpg' }, profiles: { full_name: 'Bernat', avatar_path: 'u2/avatar.jpg' } },
         { id: 'r3', gear_items: { name: 'Corda' }, profiles: { full_name: 'Carla', avatar_path: null } },
       ],
       error: null,
     });
     await expect(listOpenReservations()).resolves.toEqual([
-      { id: 'r2', item_name: 'Casc', member_name: 'Bernat', member_avatar_path: 'u2/avatar.jpg' },
-      { id: 'r3', item_name: 'Corda', member_name: 'Carla', member_avatar_path: null },
+      { id: 'r2', item_name: 'Casc', member_name: 'Bernat', member_avatar_path: 'u2/avatar.jpg', item_photo_path: 'a1/casc.jpg' },
+      { id: 'r3', item_name: 'Corda', member_name: 'Carla', member_avatar_path: null, item_photo_path: null },
     ]);
     expect(calls).toContainEqual(['in', ['status', ['reserved', 'picked_up']]]);
     expect(calls).toContainEqual(['order', ['return_date', { ascending: true }]]);
     const columns = calls.find(([m]) => m === 'select')?.[1][0] as string;
     expect(columns).toContain('profiles(full_name, avatar_path)');
+    expect(columns).toContain('gear_items(name, photo_path)');
     expect(columns).not.toMatch(/\*|notified|last_reminded/);
   });
 });
@@ -264,8 +265,8 @@ describe('listReservationHistory', () => {
     const calls = query({ data: [row('a'), row('b'), row('c')], error: null });
     await expect(listReservationHistory({ offset: 0, limit: 2 })).resolves.toEqual({
       rows: [
-        { id: 'a', item_name: 'Corda', member_name: 'Anna', member_avatar_path: null },
-        { id: 'b', item_name: 'Corda', member_name: 'Anna', member_avatar_path: null },
+        { id: 'a', item_name: 'Corda', member_name: 'Anna', member_avatar_path: null, item_photo_path: null },
+        { id: 'b', item_name: 'Corda', member_name: 'Anna', member_avatar_path: null, item_photo_path: null },
       ],
       hasMore: true,
     });
@@ -340,7 +341,7 @@ describe('listItemReservations', () => {
     const row = (id: string) => ({ id, gear_items: { name: 'Casc' }, profiles: { full_name: 'Anna', avatar_path: 'u/a.jpg' } });
     const calls = query({ data: [row('a'), row('b')], error: null });
     await expect(listItemReservations({ itemId: 'i1', offset: 20, limit: 1 })).resolves.toEqual({
-      rows: [{ id: 'a', item_name: 'Casc', member_name: 'Anna', member_avatar_path: 'u/a.jpg' }],
+      rows: [{ id: 'a', item_name: 'Casc', member_name: 'Anna', member_avatar_path: 'u/a.jpg', item_photo_path: null }],
       hasMore: true,
     });
     expect(calls).toContainEqual(['eq', ['item_id', 'i1']]);
@@ -358,7 +359,7 @@ describe('listReturnedBetween', () => {
   it('fetches the returned reservations that may touch the range', async () => {
     const calls = query({ data: [{ id: 'a', gear_items: { name: 'Casc' }, profiles: null }], error: null });
     await expect(listReturnedBetween('2026-12-01', '2026-12-31')).resolves.toEqual([
-      { id: 'a', item_name: 'Casc', member_name: null, member_avatar_path: null },
+      { id: 'a', item_name: 'Casc', member_name: null, member_avatar_path: null, item_photo_path: null },
     ]);
     expect(calls).toContainEqual(['eq', ['status', 'returned']]);
     expect(calls).toContainEqual(['lte', ['pickup_date', '2026-12-31']]);

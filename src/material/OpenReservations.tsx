@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, View } from 'react-native';
+import { Image, StyleSheet, Text, View } from 'react-native';
 
-import { colors, radius, space } from '@/theme/tokens';
+import { colors, fonts, radius, space } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
 import { Body, Notice } from '@/ui/Text';
 import { TextField } from '@/ui/TextField';
-import { cancelReservation, GearError, isOverdue, pickUp, returnGear } from './api';
+import { cancelReservation, GearError, gearPhotoUrl, isOverdue, pickUp, returnGear } from './api';
 import { MemberLine } from './MemberLine';
 import type { GearReservation } from './types';
 
@@ -65,6 +65,9 @@ export function OpenReservations({ reservations, today, onChanged }: Props) {
         const busy = busyId === r.id;
         return (
           <View key={r.id} testID="open-reservation" style={overdue ? styles.overdueCard : styles.card}>
+            <View style={styles.top}>
+            <ItemThumb id={r.id} name={r.item_name} path={r.item_photo_path} />
+            <View style={styles.details}>
             <View style={styles.header}>
               <Body style={styles.name}>
                 {r.item_name} · {t('material.admin.units', { count: r.qty })}
@@ -75,13 +78,15 @@ export function OpenReservations({ reservations, today, onChanged }: Props) {
                 </Notice>
               ) : null}
             </View>
-            <MemberLine name={r.member_name} avatarPath={r.member_avatar_path} avatarTestID={`avatar-open-${r.id}`}>
+            <MemberLine name={r.member_name} avatarPath={r.member_avatar_path} avatarTestID={`avatar-open-${r.id}`} size={40}>
               <Body>{r.member_name ?? '—'}</Body>
             </MemberLine>
             <Body style={styles.sub}>
               {t('material.admin.open.dates', { from: formatDay(r.pickup_date, lang), to: formatDay(r.return_date, lang) })}
             </Body>
             <Body style={styles.sub}>{t(`material.admin.status.${r.status}`)}</Body>
+            </View>
+            </View>
             {returningId === r.id ? (
               <View style={styles.returnBox}>
                 <TextField label={t('material.admin.open.incident')} value={incident} onChangeText={setIncident} multiline />
@@ -125,6 +130,21 @@ export function OpenReservations({ reservations, today, onChanged }: Props) {
   );
 }
 
+const THUMB = 72;
+
+/** The reserved item's photo, or its initial on a placeholder (decorative: the name is beside it). */
+function ItemThumb({ id, name, path }: { id: string; name: string; path: string | null }) {
+  const { t } = useTranslation();
+  const uri = gearPhotoUrl(path);
+  return uri ? (
+    <Image source={{ uri }} style={styles.thumb} resizeMode="cover" testID={`item-photo-open-${id}`} accessibilityLabel={t('material.photo', { name })} />
+  ) : (
+    <View style={[styles.thumb, styles.thumbEmpty]} testID={`item-photo-open-${id}-none`} aria-hidden>
+      <Text style={styles.thumbInitial}>{name.trim().charAt(0).toUpperCase()}</Text>
+    </View>
+  );
+}
+
 const card = {
   backgroundColor: colors.surface,
   borderColor: colors.border,
@@ -136,6 +156,11 @@ const card = {
 
 const styles = StyleSheet.create({
   list: { gap: space.md },
+  top: { flexDirection: 'row', gap: space.md, alignItems: 'flex-start' },
+  details: { flex: 1, minWidth: 0, gap: space.xs },
+  thumb: { width: THUMB, height: THUMB, borderRadius: radius.panel, backgroundColor: colors.placeholder },
+  thumbEmpty: { alignItems: 'center', justifyContent: 'center' },
+  thumbInitial: { fontFamily: fonts.display, fontSize: 32, color: colors.sub },
   card,
   overdueCard: { ...card, borderColor: colors.danger, borderWidth: 2 },
   header: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: space.sm },

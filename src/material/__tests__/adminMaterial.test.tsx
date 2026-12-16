@@ -45,7 +45,7 @@ jest.mock('@/sortides/photos', () => ({ pickPhotos: jest.fn().mockResolvedValue(
 // AdminTabs counts the waiting membership requests.
 jest.mock('@/membership/api', () => ({ listPendingRequests: jest.fn(() => Promise.resolve([])) }));
 jest.mock('@/lib/supabase', () => ({
-  supabase: { storage: { from: () => ({ getPublicUrl: () => ({ data: { publicUrl: '' } }) }) } },
+  supabase: { storage: { from: (bucket: string) => ({ getPublicUrl: (path: string) => ({ data: { publicUrl: bucket === 'gear-photos' ? `https://x/${bucket}/${path}` : '' } }) }) } },
 }));
 // 2026-12-14 10:00 in Madrid.
 jest.mock('@/lib/useNow', () => ({ useNow: () => Date.UTC(2026, 11, 14, 9, 0) }));
@@ -126,6 +126,7 @@ function reservation(over: Partial<GearReservation>): GearReservation {
     item_name: 'Corda 60 m',
     member_name: 'Marta Puig',
     member_avatar_path: null,
+    item_photo_path: null,
     ...over,
   };
 }
@@ -488,6 +489,19 @@ describe('/admin/material calendar', () => {
 });
 
 describe('/admin/material member photos', () => {
+  it('shows the photo of the reserved item on each open reservation, or a placeholder without one', async () => {
+    (listOpenReservations as jest.Mock).mockResolvedValue([
+      reservation({ id: 'r1', member_name: 'Anna Sòcia', item_photo_path: 'a1/corda.jpg' }),
+      reservation({ id: 'r2', member_name: 'Bet Soler', item_name: 'Casc' }),
+    ]);
+    await render(<AdminMaterialScreen />);
+    const [anna, bet] = await screen.findAllByTestId('open-reservation');
+    const photo = within(anna).getByTestId('item-photo-open-r1', { includeHiddenElements: true });
+    expect(photo.props.source).toEqual({ uri: expect.stringMatching(/\/gear-photos\/a1\/corda\.jpg$/) });
+    expect(within(bet).queryByTestId('item-photo-open-r2', { includeHiddenElements: true })).toBeNull();
+    expect(within(bet).getByTestId('item-photo-open-r2-none', { includeHiddenElements: true })).toBeTruthy();
+  });
+
   it('shows the member photo, or initials, next to the name in open reservations and holders', async () => {
     (listOpenReservations as jest.Mock).mockResolvedValue([
       reservation({ id: 'r1', member_name: 'Anna Sòcia', member_avatar_path: 'u2/avatar.jpg', status: 'picked_up' }),
