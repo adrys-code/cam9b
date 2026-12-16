@@ -4,7 +4,6 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { colors, fonts, space } from '@/theme/tokens';
 import { Avatar } from '@/ui/Avatar';
-import { Chip } from '@/ui/Chip';
 import { smallCardFooterStyle, smallCardPillText, smallCardStyle } from '@/ui/SmallCard';
 
 import type { MemberWithFee } from './fees';
@@ -14,24 +13,14 @@ const BAND = 56;
 
 /**
  * One member in the admin grid, like a "people you may know" card: a short band (mustard for
- * admins, ink for members), the round photo centred over it, the name, a muted role line, the
- * year's fee as a chip and a pill "Veure perfil". The whole card links to the member's page,
- * where the contact details and the actions live.
+ * admins, ink for members), the round photo centred over it, the name, a muted role line and a
+ * pill "Veure perfil". The whole card links to the member's page, where the contact details and
+ * the actions live. No fee here: that is Tresoreria → Quotes.
  */
-export function MemberCard({
-  member: m,
-  year,
-  narrow = false,
-}: {
-  member: MemberWithFee;
-  year: number | undefined;
-  /** Cards under ~200 px (two columns on phones): the fee chip drops "Quota" to stay on one line. */
-  narrow?: boolean;
-}) {
+export function MemberCard({ member: m }: { member: MemberWithFee }) {
   const { t } = useTranslation();
   const isAdmin = m.role === 'admin';
   const isUser = m.role === 'user';
-  const paid = !!m.fee_paid_on;
   const name = m.full_name || m.email;
   const roleLabel = t(isAdmin ? 'admin.roleAdmin' : isUser ? 'admin.people.roleUser' : 'admin.roleMember');
   const subtitle = [roleLabel, m.is_federated ? t('admin.federated') : null].filter(Boolean).join(' · ');
@@ -51,16 +40,6 @@ export function MemberCard({
           <Text testID={`member-subtitle-${m.id}`} style={styles.subtitle} numberOfLines={1}>
             {subtitle}
           </Text>
-          {/* A plain user has no fee. */}
-          {year !== undefined && !isUser ? (
-            <View style={styles.chip}>
-              <Chip
-                testID={`fee-chip-${m.id}`}
-                label={t(`admin.${paid ? 'feeChipPaid' : 'feeChipPending'}${narrow ? 'Short' : ''}`, { year })}
-                kind={paid ? 'success' : 'mustard'}
-              />
-            </View>
-          ) : null}
         </View>
         <View style={styles.footer}>
           <Text style={styles.pill}>{t('admin.viewProfile')}</Text>
@@ -77,7 +56,6 @@ const styles = StyleSheet.create({
   body: { alignItems: 'center', paddingHorizontal: space.sm, paddingTop: space.sm, gap: space.xs },
   name: { fontFamily: fonts.bodySemiBold, fontSize: 16, lineHeight: 21, color: colors.ink, textAlign: 'center' },
   subtitle: { fontFamily: fonts.body, fontSize: 13, lineHeight: 18, color: colors.muted, textAlign: 'center' },
-  chip: { marginTop: space.xs, alignItems: 'center' },
   footer: smallCardFooterStyle,
   pill: smallCardPillText,
 });

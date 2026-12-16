@@ -3,7 +3,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react-nativ
 import MemberScreen from '@/app/admin/members/[id]';
 import { useAuth } from '@/auth/AuthProvider';
 import { initI18n } from '@/i18n';
-import { getMember, setMemberAvatar, updateMemberProfile, type AdminMember } from '@/membership/adminMember';
+import { getMember, setMemberAvatar, setRole, updateMemberProfile, type AdminMember } from '@/membership/adminMember';
 import { MembershipError, removeMember, setAdmin } from '@/membership/api';
 import { setFee } from '@/membership/fees';
 import { pickImage, removeAvatar, uploadAvatar } from '@/profile/avatar';
@@ -38,6 +38,7 @@ jest.mock('@/membership/adminMember', () => ({
   getMember: jest.fn(),
   updateMemberProfile: jest.fn(),
   setMemberAvatar: jest.fn(),
+  setRole: jest.fn(),
 }));
 jest.mock('@/membership/fees', () => ({ ...jest.requireActual('@/membership/fees'), setFee: jest.fn() }));
 jest.mock('@/profile/avatar', () => ({
@@ -170,6 +171,16 @@ it('hides the fee for plain users (only members pay)', async () => {
   await render(<MemberScreen />);
   await screen.findByDisplayValue('Anna Sòcia');
   expect(screen.queryByText(/Quota 2026/)).toBeNull();
+});
+
+it('makes a plain user a soci from their page, after confirming', async () => {
+  mockedGet.mockResolvedValue({ ...anna, role: 'user', fee_paid_on: null, fee_note: null });
+  (confirm as jest.Mock).mockResolvedValue(true);
+  (setRole as jest.Mock).mockResolvedValue(undefined);
+  await render(<MemberScreen />);
+  await fireEvent.press(await screen.findByRole('button', { name: 'Fes soci' }));
+  await waitFor(() => expect(setRole).toHaveBeenCalledWith('u1', 'member'));
+  expect(confirm).toHaveBeenCalled();
 });
 
 it('uploads a new photo into the member\'s folder and stores it on their profile', async () => {

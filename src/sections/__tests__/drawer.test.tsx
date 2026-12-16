@@ -163,3 +163,31 @@ describe('store', () => {
     expect(readCache()).toHaveLength(1);
   });
 });
+
+it('takes up to six photos on the social-media grid (three elsewhere)', async () => {
+  const six = Array.from({ length: 5 }, (_, i) => ({ path: `admin-1/p${i}.jpg`, x: 50, y: 50 }));
+  function Xarxes() {
+    const { setEditing, open } = useSectionEditing();
+    return (
+      <>
+        <Text
+          onPress={() => {
+            setEditing(true);
+            open({ address: 'portada/xarxes', value: { ...valueOf(defaultsOf('portada/xarxes'), null), photos: six } });
+          }}
+        >
+          open
+        </Text>
+        <SectionDrawerHost />
+      </>
+    );
+  }
+  await render(
+    <SectionsProvider>
+      <Xarxes />
+    </SectionsProvider>,
+  );
+  await fireEvent.press(screen.getByText('open'));
+  // Five of six: one more fits.
+  expect(screen.getByRole('button', { name: '+ Afegir' })).toBeTruthy();
+});

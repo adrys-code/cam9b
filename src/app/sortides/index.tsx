@@ -8,7 +8,7 @@ import { isOuting } from '@/events/types';
 import { useLoader } from '@/lib/useLoader';
 import { useViewportWidth } from '@/public/useWide';
 import { EditablePageHeader } from '@/sections/EditablePageHeader';
-import { EditableSection } from '@/sections/EditableSection';
+import { EditableSection, useSectionContent } from '@/sections/EditableSection';
 import { DataPanel, SectionBand, SectionIntro } from '@/sections/parts';
 import { listReports } from '@/sortides/api';
 import { buildArchive, groupByYear, yearOf } from '@/sortides/archive';
@@ -16,7 +16,6 @@ import { FeaturedReport } from '@/sortides/FeaturedReport';
 import { PlacesMap } from '@/sortides/PlacesMap';
 import { ReportCard } from '@/sortides/ReportCard';
 import { clamp, colors, fonts } from '@/theme/tokens';
-import { ButtonLink } from '@/ui/ButtonLink';
 import { SegmentedChoice } from '@/ui/Choice';
 import { MonoLabel } from '@/ui/MonoLabel';
 import { Page } from '@/ui/Screen';
@@ -39,6 +38,10 @@ export default function SortidesScreen() {
   // Every past outing: the crònicas, and the outings that do not have one yet.
   const reports = data ? buildArchive(data, past ?? []) : undefined;
   const [activity, setActivity] = useState<string>('all');
+  // Each band draws its rule only under a paper neighbour (`ruleAfter`).
+  const headerBg = useSectionContent('sortides/capcalera').bg;
+  const mapBg = useSectionContent('sortides/mapa').bg;
+  const comingBg = useSectionContent('sortides/properes').bg;
 
   const disciplines = [...new Set((reports ?? []).map((r) => r.discipline).filter((d): d is string => !!d))];
   const listed = (reports ?? []).filter((r) => activity === 'all' || r.discipline === activity);
@@ -53,16 +56,12 @@ export default function SortidesScreen() {
 
   return (
     <Page>
-      <EditablePageHeader
-        address="sortides/capcalera"
-        testID="sortides-title"
-        action={(onInk) => <ButtonLink href="/calendari" label={`${t('public.ctaOutings')} →`} variant={onInk ? 'paper' : 'primary'} />}
-      />
+      <EditablePageHeader address="sortides/capcalera" testID="sortides-title" />
       {/* Where we go and went, then what's coming, then what we did. */}
-      <PlacesMap reportIds={data?.map((r) => r.eventId)} />
+      <PlacesMap reportIds={data?.map((r) => r.eventId)} above={headerBg} />
       <EditableSection address="sortides/properes">
         {(c) => (
-          <SectionBand c={c} rule innerStyle={{ paddingVertical: clamp(56, 7, 104, width), gap: 32 }}>
+          <SectionBand c={c} rule above={mapBg} innerStyle={{ paddingVertical: clamp(56, 7, 104, width), gap: 32 }}>
             <SectionIntro c={c} />
             <DataPanel c={c}>
               {upcoming === undefined ? (
@@ -80,7 +79,7 @@ export default function SortidesScreen() {
       </EditableSection>
       <EditableSection address="sortides/fetes" last>
         {(c) => (
-          <SectionBand c={c} rule innerStyle={{ paddingTop: clamp(56, 7, 104, width), paddingBottom: clamp(80, 10, 140, width), gap: 32 }}>
+          <SectionBand c={c} rule above={comingBg} innerStyle={{ paddingTop: clamp(56, 7, 104, width), paddingBottom: clamp(80, 10, 140, width), gap: 32 }}>
             <SectionIntro c={c} />
             <DataPanel c={c}>
               <StatsStrip stats={stats} size="lg" />

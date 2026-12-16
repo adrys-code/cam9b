@@ -41,7 +41,8 @@ export const SECTIONS = {
   },
   'portada/calendari': { title: 'public.upcomingTitle', accent: 'public.upcomingTitleAccent', cols: 1, bg: 'paper', data: true },
   'portada/vine': { title: 'public.joinTitle', accent: 'public.joinTitleAccent', text: ['public.joinText'], cols: 1, bg: 'mustard' },
-  'portada/xarxes': { accent: 'public.instagramTitle', cols: 1, bg: 'paper', data: true },
+  // The six tiles are the section's photos (up to 6 here, see maxPhotosOf).
+  'portada/xarxes': { accent: 'public.instagramTitle', cols: 1, bg: 'paper', data: true, photos: SITE_PHOTOS.instagram },
   'portada/on-som': {
     label: 'public.locationLabel',
     title: 'public.locationTitle',

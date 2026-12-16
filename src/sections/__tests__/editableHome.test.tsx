@@ -68,6 +68,19 @@ describe('visitors', () => {
     expect(screen.getByText(/Som un grup de veïns de Nou Barris/)).toBeTruthy();
   });
 
+  it('see the social-media grid with our six photos, or the ones an admin picked, each framed on its focal point', async () => {
+    await render(<HomeScreen />);
+    expect(screen.getAllByRole('link', { name: /^Foto \d a Instagram$/ })).toHaveLength(6);
+    await act(async () =>
+      replaceSections([{ address: 'portada/xarxes', texts: {}, cols: null, bg: null, photos: [{ path: 'u/x1.jpg', x: 50, y: 20 }, { path: 'u/x2.jpg', x: 50, y: 50 }] }]),
+    );
+    const tiles = screen.getAllByRole('link', { name: /^Foto \d a Instagram$/ });
+    expect(tiles).toHaveLength(2);
+    const img = within(tiles[0]).getByTestId('instagram-photo');
+    expect(JSON.stringify(img.props.source)).toContain('u/x1.jpg');
+    expect(img.props.contentPosition).toEqual({ left: '50%', top: '20%' });
+  });
+
   it('see a section without a saved row exactly as before', async () => {
     await act(async () => replaceSections([{ address: 'portada/vine', texts: {}, cols: null, bg: 'ink', photos: null }]));
     await render(<HomeScreen />);

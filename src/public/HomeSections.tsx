@@ -1,11 +1,10 @@
 import { Link, router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { Image, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useAuth } from '@/auth/AuthProvider';
 import { EventCard } from '@/events/EventCard';
 import { listUpcoming } from '@/events/api';
-import { siteAsset } from '@/lib/siteAsset';
 import { useLoader } from '@/lib/useLoader';
 import { clamp, colors, fonts, radius, tracking } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
@@ -15,12 +14,15 @@ import { InstagramLink } from '@/ui/InstagramLink';
 import { GoogleMapEmbed } from '@/ui/map/GoogleMapEmbed';
 import { MonoLabel } from '@/ui/MonoLabel';
 import { Cell, Grid, SectionContainer } from '@/ui/Section';
+import { Image as ExpoImage } from 'expo-image';
+
+import { contentPositionOf } from '@/events/coverFocus';
+import { sectionPhotoUrl } from '@/sections/api';
 import { EditableSection } from '@/sections/EditableSection';
 import { sidePhotos } from '@/sections/model';
 import { buttonsFor, DataPanel, SectionBand, SectionHeadline, SectionLabel, SectionParagraphs, SectionPhotos, textColor } from '@/sections/parts';
 import { INSTAGRAM_URL, MAPS_URL } from './links';
 import { Logo } from './Logo';
-import { SITE_PHOTOS } from './sitePhotos';
 import { useViewportWidth, useWide } from './useWide';
 
 const monoLink = {
@@ -232,8 +234,9 @@ export function JoinBand() {
 }
 
 /**
- * Six static tiles of our own photos, each opening the club's Instagram (no feed API). Editable
- * section `portada/xarxes`: the heading is the serif accent alone until a title is written.
+ * Six tiles of our own photos, each opening the club's Instagram (no feed API). Editable section
+ * `portada/xarxes`: the tiles are its photos (up to six, each on its focal point), and the heading
+ * is the serif accent alone until a title is written.
  */
 export function InstagramGrid() {
   const { t } = useTranslation();
@@ -256,19 +259,25 @@ export function InstagramGrid() {
               ) : null}
               <SectionParagraphs c={c} style={styles.p} />
             </View>
-            <SectionPhotos c={c} style={{ maxWidth: 420 }} />
             <InstagramLink url={INSTAGRAM_URL} handle="cam9barris" size={32} />
           </View>
           <Grid gap={8}>
-            {SITE_PHOTOS.instagram.map((src, i) => (
-              <Cell key={src} basis={200}>
+            {c.photos.map((photo, i) => (
+              <Cell key={photo.path} basis={200}>
                 <Pressable
                   accessibilityRole="link"
                   accessibilityLabel={t('public.instagramTile', { n: i + 1 })}
                   onPress={() => Linking.openURL(INSTAGRAM_URL)}
                   style={styles.tile}
                 >
-                  <Image source={{ uri: siteAsset(src) }} style={styles.fill} resizeMode="cover" accessibilityIgnoresInvertColors />
+                  <ExpoImage
+                    testID="instagram-photo"
+                    source={{ uri: sectionPhotoUrl(photo.path) }}
+                    style={styles.fill}
+                    contentFit="cover"
+                    contentPosition={contentPositionOf(photo)}
+                    accessibilityIgnoresInvertColors
+                  />
                 </Pressable>
               </Cell>
             ))}

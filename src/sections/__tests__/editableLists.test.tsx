@@ -168,12 +168,12 @@ describe('Sortides', () => {
     expect(screen.getByTestId('section:sortides/fetes')).toBeTruthy();
   });
 
-  it('shows a saved header and keeps its button', async () => {
+  it('shows a saved header, with no button (the outings to come are right below)', async () => {
     (listReports as jest.Mock).mockResolvedValue([]);
     await act(async () => replaceSections([row('sortides/capcalera', { bg: 'ink', texts: { ca: { title: 'Arxiu', accent: '' } } })]));
     await render(<SortidesScreen />);
     expect(screen.getByRole('header', { name: 'Arxiu' })).toBeTruthy();
     expect(screen.getByTestId('page-header-band')).toHaveStyle({ backgroundColor: colors.ink });
-    expect(screen.getByText('Properes sortides →')).toBeTruthy();
+    expect(screen.queryByText('Properes sortides →')).toBeNull();
   });
 });

@@ -17,7 +17,7 @@ import { fieldInput, fieldLabel } from '@/ui/TextField';
 import { removeSectionPhotos, resetSection, saveSection, sectionPhotoUrl, uploadSectionPhoto } from './api';
 import { EditBar } from './EditBar';
 import { useSectionEditing } from './editContext';
-import { BACKGROUNDS, drawerInset, FIELDS, LIMITS, MAX_PHOTOS, savePayload, valueOf, type Background, type SectionLang } from './model';
+import { BACKGROUNDS, drawerInset, FIELDS, LIMITS, maxPhotosOf, savePayload, valueOf, type Background, type SectionLang } from './model';
 import { defaultsOf, hasData, sectionNameKey, type SectionAddress } from './registry';
 import { putSection, useSectionRow } from './store';
 
@@ -109,6 +109,7 @@ export function SectionDrawer({ address }: { address: SectionAddress }) {
   const value = draft.value;
   const texts = value.texts[lang];
   const photo = value.photos[Math.min(selected, value.photos.length - 1)];
+  const maxPhotos = maxPhotosOf(address);
 
   const setText = (field: (typeof FIELDS)[number], text: string) =>
     change((v) => ({ ...v, texts: { ...v.texts, [lang]: { ...v.texts[lang], [field]: text } } }));
@@ -116,7 +117,7 @@ export function SectionDrawer({ address }: { address: SectionAddress }) {
   const addPhotos = async () => {
     const userId = session?.user.id;
     if (!userId) return;
-    const uris = await pickPhotos(MAX_PHOTOS - value.photos.length);
+    const uris = await pickPhotos(maxPhotos - value.photos.length);
     if (uris.length === 0) return;
     setBusy('upload');
     setError(null);
@@ -124,7 +125,7 @@ export function SectionDrawer({ address }: { address: SectionAddress }) {
       const paths: string[] = [];
       for (const [i, uri] of uris.entries()) paths.push(await uploadSectionPhoto(userId, uri, i));
       uploads.current.push(...paths);
-      change((v) => ({ ...v, photos: [...v.photos, ...paths.map((path) => ({ path, x: 50, y: 50 }))].slice(0, MAX_PHOTOS) }));
+      change((v) => ({ ...v, photos: [...v.photos, ...paths.map((path) => ({ path, x: 50, y: 50 }))].slice(0, maxPhotos) }));
     } catch {
       setError(t('sections.drawer.uploadError'));
     } finally {
@@ -305,7 +306,7 @@ export function SectionDrawer({ address }: { address: SectionAddress }) {
                 </Pressable>
               </View>
             ))}
-            {value.photos.length < MAX_PHOTOS ? (
+            {value.photos.length < maxPhotos ? (
               <View style={styles.thumbCell}>
                 <Pressable accessibilityRole="button" accessibilityLabel={t('sections.drawer.addPhoto')} disabled={busy === 'upload'} onPress={addPhotos} style={[styles.thumb, styles.add]}>
                   <Text style={styles.addText}>{busy === 'upload' ? t('sections.drawer.uploading') : t('sections.drawer.addPhoto')}</Text>

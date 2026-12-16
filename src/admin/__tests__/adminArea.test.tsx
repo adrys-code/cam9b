@@ -48,7 +48,7 @@ describe('AdminTabs', () => {
     mockPathname = '/admin/material';
     await render(<AdminTabs />);
     const tabs = [
-      ['members', 'Socis', '/admin/members'],
+      ['members', 'Membres', '/admin/members'],
       ['requests', 'Sol·licituds', '/admin/requests'],
       ['material', 'Material', '/admin/material'],
       ['treasury', 'Tresoreria', '/admin/treasury'],
@@ -69,11 +69,11 @@ describe('AdminTabs', () => {
     for (const tab of screen.getAllByTestId(/^admin-tab-/)) expect(tab.props.replace).toBe(true);
   });
 
-  it('shows the tabs in the owner\'s order: Socis, Tresoreria, Reunions, Material, Sol·licituds', async () => {
+  it('shows the tabs in the owner\'s order: Membres, Tresoreria, Reunions, Material, Sol·licituds', async () => {
     mockPathname = '/admin/members';
     await render(<AdminTabs />);
     const labels = screen.getAllByTestId(/^admin-tab-/).map((tab) => tab.props.children);
-    expect(labels).toEqual(['Socis', 'Tresoreria', 'Reunions', 'Material', 'Sol·licituds']);
+    expect(labels).toEqual(['Membres', 'Tresoreria', 'Reunions', 'Material', 'Sol·licituds']);
   });
 
   it('uses the design\'s filter pills: mono uppercase, ink border, ink fill when active', async () => {
