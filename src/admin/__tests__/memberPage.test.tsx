@@ -77,7 +77,7 @@ beforeEach(() => {
   (setFee as jest.Mock).mockResolvedValue(undefined);
 });
 
-it('loads the member: photo, name, contact, licence, role, fee and the filled form', async () => {
+it('loads the member: photo, name, contact, licence, role and the filled form (no fee: that is Tresoreria)', async () => {
   await render(<MemberScreen />);
   expect(await screen.findByText('anna@test.cat')).toBeTruthy();
   expect(mockedGet).toHaveBeenCalledWith('u1', 2026);
@@ -85,8 +85,7 @@ it('loads the member: photo, name, contact, licence, role, fee and the filled fo
   expect(screen.getByText("El correu d'accés no es pot canviar des d'aquí.")).toBeTruthy();
   expect(screen.getByText('600111222')).toBeTruthy();
   expect(screen.getByText('Federat/da · llicència fins 2026-12-31')).toBeTruthy();
-  expect(screen.getByText('Quota 2026: pagada')).toBeTruthy();
-  expect(screen.getByText('Pagada el 2026-01-10 · Bizum')).toBeTruthy();
+  expect(screen.queryByText(/Quota 2026|Pagada el|Desmarcar|Marcar pagada/)).toBeNull();
   expect(screen.getByDisplayValue('Anna Sòcia')).toBeTruthy();
   expect(screen.getByDisplayValue('600111222')).toBeTruthy();
   expect(screen.getByDisplayValue('FEEC-1')).toBeTruthy();
@@ -165,19 +164,6 @@ it('refreshes the own profile when the admin edits themselves', async () => {
   await waitFor(() => expect(refreshProfile).toHaveBeenCalled());
 });
 
-it('marks this year\'s fee as unpaid', async () => {
-  await render(<MemberScreen />);
-  await fireEvent.press(await screen.findByRole('button', { name: 'Desmarcar' }));
-  await waitFor(() => expect(setFee).toHaveBeenCalledWith('u1', 2026, false));
-});
-
-it('hides the fee for plain users (only members pay)', async () => {
-  mockedGet.mockResolvedValue({ ...anna, role: 'user', fee_paid_on: null, fee_note: null });
-  await render(<MemberScreen />);
-  await screen.findByDisplayValue('Anna Sòcia');
-  expect(screen.queryByText(/Quota 2026/)).toBeNull();
-});
-
 it('uploads a new photo into the member\'s folder and stores it on their profile', async () => {
   (pickImage as jest.Mock).mockResolvedValue('file:///photo.jpg');
   (uploadAvatar as jest.Mock).mockResolvedValue('u1/avatar.jpg');
@@ -207,25 +193,5 @@ it('says so when the member does not exist', async () => {
   mockedGet.mockResolvedValue(null);
   await render(<MemberScreen />);
   expect(await screen.findByText('No hem trobat aquest soci.')).toBeTruthy();
-});
-
-it('uses the fee year passed by the list', async () => {
-  mockParams = { id: 'u1', year: '2027' };
-  mockedGet.mockResolvedValue({ ...anna, fee_paid_on: null, fee_note: null });
-  await render(<MemberScreen />);
-  expect(await screen.findByText('Quota 2027: pendent')).toBeTruthy();
-  expect(mockedGet).toHaveBeenCalledWith('u1', 2027);
-});
-
-it('marks the fee as paid with a date and a note', async () => {
-  // The form defaults to today's date from the real clock: pin it so the test does not depend on the day it runs.
-  const now = jest.spyOn(Date, 'now').mockReturnValue(Date.UTC(2026, 11, 14, 10));
-  mockedGet.mockResolvedValue({ ...anna, fee_paid_on: null, fee_note: null });
-  await render(<MemberScreen />);
-  await fireEvent.press(await screen.findByRole('button', { name: 'Marcar pagada' }));
-  await fireEvent.changeText(screen.getByLabelText('Nota (opcional)'), 'Bizum');
-  await fireEvent.press(screen.getByRole('button', { name: 'Desa el pagament' }));
-  await waitFor(() => expect(setFee).toHaveBeenCalledWith('u1', 2026, true, { paidOn: '2026-12-14', note: 'Bizum' }));
-  now.mockRestore();
 });
 

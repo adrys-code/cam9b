@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { utcToMadridParts } from '@/events/dates';
 import { colors, fonts, space } from '@/theme/tokens';
+import { Avatar } from '@/ui/Avatar';
 import { Button } from '@/ui/Button';
 import { MonoLabel } from '@/ui/MonoLabel';
 import { Body } from '@/ui/Text';
@@ -43,12 +44,16 @@ export function MovementList({ entries, editingId, renderEditor, onEdit, onDelet
               </MonoLabel>
               <Text style={styles.amount}>{formatCents(signedCents(e), { sign: true })}</Text>
             </View>
-            <Text style={styles.concept}>{concept}</Text>
             {e.source === 'fees' ? (
-              <MonoLabel tone="muted" size={11}>
-                {t('treasury.fees.auto')}
-              </MonoLabel>
+              // A member's fee: who paid it, with their photo; it comes from Quotes and is not edited here.
+              <View style={styles.payer}>
+                <Avatar path={e.fee.member.avatarPath} name={e.fee.member.name} size={32} />
+                <Text style={[styles.concept, styles.payerName]}>{concept}</Text>
+              </View>
             ) : (
+              <Text style={styles.concept}>{concept}</Text>
+            )}
+            {e.source === 'fees' ? null : (
               <>
                 {e.movement.eventTitle ? <Text style={styles.sub}>{t('treasury.movements.event', { title: e.movement.eventTitle })}</Text> : null}
                 {e.movement.notes ? <Text style={styles.sub}>{e.movement.notes}</Text> : null}
@@ -89,6 +94,8 @@ export function MovementList({ entries, editingId, renderEditor, onEdit, onDelet
 }
 
 const styles = StyleSheet.create({
+  payer: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  payerName: { flex: 1, minWidth: 0 },
   row: { paddingVertical: space.md, borderBottomWidth: 1, borderBottomColor: colors.hairline, gap: 4 },
   top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: space.sm, flexWrap: 'wrap' },
   meta: { flexShrink: 1 },

@@ -16,7 +16,11 @@ const movements: Movement[] = [
   { ...base, id: 'a', date: '2026-06-14', kind: 'income', amountCents: 50000, concept: 'Rocobloc <festa> & co', category: 'events', eventTitle: 'Rocobloc' },
   { ...base, id: 'b', date: '2026-03-02', kind: 'expense', amountCents: 12050, concept: 'Cordes', category: 'material' },
 ];
-const fees = [{ date: '2026-01-20', feeYear: 2026, payments: 3, amountCents: 12000 }];
+const fees = [
+  { date: '2026-01-20', feeYear: 2026, amountCents: 4000, member: { id: 'u1', name: 'Adrian Rebollo', avatarPath: 'u1/a.jpg' } },
+  { date: '2026-01-20', feeYear: 2026, amountCents: 4000, member: { id: 'u2', name: 'Anna <Sòcia>', avatarPath: null } },
+  { date: '2026-01-20', feeYear: 2026, amountCents: 4000, member: { id: 'u3', name: 'Bet Soler', avatarPath: null } },
+];
 
 function build(lang: 'ca' | 'es' = 'ca') {
   const t = initI18n(lang).t;
@@ -50,7 +54,7 @@ it('breaks the year down by category, fees included', () => {
 
 it('lists every movement in date order, with the running balance, escaping user text', () => {
   const html = build();
-  const fee = html.indexOf('Quotes de socis 2026');
+  const fee = html.indexOf('Quota soci 2026');
   const cordes = html.indexOf('Cordes');
   const roco = html.indexOf('Rocobloc &lt;festa&gt; &amp; co');
   expect(fee).toBeGreaterThan(-1);
@@ -82,4 +86,12 @@ it('can leave out the print toolbar (the PDF made on the phone)', () => {
   const html = reportHtml({ summary, t, lang: 'ca', generatedOn: '2026-12-15', fontFaceCss: '', toolbar: false });
   expect(html).not.toContain('id="print"');
   expect(build()).toContain('id="print"');
+});
+
+it('names who paid each fee, one line per payment, without photos', () => {
+  const html = build();
+  expect(html).toContain('Quota soci 2026 · Adrian Rebollo');
+  expect(html).toContain('Quota soci 2026 · Anna &lt;Sòcia&gt;');
+  expect(html).not.toContain('<img');
+  expect(html).not.toContain('u1/a.jpg');
 });

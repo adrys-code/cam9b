@@ -9,11 +9,9 @@ import { useAuth } from '@/auth/AuthProvider';
 import { useNowYear } from '@/events/useNowYear';
 import { getMember, setMemberAvatar, type AdminMember } from '@/membership/adminMember';
 import { MembershipError } from '@/membership/api';
-import { FeeStatus } from '@/membership/FeeStatus';
-import { setFee } from '@/membership/fees';
 import { useLoader } from '@/lib/useLoader';
 import { AvatarEditor } from '@/profile/AvatarPicker';
-import { colors, radius, space } from '@/theme/tokens';
+import { space } from '@/theme/tokens';
 import { BackLink } from '@/ui/BackLink';
 import { MonoLabel } from '@/ui/MonoLabel';
 import { Screen } from '@/ui/Screen';
@@ -27,7 +25,7 @@ function parseYear(raw: string | undefined): number | undefined {
 }
 
 /**
- * Admin page for one member (/admin/members/<id>): photo, contact, the year's fee (mark / unmark),
+ * Admin page for one member (/admin/members/<id>): photo, contact (fees are Tresoreria → Quotes),
  * and the edit form (profile fields + role, the only place the role changes).
  */
 export default function AdminMemberScreen() {
@@ -110,17 +108,6 @@ export default function AdminMemberScreen() {
             <Body>{licence}</Body>
           </View>
           {errorKey ? <Notice tone="error">{t(errorKey)}</Notice> : null}
-          {year !== undefined && member.role !== 'user' ? (
-            <View style={styles.panel}>
-              <FeeStatus
-                year={year}
-                paidOn={member.fee_paid_on}
-                note={member.fee_note}
-                onMark={(v) => run(() => setFee(member.id, year, true, v))}
-                onUnmark={() => run(() => setFee(member.id, year, false))}
-              />
-            </View>
-          ) : null}
           <MonoLabel tone="muted">{t('admin.member.editTitle')}</MonoLabel>
           {/* The role is chosen here, the same for everyone (no separate role buttons). Keyed by role so a saved change resets it. */}
           <MemberEditForm
@@ -142,5 +129,4 @@ const styles = StyleSheet.create({
   header: { alignItems: 'center', gap: space.sm },
   center: { textAlign: 'center' },
   facts: { gap: space.xs },
-  panel: { borderColor: colors.border, borderWidth: 1, borderRadius: radius.panel, padding: space.md, backgroundColor: colors.surface },
 });

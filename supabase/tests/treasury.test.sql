@@ -111,9 +111,10 @@ select throws_ok($$insert into public.treasury_settings (start_year, opening_bal
   '23505', null, 'there is a single opening balance');
 
 select results_eq(
-  $$select paid_on, fee_year, payments, amount_cents from public.treasury_fee_income() order by paid_on, fee_year$$,
-  $$values ('2026-01-10'::date, 2026, 2, 2222::bigint), ('2026-02-03'::date, 2026, 1, 1111::bigint), ('2026-12-20'::date, 2027, 1, null::bigint)$$,
-  'fee income: payments per day and fee year, times that year''s fee (null when it has no amount)');
+  $$select paid_on, fee_year, member_name, amount_cents from public.treasury_fee_income() order by paid_on, fee_year, member_name$$,
+  $$values ('2026-01-10'::date, 2026, 'Admin', 1111::bigint), ('2026-01-10'::date, 2026, 'Anna Sòcia', 1111::bigint),
+           ('2026-02-03'::date, 2026, 'Carla Usuària', 1111::bigint), ('2026-12-20'::date, 2027, 'Anna Sòcia', null::bigint)$$,
+  'fee income: one line per payment, with who paid and that year''s fee (null when it has no amount)');
 
 select lives_ok($$insert into storage.objects (bucket_id, name, owner) values ('treasury-receipts', '2026/receipt.pdf', auth.uid())$$,
   'the admin uploads a receipt');

@@ -15,8 +15,8 @@ export function monthName(month: number, lang: string): string {
   return name.charAt(0).toUpperCase() + name.slice(1);
 }
 
-/** What an entry is: the movement's concept, or "Quotes de socis 2026 · 3 quotes" for fees. */
+/** What an entry is: the movement's concept, or "Quota soci 2026 · Anna Sòcia" for a member's fee. */
 export function entryConcept(e: Entry, t: TFunction): string {
   if (e.source === 'manual') return e.movement.concept;
-  return `${t('treasury.fees.concept', { year: e.fee.feeYear })} · ${t('treasury.fees.payments', { count: e.fee.payments })}`;
+  return t('treasury.fees.memberConcept', { year: e.fee.feeYear, name: e.fee.member.name });
 }

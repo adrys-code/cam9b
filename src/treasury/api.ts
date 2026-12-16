@@ -4,7 +4,7 @@ import { utcToMadridParts } from '@/events/dates';
 import { supabase } from '@/lib/supabase';
 import { compressImage } from '@/sortides/photos';
 
-import type { FeePayments, ManualCategory, Movement, MovementKind, TreasuryStart } from './ledger';
+import type { FeePayment, ManualCategory, Movement, MovementKind, TreasuryStart } from './ledger';
 
 /**
  * Treasury data access. Every table, function and the receipts bucket are admin-only in the
@@ -75,11 +75,16 @@ export async function listMovements(): Promise<Movement[]> {
   return ((data ?? []) as unknown as MovementRow[]).map(toMovement);
 }
 
-/** Member fee payments per day and fee year (no names), from the fee records. */
-export async function listFeeIncome(): Promise<FeePayments[]> {
+/** Every member fee paid, one per payment, with who paid it (admins only). */
+export async function listFeeIncome(): Promise<FeePayment[]> {
   const { data, error } = await supabase.rpc('treasury_fee_income');
   raise(error);
-  return (data ?? []).map((r) => ({ date: r.paid_on, feeYear: r.fee_year, payments: r.payments, amountCents: r.amount_cents }));
+  return (data ?? []).map((r) => ({
+    date: r.paid_on,
+    feeYear: r.fee_year,
+    amountCents: r.amount_cents,
+    member: { id: r.user_id, name: r.member_name, avatarPath: r.avatar_path },
+  }));
 }
 
 export async function getTreasuryStart(): Promise<TreasuryStart | null> {
