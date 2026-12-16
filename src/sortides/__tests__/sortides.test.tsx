@@ -398,7 +398,7 @@ describe('/sortides/<id>', () => {
     const os = jest.replaceProperty(Platform, 'OS', 'android');
     const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction', activityType: undefined });
     await render(<ReportScreen />);
-    await fireEvent.press(await screen.findByRole('button', { name: 'Comparteix' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Més opcions' }));
     const message = share.mock.calls[0][0].message as string;
     expect(message.startsWith('*CAM Pedraforca*')).toBe(true);
     expect(message).toContain('Una gran sortida.');

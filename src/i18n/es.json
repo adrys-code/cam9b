@@ -739,6 +739,9 @@
     }
   },
   "share": {
+    "instagram": "Instagram",
+    "more": "Más opciones",
+    "instagramCopied": "Enlace copiado: pégalo en el mensaje de Instagram",
     "button": "Compartir",
     "whatsapp": "WhatsApp",
     "copyLink": "Copiar enlace",

@@ -739,6 +739,9 @@
     }
   },
   "share": {
+    "instagram": "Instagram",
+    "more": "Més opcions",
+    "instagramCopied": "Enllaç copiat: enganxa'l al missatge d'Instagram",
     "button": "Comparteix",
     "whatsapp": "WhatsApp",
     "copyLink": "Copia l'enllaç",
