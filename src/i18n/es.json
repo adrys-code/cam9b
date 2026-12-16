@@ -446,8 +446,6 @@
       "openToAll": "Abierto a todo el mundo",
       "goingLabel": "Asistencia",
       "directions": "Cómo llegar",
-      "alsoTitle": "También",
-      "alsoTitleAccent": "en el calendario",
       "addToCalendar": "Añadir al calendario",
       "calendarGoogle": "Google Calendar",
       "calendarIcs": "Apple / Outlook (.ics)",
@@ -460,7 +458,12 @@
       "priceGuest": "Precio no socios",
       "free": "Gratis",
       "clubLends_one": "El club lo presta · {{count}} disponible",
-      "clubLends_other": "El club lo presta · {{count}} disponibles"
+      "clubLends_other": "El club lo presta · {{count}} disponibles",
+      "nextOutingsTitle": "Próximas",
+      "nextOutingsTitleAccent": "salidas",
+      "nextGatheringsTitle": "Próximos",
+      "nextGatheringsTitleAccent": "eventos",
+      "allGatherings": "Todos los eventos"
     },
     "minutes": {
       "updated": "Acta actualizada el {{date}}",
@@ -701,7 +704,10 @@
     "gallery": "Galería",
     "participants": "Participantes",
     "moreTitle": "Más salidas",
-    "moreTitleAccent": "de la temporada"
+    "moreTitleAccent": "de la temporada",
+    "titleAccent": "del club",
+    "upcomingTitle": "Salidas",
+    "upcomingTitleAccent": "que haremos"
   },
   "placesMap": {
     "title": "Dónde hemos estado",
@@ -1197,7 +1203,9 @@
       },
       "sortides": {
         "capcalera": "Cabecera",
-        "mapa": "Dónde hemos estado"
+        "mapa": "Dónde hemos estado",
+        "properes": "Salidas que haremos",
+        "fetes": "Salidas que hemos hecho"
       }
     }
   }

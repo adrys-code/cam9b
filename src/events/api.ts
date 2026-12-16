@@ -72,13 +72,12 @@ export async function listEvents(from: Date, to: Date): Promise<EventRow[]> {
   return (data ?? []).map((e) => ({ ...e, ...NO_MINUTES }));
 }
 
-export async function listUpcoming(limit: number): Promise<EventRow[]> {
-  const { data, error } = await supabase
-    .from('events')
-    .select(EVENT_COLUMNS)
-    .gte('starts_at', new Date().toISOString())
-    .order('starts_at', { ascending: true })
-    .limit(limit);
+export async function listUpcoming(limit: number, kind?: 'outings' | 'gatherings'): Promise<EventRow[]> {
+  let query = supabase.from('events').select(EVENT_COLUMNS).gte('starts_at', new Date().toISOString());
+  // Filtered by the server, so the limit counts only the kind asked for.
+  if (kind === 'outings') query = query.in('type', OUTING_TYPES);
+  if (kind === 'gatherings') query = query.not('type', 'in', `(${OUTING_TYPES.join(',')})`);
+  const { data, error } = await query.order('starts_at', { ascending: true }).limit(limit);
   raise(error);
   return (data ?? []).map((e) => ({ ...e, ...NO_MINUTES }));
 }

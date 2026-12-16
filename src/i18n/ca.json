@@ -446,8 +446,6 @@
       "openToAll": "Obert a tothom",
       "goingLabel": "Assistència",
       "directions": "Com arribar",
-      "alsoTitle": "També",
-      "alsoTitleAccent": "al calendari",
       "addToCalendar": "Afegir al calendari",
       "calendarGoogle": "Google Calendar",
       "calendarIcs": "Apple / Outlook (.ics)",
@@ -460,7 +458,12 @@
       "priceGuest": "Preu no socis",
       "free": "Gratuït",
       "clubLends_one": "El club en presta · {{count}} disponible",
-      "clubLends_other": "El club en presta · {{count}} disponibles"
+      "clubLends_other": "El club en presta · {{count}} disponibles",
+      "nextOutingsTitle": "Properes",
+      "nextOutingsTitleAccent": "sortides",
+      "nextGatheringsTitle": "Propers",
+      "nextGatheringsTitleAccent": "esdeveniments",
+      "allGatherings": "Tots els esdeveniments"
     },
     "minutes": {
       "updated": "Acta actualitzada el {{date}}",
@@ -701,7 +704,10 @@
     "gallery": "Galeria",
     "participants": "Participants",
     "moreTitle": "Més sortides",
-    "moreTitleAccent": "de la temporada"
+    "moreTitleAccent": "de la temporada",
+    "titleAccent": "del club",
+    "upcomingTitle": "Sortides",
+    "upcomingTitleAccent": "que farem"
   },
   "placesMap": {
     "title": "On hem estat",
@@ -1197,7 +1203,9 @@
       },
       "sortides": {
         "capcalera": "Capçalera",
-        "mapa": "On hem estat"
+        "mapa": "On hem estat",
+        "properes": "Sortides que farem",
+        "fetes": "Sortides que hem fet"
       }
     }
   }
