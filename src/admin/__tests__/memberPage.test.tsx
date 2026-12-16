@@ -3,11 +3,10 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react-nativ
 import MemberScreen from '@/app/admin/members/[id]';
 import { useAuth } from '@/auth/AuthProvider';
 import { initI18n } from '@/i18n';
-import { getMember, setMemberAvatar, setRole, updateMemberProfile, type AdminMember } from '@/membership/adminMember';
+import { getMember, setMemberAvatar, updateMemberProfile, type AdminMember } from '@/membership/adminMember';
 import { MembershipError, removeMember, setAdmin } from '@/membership/api';
 import { setFee } from '@/membership/fees';
 import { pickImage, removeAvatar, uploadAvatar } from '@/profile/avatar';
-import { confirm } from '@/ui/confirm';
 
 let mockParams: { id: string; year?: string } = { id: 'u1' };
 
@@ -33,12 +32,10 @@ jest.mock('@/membership/api', () => ({
   setAdmin: jest.fn(),
   removeMember: jest.fn(),
 }));
-jest.mock('@/ui/confirm', () => ({ confirm: jest.fn() }));
 jest.mock('@/membership/adminMember', () => ({
   getMember: jest.fn(),
   updateMemberProfile: jest.fn(),
   setMemberAvatar: jest.fn(),
-  setRole: jest.fn(),
 }));
 jest.mock('@/membership/fees', () => ({ ...jest.requireActual('@/membership/fees'), setFee: jest.fn() }));
 jest.mock('@/profile/avatar', () => ({
@@ -124,6 +121,14 @@ it('saves the edited fields through the admin RPC', async () => {
   expect(mockedGet).toHaveBeenCalledTimes(2);
 });
 
+it.each(['user', 'member', 'admin'] as const)('has no role buttons for a %s: the role is the selector of the form, the same for everyone', async (role) => {
+  mockedGet.mockResolvedValue({ ...anna, role });
+  await render(<MemberScreen />);
+  await screen.findByDisplayValue('Anna Sòcia');
+  expect(screen.queryByRole('button', { name: /^(Fes soci|Fer admin|Treure admin|Treure de soci)$/ })).toBeNull();
+  expect(screen.getByRole('radio', { name: 'Usuari registrat' })).toBeTruthy();
+});
+
 it('changes the role', async () => {
   await render(<MemberScreen />);
   await screen.findByDisplayValue('Anna Sòcia');
@@ -171,16 +176,6 @@ it('hides the fee for plain users (only members pay)', async () => {
   await render(<MemberScreen />);
   await screen.findByDisplayValue('Anna Sòcia');
   expect(screen.queryByText(/Quota 2026/)).toBeNull();
-});
-
-it('makes a plain user a soci from their page, after confirming', async () => {
-  mockedGet.mockResolvedValue({ ...anna, role: 'user', fee_paid_on: null, fee_note: null });
-  (confirm as jest.Mock).mockResolvedValue(true);
-  (setRole as jest.Mock).mockResolvedValue(undefined);
-  await render(<MemberScreen />);
-  await fireEvent.press(await screen.findByRole('button', { name: 'Fes soci' }));
-  await waitFor(() => expect(setRole).toHaveBeenCalledWith('u1', 'member'));
-  expect(confirm).toHaveBeenCalled();
 });
 
 it('uploads a new photo into the member\'s folder and stores it on their profile', async () => {
@@ -234,29 +229,3 @@ it('marks the fee as paid with a date and a note', async () => {
   now.mockRestore();
 });
 
-it('makes a member admin and back', async () => {
-  await render(<MemberScreen />);
-  await fireEvent.press(await screen.findByRole('button', { name: 'Fer admin' }));
-  await waitFor(() => expect(setAdmin).toHaveBeenCalledWith('u1', true));
-});
-
-it('explains the last-admin refusal of "remove admin"', async () => {
-  mockedGet.mockResolvedValue({ ...anna, id: 'admin', role: 'admin' });
-  (setAdmin as jest.Mock).mockRejectedValue(new MembershipError('admin.errors.lastAdmin'));
-  await render(<MemberScreen />);
-  await fireEvent.press(await screen.findByRole('button', { name: 'Treure admin' }));
-  expect(await screen.findByText("No pots treure l'últim administrador.")).toBeTruthy();
-  // An admin cannot remove themselves from the club here.
-  expect(screen.queryByRole('button', { name: 'Treure de soci' })).toBeNull();
-});
-
-it('removes the member from the club after confirming', async () => {
-  (confirm as jest.Mock).mockResolvedValueOnce(false).mockResolvedValueOnce(true);
-  await render(<MemberScreen />);
-  const remove = await screen.findByRole('button', { name: 'Treure de soci' });
-  await fireEvent.press(remove);
-  expect(confirm).toHaveBeenCalledWith('Segur que vols treure Anna Sòcia de soci?');
-  expect(removeMember).not.toHaveBeenCalled();
-  await fireEvent.press(remove);
-  await waitFor(() => expect(removeMember).toHaveBeenCalledWith('u1'));
-});

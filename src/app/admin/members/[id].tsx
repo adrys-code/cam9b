@@ -7,16 +7,14 @@ import { AdminTabs } from '@/admin/AdminTabs';
 import { MemberEditForm } from '@/admin/MemberEditForm';
 import { useAuth } from '@/auth/AuthProvider';
 import { useNowYear } from '@/events/useNowYear';
-import { getMember, setMemberAvatar, setRole, type AdminMember } from '@/membership/adminMember';
-import { MembershipError, removeMember, setAdmin } from '@/membership/api';
+import { getMember, setMemberAvatar, type AdminMember } from '@/membership/adminMember';
+import { MembershipError } from '@/membership/api';
 import { FeeStatus } from '@/membership/FeeStatus';
 import { setFee } from '@/membership/fees';
 import { useLoader } from '@/lib/useLoader';
 import { AvatarEditor } from '@/profile/AvatarPicker';
 import { colors, radius, space } from '@/theme/tokens';
 import { BackLink } from '@/ui/BackLink';
-import { Button } from '@/ui/Button';
-import { confirm } from '@/ui/confirm';
 import { MonoLabel } from '@/ui/MonoLabel';
 import { Screen } from '@/ui/Screen';
 import { Body, Notice, Title } from '@/ui/Text';
@@ -30,7 +28,7 @@ function parseYear(raw: string | undefined): number | undefined {
 
 /**
  * Admin page for one member (/admin/members/<id>): photo, contact, the year's fee (mark / unmark),
- * admin and membership actions, and the edit form (profile fields + role).
+ * and the edit form (profile fields + role, the only place the role changes).
  */
 export default function AdminMemberScreen() {
   const { t } = useTranslation();
@@ -123,41 +121,8 @@ export default function AdminMemberScreen() {
               />
             </View>
           ) : null}
-          {member.role === 'user' ? (
-            <View style={styles.actions}>
-              <Button
-                label={t('admin.people.makeMember')}
-                variant="outline"
-                onPress={async () => {
-                  if (await confirm(t('admin.people.confirm.member', { name: member.full_name || member.email }))) {
-                    await run(() => setRole(member.id, 'member'));
-                  }
-                }}
-              />
-            </View>
-          ) : null}
-          {member.role !== 'user' ? (
-            <View style={styles.actions}>
-              <Button
-                label={t(member.role === 'admin' ? 'admin.removeAdmin' : 'admin.makeAdmin')}
-                variant="outline"
-                onPress={() => run(() => setAdmin(member.id, member.role !== 'admin'))}
-              />
-              {!isSelf ? (
-                <Button
-                  label={t('admin.remove')}
-                  variant="danger"
-                  onPress={async () => {
-                    if (await confirm(t('admin.confirmRemove', { name: member.full_name }))) {
-                      await run(() => removeMember(member.id));
-                    }
-                  }}
-                />
-              ) : null}
-            </View>
-          ) : null}
           <MonoLabel tone="muted">{t('admin.member.editTitle')}</MonoLabel>
-          {/* Keyed by role too: the admin buttons above change it, and the form must not save a stale role. */}
+          {/* The role is chosen here, the same for everyone (no separate role buttons). Keyed by role so a saved change resets it. */}
           <MemberEditForm
             key={`${member.id}:${member.role}`}
             member={member}
@@ -177,6 +142,5 @@ const styles = StyleSheet.create({
   header: { alignItems: 'center', gap: space.sm },
   center: { textAlign: 'center' },
   facts: { gap: space.xs },
-  actions: { flexDirection: 'row', gap: space.sm, flexWrap: 'wrap' },
   panel: { borderColor: colors.border, borderWidth: 1, borderRadius: radius.panel, padding: space.md, backgroundColor: colors.surface },
 });
