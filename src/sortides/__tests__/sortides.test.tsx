@@ -8,7 +8,7 @@ import { router } from 'expo-router';
 import { useAuth } from '@/auth/AuthProvider';
 import { initI18n } from '@/i18n';
 import { env } from '@/lib/env';
-import { getEvent, listPastOutings, listUpcoming } from '@/events/api';
+import { getEvent, getOrganizer, listPastOutings, listUpcoming } from '@/events/api';
 import { NO_OUTING_DETAILS, NO_PLACES } from '@/test/events';
 import type { EventRow } from '@/events/types';
 import { getReport, listAttendees, listReports } from '@/sortides/api';
@@ -25,7 +25,7 @@ jest.mock('@/sortides/api', () => ({
   listAttendees: jest.fn(),
   saveReport: jest.fn(),
 }));
-jest.mock('@/events/api', () => ({ ...jest.requireActual('@/events/api'), listPastOutings: jest.fn(), listUpcoming: jest.fn(), getEvent: jest.fn() }));
+jest.mock('@/events/api', () => ({ ...jest.requireActual('@/events/api'), listPastOutings: jest.fn(), listUpcoming: jest.fn(), getEvent: jest.fn(), getOrganizer: jest.fn() }));
 jest.mock('@/sortides/photos', () => ({
   ...jest.requireActual('@/sortides/photos'),
   pickPhotos: jest.fn().mockResolvedValue([]),
@@ -235,6 +235,23 @@ describe('/sortides/<id>', () => {
     (getReport as jest.Mock).mockResolvedValue(report);
     (listReports as jest.Mock).mockResolvedValue([]);
     (listAttendees as jest.Mock).mockResolvedValue([{ user_id: 'u2', full_name: 'Marta Puig', avatar_path: null }]);
+    (getOrganizer as jest.Mock).mockResolvedValue({ full_name: 'Anna Organitzadora', avatar_path: null });
+  });
+
+  it('shows members who organized it, at the top of the aside', async () => {
+    mockedUseAuth.mockReturnValue({ role: 'member', session: { user: { id: 'x' } }, profile: null, loading: false });
+    await render(<ReportScreen />);
+    expect(await screen.findByText('Anna Organitzadora')).toBeTruthy();
+    expect(screen.getByText('Organitza')).toBeTruthy();
+    expect(getOrganizer).toHaveBeenCalledWith('e1');
+  });
+
+  it.each(['anon', 'user'])('does not ask %s who organized it', async (role) => {
+    mockedUseAuth.mockReturnValue({ role, session: role === 'anon' ? null : { user: { id: 'x' } }, profile: null, loading: false });
+    await render(<ReportScreen />);
+    await screen.findByText('Una gran sortida.');
+    expect(getOrganizer).not.toHaveBeenCalled();
+    expect(screen.queryByText('Organitza')).toBeNull();
   });
 
   it('draws no aside map from the destination text alone (only saved pins, like "On hem estat")', async () => {
