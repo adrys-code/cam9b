@@ -337,6 +337,7 @@
       "title": "Calendario",
       "outingsTitle": "Salidas",
       "outingsTitleAccent": "que hemos hecho",
+      "upcomingOutingsTitleAccent": "que haremos",
       "eventsTitle": "Eventos",
       "eventsTitleAccent": "que hemos hecho",
       "create": "+ Crear",
@@ -684,6 +685,8 @@
     "archiveTitle": "Las salidas",
     "archiveTitleAccent": "que hemos hecho",
     "archiveLink": "Ver el archivo →",
+    "upcomingEmpty": "Todavía no hay ninguna salida programada.",
+    "allLink": "Todas las salidas",
     "label": "(Archivo)",
     "totals": {
       "outings": "Salidas",
@@ -1188,6 +1191,7 @@
       "calendari": {
         "capcalera": "Cabecera",
         "subscriu": "Suscríbete al calendario",
+        "sortides-properes": "Salidas que haremos",
         "sortides-fetes": "Salidas que hemos hecho",
         "esdeveniments-fets": "Eventos que hemos hecho"
       },
