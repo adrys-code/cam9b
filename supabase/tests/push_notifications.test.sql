@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(18);
+select plan(21);
 
 -- Fixtures: admin, member A, member B.
 insert into auth.users (id, email, raw_user_meta_data, email_confirmed_at) values
@@ -63,6 +63,15 @@ select public.unregister_push_token('tok-b');
 select is((select count(*)::int from public.push_tokens where token = 'tok-b'), 0, 'logout removes the token');
 
 -- 7. The server (service role) reads every token.
+-- The installed web app (iPhone, Mac) stores its browser subscription as a 'web' token.
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-000000000032","role":"authenticated"}';
+select lives_ok($$select public.register_push_token('{"endpoint":"https://web.push.apple.com/x","keys":{"p256dh":"p","auth":"a"}}', 'web')$$,
+  'a browser subscription registers as a web token');
+select is((select platform from public.push_tokens where token like '{"endpoint"%'), 'web', 'stored with platform web');
+select throws_ok($$select public.register_push_token('tok-x', 'windows')$$, '23514', null, 'unknown platforms are rejected');
+select public.unregister_push_token('{"endpoint":"https://web.push.apple.com/x","keys":{"p256dh":"p","auth":"a"}}');
+
 set local role service_role;
 select is((select count(*)::int from public.push_tokens), 1, 'service_role reads tokens');
 select lives_ok($$delete from public.push_tokens where token = 'tok-a'$$, 'service_role deletes stale tokens');

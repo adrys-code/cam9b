@@ -57,6 +57,8 @@ jobs:
     env:
       # Optional (without it the interactive maps use Leaflet). Restricted by HTTP referrer.
       EXPO_PUBLIC_GOOGLE_MAPS_KEY: ${{ secrets.EXPO_PUBLIC_GOOGLE_MAPS_KEY }}
+      # Web Push public key (public by design). Without it the web app offers no notifications.
+      EXPO_PUBLIC_VAPID_PUBLIC_KEY: ${{ vars.VAPID_PUBLIC_KEY }}
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
