@@ -7,6 +7,8 @@ import { listMembersWithFees, type MemberWithFee } from '@/membership/fees';
 import { setRole } from '@/membership/adminMember';
 import { previewImport, runImport } from '@/membership/importUsers';
 import { confirm } from '@/ui/confirm';
+import { listMembersForExport, saveCsv, type ExportMember } from '@/admin/memberExport';
+import { shareReportPdf } from '@/treasury/report';
 
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
 jest.mock('@/auth/AuthProvider', () => ({ useAuth: jest.fn() }));
@@ -35,6 +37,12 @@ jest.mock('@/membership/fees', () => ({
 jest.mock('@/membership/adminMember', () => ({ ...jest.requireActual('@/membership/adminMember'), setRole: jest.fn() }));
 jest.mock('@/membership/importUsers', () => ({ previewImport: jest.fn(), runImport: jest.fn() }));
 jest.mock('@/ui/confirm', () => ({ confirm: jest.fn() }));
+jest.mock('@/admin/memberExport', () => ({
+  ...jest.requireActual('@/admin/memberExport'),
+  listMembersForExport: jest.fn(),
+  saveCsv: jest.fn(),
+}));
+jest.mock('@/treasury/report', () => ({ ...jest.requireActual('@/treasury/report'), shareReportPdf: jest.fn() }));
 
 const mockedList = listMembersWithFees as jest.Mock;
 
@@ -172,5 +180,70 @@ describe('Alta en bloc (CSV)', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Revisa' }));
     expect(await screen.findByText('Falten columnes: cal email, nom i rol (la resta són opcionals).')).toBeTruthy();
     expect(screen.queryByRole('button', { name: /^Dona d'alta/ })).toBeNull();
+  });
+});
+
+describe('Exporta (CSV / PDF)', () => {
+  const full = (m: MemberWithFee): ExportMember => ({
+    id: m.id,
+    fullName: m.full_name ?? '',
+    email: m.email,
+    role: m.role,
+    phone: m.phone,
+    language: 'ca',
+    isFederated: m.is_federated,
+    licenceNumber: null,
+    licenceExpiresOn: m.licence_expires_on,
+    createdAt: '2026-12-01T10:00:00Z',
+  });
+  beforeEach(() => {
+    (listMembersForExport as jest.Mock).mockResolvedValue([anna, bernat, uri, ada].map(full));
+    (saveCsv as jest.Mock).mockResolvedValue(undefined);
+    (shareReportPdf as jest.Mock).mockResolvedValue(undefined);
+  });
+
+  it('exports exactly the people listed: the tab and the search', async () => {
+    await render(<MembersScreen />);
+    await screen.findByText('Anna Sòcia');
+    await fireEvent.changeText(screen.getByLabelText('Cerca'), 'bernat');
+    await fireEvent.press(screen.getByRole('button', { name: 'Exporta CSV' }));
+    await waitFor(() => expect(saveCsv).toHaveBeenCalled());
+    const [csv, fileName] = (saveCsv as jest.Mock).mock.calls[0];
+    expect(csv).toContain('Bernat Soci;bernat@test.cat;soci');
+    expect(csv).not.toContain('Anna');
+    expect(csv).not.toContain('Uri');
+    expect(fileName).toMatch(/^cam-9b-socis-\d{4}-\d{2}-\d{2}\.csv$/);
+  });
+
+  it('exports the Usuaris tab on its own', async () => {
+    await render(<MembersScreen />);
+    await screen.findByText('Anna Sòcia');
+    await fireEvent.press(tab(/^Usuaris/));
+    await fireEvent.press(screen.getByRole('button', { name: 'Exporta CSV' }));
+    await waitFor(() => expect(saveCsv).toHaveBeenCalled());
+    const csv = (saveCsv as jest.Mock).mock.calls[0][0] as string;
+    expect(csv).toContain('Uri Usuari;uri@test.cat;usuari');
+    expect(csv.trim().split('\r\n')).toHaveLength(2);
+  });
+
+  it('makes a landscape PDF of the list on the phone', async () => {
+    await render(<MembersScreen />);
+    await screen.findByText('Anna Sòcia');
+    await fireEvent.press(screen.getByRole('button', { name: 'Exporta PDF' }));
+    await waitFor(() => expect(shareReportPdf).toHaveBeenCalled());
+    const [html, title, opts] = (shareReportPdf as jest.Mock).mock.calls[0];
+    expect(title).toBe('Socis');
+    expect(opts).toEqual(expect.objectContaining({ landscape: true }));
+    expect(html).toContain('Anna Sòcia');
+    expect(html).toContain('Ada Admin');
+    expect(html).not.toContain('Uri Usuari');
+  });
+
+  it('says so when the export fails', async () => {
+    (listMembersForExport as jest.Mock).mockRejectedValue(new Error('x'));
+    await render(<MembersScreen />);
+    await screen.findByText('Anna Sòcia');
+    await fireEvent.press(screen.getByRole('button', { name: 'Exporta CSV' }));
+    expect(await screen.findByText("No s'ha pogut exportar. Torna-ho a provar.")).toBeTruthy();
   });
 });

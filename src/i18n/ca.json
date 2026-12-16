@@ -286,6 +286,18 @@
       "licence": "Llicència",
       "editTitle": "Editar les dades",
       "licenceUntil": "llicència fins {{date}}"
+    },
+    "export": {
+      "csv": "Exporta CSV",
+      "pdf": "Exporta PDF",
+      "generated": "Generat el {{date}} · {{count}} persones",
+      "failed": "No s'ha pogut exportar. Torna-ho a provar.",
+      "blocked": "El navegador ha bloquejat la finestra del PDF. Permet les finestres emergents i torna-ho a provar.",
+      "lists": {
+        "users": "Usuaris",
+        "members": "Socis",
+        "admins": "Admins"
+      }
     }
   },
   "public": {

@@ -498,6 +498,11 @@ isOneToOne: false
               "id": string,"is_public": boolean,"minutes_path": string,"minutes_text": string,"minutes_updated_at": string,"starts_at": string,"title": string
             }[]
                            },
+"admin_member_export":
+{ Args: never; Returns: {
+              "created_at": string,"email": string,"full_name": string,"id": string,"is_federated": boolean,"language": string,"licence_expires_on": string | null,"licence_number": string | null,"phone": string | null,"role": Database["public"]['Enums']["app_role"]
+            }[]
+                           },
 "admin_member_list":
 { Args: { "p_year": number }; Returns: {
               "avatar_path": string,"email": string,"fee_note": string,"fee_paid_on": string,"full_name": string,"id": string,"is_federated": boolean,"licence_expires_on": string,"phone": string,"role": Database["public"]['Enums']["app_role"]

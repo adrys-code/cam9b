@@ -179,8 +179,9 @@ export function pageFontFaces(doc: Document): string {
  * Opens the report in a new tab and starts the print dialog ("Save as PDF"). Must run inside the
  * click handler, or the browser blocks the tab. Returns false when it was blocked anyway.
  */
-export function openReport(html: string): boolean {
-  const w = window.open('', '_blank');
+export function openReport(html: string, opened?: Window | null): boolean {
+  // `opened`: a tab opened earlier in the click, when the report needs data loaded first.
+  const w = opened === undefined ? window.open('', '_blank') : opened;
   if (!w) return false;
   w.document.open();
   w.document.write(html);
@@ -211,12 +212,12 @@ export function reportFileName(title: string): string {
  * Phone: renders the report (built with `toolbar: false`) to an A4 PDF and opens the share sheet,
  * to save it (Drive, Files) or send it. Rejects when the PDF cannot be made.
  */
-export async function shareReportPdf(html: string, title: string): Promise<void> {
+export async function shareReportPdf(html: string, title: string, { landscape = false, fileName }: { landscape?: boolean; fileName?: string } = {}): Promise<void> {
   // A4 at 72 PPI (the default is US Letter).
-  const { uri } = await printToFileAsync({ html, width: 595, height: 842 });
+  const { uri } = await printToFileAsync({ html, width: landscape ? 842 : 595, height: landscape ? 595 : 842 });
   // A readable name instead of the print cache's random one.
   const pdf = new File(uri);
-  await pdf.move(new File(Paths.cache, reportFileName(title)), { overwrite: true });
+  await pdf.move(new File(Paths.cache, fileName ?? reportFileName(title)), { overwrite: true });
   await shareAsync(pdf.uri, { mimeType: 'application/pdf', UTI: 'com.adobe.pdf', dialogTitle: title });
 }
 
