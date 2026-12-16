@@ -62,11 +62,12 @@ it('lists the reports of club events (never meetings) for the events archive', a
 it('saves through the save_report function (which turns blank links into null)', async () => {
   const rpc = supabase.rpc as jest.Mock;
   rpc.mockResolvedValue({ error: null });
-  await saveReport('e1', { title: 'T', body: ' Hola ', wikilocUrl: ' ', albumUrl: 'https://a', photos: ['u/p.jpg'], attendeeIds: ['u1'], guests: '' });
+  await saveReport('e1', { title: 'T', body: ' Hola ', trackUrls: [' ', 'https://ca.wikiloc.com/a-1', 'https://ca.wikiloc.com/b-2'], albumUrl: 'https://a', photos: ['u/p.jpg'], attendeeIds: ['u1'], guests: '' });
   expect(rpc).toHaveBeenCalledWith('save_report', {
     p_event: 'e1',
     p_body: 'Hola',
-    p_wikiloc_url: '',
+    // The crònica keeps the first link, for older app versions.
+    p_wikiloc_url: 'https://ca.wikiloc.com/a-1',
     p_album_url: 'https://a',
     p_photos: ['u/p.jpg'],
     p_attendee_ids: ['u1'],
@@ -80,7 +81,7 @@ it('saves through the save_report function (which turns blank links into null)',
 it('saves the crònica place only as an override; null keeps inheriting the outing place', async () => {
   const rpc = supabase.rpc as jest.Mock;
   rpc.mockResolvedValue({ error: null });
-  const base = { title: 'T', body: '', wikilocUrl: null, albumUrl: null, photos: [], attendeeIds: [], guests: '' };
+  const base = { title: 'T', body: '', trackUrls: [], albumUrl: null, photos: [], attendeeIds: [], guests: '' };
   await saveReport('e1', { ...base, place: { text: ' Montseny ', lat: 41.77, lng: 2.4 } });
   expect(rpc.mock.calls[0][1]).toMatchObject({ p_place: 'Montseny', p_place_lat: 41.77, p_place_lng: 2.4 });
   await saveReport('e1', { ...base, place: null });

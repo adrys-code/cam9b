@@ -59,7 +59,7 @@ const EMPTY: Omit<EventFormValues, 'type'> = {
   meetingLng: null,
   destinationLat: null,
   destinationLng: null,
-  trackUrl: '',
+  trackUrls: [],
   tracks: [],
 };
 
@@ -100,7 +100,7 @@ export function EventForm({
     if (!isOuting(next)) {
       setValue('whatsappUrl', '');
       setValue('maxPlaces', undefined);
-      setValue('trackUrl', '');
+      setValue('trackUrls', []);
       setValue('tracks', []);
       setValue('distanceKm', '');
       setValue('elevationGainM', '');

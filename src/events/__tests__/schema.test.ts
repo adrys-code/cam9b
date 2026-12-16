@@ -77,12 +77,15 @@ describe('eventSchema: map pins and track', () => {
     expect(ok({ locationLat: 41, locationLng: -181 })).toBe(false);
   });
   it('only accepts https Wikiloc links as the track', () => {
-    expect(ok({ trackUrl: 'https://ca.wikiloc.com/rutes-senderisme/pedraforca-12345678' })).toBe(true);
-    expect(ok({ trackUrl: 'https://www.wikiloc.com/hiking-trails/pedraforca-12345678' })).toBe(true);
-    expect(ok({ trackUrl: '' })).toBe(true);
-    expect(ok({ trackUrl: 'http://www.wikiloc.com/hiking-trails/x-1' })).toBe(false);
-    expect(ok({ trackUrl: 'https://wikiloc.com.evil.example/x' })).toBe(false);
-    expect(ok({ trackUrl: 'https://example.com/route.gpx' })).toBe(false);
+    expect(ok({ trackUrls: ['https://ca.wikiloc.com/rutes-senderisme/pedraforca-12345678'] })).toBe(true);
+    expect(ok({ trackUrls: ['https://www.wikiloc.com/hiking-trails/pedraforca-12345678'] })).toBe(true);
+    expect(ok({ trackUrls: [''] })).toBe(true);
+    expect(ok({ trackUrls: ['http://www.wikiloc.com/hiking-trails/x-1'] })).toBe(false);
+    expect(ok({ trackUrls: ['https://wikiloc.com.evil.example/x'] })).toBe(false);
+    expect(ok({ trackUrls: ['https://example.com/route.gpx'] })).toBe(false);
+    // Every link of the list is checked.
+    expect(ok({ trackUrls: ['https://ca.wikiloc.com/a-1', 'https://example.com/b'] })).toBe(false);
+    expect(ok({ trackUrls: ['https://ca.wikiloc.com/a-1', '', 'https://es.wikiloc.com/b-2'] })).toBe(true);
   });
 });
 
@@ -198,7 +201,7 @@ describe('toEventInsert', () => {
       meeting_lng: null,
       destination_lat: null,
       destination_lng: null,
-      track_url: null,
+      track_urls: [],
     });
   });
   it('sends the pins and the Wikiloc track, and null when cleared; never the legacy track_path', () => {
@@ -208,7 +211,7 @@ describe('toEventInsert', () => {
       meetingLng: 2.166,
       destinationLat: 42.239,
       destinationLng: 1.702,
-      trackUrl: ' https://ca.wikiloc.com/rutes-senderisme/pedraforca-12345678 ',
+      trackUrls: [' https://ca.wikiloc.com/rutes-senderisme/pedraforca-12345678 ', '', 'https://ca.wikiloc.com/rutes-senderisme/gosolans-87654321'],
       tracks: [{ key: 't1', id: 't1', path: 'e1/pedraforca.gpx', name: 'Pedraforca' }],
     });
     expect(v).toMatchObject({
@@ -218,14 +221,16 @@ describe('toEventInsert', () => {
       destination_lng: 1.702,
       location_lat: null,
       location_lng: null,
-      track_url: 'https://ca.wikiloc.com/rutes-senderisme/pedraforca-12345678',
+      track_urls: ['https://ca.wikiloc.com/rutes-senderisme/pedraforca-12345678', 'https://ca.wikiloc.com/rutes-senderisme/gosolans-87654321'],
     });
+    // track_url follows the first link in the database (older apps); the app never writes it.
+    expect(v).not.toHaveProperty('track_url');
     // saveTracks mirrors the first track into track_path; an event update never touches it.
     expect(v).not.toHaveProperty('track_path');
-    expect(toEventInsert({ ...base, meetingLat: null, meetingLng: null, trackUrl: '' })).toMatchObject({
+    expect(toEventInsert({ ...base, meetingLat: null, meetingLng: null, trackUrls: [] })).toMatchObject({
       meeting_lat: null,
       meeting_lng: null,
-      track_url: null,
+      track_urls: [],
     });
   });
   it('fills the optional fields when present', () => {

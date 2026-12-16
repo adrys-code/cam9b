@@ -452,7 +452,7 @@ describe('ReportForm', () => {
     await render(
       <ReportForm
         userId="org"
-        initial={{ title: 'Pedraforca', body: '', wikilocUrl: null, albumUrl: null, photos, attendeeIds: [], guests: '' }}
+        initial={{ title: 'Pedraforca', body: '', trackUrls: [], albumUrl: null, photos, attendeeIds: [], guests: '' }}
         candidates={[]}
         onSubmit={jest.fn()}
       />,
@@ -467,7 +467,7 @@ describe('ReportForm', () => {
     await render(
       <ReportForm
         userId="org"
-        initial={{ title: 'Pedraforca', body: 'Hola', wikilocUrl: null, albumUrl: null, photos: [], attendeeIds: ['u1'], guests: '' }}
+        initial={{ title: 'Pedraforca', body: 'Hola', trackUrls: [], albumUrl: null, photos: [], attendeeIds: ['u1'], guests: '' }}
         candidates={[
           { user_id: 'u1', full_name: 'Ada' },
           { user_id: 'u2', full_name: 'Bet' },
@@ -480,7 +480,7 @@ describe('ReportForm', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Desa' }));
     await waitFor(() =>
       expect(onSubmit).toHaveBeenCalledWith(
-        expect.objectContaining({ body: 'Hola', wikilocUrl: 'https://www.wikiloc.com/r', albumUrl: null, attendeeIds: ['u1', 'u2'] }),
+        expect.objectContaining({ body: 'Hola', trackUrls: ['https://www.wikiloc.com/r'], albumUrl: null, attendeeIds: ['u1', 'u2'] }),
       ),
     );
   });
@@ -490,7 +490,7 @@ describe('ReportForm', () => {
     await render(
       <ReportForm
         userId="org"
-        initial={{ title: 'Pedraforca', body: '', wikilocUrl: null, albumUrl: null, photos: [], attendeeIds: [], guests: '' }}
+        initial={{ title: 'Pedraforca', body: '', trackUrls: [], albumUrl: null, photos: [], attendeeIds: [], guests: '' }}
         candidates={[]}
         onSubmit={onSubmit}
       />,
@@ -507,7 +507,7 @@ describe('ReportForm', () => {
     await render(
       <ReportForm
         userId="org"
-        initial={{ title: 'Pedraforca', body: '', wikilocUrl: null, albumUrl: null, photos: [], attendeeIds: [], guests: '' }}
+        initial={{ title: 'Pedraforca', body: '', trackUrls: [], albumUrl: null, photos: [], attendeeIds: [], guests: '' }}
         candidates={[]}
         onSubmit={onSubmit}
       />,

@@ -171,6 +171,24 @@ describe('EventForm', () => {
     ]);
   });
 
+  it('takes several Wikiloc links, one field at a time', async () => {
+    const onSubmit = jest.fn().mockResolvedValue(undefined);
+    await render(<EventForm initialKind="sortida" onSubmit={onSubmit} />);
+    await fireEvent.press(screen.getByRole('radio', { name: 'Oficial' }));
+    await fireEvent.changeText(label('Enllaç de Wikiloc'), 'https://ca.wikiloc.com/rutes/pujada-1');
+    await fireEvent.press(screen.getByRole('button', { name: 'Afegeix un altre enllaç de Wikiloc' }));
+    await fireEvent.changeText(label('Enllaç de Wikiloc 2'), 'https://ca.wikiloc.com/rutes/baixada-2');
+    await fireEvent.press(screen.getByRole('button', { name: 'Afegeix un altre enllaç de Wikiloc' }));
+    await fireEvent.press(screen.getByRole('button', { name: "Treu l'enllaç de Wikiloc 3" }));
+    expect(screen.queryByLabelText('Enllaç de Wikiloc 3')).toBeNull();
+    await fireEvent.changeText(label('Títol'), 'Pedraforca');
+    await pickDate('Data', 'diumenge, 20 de desembre del 2026');
+    await pickTime('Hora', '08', '00');
+    await fireEvent.press(screen.getByRole('button', { name: 'Publicar' }));
+    await waitFor(() => expect(onSubmit).toHaveBeenCalled());
+    expect(onSubmit.mock.calls[0][0].trackUrls).toEqual(['https://ca.wikiloc.com/rutes/pujada-1', 'https://ca.wikiloc.com/rutes/baixada-2']);
+  });
+
   it('rejects a track link that is not Wikiloc', async () => {
     const onSubmit = jest.fn();
     await render(<EventForm initialKind="sortida" onSubmit={onSubmit} />);
@@ -193,7 +211,7 @@ describe('EventForm', () => {
     await pickDate('Data', 'diumenge, 20 de desembre del 2026');
     await pickTime('Hora', '19', '00');
     await fireEvent.press(screen.getByRole('button', { name: 'Publicar' }));
-    await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ type: 'meeting', trackUrl: '', tracks: [] }), null, null));
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ type: 'meeting', trackUrls: [], tracks: [] }), null, null));
   });
 
   it('?kind=sortida preselects the first step', async () => {

@@ -1,6 +1,6 @@
 import { colors, trackColors } from '@/theme/tokens';
 
-import { isWikilocUrl, parseGpx, trackColorAt, trackNameOf, trackStoragePath, trackView, wikilocTrailId } from '../track';
+import { cleanTrackUrls, isWikilocUrl, parseGpx, trackColorAt, trackNameOf, trackStoragePath, trackView, wikilocTitle, wikilocTrailId } from '../track';
 
 const gpx = `<?xml version="1.0"?>
 <gpx version="1.1" creator="test"><trk><name>Ruta</name><trkseg>
@@ -90,5 +90,20 @@ describe('trackColorAt', () => {
     expect(new Set(trackColors).size).toBe(trackColors.length);
     expect(trackColors.length).toBeGreaterThanOrEqual(4);
     expect(trackColorAt(trackColors.length)).toBe(trackColorAt(0));
+  });
+});
+
+describe('several Wikiloc links', () => {
+  it('cleans the list: trimmed, no blanks, no repeats, in order', () => {
+    expect(cleanTrackUrls([' https://ca.wikiloc.com/a-1 ', '', '  ', 'https://ca.wikiloc.com/b-2', 'https://ca.wikiloc.com/a-1'])).toEqual([
+      'https://ca.wikiloc.com/a-1',
+      'https://ca.wikiloc.com/b-2',
+    ]);
+  });
+
+  it('names a link after its trail ("…/pica-d-estats-12345678" → "Pica d estats")', () => {
+    expect(wikilocTitle('https://ca.wikiloc.com/rutes-senderisme/pica-d-estats-12345678')).toBe('Pica d estats');
+    expect(wikilocTitle('https://www.wikiloc.com/wikiloc/view.do?id=123')).toBeNull();
+    expect(wikilocTitle('not a url')).toBeNull();
   });
 });

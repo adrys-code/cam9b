@@ -67,6 +67,25 @@ export function wikilocTrailId(value: string): string | null {
   return m ? m[1] : null;
 }
 
+/** The Wikiloc links to save: trimmed, without blanks or repeats, in the order given. */
+export function cleanTrackUrls(urls: readonly string[]): string[] {
+  return [...new Set(urls.map((u) => u.trim()).filter(Boolean))];
+}
+
+/** A readable name for a Wikiloc trail link, from its slug ("…/pica-d-estats-12345678" → "Pica d estats"); else null. */
+export function wikilocTitle(url: string): string | null {
+  let u: URL;
+  try {
+    u = new URL(url.trim());
+  } catch {
+    return null;
+  }
+  const slug = (u.pathname.split('/').filter(Boolean).pop() ?? '').replace(/\.do$/i, '');
+  if (/^view$/i.test(slug)) return null;
+  const words = decodeURIComponent(slug).replace(/-\d+$/, '').replace(/[-_]+/g, ' ').trim();
+  return words ? words[0].toUpperCase() + words.slice(1) : null;
+}
+
 export type TrackView = 'gpx' | 'wikiloc' | 'file';
 
 /**

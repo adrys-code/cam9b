@@ -4,10 +4,13 @@ import { useTranslation } from 'react-i18next';
 
 import { useAuth } from '@/auth/AuthProvider';
 import { getEvent, listParticipants } from '@/events/api';
+import { cleanTrackUrls, trackDrafts, type EventTrack } from '@/events/track';
+import { listTracks, saveTracks } from '@/events/trackApi';
+import { trackUrlsOf } from '@/events/TrackSection';
 import type { EventRow } from '@/events/types';
 import { useLoader } from '@/lib/useLoader';
 import { focusFor, sameFocus } from '@/events/coverFocus';
-import { getReport, listAttendees, renameEvent, saveReport, setEventCoverFocus, setEventTrackUrl, type ReportInput } from '@/sortides/api';
+import { getReport, listAttendees, renameEvent, saveReport, setEventCoverFocus, setEventTrackUrls, type ReportInput } from '@/sortides/api';
 import { effectivePlaceValue, eventPlaceValue, samePlace, type PlaceText } from '@/sortides/places';
 import { ReportForm, type AttendeeCandidate } from '@/sortides/ReportForm';
 import { canHaveReport, reportEditHref, reportHref, reportSection, type ReportSection } from '@/sortides/routes';
@@ -17,16 +20,17 @@ import { Body, Notice, Title } from '@/ui/Text';
 type Loaded =
   | { kind: 'notFound' }
   | { kind: 'notAllowed' }
-  | { kind: 'ok'; event: EventRow; eventPlace: PlaceText; initial: ReportInput; candidates: AttendeeCandidate[] };
+  | { kind: 'ok'; event: EventRow; eventPlace: PlaceText; initial: ReportInput; tracks: EventTrack[]; candidates: AttendeeCandidate[] };
 
 async function load(id: string, userId: string, isAdmin: boolean): Promise<Loaded> {
   const event = await getEvent(id);
   if (!event) return { kind: 'notFound' };
   if (!isAdmin && event.created_by !== userId) return { kind: 'notAllowed' };
-  const [report, participants, attendees] = await Promise.all([
+  const [report, participants, attendees, tracks] = await Promise.all([
     getReport(id),
     listParticipants(id).catch(() => []),
     listAttendees(id).catch(() => []),
+    listTracks(id),
   ]);
   // Default "who went": the accepted sign-ups (or "going" for events/meetings).
   const accepted = participants.filter((p) => p.status === 'accepted' || p.status === 'going');
@@ -41,11 +45,13 @@ async function load(id: string, userId: string, isAdmin: boolean): Promise<Loade
     event,
     eventPlace: eventPlaceValue(event),
     candidates,
+    tracks,
     initial: {
       title: event.title,
       body: report?.body ?? '',
-      // The page shows the crònica's link, else the outing's own track link: start from the same one.
-      wikilocUrl: report?.wikiloc_url || event.track_url || null,
+      // The outing's links (the same list as its editor), as the page shows them.
+      trackUrls: trackUrlsOf(event, report?.wikiloc_url),
+      tracks: trackDrafts(tracks),
       albumUrl: report?.album_url ?? null,
       photos: report?.photos ?? [],
       attendeeIds: saved.length ? saved : accepted.map((p) => p.user_id),
@@ -113,9 +119,10 @@ export function EditReportScreen({ section }: { section: ReportSection }) {
           // The crònica keeps inheriting the outing's place (null) unless it was changed.
           const place = input.place && !samePlace(input.place, data.eventPlace) ? input.place : null;
           await saveReport(data.event.id, { ...input, place });
-          // The page shows the outing's link first: keep it in step with what was just saved.
-          const link = input.wikilocUrl?.trim() || null;
-          if (link !== (data.event.track_url || null)) await setEventTrackUrl(data.event.id, link);
+          // The links and GPX tracks are the outing's: the event page shows the same ones.
+          const links = cleanTrackUrls(input.trackUrls);
+          if (links.join('\n') !== cleanTrackUrls(data.initial.trackUrls).join('\n')) await setEventTrackUrls(data.event.id, links);
+          if (input.tracks) await saveTracks(data.event.id, input.tracks, data.tracks);
           // The header photo's point, tied to that photo; only written when it changed.
           const first = input.photos[0];
           const point = input.coverFocus ?? null;

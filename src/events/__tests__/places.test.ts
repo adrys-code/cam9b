@@ -45,7 +45,7 @@ describe('placeFieldsFor', () => {
 describe('placeFormValues', () => {
   it('maps the row pins and Wikiloc track to the form (the GPX tracks come from event_tracks)', () => {
     expect(
-      placeFormValues({ ...row, meeting_lat: 41.437, meeting_lng: 2.166, track_url: 'https://www.wikiloc.com/x-1', track_path: 'e1/r.gpx' }),
+      placeFormValues({ ...row, meeting_lat: 41.437, meeting_lng: 2.166, track_url: 'https://www.wikiloc.com/x-1', track_urls: ['https://www.wikiloc.com/x-1', 'https://www.wikiloc.com/y-2'], track_path: 'e1/r.gpx' }),
     ).toEqual({
       locationLat: null,
       locationLng: null,
@@ -53,7 +53,7 @@ describe('placeFormValues', () => {
       meetingLng: 2.166,
       destinationLat: null,
       destinationLng: null,
-      trackUrl: 'https://www.wikiloc.com/x-1',
+      trackUrls: ['https://www.wikiloc.com/x-1', 'https://www.wikiloc.com/y-2'],
     });
   });
 });

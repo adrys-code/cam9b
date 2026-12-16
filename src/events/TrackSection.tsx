@@ -11,18 +11,23 @@ import { MapView, MAP_SUPPORTED } from '@/ui/map/MapView';
 import { MonoLabel } from '@/ui/MonoLabel';
 import { WikilocLink } from '@/ui/WikilocLink';
 
-import { parseGpx, trackColorAt, trackView, type LatLngPoint } from './track';
+import { parseGpx, trackColorAt, trackView, wikilocTitle, type LatLngPoint } from './track';
 import { gpxDownloadUrl, loadGpx, type EventTrack } from './trackApi';
 import type { EventRow } from './types';
 
-/** The event's planned route, else the crònica's Wikiloc link. */
-export function trackUrlOf(event: EventRow, reportWikiloc: string | null | undefined): string | null {
-  return event.track_url || reportWikiloc || null;
+/**
+ * The event's Wikiloc links (one list, edited from the event and from its crònica), else the
+ * crònica's own older link. `track_url` alone: a row from before the list.
+ */
+export function trackUrlsOf(event: Partial<Pick<EventRow, 'track_url' | 'track_urls'>>, reportWikiloc: string | null | undefined): string[] {
+  if (event.track_urls?.length) return event.track_urls;
+  const one = event.track_url || reportWikiloc;
+  return one ? [one] : [];
 }
 
 /** Whether "Track" has anything to show: a GPX or a Wikiloc link (decide before numbering the block). */
-export function hasTrackSection(tracks: EventTrack[], trackUrl: string | null | undefined): boolean {
-  return trackView({ hasGpx: tracks.length > 0, gpxPoints: 0, trackUrl: trackUrl ?? null }) !== null;
+export function hasTrackSection(tracks: EventTrack[], trackUrls: readonly string[]): boolean {
+  return trackView({ hasGpx: tracks.length > 0, gpxPoints: 0, trackUrl: trackUrls[0] ?? null }) !== null;
 }
 
 type Loaded = { track: EventTrack; color: string; points: LatLngPoint[]; distanceKm: number; url: string | null };
@@ -34,8 +39,13 @@ type Loaded = { track: EventTrack; color: string; points: LatLngPoint[]; distanc
  * interactive map (Google Maps JS / Leaflet on web, the native map in the app; the free Google
  * embed can't draw a line), loaded only after hydration.
  */
-export function TrackSection({ label, tracks, trackUrl }: { label: string; tracks: EventTrack[]; trackUrl: string | null }) {
+export function TrackSection({ label, tracks, trackUrls }: { label: string; tracks: EventTrack[]; trackUrls: readonly string[] }) {
   const { t } = useTranslation();
+  const trackUrl = trackUrls[0] ?? null;
+  // One link: "Veure el track a Wikiloc"; several: each named after its trail.
+  const linkLabel = (url: string) =>
+    trackUrls.length > 1 ? `Wikiloc · ${wikilocTitle(url) ?? t('events.track.wikiloc')} →` : `${t('events.track.wikiloc')} →`;
+  const links = (filled: boolean) => trackUrls.map((url) => <WikilocLink key={url} url={url} label={linkLabel(url)} filled={filled} />);
   const width = useViewportWidth();
   const hydrated = useHydrated();
   const key = tracks.map((tr) => `${tr.id}:${tr.path}:${tr.name}`).join('|');
@@ -75,7 +85,7 @@ export function TrackSection({ label, tracks, trackUrl }: { label: string; track
           <MonoLabel size={11} tone="muted">
             Wikiloc
           </MonoLabel>
-          <WikilocLink url={trackUrl!} label={`${t('events.track.wikiloc')} →`} filled />
+          {links(true)}
         </View>
       ) : null}
       {data?.length ? (
@@ -98,7 +108,7 @@ export function TrackSection({ label, tracks, trackUrl }: { label: string; track
       ) : null}
       {trackUrl && view !== 'wikiloc' ? (
         <View style={styles.links}>
-          <WikilocLink url={trackUrl} label={`${t('events.track.wikiloc')} →`} />
+          {links(false)}
         </View>
       ) : null}
     </Block>

@@ -12,7 +12,7 @@ import { outingStats, splitTitle } from '@/events/presentation';
 import { pinOf, placeOfRow } from '@/events/places';
 import { hasRouteSection, RouteSection } from '@/events/RouteSection';
 import { listTracks } from '@/events/trackApi';
-import { hasTrackSection, TrackSection, trackUrlOf } from '@/events/TrackSection';
+import { hasTrackSection, TrackSection, trackUrlsOf } from '@/events/TrackSection';
 import { isOuting } from '@/events/types';
 import { focusFor } from '@/events/coverFocus';
 import { env } from '@/lib/env';
@@ -186,8 +186,8 @@ export function ReportScreen({ section }: { section: ReportSection }) {
             {hasRouteSection(meetingPin, placePin) ? (
               <RouteSection label={`${n(++block)} ${t('events.route.title')}`} from={meetingPin!} to={placePin!} />
             ) : null}
-            {hasTrackSection(report.tracks, trackUrlOf(event, report.wikiloc_url)) ? (
-              <TrackSection label={`${n(++block)} ${t('events.track.title')}`} tracks={report.tracks} trackUrl={trackUrlOf(event, report.wikiloc_url)} />
+            {hasTrackSection(report.tracks, trackUrlsOf(event, report.wikiloc_url)) ? (
+              <TrackSection label={`${n(++block)} ${t('events.track.title')}`} tracks={report.tracks} trackUrls={trackUrlsOf(event, report.wikiloc_url)} />
             ) : null}
             {member ? (
               <Block label={`${n(++block)} ${t('sortides.attendees')}`}>

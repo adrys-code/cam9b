@@ -6,7 +6,8 @@ import { router } from 'expo-router';
 import { useAuth } from '@/auth/AuthProvider';
 import { getEvent, listParticipants } from '@/events/api';
 import { initI18n } from '@/i18n';
-import { getReport, listAttendees, saveReport, setEventCoverFocus, setEventTrackUrl } from '@/sortides/api';
+import { getReport, listAttendees, saveReport, setEventCoverFocus, setEventTrackUrls } from '@/sortides/api';
+import { listTracks, saveTracks } from '@/events/trackApi';
 
 jest.mock('@/auth/AuthProvider', () => ({ useAuth: jest.fn() }));
 jest.mock('@/events/api', () => ({ getEvent: jest.fn(), listParticipants: jest.fn() }));
@@ -15,7 +16,7 @@ jest.mock('@/sortides/api', () => ({
   listAttendees: jest.fn(),
   renameEvent: jest.fn(),
   saveReport: jest.fn(),
-  setEventTrackUrl: jest.fn(),
+  setEventTrackUrls: jest.fn(),
   setEventCoverFocus: jest.fn(),
 }));
 jest.mock('@/sortides/photos', () => ({
@@ -23,6 +24,8 @@ jest.mock('@/sortides/photos', () => ({
   pickPhotos: jest.fn().mockResolvedValue([]),
   compressAndUpload: jest.fn(),
 }));
+jest.mock('@/events/trackApi', () => ({ listTracks: jest.fn(), saveTracks: jest.fn() }));
+jest.mock('expo-document-picker', () => ({ getDocumentAsync: jest.fn() }));
 jest.mock('@/public/SiteFooter', () => ({ SiteFooter: () => null }));
 jest.mock('@/lib/supabase', () => ({ supabase: { storage: { from: () => ({ getPublicUrl: () => ({ data: { publicUrl: '' } }) }) } } }));
 jest.mock('expo-router', () => ({
@@ -53,6 +56,7 @@ beforeEach(() => {
   (listParticipants as jest.Mock).mockResolvedValue([]);
   (listAttendees as jest.Mock).mockResolvedValue([]);
   (getReport as jest.Mock).mockResolvedValue(null);
+  (listTracks as jest.Mock).mockResolvedValue([]);
 });
 
 it('fills the Wikiloc field with the outing link the page shows when the crònica has none', async () => {
@@ -60,26 +64,40 @@ it('fills the Wikiloc field with the outing link the page shows when the crònic
   expect(await screen.findByLabelText('Enllaç de Wikiloc')).toHaveProp('value', TRACK);
 });
 
-it('prefers the crònica link when it has one', async () => {
+it("starts from the crònica's older link when the outing has none", async () => {
+  (getEvent as jest.Mock).mockResolvedValue({ ...event, track_url: null, track_urls: [] });
   (getReport as jest.Mock).mockResolvedValue({ body: '', wikiloc_url: 'https://ca.wikiloc.com/other-2', album_url: null, photos: [], attendee_ids: [], guests: '' });
   await render(<EditReportScreen />);
   expect(await screen.findByLabelText('Enllaç de Wikiloc')).toHaveProp('value', 'https://ca.wikiloc.com/other-2');
 });
 
-it('saves a changed link on the outing too, so the page shows it', async () => {
+it('edits every Wikiloc link of the outing and saves the list on the outing', async () => {
+  (getEvent as jest.Mock).mockResolvedValue({ ...event, track_urls: [TRACK, 'https://ca.wikiloc.com/b-2'] });
   await render(<EditReportScreen />);
-  await fireEvent.changeText(await screen.findByLabelText('Enllaç de Wikiloc'), 'https://ca.wikiloc.com/new-3');
+  expect(await screen.findByLabelText('Enllaç de Wikiloc 2')).toHaveProp('value', 'https://ca.wikiloc.com/b-2');
+  await fireEvent.press(screen.getByRole('button', { name: 'Afegeix un altre enllaç de Wikiloc' }));
+  await fireEvent.changeText(screen.getByLabelText('Enllaç de Wikiloc 3'), 'https://ca.wikiloc.com/new-3');
   await fireEvent.press(screen.getByRole('button', { name: 'Desa' }));
   await waitFor(() => expect(saveReport).toHaveBeenCalled());
-  expect(setEventTrackUrl).toHaveBeenCalledWith('e1', 'https://ca.wikiloc.com/new-3');
+  expect(setEventTrackUrls).toHaveBeenCalledWith('e1', [TRACK, 'https://ca.wikiloc.com/b-2', 'https://ca.wikiloc.com/new-3']);
 });
 
-it('does not touch the outing when the link did not change', async () => {
+it("edits the outing's GPX tracks too", async () => {
+  const saved = [{ id: 't1', path: 'e1/pujada.gpx', name: 'Pujada', position: 0 }];
+  (listTracks as jest.Mock).mockResolvedValue(saved);
+  await render(<EditReportScreen />);
+  expect(await screen.findByDisplayValue('Pujada')).toBeTruthy();
+  await fireEvent.press(screen.getByRole('button', { name: 'Treu el track 1' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Desa' }));
+  await waitFor(() => expect(saveTracks).toHaveBeenCalledWith('e1', [], saved));
+});
+
+it('does not touch the outing links when they did not change', async () => {
   await render(<EditReportScreen />);
   await screen.findByLabelText('Enllaç de Wikiloc');
   await fireEvent.press(screen.getByRole('button', { name: 'Desa' }));
   await waitFor(() => expect(saveReport).toHaveBeenCalled());
-  expect(setEventTrackUrl).not.toHaveBeenCalled();
+  expect(setEventTrackUrls).not.toHaveBeenCalled();
 });
 
 describe('the crònica place', () => {
