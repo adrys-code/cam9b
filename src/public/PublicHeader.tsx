@@ -278,7 +278,24 @@ export function PublicHeader() {
                   <View testID="site-nav" accessibilityRole="menu" style={styles.panelNav}>
                     {navItems(role, t, Platform.OS === 'web').map((item) => {
                       const active = !!item.href && pathname.startsWith(item.href);
-                      const href = (item.anchor ? `/#${item.anchor}` : item.href) as Href;
+                      if (item.anchor) {
+                        // A home section (web only): a real navigation, so the home page reads the hash and lands on it.
+                        const to = `/#${item.anchor}`;
+                        return (
+                          <Pressable
+                            key={item.key}
+                            accessibilityRole="menuitem"
+                            onPress={() => {
+                              close();
+                              window.location.assign(to);
+                            }}
+                            style={styles.panelItem}
+                          >
+                            <Text style={styles.panelText}>{item.label}</Text>
+                          </Pressable>
+                        );
+                      }
+                      const href = item.href as Href;
                       return (
                         <Link key={item.key} href={href} asChild>
                           <Pressable accessibilityRole="menuitem" onPress={close} style={StyleSheet.flatten([styles.panelItem, active && styles.panelItemOn])}>
