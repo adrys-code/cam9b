@@ -32,7 +32,7 @@ import { hasRouteSection, RouteSection } from './RouteSection';
 import type { EventTrack } from './trackApi';
 import { hasTrackSection, TrackSection, trackUrlsOf } from './TrackSection';
 import { useNowYear } from './useNowYear';
-import type { EventCounts, EventRow } from './types';
+import { isOuting, type EventCounts, type EventRow } from './types';
 
 type Common = {
   event: EventRow;
@@ -78,6 +78,34 @@ export function DateBox({ event, lang }: { event: EventRow; lang: 'ca' | 'es' })
 export function TimeFact({ event }: { event: Pick<EventRow, 'starts_at' | 'ends_at'> }) {
   const { t } = useTranslation();
   return <Fact label={t('events.stats.time')} value={timeRange(event.starts_at, event.ends_at)} />;
+}
+
+/**
+ * «Inscrits»: who signed up (accepted on an outing, "Hi aniré" on a meeting or club event), with
+ * the places bar and the free places when the event has a limit. On every event page and crònica.
+ */
+export function SignedUpSection({ event, counts, past }: { event: Pick<EventRow, 'type' | 'max_places'>; counts: EventCounts; past: boolean }) {
+  const { t } = useTranslation();
+  const signedUp = isOuting(event.type) ? counts.accepted : counts.going;
+  const places = placesInfo(event.max_places, signedUp);
+  return (
+    <AsideSection>
+      <View style={styles.placesHead}>
+        <MonoLabel size={11}>{t('events.page.signedUpLabel')}</MonoLabel>
+        <Text style={styles.placesCount}>{places ? t('events.page.places', { accepted: signedUp, max: places.max }) : t('events.page.signedUp', { count: signedUp })}</Text>
+      </View>
+      {places ? (
+        <View style={styles.track}>
+          <View style={[styles.bar, { width: `${places.pct}%` }]} />
+        </View>
+      ) : null}
+      {places && !past ? (
+        <MonoLabel size={11} tone="mustard">
+          {places.full ? t('events.page.waitlist') : t('events.page.freePlaces', { count: places.free })}
+        </MonoLabel>
+      ) : null}
+    </AsideSection>
+  );
 }
 
 /** «Comparteix», the last section of every aside (event pages and crònicas). */
@@ -233,26 +261,7 @@ export function OutingDetail({
             {organizer}
             <DateBox event={event} lang={lang} />
             <TimeFact event={event} />
-            {!past ? (
-              <AsideSection>
-                <View style={styles.placesHead}>
-                  <MonoLabel size={11}>{t('events.page.signedUpLabel')}</MonoLabel>
-                  <Text style={styles.placesCount}>
-                    {places ? t('events.page.places', { accepted: counts.accepted, max: places.max }) : t('events.page.signedUp', { count: counts.accepted })}
-                  </Text>
-                </View>
-                {places ? (
-                  <>
-                    <View style={styles.track}>
-                      <View style={[styles.bar, { width: `${places.pct}%` }]} />
-                    </View>
-                    <MonoLabel size={11} tone="mustard">
-                      {places.full ? t('events.page.waitlist') : t('events.page.freePlaces', { count: places.free })}
-                    </MonoLabel>
-                  </>
-                ) : null}
-              </AsideSection>
-            ) : null}
+            <SignedUpSection event={event} counts={counts} past={past} />
             <PlaceFact label={t('events.page.meeting')} place={placeOfRow(event, 'meetingPoint')} value={meeting} />
             {facts.map((f) => (
               <Fact key={f.label} label={f.label} value={f.value.trim()} />
@@ -352,8 +361,8 @@ export function GatheringDetail({ event, past, lang, actions, extras, organizer,
             {organizer}
             <DateBox event={event} lang={lang} />
             <TimeFact event={event} />
+            <SignedUpSection event={event} counts={counts} past={past} />
             <PlaceFact label={t('events.page.location')} place={placeOfRow(event, 'location')} />
-            {counts.going > 0 ? <Fact label={t('events.page.goingLabel')} value={t('events.page.goingCount', { count: counts.going })} /> : null}
             <AsideSection>{actions}</AsideSection>
             <ShareSection content={share} />
           </Aside>

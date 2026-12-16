@@ -895,6 +895,23 @@ describe('one aside for every kind of event (same order everywhere)', () => {
     expect(at("Aquest esdeveniment ja s'ha fet.")).toBeLessThan(at('Comparteix'));
   });
 
+  it.each([
+    ['an outing', outing, '3/10 places'],
+    ['a club event with places', { ...outing, type: 'event' as const, max_places: 3 }, '2/3 places'],
+    ['a club event', { ...outing, type: 'event' as const, max_places: null }, '2 apuntats'],
+    ['a meeting', meetingRow, '2 apuntats'],
+    ['a past outing', { ...outing, starts_at: '2020-06-13T07:00:00Z' }, '3/10 places'],
+  ] as const)('%s shows «Inscrits» with its count, and the free places when it has a limit', async (_kind, row, count) => {
+    auth('anon');
+    mocked.getCounts.mockResolvedValue({ accepted: 3, pending: 1, going: 2 });
+    mocked.getEvent.mockResolvedValue(row);
+    await render(<EventPage />);
+    expect(await screen.findByText('Inscrits')).toBeTruthy();
+    expect(screen.getByText(count)).toBeTruthy();
+    if (row.max_places && !row.starts_at.startsWith('2020')) expect(screen.getByText(/lliures?$/)).toBeTruthy();
+    expect(at('Inscrits')).toBeGreaterThan(at('Hora'));
+  });
+
   it('an outing without a photo shows the club logo and the big date in the header, like a club event', async () => {
     auth('anon');
     mocked.getEvent.mockResolvedValue({ ...outing, cover_path: null });
