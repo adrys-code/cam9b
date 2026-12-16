@@ -67,6 +67,7 @@ jest.mock('@/events/api', () => {
     getCounts: jest.fn(),
     getWhatsappLink: jest.fn(),
     listParticipants: jest.fn(),
+    getOrganizer: jest.fn(),
     joinOuting: jest.fn(),
     rsvp: jest.fn(),
     leaveEvent: jest.fn(),
@@ -133,6 +134,7 @@ beforeEach(() => {
   mocked.getCounts.mockResolvedValue({ accepted: 3, pending: 1, going: 0 });
   mocked.getWhatsappLink.mockResolvedValue(null);
   mocked.listParticipants.mockResolvedValue([]);
+  mocked.getOrganizer.mockResolvedValue({ full_name: 'Anna Organitzadora', avatar_path: null });
 });
 
 it('shows a public outing to anon with a login button', async () => {
@@ -141,16 +143,15 @@ it('shows a public outing to anon with a login button', async () => {
   expect(await screen.findByText('Pica d’Estats')).toBeTruthy();
   expect(screen.getByRole('button', { name: "Entra per apuntar-t'hi" })).toBeTruthy();
   expect(screen.getByText('3/10 places')).toBeTruthy();
-  expect(screen.getByRole('button', { name: 'Comparteix' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'WhatsApp' })).toBeTruthy();
   expect(mocked.listParticipants).not.toHaveBeenCalled();
 });
 
-it('shares the event like a crònica: the menu on a desktop browser', async () => {
+it('shares the event like a crònica: WhatsApp on a desktop browser', async () => {
   auth('anon');
   const os = jest.replaceProperty(Platform, 'OS', 'web');
   const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
   await render(<EventPage />);
-  await fireEvent.press(await screen.findByRole('button', { name: 'Comparteix' }));
   await fireEvent.press(await screen.findByRole('button', { name: 'WhatsApp' }));
   const text = decodeURIComponent(String(open.mock.calls[0][0]).replace('https://wa.me/?text=', ''));
   expect(text).toContain(`${env.siteUrl.replace(/\/+$/, '')}/events/e1`);
@@ -191,7 +192,7 @@ it('lets the organizer accept a participant', async () => {
 it('shows the WhatsApp group link only when there is one', async () => {
   auth('member', 'u1');
   await render(<EventPage />);
-  await screen.findByRole('button', { name: 'Comparteix' });
+  await screen.findByRole('button', { name: 'Instagram' });
   expect(screen.queryByText('Grup de WhatsApp de la sortida')).toBeNull();
 });
 
@@ -813,5 +814,39 @@ describe('the next ones, under the page', () => {
     expect(screen.getByText('Propers')).toBeTruthy();
     expect(screen.getByText('esdeveniments')).toBeTruthy();
     expect(screen.getByText('← Tots els esdeveniments')).toBeTruthy();
+  });
+});
+
+describe('who organizes it', () => {
+  it('a member sees the organizer at the top of the aside', async () => {
+    auth('member', 'u1');
+    await render(<EventPage />);
+    expect(await screen.findByText('Anna Organitzadora')).toBeTruthy();
+    expect(screen.getByText('Organitza')).toBeTruthy();
+    expect(mocked.getOrganizer).toHaveBeenCalledWith('e1');
+  });
+
+  it('on a club event too', async () => {
+    auth('member', 'u1');
+    mocked.getEvent.mockResolvedValue({ ...outing, type: 'event', title: 'Sopar de Nadal', is_public: false });
+    await render(<EventPage />);
+    expect(await screen.findByText('Anna Organitzadora')).toBeTruthy();
+  });
+
+  it.each([['anon', undefined], ['user', 'u9']] as const)('%s does not ask for it nor see it', async (role, id) => {
+    auth(role, id);
+    await render(<EventPage />);
+    expect(await screen.findByText('Pica d’Estats')).toBeTruthy();
+    expect(mocked.getOrganizer).not.toHaveBeenCalled();
+    expect(screen.queryByText('Organitza')).toBeNull();
+  });
+
+  it('an event with no organizer (seeded) shows no card', async () => {
+    auth('member', 'u1');
+    mocked.getOrganizer.mockResolvedValue(null);
+    await render(<EventPage />);
+    expect(await screen.findByText('Pica d’Estats')).toBeTruthy();
+    await waitFor(() => expect(mocked.getOrganizer).toHaveBeenCalled());
+    expect(screen.queryByText('Organitza')).toBeNull();
   });
 });

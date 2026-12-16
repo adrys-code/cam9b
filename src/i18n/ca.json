@@ -535,6 +535,7 @@
       "aboutOuting": "La sortida",
       "gearTitle": "Què cal portar",
       "aboutEvent": "De què va",
+      "organizer": "Organitza",
       "forMembers": "Per a socis",
       "openToAll": "Obert a tothom",
       "goingLabel": "Assistència",
@@ -739,6 +740,9 @@
     }
   },
   "share": {
+    "instagram": "Instagram",
+    "more": "Més opcions",
+    "instagramCopied": "Enllaç copiat: enganxa'l al missatge d'Instagram",
     "button": "Comparteix",
     "whatsapp": "WhatsApp",
     "copyLink": "Copia l'enllaç",

@@ -535,6 +535,7 @@
       "aboutOuting": "La salida",
       "gearTitle": "Qué hay que llevar",
       "aboutEvent": "De qué va",
+      "organizer": "Organiza",
       "forMembers": "Para socios",
       "openToAll": "Abierto a todo el mundo",
       "goingLabel": "Asistencia",
@@ -739,6 +740,9 @@
     }
   },
   "share": {
+    "instagram": "Instagram",
+    "more": "Más opciones",
+    "instagramCopied": "Enlace copiado: pégalo en el mensaje de Instagram",
     "button": "Compartir",
     "whatsapp": "WhatsApp",
     "copyLink": "Copiar enlace",

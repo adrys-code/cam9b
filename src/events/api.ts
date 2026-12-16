@@ -5,7 +5,7 @@ import { supabase } from '@/lib/supabase';
 
 import type { AdminMeeting } from './meetings';
 import type { EventInput } from './schema';
-import { OUTING_TYPES, type EventCounts, type EventRow, type Participant, type ParticipantStatus } from './types';
+import { OUTING_TYPES, type EventCounts, type EventRow, type Organizer, type Participant, type ParticipantStatus } from './types';
 
 export class EventError extends Error {
   constructor(public readonly key: string) {
@@ -203,6 +203,13 @@ export async function listParticipants(id: string): Promise<Participant[]> {
   const { data, error } = await supabase.rpc('event_participant_list', { p_event: id });
   raise(error);
   return data ?? [];
+}
+
+/** Who created the event: name and photo. Members only (null for anyone else, or a seeded event). */
+export async function getOrganizer(id: string): Promise<Organizer | null> {
+  const { data, error } = await supabase.rpc('event_organizer', { p_event: id });
+  raise(error);
+  return data?.[0] ?? null;
 }
 
 export async function joinOuting(id: string): Promise<ParticipantStatus> {

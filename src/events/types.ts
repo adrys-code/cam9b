@@ -7,6 +7,8 @@ export type ParticipantStatus = PublicSchema['Enums']['participant_status'];
 /** announced_at is server-only (no select grant): the app never reads it. */
 export type EventRow = Omit<PublicSchema['Tables']['events']['Row'], 'announced_at'>;
 export type Participant = PublicSchema['Functions']['event_participant_list']['Returns'][number];
+/** The "Organitza" card: event_organizer(). */
+export type Organizer = { full_name: string; avatar_path: string | null };
 export type EventCounts = { accepted: number; pending: number; going: number };
 
 export const OUTING_TYPES: EventType[] = ['official_outing', 'private_outing'];

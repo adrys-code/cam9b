@@ -552,6 +552,11 @@ isOneToOne: false
               "accepted": number,"going": number,"pending": number
             }[]
                            },
+"event_organizer":
+{ Args: { "p_event": string }; Returns: {
+              "avatar_path": string,"full_name": string
+            }[]
+                           },
 "event_minutes":
 { Args: { "p_event": string }; Returns: {
               "minutes_path": string,"minutes_text": string,"minutes_updated_at": string
