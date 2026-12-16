@@ -19,6 +19,8 @@ const profile = {
   language: 'ca',
   is_federated: false,
   push_enabled: true,
+  admin_push_enabled: true,
+  admin_email_enabled: true,
   licence_number: null,
   licence_expires_on: null,
   role: 'user',

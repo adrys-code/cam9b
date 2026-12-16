@@ -119,7 +119,13 @@
       "denied": "Has bloquejat les notificacions d'aquest lloc. Pots tornar-les a permetre a la configuració del navegador.",
       "toggle": "Notificacions"
     },
-    "role": "Rol"
+    "role": "Rol",
+    "adminNotices": {
+      "title": "Avisos d'administració",
+      "help": "Els que reps per ser admin: sol·licituds de soci, reserves i incidències de material i inscripcions a esdeveniments sense organitzador. Els teus avisos personals arriben sempre.",
+      "push": "Notificacions d'administració",
+      "email": "Correus d'administració"
+    }
   },
   "membership": {
     "title": "Fer-me soci",

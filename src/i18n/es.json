@@ -119,7 +119,13 @@
       "denied": "Has bloqueado las notificaciones de este sitio. Puedes volver a permitirlas en la configuración del navegador.",
       "toggle": "Notificaciones"
     },
-    "role": "Rol"
+    "role": "Rol",
+    "adminNotices": {
+      "title": "Avisos de administración",
+      "help": "Los que recibes por ser admin: solicitudes de socio, reservas e incidencias de material e inscripciones a eventos sin organizador. Tus avisos personales llegan siempre.",
+      "push": "Notificaciones de administración",
+      "email": "Correos de administración"
+    }
   },
   "membership": {
     "title": "Hacerme socio",

@@ -6,6 +6,7 @@ import { createClient } from 'jsr:@supabase/supabase-js@2';
 import { buildEventEmail, type EventEmailKind } from '../_shared/eventEmail.ts';
 import { send } from '../_shared/mailer.ts';
 import { noticeDecision } from '../_shared/noticeGate.ts';
+import { ADMIN_RECIPIENT_COLUMNS, adminChannels } from '../_shared/adminNotices.ts';
 import { pushToUser } from '../_shared/pushSender.ts';
 
 const SITE_URL = (Deno.env.get('SITE_URL') ?? 'http://localhost:8081').replace(/\/$/, '');
@@ -72,16 +73,18 @@ Deno.serve(async (req) => {
       const stop = await claim();
       if (stop) return stop;
 
+      // The organiser always hears about their event; admins (no organiser) as they chose.
       const { data: recipients } = event.created_by
         ? await admin.from('profiles').select('id, language').eq('id', event.created_by)
-        : await admin.from('profiles').select('id, language').eq('role', 'admin');
+        : await admin.from('profiles').select(ADMIN_RECIPIENT_COLUMNS).eq('role', 'admin');
       for (const r of recipients ?? []) {
+        const to = event.created_by ? { push: true, email: true } : adminChannels(r);
         const { data: u } = await admin.auth.admin.getUserById(r.id);
         const m = buildEventEmail(kind, lang(r.language), { eventTitle: event.title, eventUrl, personName });
         // Push and email at once: the push no longer waits for the slower SMTP send.
         await Promise.all([
-          u.user?.email ? send([u.user.email], m.subject, m.text, 'notify-event', m.html) : null,
-          pushToUser(admin, r.id, m.subject, eventPath, 'notify-event'),
+          to.email && u.user?.email ? send([u.user.email], m.subject, m.text, 'notify-event', m.html) : null,
+          to.push ? pushToUser(admin, r.id, m.subject, eventPath, 'notify-event') : null,
         ]);
       }
       return json({ ok: true });
