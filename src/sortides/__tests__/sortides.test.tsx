@@ -8,7 +8,9 @@ import { router } from 'expo-router';
 import { useAuth } from '@/auth/AuthProvider';
 import { initI18n } from '@/i18n';
 import { env } from '@/lib/env';
-import { getEvent, listPastOutings } from '@/events/api';
+import { getEvent, listPastOutings, listUpcoming } from '@/events/api';
+import { NO_OUTING_DETAILS, NO_PLACES } from '@/test/events';
+import type { EventRow } from '@/events/types';
 import { getReport, listAttendees, listReports } from '@/sortides/api';
 import { ReportForm } from '@/sortides/ReportForm';
 
@@ -22,7 +24,7 @@ jest.mock('@/sortides/api', () => ({
   listAttendees: jest.fn(),
   saveReport: jest.fn(),
 }));
-jest.mock('@/events/api', () => ({ ...jest.requireActual('@/events/api'), listPastOutings: jest.fn(), getEvent: jest.fn() }));
+jest.mock('@/events/api', () => ({ ...jest.requireActual('@/events/api'), listPastOutings: jest.fn(), listUpcoming: jest.fn(), getEvent: jest.fn() }));
 jest.mock('@/sortides/photos', () => ({
   ...jest.requireActual('@/sortides/photos'),
   pickPhotos: jest.fn().mockResolvedValue([]),
@@ -88,6 +90,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   mockedUseAuth.mockReturnValue({ role: 'anon', session: null, profile: null, loading: false });
   (listPastOutings as jest.Mock).mockResolvedValue([]);
+  (listUpcoming as jest.Mock).mockResolvedValue([]);
 });
 
 describe('/sortides', () => {
@@ -124,6 +127,42 @@ describe('/sortides', () => {
     await fireEvent.press(screen.getByRole('radio', { name: 'Escalada' }));
     expect(screen.queryByText('CAM Vallibierna–Russell')).toBeNull();
     expect(screen.getByText('CAM Pedraforca')).toBeTruthy();
+  });
+});
+
+describe('/sortides: the outings to come', () => {
+  const upcoming = (over: Partial<EventRow>): EventRow => ({
+    id: 'u1', title: 'Pica d’Estats', type: 'official_outing', starts_at: '2099-01-16T07:00:00Z', ends_at: null,
+    location: '', destination: 'Pirineu', meeting_point: '', description: '', difficulty: '', discipline: null, gear: '',
+    is_public: true, max_places: null, cover_path: null, minutes_path: null, minutes_text: null, minutes_updated_at: null,
+    ...NO_OUTING_DETAILS, ...NO_PLACES, created_by: null, created_at: '2026-12-01T00:00:00Z', updated_at: '2026-12-01T00:00:00Z',
+    ...over,
+  });
+
+  it('lists the outings to come first, by month like /esdeveniments, before the ones we did (no events)', async () => {
+    (listUpcoming as jest.Mock).mockResolvedValue([
+      upcoming({}),
+      upcoming({ id: 'u2', title: 'Sopar de Nadal', type: 'event' }),
+      upcoming({ id: 'u3', title: 'Sortida de socis', type: 'private_outing', is_public: false, starts_at: '2099-02-01T07:00:00Z' }),
+    ]);
+    (listReports as jest.Mock).mockResolvedValue([
+      { eventId: 'e1', title: 'CAM Vallibierna', startsAt: '2026-12-12T07:00:00Z', cover: null, type: 'official_outing', discipline: null, photoCount: 0, excerpt: '' },
+    ]);
+    await render(<SortidesScreen />);
+    expect(await screen.findByText('Pica d’Estats')).toBeTruthy();
+    // A private outing comes back only to members (RLS): when it does, it is listed too.
+    expect(screen.getByText('Sortida de socis')).toBeTruthy();
+    expect(screen.queryByText('Sopar de Nadal')).toBeNull();
+    const headers = screen.getAllByRole('header').map((h) => String(h.props.accessibilityLabel ?? h.props.children));
+    expect(headers.indexOf('Gener 2099')).toBeGreaterThanOrEqual(0);
+    expect(headers.indexOf('Gener 2099')).toBeLessThan(headers.indexOf('Febrer 2099'));
+    expect(headers.indexOf('Febrer 2099')).toBeLessThan(headers.findIndex((h) => h.startsWith('2026 ·')));
+  });
+
+  it('says so when no outing is planned', async () => {
+    (listReports as jest.Mock).mockResolvedValue([]);
+    await render(<SortidesScreen />);
+    expect(await screen.findByText('Encara no hi ha cap sortida programada.')).toBeTruthy();
   });
 });
 

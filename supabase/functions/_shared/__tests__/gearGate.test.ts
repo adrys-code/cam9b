@@ -1,7 +1,7 @@
 import { gearNoticeDecision, madridToday, reminderCutoff } from '../gearGate';
 
 const owner = 'u1';
-const row = { user_id: owner, incident: null, notified_reserved_at: null, notified_incident_at: null };
+const row = { user_id: owner, status: 'reserved', incident: null, notified_reserved_at: null, notified_incident_at: null, notified_returned_at: null };
 
 describe('gearNoticeDecision', () => {
   it('forbids anyone but the owner, and a missing reservation', () => {
@@ -22,6 +22,16 @@ describe('gearNoticeDecision', () => {
     expect(
       gearNoticeDecision('incident', { ...row, incident: 'Corda pelada', notified_incident_at: '2026-12-14T10:00:00Z' }, owner),
     ).toBe('skip');
+  });
+});
+
+describe('gearNoticeDecision: returned', () => {
+  const back = { ...row, status: 'returned' };
+  it('tells the admins once that the gear is back, only once it really is returned', () => {
+    expect(gearNoticeDecision('returned', row, owner)).toBe('skip');
+    expect(gearNoticeDecision('returned', back, owner)).toBe('send');
+    expect(gearNoticeDecision('returned', { ...back, notified_returned_at: '2026-12-14T10:00:00Z' }, owner)).toBe('skip');
+    expect(gearNoticeDecision('returned', back, 'u2')).toBe('forbidden');
   });
 });
 

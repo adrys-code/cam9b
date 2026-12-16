@@ -37,7 +37,7 @@ function raise(error: { code?: string; message?: string } | null): void {
 
 // Notices (email + push) are best-effort and go out in the background: the database state is
 // the source of truth, so the screen doesn't wait for the Edge Function (several seconds).
-async function notify(reservationId: string, kind: 'reserved' | 'incident'): Promise<void> {
+async function notify(reservationId: string, kind: 'reserved' | 'incident' | 'returned'): Promise<void> {
   try {
     void supabase.functions.invoke('notify-gear', { body: { reservationId, kind } }).catch(() => undefined);
   } catch {
@@ -309,12 +309,12 @@ export async function pickUp(id: string): Promise<void> {
   raise(error);
 }
 
-/** Marks as returned; a non-empty incident is saved and emailed to the admins. */
+/** Marks as returned and tells the admins (with the incident, when there is one). */
 export async function returnGear(id: string, incident: string | null): Promise<void> {
   const text = incident?.trim() || null;
   const { error } = await supabase.rpc('return_gear', { p_res: id, p_incident: text as string });
   raise(error);
-  if (text) await notify(id, 'incident');
+  await notify(id, text ? 'incident' : 'returned');
 }
 
 export async function cancelReservation(id: string): Promise<void> {

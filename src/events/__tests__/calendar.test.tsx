@@ -289,6 +289,22 @@ describe('calendar archive sections', () => {
     expect(screen.getByText("Veure l'arxiu →")).toBeTruthy();
   });
 
+  it('shows the outings to come first, under «Sortides que farem», then the ones we did', async () => {
+    mockedUpcoming.mockResolvedValue([outing, meeting]);
+    (listReports as jest.Mock).mockImplementation(({ kind } = {}) =>
+      Promise.resolve(kind === 'events' ? [] : [report('r1', 'Aneto', '2026-08-01T07:00:00Z')]),
+    );
+    await render(<CalendarScreen />);
+    expect(await screen.findByRole('header', { name: 'Sortides que farem' })).toBeTruthy();
+    await screen.findByRole('header', { name: 'Sortides que hem fet' });
+    const names = screen.getAllByRole('header').map((h) => h.props.accessibilityLabel ?? h.props['aria-label']);
+    expect(names.indexOf('Sortides que farem')).toBeLessThan(names.indexOf('Sortides que hem fet'));
+    expect(screen.getByText('Pica d’Estats')).toBeTruthy();
+    // Only outings: meetings and events are in the calendar above.
+    expect(screen.queryByText('Assemblea anual')).toBeNull();
+    expect(screen.getByText('Totes les sortides →')).toBeTruthy();
+  });
+
   it('shows past club events (not outings) under «Esdeveniments»', async () => {
     mockedUpcoming.mockResolvedValue([]);
     mockedPast.mockResolvedValue([

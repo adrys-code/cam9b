@@ -162,6 +162,8 @@ export default function CalendarScreen() {
   // The archive at the bottom of the month view: the newest outings with a crònica, and the club's
   // past events. The list view already ends with every past activity («Anteriors»), so not there.
   const showArchive = view === 'month';
+  // What's coming first: the next outings (meetings and events are in the calendar above).
+  const nextOutings = showArchive ? all.filter((e) => isOuting(e.type)).slice(0, ARCHIVE_COUNT) : [];
   const lastOutings = showArchive ? sortNewestFirst(outingReports ?? []).slice(0, ARCHIVE_COUNT) : [];
   const lastEvents = showArchive ? (pastEvents ?? []).filter((e) => !isOuting(e.type)).slice(0, ARCHIVE_COUNT) : [];
   const eventReportOf = new Map((eventReports ?? []).map((r) => [r.eventId, r]));
@@ -175,6 +177,8 @@ export default function CalendarScreen() {
   // The archive bands draw their rule only under a paper neighbour (`ruleAfter`).
   const subscribeBg = useSectionContent('calendari/subscriu').bg;
   const outingsBg = useSectionContent('calendari/sortides-fetes').bg;
+  const nextBg = useSectionContent('calendari/sortides-properes').bg;
+  const aboveOutings = nextOutings.length > 0 ? nextBg : subscribeBg;
 
   return (
     <Page stickyHeaderIndices={wide ? [1] : undefined}>
@@ -303,12 +307,44 @@ export default function CalendarScreen() {
         ) : null}
       </SectionContainer>
 
-      <SubscribeCalendar last={lastOutings.length === 0 && lastEvents.length === 0} />
+      <SubscribeCalendar last={nextOutings.length === 0 && lastOutings.length === 0 && lastEvents.length === 0} />
+
+      {nextOutings.length > 0 ? (
+        <EditableSection address="calendari/sortides-properes" last={lastOutings.length === 0 && lastEvents.length === 0}>
+          {(c) => (
+            <SectionBand c={c} rule above={subscribeBg} innerStyle={archivePad}>
+              <View style={archiveHead}>
+                <SectionIntro c={c} />
+                <SectionPhotos c={c} style={{ maxWidth: 420 }} />
+                <ButtonLink href="/sortides" label={`${t('sortides.allLink')} →`} variant={buttonsFor(c.tone)[1]} />
+              </View>
+              <DataPanel c={c}>
+                <Grid gap={gridGap} rowGap={gridRowGap}>
+                  {nextOutings.map((e) => (
+                    <PhotoCardCell key={e.id}>
+                      <PhotoCard
+                        href={hrefOf(e)}
+                        title={e.title}
+                        image={coverUrl(e.cover_path)}
+                        focus={focusFor(e.cover_focus, e.cover_path)}
+                        badge={shortDate(e.starts_at, lang, nowYear)}
+                        eyebrow={t(`events.types.${e.type}`)}
+                        aspect={4 / 3}
+                        titleSize={24}
+                      />
+                    </PhotoCardCell>
+                  ))}
+                </Grid>
+              </DataPanel>
+            </SectionBand>
+          )}
+        </EditableSection>
+      ) : null}
 
       {lastOutings.length > 0 ? (
         <EditableSection address="calendari/sortides-fetes" last={lastEvents.length === 0}>
           {(c) => (
-            <SectionBand c={c} rule above={subscribeBg} innerStyle={archivePad}>
+            <SectionBand c={c} rule above={aboveOutings} innerStyle={archivePad}>
               <View style={archiveHead}>
                 <SectionIntro c={c} />
                 <SectionPhotos c={c} style={{ maxWidth: 420 }} />
@@ -331,7 +367,7 @@ export default function CalendarScreen() {
       {lastEvents.length > 0 ? (
         <EditableSection address="calendari/esdeveniments-fets" last>
           {(c) => (
-            <SectionBand c={c} rule above={lastOutings.length > 0 ? outingsBg : subscribeBg} innerStyle={archivePad}>
+            <SectionBand c={c} rule above={lastOutings.length > 0 ? outingsBg : aboveOutings} innerStyle={archivePad}>
               <View style={archiveHead}>
                 <SectionIntro c={c} />
                 <SectionPhotos c={c} style={{ maxWidth: 420 }} />

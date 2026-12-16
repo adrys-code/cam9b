@@ -337,6 +337,7 @@
       "title": "Calendari",
       "outingsTitle": "Sortides",
       "outingsTitleAccent": "que hem fet",
+      "upcomingOutingsTitleAccent": "que farem",
       "eventsTitle": "Esdeveniments",
       "eventsTitleAccent": "que hem fet",
       "create": "+ Crear",
@@ -684,6 +685,8 @@
     "archiveTitle": "Les sortides",
     "archiveTitleAccent": "que hem fet",
     "archiveLink": "Veure l'arxiu →",
+    "upcomingEmpty": "Encara no hi ha cap sortida programada.",
+    "allLink": "Totes les sortides",
     "label": "(Arxiu)",
     "totals": {
       "outings": "Sortides",
@@ -1188,6 +1191,7 @@
       "calendari": {
         "capcalera": "Capçalera",
         "subscriu": "Subscriu-te al calendari",
+        "sortides-properes": "Sortides que farem",
         "sortides-fetes": "Sortides que hem fet",
         "esdeveniments-fets": "Esdeveniments que hem fet"
       },

@@ -2,7 +2,9 @@ import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { listPastOutings } from '@/events/api';
+import { listPastOutings, listUpcoming } from '@/events/api';
+import { MonthGroups } from '@/events/MonthGroups';
+import { isOuting } from '@/events/types';
 import { useLoader } from '@/lib/useLoader';
 import { useViewportWidth } from '@/public/useWide';
 import { EditablePageHeader } from '@/sections/EditablePageHeader';
@@ -19,10 +21,16 @@ import { Page } from '@/ui/Screen';
 import { Grid, PhotoCardCell, SectionContainer } from '@/ui/Section';
 import { StatsStrip } from '@/ui/StatsStrip';
 
-/** /sortides: the archive of past outings (outings only; events have their own page). */
+// RLS decides what comes back: private outings only for members.
+const fetchUpcoming = () => listUpcoming(50);
+
+/** /sortides: what's coming, then the archive of past outings (outings only; events have their own page). Same shape as /esdeveniments. */
 export default function SortidesScreen() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const lang = i18n.language === 'es' ? 'es' : 'ca';
   const width = useViewportWidth();
+  const { data: upcoming } = useLoader(fetchUpcoming);
+  const coming = (upcoming ?? []).filter((e) => isOuting(e.type));
   const fetchReports = useCallback(() => listReports({ kind: 'outings' }), []);
   const { data } = useLoader(fetchReports);
   const { data: past } = useLoader(listPastOutings);
@@ -48,6 +56,17 @@ export default function SortidesScreen() {
         testID="sortides-title"
         action={(onInk) => <ButtonLink href="/calendari" label={`${t('public.ctaOutings')} →`} variant={onInk ? 'paper' : 'primary'} />}
       />
+      <SectionContainer innerStyle={{ paddingBottom: clamp(56, 7, 104, width) }}>
+        {upcoming === undefined ? (
+          <MonoLabel tone="muted">{t('common.loading')}</MonoLabel>
+        ) : coming.length === 0 ? (
+          <View style={{ borderTopWidth: 2, borderTopColor: colors.ink, paddingVertical: 40 }}>
+            <Text style={{ fontFamily: fonts.serifItalic, fontSize: 30, lineHeight: 36, color: colors.ink }}>{t('sortides.upcomingEmpty')}</Text>
+          </View>
+        ) : (
+          <MonthGroups events={coming} lang={lang} />
+        )}
+      </SectionContainer>
       <StatsStrip stats={stats} size="lg" />
       <PlacesMap reportIds={data?.map((r) => r.eventId)} />
       {disciplines.length > 0 ? (

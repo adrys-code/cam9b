@@ -75,6 +75,7 @@ export const SECTIONS = {
     bg: 'paper',
     data: true,
   },
+  'calendari/sortides-properes': { title: 'events.calendar.outingsTitle', accent: 'events.calendar.upcomingOutingsTitleAccent', cols: 1, bg: 'paper', data: true },
   'calendari/sortides-fetes': { title: 'events.calendar.outingsTitle', accent: 'events.calendar.outingsTitleAccent', cols: 1, bg: 'paper', data: true },
   'calendari/esdeveniments-fets': { title: 'events.calendar.eventsTitle', accent: 'events.calendar.eventsTitleAccent', cols: 1, bg: 'paper', data: true },
   'sortides/capcalera': { label: 'sortides.label', title: 'sortides.archiveTitle', accent: 'sortides.archiveTitleAccent', cols: 1, bg: 'paper' },
