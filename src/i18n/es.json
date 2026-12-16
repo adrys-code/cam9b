@@ -288,8 +288,8 @@
       "licenceUntil": "licencia hasta {{date}}"
     },
     "export": {
-      "csv": "Exportar CSV",
-      "pdf": "Exportar PDF",
+      "csv": "CSV (Excel)",
+      "pdf": "PDF",
       "generated": "Generado el {{date}} · {{count}} personas",
       "failed": "No se ha podido exportar. Vuelve a intentarlo.",
       "blocked": "El navegador ha bloqueado la ventana del PDF. Permite las ventanas emergentes y vuelve a intentarlo.",
@@ -297,7 +297,10 @@
         "users": "Usuarios",
         "members": "Socios",
         "admins": "Admins"
-      }
+      },
+      "open": "Exportar",
+      "close": "Cerrar la exportación",
+      "format": "Formato"
     }
   },
   "public": {

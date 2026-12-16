@@ -206,7 +206,8 @@ describe('Exporta (CSV / PDF)', () => {
     await render(<MembersScreen />);
     await screen.findByText('Anna Sòcia');
     await fireEvent.changeText(screen.getByLabelText('Cerca'), 'bernat');
-    await fireEvent.press(screen.getByRole('button', { name: 'Exporta CSV' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Exporta' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'CSV (Excel)' }));
     await waitFor(() => expect(saveCsv).toHaveBeenCalled());
     const [csv, fileName] = (saveCsv as jest.Mock).mock.calls[0];
     expect(csv).toContain('Bernat Soci;bernat@test.cat;soci');
@@ -219,7 +220,8 @@ describe('Exporta (CSV / PDF)', () => {
     await render(<MembersScreen />);
     await screen.findByText('Anna Sòcia');
     await fireEvent.press(tab(/^Usuaris/));
-    await fireEvent.press(screen.getByRole('button', { name: 'Exporta CSV' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Exporta' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'CSV (Excel)' }));
     await waitFor(() => expect(saveCsv).toHaveBeenCalled());
     const csv = (saveCsv as jest.Mock).mock.calls[0][0] as string;
     expect(csv).toContain('Uri Usuari;uri@test.cat;usuari');
@@ -229,7 +231,8 @@ describe('Exporta (CSV / PDF)', () => {
   it('makes a landscape PDF of the list on the phone', async () => {
     await render(<MembersScreen />);
     await screen.findByText('Anna Sòcia');
-    await fireEvent.press(screen.getByRole('button', { name: 'Exporta PDF' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Exporta' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'PDF' }));
     await waitFor(() => expect(shareReportPdf).toHaveBeenCalled());
     const [html, title, opts] = (shareReportPdf as jest.Mock).mock.calls[0];
     expect(title).toBe('Socis');
@@ -239,11 +242,24 @@ describe('Exporta (CSV / PDF)', () => {
     expect(html).not.toContain('Uri Usuari');
   });
 
+  it('has one Exporta button that lets you choose the format, and closes again', async () => {
+    await render(<MembersScreen />);
+    await screen.findByText('Anna Sòcia');
+    expect(screen.queryByRole('button', { name: 'CSV (Excel)' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Exporta CSV' })).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Exporta' }));
+    expect(screen.getByRole('button', { name: 'CSV (Excel)' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'PDF' })).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: "Tanca l'exportació" }));
+    expect(screen.queryByRole('button', { name: 'PDF' })).toBeNull();
+  });
+
   it('says so when the export fails', async () => {
     (listMembersForExport as jest.Mock).mockRejectedValue(new Error('x'));
     await render(<MembersScreen />);
     await screen.findByText('Anna Sòcia');
-    await fireEvent.press(screen.getByRole('button', { name: 'Exporta CSV' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Exporta' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'CSV (Excel)' }));
     expect(await screen.findByText("No s'ha pogut exportar. Torna-ho a provar.")).toBeTruthy();
   });
 });

@@ -14,6 +14,7 @@ import { useViewportWidth } from '@/public/useWide';
 import { space } from '@/theme/tokens';
 import { openReport, pageFontFaces, shareReportPdf } from '@/treasury/report';
 import { Screen } from '@/ui/Screen';
+import { MonoLabel } from '@/ui/MonoLabel';
 import { Notice, Title } from '@/ui/Text';
 import { TextField } from '@/ui/TextField';
 import { Button } from '@/ui/Button';
@@ -40,6 +41,7 @@ export default function MembersScreen() {
   const [query, setQuery] = useState('');
   const [importing, setImporting] = useState(false);
   const [exportError, setExportError] = useState<string | null>(null);
+  const [exporting, setExporting] = useState(false);
 
   const counts = Object.fromEntries(TABS.map((k) => [k, members?.filter((m) => ROLES_OF[k].includes(m.role)).length ?? 0])) as Record<RoleTab, number>;
   const needle = normalize(query.trim());
@@ -98,9 +100,24 @@ export default function MembersScreen() {
             compact
             onPress={() => setImporting((v) => !v)}
           />
-          <Button label={t('admin.export.csv')} variant="outline" compact onPress={() => void exportCsv()} />
-          <Button label={t('admin.export.pdf')} variant="outline" compact onPress={() => void exportPdf()} />
+          <Button
+            label={t(exporting ? 'admin.export.close' : 'admin.export.open')}
+            variant="outline"
+            compact
+            onPress={() => setExporting((v) => !v)}
+          />
         </View>
+        {exporting ? (
+          <View style={styles.exportBox}>
+            <MonoLabel size={11} tone="muted">
+              {t('admin.export.format')}
+            </MonoLabel>
+            <View style={styles.row}>
+              <Button label={t('admin.export.csv')} compact onPress={() => void exportCsv()} />
+              <Button label={t('admin.export.pdf')} compact onPress={() => void exportPdf()} />
+            </View>
+          </View>
+        ) : null}
         {exportError ? <Notice tone="error">{t(exportError)}</Notice> : null}
         {importing ? <ImportUsers onDone={reload} /> : null}
         <SubTabs label={t('admin.people.tabsLabel')} value={tab} onChange={setTab} tabs={TABS.map((k) => ({ value: k, label: t(`admin.people.${k}`, { count: counts[k] }) }))} />
@@ -159,6 +176,7 @@ function normalize(s: string): string {
 const styles = StyleSheet.create({
   top: { gap: space.lg },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  exportBox: { gap: space.sm },
   grid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
