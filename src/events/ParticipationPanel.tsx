@@ -7,11 +7,9 @@ import { colors, fonts, radius, space, tracking } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
 import { ExternalLink } from '@/ui/ExternalLink';
 import { MonoLabel } from '@/ui/MonoLabel';
-import { ShareButton } from '@/ui/ShareButton';
 
 import type { EventAction } from './actions';
 import { AddToCalendar } from './AddToCalendar';
-import type { ShareContent } from './share';
 import type { EventType, ParticipantStatus } from './types';
 
 type Props = {
@@ -26,8 +24,8 @@ type Props = {
   onJoin: () => void;
   onLeave: () => void;
   onRsvp: (going: boolean) => void;
-  /** The share button's page: its title, the WhatsApp-style message and the link. */
-  share: ShareContent;
+  /** It already happened: says so instead of the sign-up buttons (as the crònica does). */
+  past?: boolean;
   /** Only before the event: Google Calendar's pre-filled page, and the .ics (a download on web, the calendar app on the phone). */
   calendar?: { googleUrl: string; onDownloadIcs: () => void };
 };
@@ -43,14 +41,16 @@ const go = (href: string) => router.push(href as Href);
 
 /**
  * The actions of an event page (from availableActions): sign up / RSVP, leave, WhatsApp group,
- * share, add to calendar, crònica and edit links. Full-width buttons, stacked, for the aside.
+ * add to calendar, crònica and edit links. Full-width buttons, stacked, for the aside. «Comparteix»
+ * is the aside's own last section (ShareSection), the same on every page.
  */
-export function ParticipationPanel({ eventId, eventType, actions, status, whatsappUrl, hasReport, busy, onJoin, onLeave, onRsvp, share, calendar }: Props) {
+export function ParticipationPanel({ eventId, eventType, actions, status, whatsappUrl, hasReport, busy, onJoin, onLeave, onRsvp, past = false, calendar }: Props) {
   const { t } = useTranslation();
   const has = (a: EventAction) => actions.includes(a);
 
   return (
     <View style={styles.wrap}>
+      {past ? <PastNotice /> : null}
       {status ? (
         <View style={styles.statusRow}>
           <MonoLabel size={11} tone="muted">
@@ -77,7 +77,6 @@ export function ParticipationPanel({ eventId, eventType, actions, status, whatsa
       ) : null}
 
       {calendar ? <AddToCalendar googleUrl={calendar.googleUrl} onDownloadIcs={calendar.onDownloadIcs} /> : null}
-      <ShareButton content={share} label={t('events.page.share')} />
 
       {hasReport ? <Button label={t('events.page.readReport')} variant="accent" onPress={() => go(reportHref(eventId, eventType))} /> : null}
       {has('writeReport') ? (
@@ -85,6 +84,16 @@ export function ParticipationPanel({ eventId, eventType, actions, status, whatsa
       ) : null}
       {has('edit') ? <Button label={t('events.page.edit')} variant="ghost" onPress={() => go(`/events/${eventId}/edit`)} /> : null}
     </View>
+  );
+}
+
+/** «Aquest esdeveniment ja s'ha fet.»: the actions of a past event page and of a crònica. */
+export function PastNotice() {
+  const { t } = useTranslation();
+  return (
+    <MonoLabel size={11} tone="muted">
+      {t('events.page.pastNotice')}
+    </MonoLabel>
   );
 }
 

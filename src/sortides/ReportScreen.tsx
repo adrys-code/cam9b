@@ -5,8 +5,9 @@ import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { hasRole, useAuth } from '@/auth/AuthProvider';
 import { getEvent, getOrganizer } from '@/events/api';
-import { dayParts } from '@/events/dates';
+import { DateBox, ShareSection, TimeFact } from '@/events/EventLayouts';
 import { OrganizerCard } from '@/events/OrganizerCard';
+import { PastNotice } from '@/events/ParticipationPanel';
 import { PlaceFact } from '@/events/PlaceFact';
 import { buildReportShareMessage, reportUrl } from '@/events/share';
 import { outingStats, splitTitle } from '@/events/presentation';
@@ -36,7 +37,6 @@ import { Headline } from '@/ui/Headline';
 import { MonoLabel } from '@/ui/MonoLabel';
 import { PageHero } from '@/ui/PageTop';
 import { Page } from '@/ui/Screen';
-import { ShareButton } from '@/ui/ShareButton';
 import { Cell, Grid, PhotoCardCell, SectionContainer } from '@/ui/Section';
 import { StatsStrip } from '@/ui/StatsStrip';
 import { Lead } from '@/ui/Text';
@@ -130,7 +130,6 @@ export function ReportScreen({ section }: { section: ReportSection }) {
   const photos = report.photos.map(photoUrl);
   const heroImage = photos[0] ?? null;
   const [titleA, titleB] = splitTitle(event.title);
-  const d = dayParts(event.starts_at, lang);
   // The crònica's own place when it has one, else the outing's (the calendar page keeps the outing's).
   const place = effectivePlaceValue(event, report);
   // "Com arribar": from the outing's meeting point to that same effective place.
@@ -210,20 +209,15 @@ export function ReportScreen({ section }: { section: ReportSection }) {
         }
         aside={
           <Aside>
+            {/* The same aside as the event page: organizer, date, time, place, actions, «Comparteix». */}
             {organizedBy ? <OrganizerCard name={organizedBy.full_name} avatarPath={organizedBy.avatar_path} /> : null}
-            <AsideSection style={{ gap: 6 }}>
-              <MonoLabel size={11} tone="muted">
-                {d.weekday}
-              </MonoLabel>
-              <Text style={styles.dateLine}>{`${d.day} ${d.monthName} ${d.year}`}</Text>
-              <View style={styles.share}>
-                <ShareButton content={shareContent} />
-              </View>
-            </AsideSection>
+            <DateBox event={event} lang={lang} />
+            <TimeFact event={event} />
             {member && attendees && attendees.length > 0 ? <Fact label={t('sortides.participants')} value={String(attendees.length)} /> : null}
             <PlaceFact label={t(outing ? 'events.page.destination' : 'events.page.location')} place={place} missingPinHint={organizer ? t('place.noPinHint') : undefined} />
             {event.guide?.trim() ? <Fact label={t('events.page.guide')} value={event.guide.trim()} /> : null}
-            <AsideSection last>
+            <AsideSection>
+              <PastNotice />
               {report.album_url ? (
                 <ExternalLink url={report.album_url} style={linkButton(true)}>
                   {t('sortides.album')}
@@ -235,6 +229,7 @@ export function ReportScreen({ section }: { section: ReportSection }) {
               {organizer ? <Button label={t('sortides.editCalendarEvent')} variant="ghost" onPress={() => router.push(`/events/${event.id}/edit` as Href)} /> : null}
               {organizer ? <Button label={t('sortides.edit')} variant="ghost" onPress={() => router.push(reportEditHref(event.id, event.type) as Href)} /> : null}
             </AsideSection>
+            <ShareSection content={shareContent} />
           </Aside>
         }
       />
@@ -271,7 +266,5 @@ const styles = StyleSheet.create({
   names: { borderTopWidth: 2, borderTopColor: colors.ink },
   name: { fontFamily: fonts.body, fontSize: 18, lineHeight: 26, color: colors.ink, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: colors.hairline },
   p: { fontFamily: fonts.body, fontSize: 17, lineHeight: 27, color: colors.ink },
-  dateLine: { fontFamily: fonts.serif, fontSize: 34, lineHeight: 36, color: colors.ink },
-  share: { paddingTop: space.sm },
   moreHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: 24 },
 });

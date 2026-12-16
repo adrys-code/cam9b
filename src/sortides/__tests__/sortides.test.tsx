@@ -246,6 +246,18 @@ describe('/sortides/<id>', () => {
     expect(getOrganizer).toHaveBeenCalledWith('e1');
   });
 
+  it('has the same aside as the event page: organizer, date, time, place, and «Comparteix» last', async () => {
+    mockedUseAuth.mockReturnValue({ role: 'member', session: { user: { id: 'x' } }, profile: null, loading: false });
+    await render(<ReportScreen />);
+    expect(await screen.findByText('Anna Organitzadora')).toBeTruthy();
+    const json = JSON.stringify(screen.toJSON());
+    const at = (text: string) => json.indexOf(text);
+    expect(at('Hora')).toBeGreaterThan(at('Anna Organitzadora'));
+    expect(at('Destinació')).toBeGreaterThan(at('Hora'));
+    expect(at("Aquest esdeveniment ja s'ha fet.")).toBeGreaterThan(at('Destinació'));
+    expect(at('Comparteix')).toBeGreaterThan(at("Aquest esdeveniment ja s'ha fet."));
+  });
+
   it.each(['anon', 'user'])('does not ask %s who organized it', async (role) => {
     mockedUseAuth.mockReturnValue({ role, session: role === 'anon' ? null : { user: { id: 'x' } }, profile: null, loading: false });
     await render(<ReportScreen />);
