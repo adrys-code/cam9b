@@ -43,6 +43,7 @@
         }
       ],
       "./plugins/withReleaseSigning",
+      "./plugins/withAssetStatements",
       "expo-sharing",
       [
         "expo-build-properties",

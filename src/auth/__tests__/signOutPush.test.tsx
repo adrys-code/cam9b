@@ -10,6 +10,11 @@ jest.mock('@/push/registration', () => ({
     mockCalls.push('unregisterPush');
   }),
 }));
+jest.mock('@/auth/passwordManager', () => ({
+  forgetSavedSession: jest.fn(async () => {
+    mockCalls.push('forgetSavedSession');
+  }),
+}));
 jest.mock('@/lib/supabase', () => ({
   supabase: {
     auth: {
@@ -40,7 +45,7 @@ it('removes the device push token before signing out (it needs the session)', as
   await act(async () => {
     await fireEvent.press(screen.getByTestId('logout'));
   });
-  expect(mockCalls).toEqual(['unregisterPush', 'signOut']);
+  expect(mockCalls).toEqual(['unregisterPush', 'signOut', 'forgetSavedSession']);
 });
 
 it('still signs out when removing the token fails', async () => {
@@ -54,4 +59,16 @@ it('still signs out when removing the token fails', async () => {
     await fireEvent.press(screen.getByTestId('logout'));
   });
   expect(mockCalls).toContain('signOut');
+});
+
+it('clears the saved-password session so the next login does not pick an account by itself', async () => {
+  await render(
+    <AuthProvider>
+      <LogoutButton />
+    </AuthProvider>,
+  );
+  await act(async () => {
+    await fireEvent.press(screen.getByTestId('logout'));
+  });
+  expect(mockCalls).toContain('forgetSavedSession');
 });

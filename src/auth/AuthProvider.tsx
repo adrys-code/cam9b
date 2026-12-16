@@ -1,6 +1,7 @@
 import type { Session } from '@supabase/supabase-js';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
+import { forgetSavedSession } from '@/auth/passwordManager';
 import { resolveLocale, setLanguage, type Language } from '@/i18n';
 import type { Database } from '@/lib/database.types';
 import { supabase } from '@/lib/supabase';
@@ -94,6 +95,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         // This device stops getting the account's notifications. Before signOut: it needs the session.
         await unregisterPush().catch(() => undefined);
         await supabase.auth.signOut();
+        // Android: the password manager stops picking this account by itself on the next login.
+        await forgetSavedSession();
       },
       refreshProfile: () => loadProfile(session?.user.id),
       changeLanguage,
