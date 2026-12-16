@@ -15,22 +15,24 @@ import { PageHero } from '@/ui/PageTop';
 import { Grid, PhotoCardCell, SectionContainer } from '@/ui/Section';
 import { StatsStrip } from '@/ui/StatsStrip';
 import { TextLink } from '@/ui/TextLink';
+import { ShareButton } from '@/ui/ShareButton';
 import { Lead } from '@/ui/Text';
 
 import { coverUrl } from './api';
 import { focusFor } from './coverFocus';
-import { dayParts, formatEventDate, shortDate, timeRange, utcToMadridParts } from './dates';
+import { dayParts, formatEventDate, shortDate, timeRange } from './dates';
 import { EventCard } from './EventCard';
 import { catalogKeyOf, gearLabel, groupGear, parseGear } from './gearCatalog';
 import type { Lending } from './gearLending';
 import { PlaceFact } from './PlaceFact';
+import type { ShareContent } from './share';
 import { pinOf, placeOfRow } from './places';
 import { formatPrice, itineraryItems, outingStats, placeOf, placesInfo, splitTitle } from './presentation';
 import { hasRouteSection, RouteSection } from './RouteSection';
 import type { EventTrack } from './trackApi';
 import { hasTrackSection, TrackSection, trackUrlsOf } from './TrackSection';
 import { useNowYear } from './useNowYear';
-import type { EventCounts, EventRow } from './types';
+import { isOuting, type EventCounts, type EventRow } from './types';
 
 type Common = {
   event: EventRow;
@@ -43,6 +45,8 @@ type Common = {
   extras: ReactNode;
   /** The "Organitza" card, at the top of the aside (members only). */
   organizer?: ReactNode;
+  /** What «Comparteix» sends: always the last section of the aside. */
+  share: ShareContent;
   /** Next items of the calendar, without this one. */
   more: EventRow[];
 };
@@ -57,7 +61,8 @@ const gearGrid = (
     : { flexDirection: 'row', flexWrap: 'wrap', columnGap: 32 }
 ) as unknown as ViewStyle;
 
-function DateBox({ event, lang }: { event: EventRow; lang: 'ca' | 'es' }) {
+/** The aside's date: weekday over the full date. Same on every event page and crònica. */
+export function DateBox({ event, lang }: { event: EventRow; lang: 'ca' | 'es' }) {
   const d = dayParts(event.starts_at, lang);
   return (
     <AsideSection style={{ gap: 6 }}>
@@ -66,6 +71,65 @@ function DateBox({ event, lang }: { event: EventRow; lang: 'ca' | 'es' }) {
       </MonoLabel>
       <Text style={styles.dateLine}>{`${d.day} ${d.monthName} ${d.year}`}</Text>
     </AsideSection>
+  );
+}
+
+/** The aside's time row, right under the date. */
+export function TimeFact({ event }: { event: Pick<EventRow, 'starts_at' | 'ends_at'> }) {
+  const { t } = useTranslation();
+  return <Fact label={t('events.stats.time')} value={timeRange(event.starts_at, event.ends_at)} />;
+}
+
+/**
+ * «Inscrits»: who signed up (accepted on an outing, "Hi aniré" on a meeting or club event), with
+ * the places bar and the free places when the event has a limit. On every event page and crònica.
+ */
+export function SignedUpSection({ event, counts, past }: { event: Pick<EventRow, 'type' | 'max_places'>; counts: EventCounts; past: boolean }) {
+  const { t } = useTranslation();
+  const signedUp = isOuting(event.type) ? counts.accepted : counts.going;
+  const places = placesInfo(event.max_places, signedUp);
+  return (
+    <AsideSection>
+      <View style={styles.placesHead}>
+        <MonoLabel size={11}>{t('events.page.signedUpLabel')}</MonoLabel>
+        <Text style={styles.placesCount}>{places ? t('events.page.places', { accepted: signedUp, max: places.max }) : t('events.page.signedUp', { count: signedUp })}</Text>
+      </View>
+      {places ? (
+        <View style={styles.track}>
+          <View style={[styles.bar, { width: `${places.pct}%` }]} />
+        </View>
+      ) : null}
+      {places && !past ? (
+        <MonoLabel size={11} tone="mustard">
+          {places.full ? t('events.page.waitlist') : t('events.page.freePlaces', { count: places.free })}
+        </MonoLabel>
+      ) : null}
+    </AsideSection>
+  );
+}
+
+/** «Comparteix», the last section of every aside (event pages and crònicas). */
+export function ShareSection({ content }: { content: ShareContent }) {
+  return (
+    <AsideSection last>
+      <ShareButton content={content} />
+    </AsideSection>
+  );
+}
+
+/** The header without a photo: the club logo and the big date (outings and club events alike). */
+function NoPhotoDate({ event, lang }: { event: EventRow; lang: 'ca' | 'es' }) {
+  const width = useViewportWidth();
+  const d = dayParts(event.starts_at, lang);
+  const bigDay = clamp(56, 5.5, 88, width);
+  return (
+    <View testID="hero-no-photo" style={styles.noPhoto}>
+      <Logo size={clamp(56, 5, 88, width)} onDark style={{ opacity: 0.9, transform: [{ rotate: '-8deg' }] }} />
+      <View style={styles.bigDate}>
+        <Text style={[styles.bigDateDay, { fontSize: bigDay, lineHeight: Math.round(bigDay * 0.85) }]}>{d.day}</Text>
+        <MonoLabel size={13} tone="paper" em={0.16}>{`${d.monthName} ${d.year}`}</MonoLabel>
+      </View>
+    </View>
   );
 }
 
@@ -78,6 +142,7 @@ export function OutingDetail({
   actions,
   extras,
   organizer,
+  share,
   more,
   wikilocUrl,
   tracks,
@@ -101,8 +166,8 @@ export function OutingDetail({
     const key = catalogKeyOf(token);
     return key ? lending[key] : undefined;
   };
-  // The meeting time is the start time: "08:00 · Plaça Major".
-  const meeting = [utcToMadridParts(event.starts_at).time, event.meeting_point.trim()].filter(Boolean).join(' · ');
+  // The time has its own row (TimeFact), as on every event page.
+  const meeting = event.meeting_point.trim();
   const facts = [
     { label: t('events.page.level'), value: event.level_notes },
     { label: t('events.page.transport'), value: event.transport },
@@ -122,6 +187,7 @@ export function OutingDetail({
       <PageHero
         image={coverUrl(event.cover_path)}
         focus={focusFor(event.cover_focus, event.cover_path)}
+        aside={event.cover_path ? undefined : <NoPhotoDate event={event} lang={lang} />}
         title={{ line1: titleA, line2: titleB || undefined }}
         top={
           <View style={styles.heroTop}>
@@ -194,34 +260,15 @@ export function OutingDetail({
           <Aside>
             {organizer}
             <DateBox event={event} lang={lang} />
-            {!past ? (
-              <AsideSection>
-                <View style={styles.placesHead}>
-                  <MonoLabel size={11}>{t('events.page.signedUpLabel')}</MonoLabel>
-                  <Text style={styles.placesCount}>
-                    {places ? t('events.page.places', { accepted: counts.accepted, max: places.max }) : t('events.page.signedUp', { count: counts.accepted })}
-                  </Text>
-                </View>
-                {places ? (
-                  <>
-                    <View style={styles.track}>
-                      <View style={[styles.bar, { width: `${places.pct}%` }]} />
-                    </View>
-                    <MonoLabel size={11} tone="mustard">
-                      {places.full ? t('events.page.waitlist') : t('events.page.freePlaces', { count: places.free })}
-                    </MonoLabel>
-                  </>
-                ) : null}
-              </AsideSection>
-            ) : null}
+            <TimeFact event={event} />
+            <SignedUpSection event={event} counts={counts} past={past} />
             <PlaceFact label={t('events.page.meeting')} place={placeOfRow(event, 'meetingPoint')} value={meeting} />
             {facts.map((f) => (
               <Fact key={f.label} label={f.label} value={f.value.trim()} />
             ))}
             <PlaceFact label={t('events.page.destination')} place={placeOfRow(event, 'destination')} />
-            <AsideSection last>
-              {actions}
-            </AsideSection>
+            <AsideSection>{actions}</AsideSection>
+            <ShareSection content={share} />
           </Aside>
         }
       />
@@ -254,7 +301,7 @@ export function OutingDetail({
 }
 
 /** Meeting or event: ink hero (photo with date tab, or a big outlined date), body and aside. */
-export function GatheringDetail({ event, past, lang, actions, extras, organizer, more, counts }: Common) {
+export function GatheringDetail({ event, past, lang, actions, extras, organizer, share, more, counts }: Common) {
   const { t } = useTranslation();
   const width = useViewportWidth();
   const nowYear = useNowYear();
@@ -262,7 +309,6 @@ export function GatheringDetail({ event, past, lang, actions, extras, organizer,
   const cover = coverUrl(event.cover_path);
   const d = dayParts(event.starts_at, lang);
   const [titleA, titleB] = splitTitle(event.title);
-  const bigDay = clamp(56, 5.5, 88, width);
   const wide = useWide();
   const mediaHeight = clamp(pageTop.heroMediaHeight[0], pageTop.heroMediaHeight[1], pageTop.heroMediaHeight[2], width);
   const back = past ? { href: '/esdeveniments', label: t('nav.events') } : { href: '/calendari', label: t('nav.calendar') };
@@ -291,13 +337,7 @@ export function GatheringDetail({ event, past, lang, actions, extras, organizer,
               </View>
             </View>
           ) : (
-            <View style={styles.noPhoto}>
-              <Logo size={clamp(56, 5, 88, width)} onDark style={{ opacity: 0.9, transform: [{ rotate: '-8deg' }] }} />
-              <View style={styles.bigDate}>
-                <Text style={[styles.bigDateDay, { fontSize: bigDay, lineHeight: Math.round(bigDay * 0.85) }]}>{d.day}</Text>
-                <MonoLabel size={13} tone="paper" em={0.16}>{`${d.monthName} ${d.year}`}</MonoLabel>
-              </View>
-            </View>
+            <NoPhotoDate event={event} lang={lang} />
           )
         }
       >
@@ -319,13 +359,12 @@ export function GatheringDetail({ event, past, lang, actions, extras, organizer,
         aside={
           <Aside>
             {organizer}
-            <Fact label={t('events.stats.date')} value={`${d.weekday} ${d.day} ${d.monthName} ${d.year}`} />
-            <Fact label={t('events.stats.time')} value={timeRange(event.starts_at, event.ends_at)} />
+            <DateBox event={event} lang={lang} />
+            <TimeFact event={event} />
+            <SignedUpSection event={event} counts={counts} past={past} />
             <PlaceFact label={t('events.page.location')} place={placeOfRow(event, 'location')} />
-            {counts.going > 0 ? <Fact label={t('events.page.goingLabel')} value={t('events.page.goingCount', { count: counts.going })} /> : null}
-            <AsideSection last>
-              {actions}
-            </AsideSection>
+            <AsideSection>{actions}</AsideSection>
+            <ShareSection content={share} />
           </Aside>
         }
       />

@@ -226,7 +226,7 @@ export default function EventPage() {
         })
       }
       onRsvp={(going) => run(() => rsvp(event.id, going))}
-      share={share}
+      past={past}
       calendar={calendar}
     />
   );
@@ -255,7 +255,7 @@ export default function EventPage() {
 
   const more = (upcoming ?? []).filter((e) => e.id !== event.id).slice(0, MORE_LIMIT);
   const organizerCard = organizer ? <OrganizerCard name={organizer.full_name} avatarPath={organizer.avatar_path} /> : null;
-  const common = { event, past, counts, lang, actions: panel, extras, organizer: organizerCard, more } as const;
+  const common = { event, past, counts, lang, actions: panel, extras, organizer: organizerCard, share, more } as const;
   return (
     <Page>
       {isOuting(event.type) ? <OutingDetail {...common} wikilocUrl={wikilocUrl} tracks={tracks} lending={lending} /> : <GatheringDetail {...common} />}

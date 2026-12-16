@@ -338,7 +338,9 @@ it('shows the outing details we have: stats, itinerary, checklist and facts', as
   expect(screen.getByText('Casc, frontal')).toBeTruthy();
   expect(screen.getByText('Aigua (2 l)')).toBeTruthy();
   expect(screen.getByText('Trobada')).toBeTruthy();
-  expect(screen.getByText('08:00 · Plaça Major')).toBeTruthy();
+  // The time has its own row (as on every event page), the meeting point only the place.
+  expect(screen.getByText('Plaça Major')).toBeTruthy();
+  expect(screen.getByText('Hora')).toBeTruthy();
   expect(screen.getByText('Nivell')).toBeTruthy();
   expect(screen.getByText('Bona forma física')).toBeTruthy();
   expect(screen.getByText('Cotxes compartits')).toBeTruthy();
@@ -381,8 +383,9 @@ it('hides the outing details the outing does not have', async () => {
   for (const l of ['Distància', 'Desnivell', 'Durada', 'Nivell', 'Transport', 'Guia', 'Preu socis', 'Preu no socis']) {
     expect(screen.queryByText(l)).toBeNull();
   }
-  // The meeting time is the start time, with or without a meeting point.
-  expect(screen.getByText('08:00 · Plaça Major')).toBeTruthy();
+  // The time has its own row, whatever the outing has.
+  expect(screen.getByText('Hora')).toBeTruthy();
+  expect(screen.getByText('Plaça Major')).toBeTruthy();
 });
 
 it('shows catalog gear in the reader\'s language and custom gear as typed, one row each, grouped like the picker', async () => {
@@ -848,5 +851,71 @@ describe('who organizes it', () => {
     expect(await screen.findByText('Pica d’Estats')).toBeTruthy();
     await waitFor(() => expect(mocked.getOrganizer).toHaveBeenCalled());
     expect(screen.queryByText('Organitza')).toBeNull();
+  });
+});
+
+describe('one aside for every kind of event (same order everywhere)', () => {
+  /** Where each text first appears in the rendered tree, to compare their order. */
+  const at = (text: string) => {
+    const json = JSON.stringify(screen.toJSON());
+    const i = json.indexOf(text);
+    expect(i).toBeGreaterThan(-1);
+    return i;
+  };
+  const meetingRow = { ...outing, type: 'meeting' as const, title: 'Assemblea', is_public: false, max_places: null, location: 'Masia' };
+
+  it.each([
+    ['an outing', outing, "M'hi apunto"],
+    ['a club event', { ...outing, type: 'event' as const, title: 'Sopar de Nadal', max_places: null }, 'Hi aniré'],
+    ['a meeting', meetingRow, 'Hi aniré'],
+  ] as const)('%s: organizer, date, time, actions, and «Comparteix» last', async (_kind, row, action) => {
+    auth('member', 'u1');
+    mocked.getEvent.mockResolvedValue(row);
+    await render(<EventPage />);
+    expect(await screen.findByText('Anna Organitzadora')).toBeTruthy();
+    expect(screen.getByText('Hora')).toBeTruthy();
+    expect(at('Anna Organitzadora')).toBeLessThan(at('Hora'));
+    expect(at('Hora')).toBeLessThan(at(action));
+    expect(at(action)).toBeLessThan(at('Comparteix'));
+    // «Comparteix» closes the aside: nothing of the panel after it.
+    expect(at('Comparteix')).toBeGreaterThan(at('Afegir al calendari'));
+  });
+
+  it.each([
+    ['an outing', { ...outing, starts_at: '2020-06-13T07:00:00Z' }],
+    ['a club event', { ...outing, type: 'event' as const, starts_at: '2020-06-13T14:00:00Z', max_places: null }],
+    ['a meeting', { ...meetingRow, starts_at: '2020-06-13T14:00:00Z' }],
+  ] as const)('%s that already happened says so instead of the sign-up buttons', async (_kind, row) => {
+    auth('member', 'u1');
+    mocked.getEvent.mockResolvedValue(row);
+    await render(<EventPage />);
+    expect(await screen.findByText("Aquest esdeveniment ja s'ha fet.")).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Hi aniré' })).toBeNull();
+    expect(screen.queryByRole('button', { name: "M'hi apunto" })).toBeNull();
+    expect(at("Aquest esdeveniment ja s'ha fet.")).toBeLessThan(at('Comparteix'));
+  });
+
+  it.each([
+    ['an outing', outing, '3/10 places'],
+    ['a club event with places', { ...outing, type: 'event' as const, max_places: 3 }, '2/3 places'],
+    ['a club event', { ...outing, type: 'event' as const, max_places: null }, '2 apuntats'],
+    ['a meeting', meetingRow, '2 apuntats'],
+    ['a past outing', { ...outing, starts_at: '2020-06-13T07:00:00Z' }, '3/10 places'],
+  ] as const)('%s shows «Inscrits» with its count, and the free places when it has a limit', async (_kind, row, count) => {
+    auth('anon');
+    mocked.getCounts.mockResolvedValue({ accepted: 3, pending: 1, going: 2 });
+    mocked.getEvent.mockResolvedValue(row);
+    await render(<EventPage />);
+    expect(await screen.findByText('Inscrits')).toBeTruthy();
+    expect(screen.getByText(count)).toBeTruthy();
+    if (row.max_places && !row.starts_at.startsWith('2020')) expect(screen.getByText(/lliures?$/)).toBeTruthy();
+    expect(at('Inscrits')).toBeGreaterThan(at('Hora'));
+  });
+
+  it('an outing without a photo shows the club logo and the big date in the header, like a club event', async () => {
+    auth('anon');
+    mocked.getEvent.mockResolvedValue({ ...outing, cover_path: null });
+    await render(<EventPage />);
+    expect(await screen.findByTestId('hero-no-photo')).toBeTruthy();
   });
 });

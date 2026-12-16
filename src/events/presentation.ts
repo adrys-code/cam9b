@@ -63,8 +63,8 @@ export function itineraryItems(json: unknown): { time: string; text: string }[] 
 }
 
 /** Places left, for outings with a limit; null without one. */
-export function placesInfo(max: number | null, accepted: number): { max: number; taken: number; free: number; full: boolean; pct: number } | null {
-  if (max === null || max <= 0) return null;
+export function placesInfo(max: number | null | undefined, accepted: number): { max: number; taken: number; free: number; full: boolean; pct: number } | null {
+  if (max == null || max <= 0) return null;
   const free = Math.max(0, max - accepted);
   return { max, taken: accepted, free, full: free === 0, pct: Math.min(100, Math.round((accepted / max) * 100)) };
 }

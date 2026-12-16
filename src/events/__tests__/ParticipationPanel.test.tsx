@@ -9,7 +9,6 @@ import { initI18n } from '@/i18n';
 
 jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
 
-const share = { title: 'Pica', text: 'Pica', url: 'x' };
 
 beforeAll(() => initI18n('ca'));
 
@@ -29,7 +28,6 @@ it('offers the .ics for Apple / Outlook in the Android app too', async () => {
       onJoin={noop}
       onLeave={noop}
       onRsvp={noop}
-      share={share}
       calendar={{ googleUrl: 'https://calendar.google.com/x', onDownloadIcs }}
     />,
   );
@@ -50,7 +48,6 @@ describe('crònica links', () => {
       onJoin={jest.fn()}
       onLeave={jest.fn()}
       onRsvp={jest.fn()}
-      share={share}
     />
   );
 
