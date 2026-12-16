@@ -85,3 +85,24 @@ describe('EventCard meta', () => {
     expect(screen.getByText(/Pedraforca$/)).toBeTruthy();
   });
 });
+
+describe('EventCard says when an event is only for members', () => {
+  it('a members-only event shows "Per a socis"', async () => {
+    await render(<EventCard event={{ ...event(inYear(thisYear)), is_public: false }} />);
+    expect(screen.getByText('Per a socis')).toBeTruthy();
+  });
+  it('a members-only meeting shows it, a public one does not', async () => {
+    await render(<EventCard event={{ ...event(inYear(thisYear)), type: 'meeting', is_public: false }} />);
+    expect(screen.getByText('Per a socis')).toBeTruthy();
+    await render(<EventCard event={{ ...event(inYear(thisYear)), type: 'meeting', is_public: true }} />);
+    expect(screen.queryByText('Per a socis')).toBeNull();
+  });
+  it('a public event has no such chip', async () => {
+    await render(<EventCard event={event(inYear(thisYear))} />);
+    expect(screen.queryByText('Per a socis')).toBeNull();
+  });
+  it.each(['home', 'compact'] as const)('the %s variant shows it too', async (variant) => {
+    await render(<EventCard event={{ ...event(inYear(thisYear)), is_public: false }} variant={variant} />);
+    expect(screen.getByText('Per a socis')).toBeTruthy();
+  });
+});

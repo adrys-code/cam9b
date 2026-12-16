@@ -58,6 +58,15 @@ beforeAll(() => initI18n('ca'));
 beforeEach(() => jest.clearAllMocks());
 
 const label = (name: string) => screen.getByLabelText(name);
+const MEMBERS = 'Només socis';
+const EVERYONE = 'Obert a tothom';
+/** The "Qui ho pot veure?" pills: true when "Obert a tothom" is the checked one. */
+const isOpenToAll = () => {
+  const all = screen.getByRole('radio', { name: EVERYONE }).props.accessibilityState.checked;
+  const members = screen.getByRole('radio', { name: MEMBERS }).props.accessibilityState.checked;
+  expect(all).toBe(!members);
+  return all;
+};
 
 /** Opens a date field's calendar and presses the day (its full-date label). */
 async function pickDate(field: string, day: string) {
@@ -80,30 +89,43 @@ describe('EventForm', () => {
     await fireEvent.press(screen.getByRole('radio', { name: 'Oficial' }));
     expect(label('Destinació (zona, cim o ruta)')).toBeTruthy();
     expect(label("Enllaç del grup de WhatsApp")).toBeTruthy();
-    expect(label('Públic')).toBeTruthy();
+    expect(screen.getByText('Qui ho pot veure?')).toBeTruthy();
+    expect(screen.getByRole('radio', { name: EVERYONE })).toBeTruthy();
   });
 
-  it('Sortida → Privada hides "Públic": a private outing is always members-only', async () => {
+  it('asks who can see it right under the type, before the title', async () => {
+    await render(<EventForm initialKind="esdeveniment" onSubmit={jest.fn()} />);
+    expect(screen.queryByText('Qui ho pot veure?')).toBeNull();
+    await fireEvent.press(screen.getByRole('radio', { name: 'Altres' }));
+    const json = JSON.stringify(screen.toJSON());
+    const who = json.indexOf('Qui ho pot veure?');
+    expect(who).toBeGreaterThan(json.indexOf('Reunió'));
+    expect(who).toBeLessThan(json.indexOf('Títol'));
+  });
+
+  it('Sortida → Privada hides the choice: a private outing is always members-only', async () => {
     await render(<EventForm initialKind="sortida" onSubmit={jest.fn()} />);
     await fireEvent.press(screen.getByRole('radio', { name: 'Privada' }));
-    expect(screen.queryByLabelText('Públic')).toBeNull();
+    expect(screen.queryByRole('radio', { name: EVERYONE })).toBeNull();
   });
 
   it.each([
     ['sortida', 'Oficial'],
     ['esdeveniment', 'Altres'],
     ['esdeveniment', 'Reunió'],
-  ] as const)('a new %s → %s starts private ("Públic" off)', async (kind, choice) => {
+  ] as const)('a new %s → %s starts members-only', async (kind, choice) => {
     await render(<EventForm initialKind={kind} onSubmit={jest.fn()} />);
     await fireEvent.press(screen.getByRole('radio', { name: choice }));
-    expect(label('Públic').props.value).toBe(false);
+    expect(isOpenToAll()).toBe(false);
+    await fireEvent.press(screen.getByRole('radio', { name: EVERYONE }));
+    expect(isOpenToAll()).toBe(true);
   });
 
-  it('Esdeveniment → Reunió shows "Públic" and hides destination', async () => {
+  it('Esdeveniment → Reunió shows the choice and hides destination', async () => {
     await render(<EventForm onSubmit={jest.fn()} />);
     await fireEvent.press(screen.getByRole('button', { name: 'Esdeveniment' }));
     await fireEvent.press(screen.getByRole('radio', { name: 'Reunió' }));
-    expect(label('Públic')).toBeTruthy();
+    expect(screen.getByRole('radio', { name: MEMBERS })).toBeTruthy();
     expect(screen.queryByLabelText('Destinació (zona, cim o ruta)')).toBeNull();
     expect(screen.queryByLabelText("Enllaç del grup de WhatsApp")).toBeNull();
   });
@@ -447,9 +469,18 @@ describe('edit event screen', () => {
     (getEvent as jest.Mock).mockResolvedValue({ ...seeded, is_public: isPublic });
     await render(<EditEventScreen />);
     expect(await screen.findByDisplayValue('Vallibierna')).toBeTruthy();
-    expect(label('Públic').props.value).toBe(isPublic);
+    expect(isOpenToAll()).toBe(isPublic);
     await fireEvent.press(screen.getByRole('button', { name: 'Desar' }));
     await waitFor(() => expect(updateEvent).toHaveBeenCalledWith('e1', expect.objectContaining({ is_public: isPublic })));
+  });
+
+  it('editing a public event to "Només socis" saves it members-only', async () => {
+    (getEvent as jest.Mock).mockResolvedValue({ ...seeded, is_public: true });
+    await render(<EditEventScreen />);
+    expect(await screen.findByDisplayValue('Vallibierna')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('radio', { name: MEMBERS }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Desar' }));
+    await waitFor(() => expect(updateEvent).toHaveBeenCalledWith('e1', expect.objectContaining({ is_public: false })));
   });
 
   it('loads the saved pins, and saves them back (or clears them)', async () => {

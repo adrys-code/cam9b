@@ -14,7 +14,6 @@ import { FocusPicker } from '@/ui/FocusPicker';
 import { Body, Notice } from '@/ui/Text';
 import { TextField } from '@/ui/TextField';
 import { TimeField } from '@/ui/TimeField';
-import { Toggle } from '@/ui/Toggle';
 
 import { EventError } from './api';
 import type { FocusPoint } from './coverFocus';
@@ -167,6 +166,28 @@ export function EventForm({
   return (
     <View style={styles.form}>
       <KindChooser initialKind={initialKind} value={type} onChange={chooseType} lockKind={editing} />
+      {/* Right under the type, as pills like it. Every new event starts members-only; a private
+          outing is always members-only, so it has no choice. */}
+      {type && type !== 'private_outing' ? (
+        <Controller
+          control={control}
+          name="isPublic"
+          render={({ field }) => (
+            <View style={styles.visibility}>
+              <SegmentedChoice<'members' | 'all'>
+                label={t('events.form.visibility')}
+                value={field.value ? 'all' : 'members'}
+                onChange={(v) => field.onChange(v === 'all')}
+                options={[
+                  { value: 'members', label: t('events.form.visibilityMembers') },
+                  { value: 'all', label: t('events.form.visibilityAll') },
+                ]}
+              />
+              <Body style={styles.help}>{t(field.value ? 'events.form.visibilityAllHint' : 'events.form.visibilityMembersHint')}</Body>
+            </View>
+          )}
+        />
+      ) : null}
       {type ? (
         <>
           {text('title', 'events.form.title')}
@@ -304,19 +325,6 @@ export function EventForm({
               <Body style={styles.help}>{t('events.form.whatsappHelp')}</Body>
             </>
           ) : null}
-          {/* Every new event starts private; a private outing is always members-only. */}
-          {type !== 'private_outing' ? (
-            <Controller
-              control={control}
-              name="isPublic"
-              render={({ field }) => (
-                <View>
-                  <Toggle label={t('events.form.isPublic')} value={field.value} onChange={field.onChange} />
-                  <Body style={styles.help}>{t('events.form.isPublicHint')}</Body>
-                </View>
-              )}
-            />
-          ) : null}
           {errorKey ? <Notice tone="error">{t(errorKey)}</Notice> : null}
           <Button
             label={t(editing ? 'events.form.save' : 'events.form.publish')}
@@ -334,6 +342,7 @@ const styles = StyleSheet.create({
   cover: { gap: 8 },
   multiline: { minHeight: 120, paddingTop: 12, textAlignVertical: 'top' },
   help: { fontSize: 14, color: colors.sub },
+  visibility: { gap: 8 },
   details: { gap: 16, paddingTop: 16, borderTopWidth: 1, borderTopColor: colors.ink },
   steps: { gap: 12 },
   step: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', gap: 8 },

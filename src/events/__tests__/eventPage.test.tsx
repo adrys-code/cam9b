@@ -454,9 +454,18 @@ it('says when the outing is full (waiting list)', async () => {
   expect((await screen.findAllByText('Plaça en espera')).length).toBeGreaterThan(0);
 });
 
-it('lays out a meeting as members-only, with our RSVP buttons', async () => {
+it('a public meeting says it is open to all, and a non-member can answer it', async () => {
+  auth('user', 'u9');
+  mocked.getEvent.mockResolvedValue({ ...outing, type: 'meeting', is_public: true, title: 'Assemblea oberta', max_places: null });
+  await render(<EventPage />);
+  expect(await screen.findByText('Assemblea oberta')).toBeTruthy();
+  expect(screen.getByText('Obert a tothom')).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Hi aniré' })).toBeTruthy();
+});
+
+it('lays out a members-only meeting, with our RSVP buttons', async () => {
   auth('member', 'u1');
-  mocked.getEvent.mockResolvedValue({ ...outing, type: 'meeting', title: 'Assemblea', max_places: null, location: 'Masia de la Guineueta' });
+  mocked.getEvent.mockResolvedValue({ ...outing, type: 'meeting', is_public: false, title: 'Assemblea', max_places: null, location: 'Masia de la Guineueta' });
   await render(<EventPage />);
   expect(await screen.findByText('Assemblea')).toBeTruthy();
   expect(screen.getByText('Per a socis')).toBeTruthy();
