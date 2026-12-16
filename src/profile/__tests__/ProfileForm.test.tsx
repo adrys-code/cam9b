@@ -66,3 +66,12 @@ it('picks the licence expiry date from the calendar', async () => {
   await fireEvent.press(screen.getByRole('button', { name: 'Desa' }));
   await waitFor(() => expect(update).toHaveBeenCalledWith(expect.objectContaining({ licence_expires_on: '2027-01-31' })));
 });
+
+it('shows the role, read-only, right below the language', async () => {
+  await render(<ProfileForm profile={{ ...profile, role: 'admin' }} onSaved={jest.fn()} role="admin" />);
+  const role = screen.getByTestId('profile-role');
+  expect(role).toHaveTextContent('RolAdministrador/a');
+  const tree = JSON.stringify(screen.toJSON());
+  expect(tree.indexOf('Castellano')).toBeLessThan(tree.indexOf('Administrador/a'));
+  expect(tree.indexOf('Administrador/a')).toBeLessThan(tree.indexOf('Estic federat'));
+});

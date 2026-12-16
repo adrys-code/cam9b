@@ -1,8 +1,11 @@
 import { Controller, useWatch, type Control } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
+import { View } from 'react-native';
 
 import { SegmentedChoice } from '@/ui/Choice';
 import { DateField } from '@/ui/DateField';
+import { MonoLabel } from '@/ui/MonoLabel';
+import { Body } from '@/ui/Text';
 import { TextField } from '@/ui/TextField';
 import { Toggle } from '@/ui/Toggle';
 import type { ProfileInput } from './schema';
@@ -11,7 +14,16 @@ import type { ProfileInput } from './schema';
  * The profile fields a member edits about themselves (name, phone, language, federation and
  * licence). Shared by the member's own form and the admin's member page.
  */
-export function ProfileFields({ control, federatedLabel }: { control: Control<ProfileInput>; federatedLabel?: string }) {
+export function ProfileFields({
+  control,
+  federatedLabel,
+  roleLabel,
+}: {
+  control: Control<ProfileInput>;
+  federatedLabel?: string;
+  /** The member's own form: their role, read-only, under the language (admins change it elsewhere). */
+  roleLabel?: string;
+}) {
   const { t } = useTranslation();
   const isFederated = useWatch({ control, name: 'isFederated' });
   const err = (m?: string) => (m ? t(m) : undefined);
@@ -54,6 +66,14 @@ export function ProfileFields({ control, federatedLabel }: { control: Control<Pr
           />
         )}
       />
+      {roleLabel ? (
+        <View testID="profile-role" style={{ gap: 8 }}>
+          <MonoLabel size={11} tone="muted">
+            {t('profile.role')}
+          </MonoLabel>
+          <Body>{roleLabel}</Body>
+        </View>
+      ) : null}
       <Controller
         control={control}
         name="isFederated"
