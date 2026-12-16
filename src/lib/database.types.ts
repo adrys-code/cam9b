@@ -369,14 +369,14 @@ isOneToOne: false
                   ]
                 },"profiles": {
                   Row: {
-                    "avatar_path": string | null,"created_at": string,"full_name": string,"id": string,"is_federated": boolean,"language": string,"licence_expires_on": string | null,"licence_number": string | null,"phone": string | null,"push_enabled": boolean,"role": Database["public"]['Enums']["app_role"]
+                    "admin_email_enabled": boolean,"admin_push_enabled": boolean,"avatar_path": string | null,"created_at": string,"full_name": string,"id": string,"is_federated": boolean,"language": string,"licence_expires_on": string | null,"licence_number": string | null,"phone": string | null,"push_enabled": boolean,"role": Database["public"]['Enums']["app_role"]
                   }
                   ComputedFields: never
                   Insert: {
-                    "avatar_path"?: string | null,"created_at"?: string,"full_name"?: string,"id": string,"is_federated"?: boolean,"language"?: string,"licence_expires_on"?: string | null,"licence_number"?: string | null,"phone"?: string | null,"push_enabled"?: boolean,"role"?: Database["public"]['Enums']["app_role"]
+                    "admin_email_enabled"?: boolean,"admin_push_enabled"?: boolean,"avatar_path"?: string | null,"created_at"?: string,"full_name"?: string,"id": string,"is_federated"?: boolean,"language"?: string,"licence_expires_on"?: string | null,"licence_number"?: string | null,"phone"?: string | null,"push_enabled"?: boolean,"role"?: Database["public"]['Enums']["app_role"]
                   }
                   Update: {
-                    "avatar_path"?: string | null,"created_at"?: string,"full_name"?: string,"id"?: string,"is_federated"?: boolean,"language"?: string,"licence_expires_on"?: string | null,"licence_number"?: string | null,"phone"?: string | null,"push_enabled"?: boolean,"role"?: Database["public"]['Enums']["app_role"]
+                    "admin_email_enabled"?: boolean,"admin_push_enabled"?: boolean,"avatar_path"?: string | null,"created_at"?: string,"full_name"?: string,"id"?: string,"is_federated"?: boolean,"language"?: string,"licence_expires_on"?: string | null,"licence_number"?: string | null,"phone"?: string | null,"push_enabled"?: boolean,"role"?: Database["public"]['Enums']["app_role"]
                   }
                   Relationships: [
                     

@@ -6,6 +6,7 @@ import { createClient } from 'jsr:@supabase/supabase-js@2';
 import { buildGearEmail } from '../_shared/gearEmail.ts';
 import { gearNoticeDecision, type GearNoticeKind } from '../_shared/gearGate.ts';
 import { send } from '../_shared/mailer.ts';
+import { ADMIN_RECIPIENT_COLUMNS, adminChannels } from '../_shared/adminNotices.ts';
 import { pushToUser } from '../_shared/pushSender.ts';
 
 const SITE_URL = (Deno.env.get('SITE_URL') ?? 'http://localhost:8081').replace(/\/$/, '');
@@ -68,14 +69,15 @@ Deno.serve(async (req) => {
     };
 
     let sent = 0;
-    const { data: admins } = await admin.from('profiles').select('id, language').eq('role', 'admin');
+    const { data: admins } = await admin.from('profiles').select(ADMIN_RECIPIENT_COLUMNS).eq('role', 'admin');
     for (const a of admins ?? []) {
+      const to = adminChannels(a);
       const { data: u } = await admin.auth.admin.getUserById(a.id);
       const m = buildGearEmail(kind, lang(a.language), data);
       // Push and email at once: the push no longer waits for the slower SMTP send.
       await Promise.all([
-        u.user?.email ? send([u.user.email], m.subject, m.text, 'notify-gear', m.html).then(() => sent++) : null,
-        pushToUser(admin, a.id, m.subject, '/admin/material', 'notify-gear'),
+        to.email && u.user?.email ? send([u.user.email], m.subject, m.text, 'notify-gear', m.html).then(() => sent++) : null,
+        to.push ? pushToUser(admin, a.id, m.subject, '/admin/material', 'notify-gear') : null,
       ]);
     }
     return json({ sent });

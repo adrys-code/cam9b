@@ -6,6 +6,7 @@ import { createClient } from 'jsr:@supabase/supabase-js@2';
 
 import { send as sendMail } from '../_shared/mailer.ts';
 import { buildMembershipEmail, type MembershipEmailKind } from '../_shared/membershipEmail.ts';
+import { ADMIN_RECIPIENT_COLUMNS, adminChannels } from '../_shared/adminNotices.ts';
 import { pushToUser } from '../_shared/pushSender.ts';
 
 const SITE_URL = Deno.env.get('SITE_URL') ?? 'http://localhost:8081';
@@ -48,14 +49,15 @@ Deno.serve(async (req) => {
         .is('notified_at', null)
         .select('id');
       if (!claimed?.length) return json({ skipped: true });
-      const { data: admins } = await admin.from('profiles').select('id, language').eq('role', 'admin');
+      const { data: admins } = await admin.from('profiles').select(ADMIN_RECIPIENT_COLUMNS).eq('role', 'admin');
       for (const a of admins ?? []) {
+        const to = adminChannels(a);
         const { data: u } = await admin.auth.admin.getUserById(a.id);
         const m = buildMembershipEmail('new_request', a.language === 'es' ? 'es' : 'ca', request.full_name, SITE_URL);
         // Push and email at once: the push no longer waits for the slower SMTP send.
         await Promise.all([
-          u.user?.email ? send([u.user.email], m) : null,
-          pushToUser(admin, a.id, m.subject, '/admin/requests', 'notify-membership'),
+          to.email && u.user?.email ? send([u.user.email], m) : null,
+          to.push ? pushToUser(admin, a.id, m.subject, '/admin/requests', 'notify-membership') : null,
         ]);
       }
       return json({ ok: true });
