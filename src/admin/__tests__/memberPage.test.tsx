@@ -95,7 +95,7 @@ it('loads the member: photo, name, contact, licence, role, fee and the filled fo
   expect(screen.getByRole('radio', { name: 'Soci/a' }).props.accessibilityState).toMatchObject({ checked: true });
   // The members tab stays selected on a member's page; the back link goes to the list.
   expect(screen.getByTestId('admin-tab-members').props['aria-selected']).toBe(true);
-  expect(screen.getByText('← Socis').props.href ?? screen.getByText('← Socis').props.accessibilityHint).toBe('/admin/members');
+  expect(screen.getByText('← Usuaris i socis').props.href ?? screen.getByText('← Usuaris i socis').props.accessibilityHint).toBe('/admin/members');
 });
 
 it('saves the edited fields through the admin RPC', async () => {

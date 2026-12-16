@@ -63,6 +63,11 @@ describe('planCallback', () => {
       kind: 'verify', tokenHash: 'abc', type: 'recovery', next: '/reset-password',
     });
   });
+  it('sends invite links (bulk sign-up by the admins) to choose a password', () => {
+    expect(planCallback({ token_hash: 'abc', type: 'invite' }, false)).toEqual({
+      kind: 'verify', tokenHash: 'abc', type: 'invite', next: '/reset-password',
+    });
+  });
   it('ignores unknown otp types', () => {
     expect(planCallback({ token_hash: 'abc', type: 'magiclink-x' }, false)).toEqual({ kind: 'fail' });
   });

@@ -47,3 +47,9 @@ export async function setMemberAvatar(userId: string, path: string | null): Prom
   const { error } = await supabase.rpc('admin_set_avatar', { p_user: userId, p_path: path ?? undefined });
   raise(error);
 }
+
+/** The list's quick role changes (admin only; the database never leaves the club without an admin). */
+export async function setRole(userId: string, role: AppRole): Promise<void> {
+  const { error } = await supabase.rpc('admin_set_role', { p_user: userId, p_role: role });
+  raise(error);
+}

@@ -47,8 +47,8 @@ select throws_ok(
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000fa","role":"authenticated"}';
 select is(
   (select array_agg(email order by email) from public.admin_member_list(2026)),
-  array['adria.rebollo@gmail.com', 'anna@test.cat', 'bernat@test.cat']::text[],
-  'the admin sees members and admins with their emails, not plain users');
+  array['adria.rebollo@gmail.com', 'anna@test.cat', 'bernat@test.cat', 'carla@test.cat']::text[],
+  'the admin sees every account with its email (plain users too: /admin/members has a tab for them)');
 select is(
   (select fee_note from public.admin_member_list(2026) where id = '00000000-0000-0000-0000-0000000000f1'),
   'Bizum', 'the list carries the fee for the chosen year');

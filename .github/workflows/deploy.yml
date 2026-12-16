@@ -43,6 +43,7 @@ jobs:
       - run: supabase functions deploy notify-event --project-ref "$SUPABASE_PROJECT_REF" --yes
       - run: supabase functions deploy notify-gear --project-ref "$SUPABASE_PROJECT_REF" --yes
       - run: supabase functions deploy notify-new-event --project-ref "$SUPABASE_PROJECT_REF" --yes
+      - run: supabase functions deploy admin-import-users --project-ref "$SUPABASE_PROJECT_REF" --yes
       # Public on purpose (called daily by keepalive.yml): see docs/RUNBOOK.md.
       - run: supabase functions deploy gear-overdue --project-ref "$SUPABASE_PROJECT_REF" --no-verify-jwt --yes
       # Public on purpose (calendar apps send no auth; anon-readable public events only): see docs/RUNBOOK.md.

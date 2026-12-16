@@ -37,7 +37,9 @@ export function planCallback(params: CallbackParams, hasSession: boolean): Callb
   if (params.token_hash) {
     if (!params.type || !OTP_TYPES.includes(params.type)) return { kind: 'fail' };
     const type = params.type as OtpType;
-    return { kind: 'verify', tokenHash: params.token_hash, type, next: type === 'recovery' ? '/reset-password' : safeNext(params.next) };
+    // A recovery or an invite (signed up by the admins) ends choosing a password.
+    const next = type === 'recovery' || type === 'invite' ? '/reset-password' : safeNext(params.next);
+    return { kind: 'verify', tokenHash: params.token_hash, type, next };
   }
   if (params.code) {
     return hasSession ? { kind: 'go', next: safeNext(params.next) } : { kind: 'exchange', code: params.code, next: safeNext(params.next) };
