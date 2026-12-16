@@ -2,7 +2,8 @@
 // `.ts` extension: Deno needs it; tsconfig allows it (allowImportingTsExtensions).
 import { renderEmail, type EmailLink } from './emailLayout.ts';
 
-export type EventEmailKind = 'signup' | 'accepted' | 'rejected' | 'left';
+/** going / not_going: an answer to a meeting or club event (rsvp), for its organizer. */
+export type EventEmailKind = 'signup' | 'accepted' | 'rejected' | 'left' | 'going' | 'not_going';
 type EventEmailLang = 'ca' | 'es';
 
 export type EventEmailParams = {
@@ -63,6 +64,20 @@ const copy: Record<EventEmailLang, Record<EventEmailKind, (p: EventEmailParams) 
       paragraphs: [`${p.personName} s'ha donat de baixa de «${p.eventTitle}».`],
       button: { label: 'Veure qui hi va', url: p.eventUrl },
     }),
+    going: (p) => ({
+      subject: `CAM 9B · ${p.personName} hi anirà a «${p.eventTitle}»`,
+      text: `${p.personName} ha confirmat que vindrà a «${p.eventTitle}».\n\nConsulta qui hi va a ${p.eventUrl}`,
+      title: 'Una confirmació',
+      paragraphs: [`${p.personName} ha confirmat que vindrà a «${p.eventTitle}».`],
+      button: { label: 'Veure qui hi va', url: p.eventUrl },
+    }),
+    not_going: (p) => ({
+      subject: `CAM 9B · ${p.personName} ja no hi anirà a «${p.eventTitle}»`,
+      text: `${p.personName} ha canviat la resposta: ja no vindrà a «${p.eventTitle}».\n\nConsulta qui hi va a ${p.eventUrl}`,
+      title: 'Un canvi de resposta',
+      paragraphs: [`${p.personName} ha canviat la resposta: ja no vindrà a «${p.eventTitle}».`],
+      button: { label: 'Veure qui hi va', url: p.eventUrl },
+    }),
   },
   es: {
     signup: (p) => ({
@@ -99,6 +114,20 @@ const copy: Record<EventEmailLang, Record<EventEmailKind, (p: EventEmailParams) 
       text: `${p.personName} se ha dado de baja de «${p.eventTitle}».\n\nConsulta quién va en ${p.eventUrl}`,
       title: 'Una baja',
       paragraphs: [`${p.personName} se ha dado de baja de «${p.eventTitle}».`],
+      button: { label: 'Ver quién va', url: p.eventUrl },
+    }),
+    going: (p) => ({
+      subject: `CAM 9B · ${p.personName} irá a «${p.eventTitle}»`,
+      text: `${p.personName} ha confirmado que vendrá a «${p.eventTitle}».\n\nConsulta quién va en ${p.eventUrl}`,
+      title: 'Una confirmación',
+      paragraphs: [`${p.personName} ha confirmado que vendrá a «${p.eventTitle}».`],
+      button: { label: 'Ver quién va', url: p.eventUrl },
+    }),
+    not_going: (p) => ({
+      subject: `CAM 9B · ${p.personName} ya no irá a «${p.eventTitle}»`,
+      text: `${p.personName} ha cambiado su respuesta: ya no vendrá a «${p.eventTitle}».\n\nConsulta quién va en ${p.eventUrl}`,
+      title: 'Un cambio de respuesta',
+      paragraphs: [`${p.personName} ha cambiado su respuesta: ya no vendrá a «${p.eventTitle}».`],
       button: { label: 'Ver quién va', url: p.eventUrl },
     }),
   },

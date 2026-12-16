@@ -14,7 +14,7 @@ export class EventError extends Error {
   }
 }
 
-type NotifyKind = 'signup' | 'accepted' | 'rejected' | 'left';
+type NotifyKind = 'signup' | 'accepted' | 'rejected' | 'left' | 'going' | 'not_going';
 
 // Notices (email + push) are best-effort and go out in the background: the database state is
 // the source of truth, so the screen doesn't wait for the Edge Function (several seconds).
@@ -228,6 +228,11 @@ export async function rsvp(id: string, going: boolean): Promise<ParticipantStatu
   const { data, error } = await supabase.rpc('rsvp', { p_event: id, p_going: going });
   raise(error);
   if (!data) throw new EventError('common.error');
+  // Tells the organizer; the server sends it only when rsvp recorded a real change of answer.
+  if (data === 'going' || data === 'not_going') {
+    const userId = await currentUserId();
+    if (userId) await notify(id, userId, data);
+  }
   return data;
 }
 

@@ -1,7 +1,7 @@
 import { buildEventEmail, type EventEmailKind } from '../eventEmail';
 
 const base = { eventTitle: 'Pica d’Estats', eventUrl: 'https://cam9b.pages.dev/events/abc', personName: 'Ada Lovelace' };
-const kinds: EventEmailKind[] = ['signup', 'accepted', 'rejected', 'left'];
+const kinds: EventEmailKind[] = ['signup', 'accepted', 'rejected', 'left', 'going', 'not_going'];
 
 describe('buildEventEmail', () => {
   it('tells an accepted participant the event, its page and the WhatsApp group', () => {
@@ -23,6 +23,15 @@ describe('buildEventEmail', () => {
     const m = buildEventEmail('signup', 'es', base);
     expect(m.text).toContain('Ada Lovelace');
     expect(m.text).toContain('https://cam9b.pages.dev/events/abc');
+  });
+
+  it('tells the organizer who is coming to a meeting or club event, and who no longer is', () => {
+    const going = buildEventEmail('going', 'ca', base);
+    expect(going.subject).toBe('CAM 9B · Ada Lovelace hi anirà a «Pica d’Estats»');
+    expect(going.text).toContain('https://cam9b.pages.dev/events/abc');
+    const notGoing = buildEventEmail('not_going', 'es', base);
+    expect(notGoing.subject).toBe('CAM 9B · Ada Lovelace ya no irá a «Pica d’Estats»');
+    expect(notGoing.text).toContain('Ada Lovelace');
   });
 
   it('uses a different subject for each kind', () => {
