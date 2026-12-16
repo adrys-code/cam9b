@@ -5,6 +5,7 @@ import { router } from 'expo-router';
 import { initI18n } from '@/i18n';
 import LoginScreen from '@/app/(auth)/login';
 import { supabase } from '@/lib/supabase';
+import { pickSavedPassword, savePassword } from '@/auth/passwordManager';
 
 jest.mock('@/lib/supabase', () => ({
   supabase: {
@@ -14,6 +15,11 @@ jest.mock('@/lib/supabase', () => ({
       signInWithOAuth: jest.fn(),
     },
   },
+}));
+jest.mock('@/auth/passwordManager', () => ({
+  savePassword: jest.fn().mockResolvedValue(undefined),
+  pickSavedPassword: jest.fn().mockResolvedValue(null),
+  forgetSavedSession: jest.fn().mockResolvedValue(undefined),
 }));
 let mockParams: Record<string, string> = {};
 jest.mock('@/lib/env', () => ({ env: { siteUrl: 'https://club.example' } }));
@@ -65,6 +71,62 @@ it('shows a generic error for wrong credentials', async () => {
   await fireEvent.changeText(screen.getByLabelText('Contrasenya'), 'wrongpass');
   await fireEvent.press(screen.getByRole('button', { name: 'Entrar' }));
   expect(await screen.findByText('Correu o contrasenya incorrectes.')).toBeTruthy();
+});
+
+describe('password manager', () => {
+  it('offers to save the password after a successful login', async () => {
+    signIn.mockResolvedValue({ data: {}, error: null });
+    await render(<LoginScreen />);
+    await fireEvent.changeText(screen.getByLabelText('Correu electrònic'), 'ada@b.cat');
+    await fireEvent.changeText(screen.getByLabelText('Contrasenya'), 'abc12345');
+    await fireEvent.press(screen.getByRole('button', { name: 'Entrar' }));
+    await waitFor(() => expect(savePassword).toHaveBeenCalledWith('ada@b.cat', 'abc12345'));
+  });
+
+  it('does not offer to save a password that failed', async () => {
+    signIn.mockResolvedValue({ data: {}, error: { code: 'invalid_credentials', message: 'Invalid login credentials' } });
+    await render(<LoginScreen />);
+    await fireEvent.changeText(screen.getByLabelText('Correu electrònic'), 'ada@b.cat');
+    await fireEvent.changeText(screen.getByLabelText('Contrasenya'), 'wrongpass');
+    await fireEvent.press(screen.getByRole('button', { name: 'Entrar' }));
+    expect(await screen.findByText('Correu o contrasenya incorrectes.')).toBeTruthy();
+    expect(savePassword).not.toHaveBeenCalled();
+  });
+
+  it('signs in with a saved password the person picks, without offering to save it again', async () => {
+    (pickSavedPassword as jest.Mock).mockResolvedValueOnce({ email: 'ada@b.cat', password: 'abc12345' });
+    signIn.mockResolvedValue({ data: {}, error: null });
+    await render(<LoginScreen />);
+    await waitFor(() => expect(signIn).toHaveBeenCalledWith({ email: 'ada@b.cat', password: 'abc12345' }));
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/'));
+    expect(savePassword).not.toHaveBeenCalled();
+  });
+
+  it('leaves the picked email and password in the form when they no longer work', async () => {
+    (pickSavedPassword as jest.Mock).mockResolvedValueOnce({ email: 'ada@b.cat', password: 'oldpass1' });
+    signIn.mockResolvedValue({ data: {}, error: { code: 'invalid_credentials', message: 'Invalid login credentials' } });
+    await render(<LoginScreen />);
+    expect(await screen.findByText('Correu o contrasenya incorrectes.')).toBeTruthy();
+    expect(screen.getByLabelText('Correu electrònic').props.value).toBe('ada@b.cat');
+    expect(router.replace).not.toHaveBeenCalled();
+  });
+
+  it('offers to save a new password typed after a picked one failed', async () => {
+    (pickSavedPassword as jest.Mock).mockResolvedValueOnce({ email: 'ada@b.cat', password: 'oldpass1' });
+    signIn.mockResolvedValueOnce({ data: {}, error: { code: 'invalid_credentials', message: 'Invalid login credentials' } });
+    await render(<LoginScreen />);
+    expect(await screen.findByText('Correu o contrasenya incorrectes.')).toBeTruthy();
+    signIn.mockResolvedValue({ data: {}, error: null });
+    await fireEvent.changeText(screen.getByLabelText('Contrasenya'), 'newpass1');
+    await fireEvent.press(screen.getByRole('button', { name: 'Entrar' }));
+    await waitFor(() => expect(savePassword).toHaveBeenCalledWith('ada@b.cat', 'newpass1'));
+  });
+
+  it('asks for saved passwords only once', async () => {
+    await render(<LoginScreen />);
+    await fireEvent.changeText(screen.getByLabelText('Correu electrònic'), 'ada@b.cat');
+    await waitFor(() => expect(pickSavedPassword).toHaveBeenCalledTimes(1));
+  });
 });
 
 describe('next', () => {
