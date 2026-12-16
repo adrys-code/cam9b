@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import { router } from 'expo-router';
+import { StyleSheet } from 'react-native';
 
 import { PublicHeader } from '@/public/PublicHeader';
 import { initI18n } from '@/i18n';
@@ -24,6 +25,10 @@ jest.mock('expo-router', () => ({
     );
   },
 }));
+
+// Where the header sits on screen when the menu opens (the bars above it: status bar, edit bar, band).
+let mockHeaderTop = 0;
+jest.mock('@/public/measureTop', () => ({ measureTop: (_node: unknown, done: (y: number) => void) => done(mockHeaderTop) }));
 
 const mockChangeLanguage = jest.fn();
 const asRole = (role: 'anon' | 'user' | 'member' | 'admin') =>
@@ -254,7 +259,31 @@ describe('PublicHeader', () => {
 });
 
 describe('phone menu in the app', () => {
-  it('starts below the status bar: the panel opens with the ink status-bar band', async () => {
+  beforeEach(() => {
+    mockHeaderTop = 0;
+  });
+
+  it('drops from the header itself, leaving the bars above it uncovered', async () => {
+    const { Platform } = require('react-native');
+    const os = Platform.OS;
+    Object.defineProperty(Platform, 'OS', { value: 'android', configurable: true });
+    try {
+      mockWidth = 360;
+      mockHeaderTop = 120;
+      await render(<PublicHeader />);
+      await fireEvent.press(screen.getByRole('button', { name: 'Obrir el menú' }));
+      const above = screen.getByTestId('header-menu-above');
+      expect(StyleSheet.flatten(above.props.style)).toMatchObject({ height: 120 });
+      // The bars above keep showing: the header row in the panel replaces the status-bar band.
+      expect(within(screen.getByTestId('header-menu-panel')).queryByTestId('status-bar-inset')).toBeNull();
+      await fireEvent.press(above);
+      expect(screen.queryByTestId('header-menu-panel')).toBeNull();
+    } finally {
+      Object.defineProperty(Platform, 'OS', { value: os, configurable: true });
+    }
+  });
+
+  it('starts below the status bar when nothing sits above the header', async () => {
     const { Platform } = require('react-native');
     const os = Platform.OS;
     Object.defineProperty(Platform, 'OS', { value: 'android', configurable: true });
