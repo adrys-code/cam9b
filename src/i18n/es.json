@@ -551,7 +551,10 @@
       "meetingPointHint": "Dónde quedamos para salir (p. ej. Metro Llucmajor)",
       "track": "Track (Wikiloc o GPX)",
       "trackUrl": "Enlace de Wikiloc",
-      "trackHelp": "Pega el enlace de la ruta en Wikiloc y/o añade uno o más archivos GPX, de uno en uno (máx. 2 MB cada uno).",
+      "trackUrlN": "Enlace de Wikiloc {{n}}",
+      "trackUrlAdd": "Añade otro enlace de Wikiloc",
+      "trackUrlRemoveN": "Quita el enlace de Wikiloc {{n}}",
+      "trackHelp": "Pega uno o más enlaces de Wikiloc y/o añade uno o más archivos GPX, de uno en uno (máx. 2 MB cada uno).",
       "trackRemove": "Quita",
       "trackRemoveN": "Quita el track {{n}}",
       "trackAdd": "Añade un GPX",
@@ -575,12 +578,12 @@
     },
     "gearCatalog": {
       "groups": {
-        "clothing": "Ropa y calzado",
-        "pack": "Mochila y noche",
-        "foodWater": "Agua y comida",
+        "mountaineering": "Alpinismo",
+        "hiking": "Senderismo",
+        "climbing": "Escalada",
         "safety": "Seguridad",
-        "technical": "Técnico y nieve",
-        "documents": "Documentos"
+        "food": "Comida",
+        "other": "Otros"
       },
       "items": {
         "hikingBoots": "Botas",
@@ -613,14 +616,11 @@
         "thickSocks": "Calcetines gruesos",
         "thermalLayer": "Ropa térmica",
         "downJacket": "Chaqueta de plumas",
-        "winterGloves": "Guantes de invierno",
         "neckGaiter": "Braga de cuello",
         "beanie": "Gorro",
         "sleepingBag": "Saco de dormir",
         "gaiters": "Polainas",
         "sleepingBagLiner": "Saco sábana",
-        "sunHat": "Sombrero",
-        "anorak": "Anorak",
         "lanyards": "Cabos de anclaje"
       }
     },

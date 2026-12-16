@@ -1,6 +1,6 @@
 import { Link, router, usePathname, type Href } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Image, Modal, Platform, Pressable, StyleSheet, Text, View, type TextStyle, type ViewProps } from 'react-native';
 
 import { useAuth } from '@/auth/AuthProvider';
@@ -11,6 +11,7 @@ import { Button } from '@/ui/Button';
 import { SectionContainer } from '@/ui/Section';
 import { StatusBarInset } from '@/ui/StatusBarInset';
 import { Logo } from './Logo';
+import { measureTop, type ViewNode } from './measureTop';
 import { headerLayout } from './headerLayout';
 import { useViewportWidth } from './useWide';
 
@@ -178,6 +179,16 @@ export function PublicHeader() {
   const compact = bar.nav === 'burger';
 
   const close = () => setMenuOpenAt(null);
+  // The panel drops from the header's own row: whatever sits above it (status bar, edit bar, the
+  // ink band) stays in view. Measured on open, since those bars come and go.
+  const headerRef = useRef<ViewNode>(null);
+  const [menuTop, setMenuTop] = useState(0);
+  const measureHeader = () => measureTop(headerRef.current, setMenuTop);
+  const toggleMenu = () => {
+    if (menuOpen) return close();
+    measureHeader();
+    setMenuOpenAt(pathname);
+  };
 
   const navLinks = (
     <View testID="site-nav" style={styles.nav}>
@@ -220,7 +231,7 @@ export function PublicHeader() {
   );
 
   return (
-    <SectionContainer style={styles.band} innerStyle={compact ? styles.innerCompact : styles.inner}>
+    <SectionContainer ref={headerRef} onLayout={measureHeader} style={styles.band} innerStyle={compact ? styles.innerCompact : styles.inner}>
       <View testID="header-top" style={compact ? styles.topCompact : styles.top}>
         <Link href="/" asChild>
           <Pressable accessibilityRole="link" accessibilityLabel={t('public.wordmark')} style={styles.brand}>
@@ -237,53 +248,59 @@ export function PublicHeader() {
             <Button label={t('nav.login')} variant="ghost" compact onPress={() => router.push('/login')} style={styles.textButton} />
           ) : null}
           {bar.cta ? cta : null}
-          {compact ? <MenuButton open={menuOpen} onPress={() => setMenuOpenAt(menuOpen ? null : pathname)} /> : null}
+          {compact ? <MenuButton open={menuOpen} onPress={toggleMenu} /> : null}
         </View>
       </View>
       {compact ? (
         <Modal visible={menuOpen} transparent animationType="none" onRequestClose={close}>
           <View style={styles.layer}>
-            <Pressable accessibilityLabel={t('nav.menuClose')} focusable={false} onPress={close} style={StyleSheet.flatten([StyleSheet.absoluteFill, styles.scrim])} />
-            <View testID="header-menu-panel" accessibilityViewIsModal style={styles.panel}>
-              {/* A Modal draws over the whole screen in the app: keep the panel below the status bar. */}
-              <StatusBarInset />
-              <SectionContainer innerStyle={styles.innerCompact}>
-                <View style={styles.top}>
-                  <Link href="/" asChild>
-                    <Pressable accessibilityRole="link" accessibilityLabel={t('public.wordmark')} onPress={close} style={styles.brand}>
-                      <Logo size={40} label="CAM 9B" />
-                      <Text style={styles.wordmark}>{t('common.appName')}</Text>
-                    </Pressable>
-                  </Link>
-                  <MenuButton open onPress={close} />
-                </View>
-              </SectionContainer>
-              <SectionContainer innerStyle={styles.panelInner}>
-                <View testID="site-nav" accessibilityRole="menu" style={styles.panelNav}>
-                  {navItems(role, t, Platform.OS === 'web').map((item) => {
-                    const active = !!item.href && pathname.startsWith(item.href);
-                    const href = (item.anchor ? `/#${item.anchor}` : item.href) as Href;
-                    return (
-                      <Link key={item.key} href={href} asChild>
-                        <Pressable accessibilityRole="menuitem" onPress={close} style={StyleSheet.flatten([styles.panelItem, active && styles.panelItemOn])}>
-                          <Text style={StyleSheet.flatten([styles.panelText, active && styles.panelTextOn])}>{item.label}</Text>
-                        </Pressable>
-                      </Link>
-                    );
-                  })}
-                </View>
-                {!signedIn && !bar.login ? (
-                  <Button
-                    label={t('nav.login')}
-                    variant="outline"
-                    onPress={() => {
-                      close();
-                      router.push('/login');
-                    }}
-                  />
-                ) : null}
-                {bar.cta ? null : <Button label={ctaLabel} variant={member ? 'outline' : 'accent'} onPress={ctaGo} />}
-              </SectionContainer>
+            {menuTop > 0 ? (
+              // The bars above the header stay uncovered; a tap there closes the menu.
+              <Pressable testID="header-menu-above" accessibilityLabel={t('nav.menuClose')} focusable={false} onPress={close} style={{ height: menuTop }} />
+            ) : null}
+            <View style={styles.layer}>
+              <Pressable accessibilityLabel={t('nav.menuClose')} focusable={false} onPress={close} style={StyleSheet.flatten([StyleSheet.absoluteFill, styles.scrim])} />
+              <View testID="header-menu-panel" accessibilityViewIsModal style={styles.panel}>
+                {/* A Modal draws over the whole screen in the app: with nothing above the header, keep the panel below the status bar. */}
+                {menuTop > 0 ? null : <StatusBarInset />}
+                <SectionContainer innerStyle={styles.innerCompact}>
+                  <View style={styles.top}>
+                    <Link href="/" asChild>
+                      <Pressable accessibilityRole="link" accessibilityLabel={t('public.wordmark')} onPress={close} style={styles.brand}>
+                        <Logo size={40} label="CAM 9B" />
+                        <Text style={styles.wordmark}>{t('common.appName')}</Text>
+                      </Pressable>
+                    </Link>
+                    <MenuButton open onPress={close} />
+                  </View>
+                </SectionContainer>
+                <SectionContainer innerStyle={styles.panelInner}>
+                  <View testID="site-nav" accessibilityRole="menu" style={styles.panelNav}>
+                    {navItems(role, t, Platform.OS === 'web').map((item) => {
+                      const active = !!item.href && pathname.startsWith(item.href);
+                      const href = (item.anchor ? `/#${item.anchor}` : item.href) as Href;
+                      return (
+                        <Link key={item.key} href={href} asChild>
+                          <Pressable accessibilityRole="menuitem" onPress={close} style={StyleSheet.flatten([styles.panelItem, active && styles.panelItemOn])}>
+                            <Text style={StyleSheet.flatten([styles.panelText, active && styles.panelTextOn])}>{item.label}</Text>
+                          </Pressable>
+                        </Link>
+                      );
+                    })}
+                  </View>
+                  {!signedIn && !bar.login ? (
+                    <Button
+                      label={t('nav.login')}
+                      variant="outline"
+                      onPress={() => {
+                        close();
+                        router.push('/login');
+                      }}
+                    />
+                  ) : null}
+                  {bar.cta ? null : <Button label={ctaLabel} variant={member ? 'outline' : 'accent'} onPress={ctaGo} />}
+                </SectionContainer>
+              </View>
             </View>
           </View>
         </Modal>

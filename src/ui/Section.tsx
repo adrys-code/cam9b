@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ComponentRef, ReactNode, Ref } from 'react';
 import { View, type ViewStyle } from 'react-native';
 
 import { useViewportWidth } from '@/public/useWide';
@@ -20,15 +20,18 @@ type Props = {
    */
   rule?: boolean;
   testID?: string;
+  /** The outer band, e.g. to measure where it sits on screen. */
+  ref?: Ref<ComponentRef<typeof View>>;
+  onLayout?: () => void;
 };
 
 /** Full-width band with a centred 1480px column and the design's fluid side padding. */
-export function SectionContainer({ id, children, style, innerStyle, padded = 'none', rule = false, testID }: Props) {
+export function SectionContainer({ id, children, style, innerStyle, padded = 'none', rule = false, testID, ref, onLayout }: Props) {
   const width = useViewportWidth();
   const gutter = clamp(layout.gutter[0], layout.gutter[1], layout.gutter[2], width);
   const v = padded === 'section' ? clamp(layout.section[0], layout.section[1], layout.section[2], width) : 0;
   return (
-    <View nativeID={id} testID={testID} style={style}>
+    <View ref={ref} onLayout={onLayout} nativeID={id} testID={testID} style={style}>
       <View
         testID={rule ? 'section-rule' : undefined}
         style={{

@@ -384,25 +384,36 @@ it('hides the outing details the outing does not have', async () => {
   expect(screen.getByText('08:00 · Plaça Major')).toBeTruthy();
 });
 
-it('shows catalog gear in the reader\'s language and custom gear as typed, one row each', async () => {
+it('shows catalog gear in the reader\'s language and custom gear as typed, one row each, grouped like the picker', async () => {
   auth('anon');
-  mocked.getEvent.mockResolvedValue({ ...outing, gear: '@headlamp\n@water\nCorda pròpia' });
+  mocked.getEvent.mockResolvedValue({ ...outing, gear: '@water\n@headlamp\nCorda pròpia\n@anorak\n@crampons\n@gels' });
   await render(<EventPage />);
   expect(await screen.findByText('(02) Què cal portar')).toBeTruthy();
-  expect(screen.getByText('Frontal')).toBeTruthy();
-  expect(screen.getByText('Aigua')).toBeTruthy();
-  expect(screen.getByText('Corda pròpia')).toBeTruthy();
   expect(screen.queryByText('@headlamp')).toBeNull();
-  expect(screen.getAllByTestId('gear-row')).toHaveLength(3);
-  // Listed alphabetically in the reader's language, whatever the pick order.
-  const rows = () => screen.getAllByTestId('gear-row').map((r) => within(r).getAllByText(/./)[0].props.children);
-  expect(rows()).toEqual(['Aigua', 'Corda pròpia', 'Frontal']);
+  expect(screen.getAllByTestId('gear-row')).toHaveLength(6);
+  // Groups in the picker's order (empty ones left out), each alphabetical in the reader's language;
+  // custom items under "Altres"; a retired key shows as the item that replaced it.
+  const groups = () =>
+    screen.getAllByTestId('gear-group').map((g) => [
+      within(g).getByRole('header').props.children,
+      within(g).getAllByTestId('gear-row').map((r) => within(r).getAllByText(/./)[0].props.children),
+    ]);
+  expect(groups()).toEqual([
+    ['Alpinisme', ['Crampons', 'Jaqueta de plomes']],
+    ['Seguretat', ['Frontal']],
+    ['Menjar', ['Aigua', 'Gels energètics']],
+    ['Altres', ['Corda pròpia']],
+  ]);
   initI18n('es');
   try {
     await render(<EventPage />);
     expect(await screen.findByText('Agua')).toBeTruthy();
-    expect(screen.getByText('Corda pròpia')).toBeTruthy();
-    expect(rows()).toEqual(['Agua', 'Corda pròpia', 'Frontal']);
+    expect(groups()).toEqual([
+      ['Alpinismo', ['Chaqueta de plumas', 'Crampones']],
+      ['Seguridad', ['Frontal']],
+      ['Comida', ['Agua', 'Geles energéticos']],
+      ['Otros', ['Corda pròpia']],
+    ]);
   } finally {
     initI18n('ca');
   }

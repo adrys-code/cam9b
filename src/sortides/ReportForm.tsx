@@ -15,6 +15,8 @@ import type { FocusPoint } from "@/events/coverFocus";
 import { FocusPicker } from "@/ui/FocusPicker";
 import { compressAndUpload, MAX_PHOTOS, photoUrl, pickPhotos } from "./photos";
 import { samePlace, type PlaceText } from "./places";
+import { isWikilocUrl, type TrackDraft } from "@/events/track";
+import { listErrors, TrackEditor } from "@/events/TrackField";
 
 const optionalUrl = z
   .string()
@@ -24,7 +26,13 @@ const optionalUrl = z
 const reportFormSchema = z.object({
   title: z.string().trim().min(1, "events.errors.titleRequired"),
   body: z.string(),
-  wikilocUrl: optionalUrl,
+  trackUrls: z.array(
+    z
+      .string()
+      .trim()
+      .refine((v) => !v || isWikilocUrl(v), "events.errors.trackUrl"),
+  ),
+  tracks: z.array(z.custom<TrackDraft>()),
   albumUrl: optionalUrl,
   photos: z.array(z.string()).max(MAX_PHOTOS, "sortides.maxPhotos"),
   attendeeIds: z.array(z.string()),
@@ -67,7 +75,8 @@ export function ReportForm({
       defaultValues: {
         title: initial.title,
         body: initial.body,
-        wikilocUrl: initial.wikilocUrl ?? "",
+        trackUrls: initial.trackUrls,
+        tracks: initial.tracks ?? [],
         albumUrl: initial.albumUrl ?? "",
         photos: initial.photos,
         attendeeIds: initial.attendeeIds,
@@ -138,7 +147,9 @@ export function ReportForm({
       await onSubmit({
         title: v.title,
         body: v.body,
-        wikilocUrl: v.wikilocUrl || null,
+        trackUrls: v.trackUrls,
+        // Only when the editor was given the outing's tracks (absent = leave them alone).
+        ...(initial.tracks ? { tracks: v.tracks } : {}),
         albumUrl: v.albumUrl || null,
         photos: v.photos,
         attendeeIds: v.attendeeIds,
@@ -213,16 +224,20 @@ export function ReportForm({
       <Card title={t("sortides.sectionLinks")}>
         <Controller
           control={control}
-          name="wikilocUrl"
-          render={({ field, fieldState }) => (
-            <TextField
-              label={t("sortides.wikilocUrl")}
-              value={field.value}
-              onChangeText={field.onChange}
-              placeholder="https://www.wikiloc.com/…"
-              autoCapitalize="none"
-              keyboardType="url"
-              error={err(fieldState.error?.message)}
+          name="trackUrls"
+          render={({ field: urls, fieldState }) => (
+            <Controller
+              control={control}
+              name="tracks"
+              render={({ field: tracks }) => (
+                <TrackEditor
+                  urls={urls.value}
+                  onUrls={urls.onChange}
+                  urlErrors={listErrors(fieldState.error)}
+                  tracks={tracks.value}
+                  onTracks={tracks.onChange}
+                />
+              )}
             />
           )}
         />

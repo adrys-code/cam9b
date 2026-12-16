@@ -9,7 +9,9 @@ const tFor = (lang: 'ca' | 'es') => {
 
 describe('gear catalog', () => {
   it('has stable keys grouped by activity, each with a ca and es label', () => {
-    expect(GEAR_GROUPS.map((g) => g.key)).toEqual(['clothing', 'pack', 'foodWater', 'safety', 'technical', 'documents']);
+    expect(GEAR_GROUPS.map((g) => g.key)).toEqual(['mountaineering', 'hiking', 'climbing', 'safety', 'food', 'other']);
+    const ca = tFor('ca');
+    expect(GEAR_GROUPS.map((g) => ca(`events.gearCatalog.groups.${g.key}`))).toEqual(['Alpinisme', 'Senderisme', 'Escalada', 'Seguretat', 'Menjar', 'Altres']);
     const keys = GEAR_GROUPS.flatMap((g) => g.items);
     expect(new Set(keys).size).toBe(keys.length);
     for (const lang of ['ca', 'es'] as const) {
@@ -30,11 +32,13 @@ describe('gear catalog', () => {
     const ca = tFor('ca');
     const labels = keys.map((k) => gearLabel(gearToken(k), ca));
     for (const l of ['Motxilla', 'Sac de dormir', 'Paravents', 'Jaqueta de plomes', 'Roba tèrmica', 'Polar',
-      "Guants d'hivern", 'Braga de coll', 'Gorro', 'Mitjons gruixuts', 'Botes', 'Ulleres de sol', 'Casc', 'Piolet',
+      'Guants', 'Braga de coll', 'Gorro', 'Mitjons gruixuts', 'Botes', 'Ulleres de sol', 'Casc', 'Piolet',
       'Crampons', 'Polaines', 'Bastons', 'Aigua', 'Farmaciola', 'Menjar', 'Frontal']) {
       expect(labels).toContain(l);
     }
     expect(labels).not.toContain('Tallavents');
+    // One item per thing: an anorak is the down jacket, winter gloves are gloves, a sun hat is a cap.
+    for (const l of ['Anorac', "Guants d'hivern", 'Barret']) expect(labels).not.toContain(l);
   });
 
   it('labels each catalog item as one single item: no quantities, sizes, bundles or alternatives', () => {
@@ -52,14 +56,14 @@ describe('gear catalog', () => {
   });
 
   it("sorts a group's items alphabetically by the reader's language, keeping the keys", () => {
-    const clothing = GEAR_GROUPS.find((g) => g.key === 'clothing')!.items;
+    const clothing = GEAR_GROUPS.find((g) => g.key === 'hiking')!.items;
     const ca = tFor('ca');
     const caLabels = sortedGearKeys(clothing, ca, 'ca').map((k) => gearLabel(gearToken(k), ca));
     expect(caLabels).toEqual([...caLabels].sort((a, b) => a.localeCompare(b, 'ca')));
-    expect(caLabels.slice(0, 4)).toEqual(['Anorac', 'Barret', 'Botes', 'Braga de coll']);
+    expect(caLabels.slice(0, 4)).toEqual(['Bastons', 'Botes', 'Gorra', 'Impermeable']);
     const es = tFor('es');
     const esKeys = sortedGearKeys(clothing, es, 'es');
-    expect(esKeys.map((k) => gearLabel(gearToken(k), es)).slice(0, 4)).toEqual(['Anorak', 'Botas', 'Braga de cuello', 'Calcetines gruesos']);
+    expect(esKeys.map((k) => gearLabel(gearToken(k), es)).slice(0, 4)).toEqual(['Bastones', 'Botas', 'Calcetines gruesos', 'Cortavientos']);
     expect([...esKeys].sort()).toEqual([...clothing].sort());
     initI18n('ca');
   });
@@ -74,10 +78,8 @@ describe('gear catalog', () => {
   it('splits former alternatives into their own items, each in its group', () => {
     const groupOf = (k: string) => GEAR_GROUPS.find((g) => (g.items as readonly string[]).includes(k))?.key;
     const split = [
-      ['sleepingBagLiner', 'pack', 'Sac de llençol', 'Saco sábana'],
-      ['sunHat', 'clothing', 'Barret', 'Sombrero'],
-      ['anorak', 'clothing', 'Anorac', 'Anorak'],
-      ['lanyards', 'technical', 'Ferms', 'Cabos de anclaje'],
+      ['sleepingBagLiner', 'other', 'Sac de llençol', 'Saco sábana'],
+      ['lanyards', 'climbing', 'Ferms', 'Cabos de anclaje'],
     ] as const;
     for (const [k, group, caLabel, esLabel] of split) {
       expect(groupOf(k)).toBe(group);
@@ -91,6 +93,17 @@ describe('gear catalog', () => {
     expect(catalogKeyOf('@iceAxe')).toBe('iceAxe');
     expect(catalogKeyOf('@nope')).toBeNull();
     expect(catalogKeyOf('Piolet')).toBeNull();
+  });
+
+  it('reads retired keys as the item that replaced them (stored outings and inventory keep working)', () => {
+    expect(catalogKeyOf('@anorak')).toBe('downJacket');
+    expect(catalogKeyOf('@winterGloves')).toBe('gloves');
+    expect(catalogKeyOf('@sunHat')).toBe('hat');
+    expect(isCatalogToken('@anorak')).toBe(true);
+    expect(gearLabel('@anorak', tFor('ca'))).toBe('Jaqueta de plomes');
+    // Loading a stored list turns them into the current key, once.
+    expect(parseGear('@anorak\n@downJacket\n@winterGloves\nCorda')).toEqual(['@downJacket', '@gloves', 'Corda']);
+    initI18n('ca');
   });
 
   it('stores catalog items as @key and renders them in the UI language; custom text stays as typed', () => {

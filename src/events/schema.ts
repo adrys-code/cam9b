@@ -6,7 +6,7 @@ import { isValidIsoDate } from '@/profile/schema';
 import { madridToUtc, utcToMadridParts } from './dates';
 import { placeFormValues } from './places';
 import { itineraryItems } from './presentation';
-import { isWikilocUrl, trackDrafts, type EventTrack } from './track';
+import { cleanTrackUrls, isWikilocUrl, trackDrafts, type EventTrack } from './track';
 import { isOuting, type EventRow } from './types';
 
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -83,11 +83,13 @@ export const eventSchema = z
     meetingLng: lng,
     destinationLat: lat,
     destinationLng: lng,
-    trackUrl: z
-      .string()
-      .trim()
-      .optional()
-      .refine((v) => !v || isWikilocUrl(v), { message: 'events.errors.trackUrl' }),
+    /** The Wikiloc links, in order; empty fields are dropped on save. */
+    trackUrls: z.array(
+      z
+        .string()
+        .trim()
+        .refine((v) => !v || isWikilocUrl(v), { message: 'events.errors.trackUrl' }),
+    ).optional(),
     /** The GPX tracks, in order: saved ones (id, path) and files picked in this form (uploaded after saving). */
     tracks: z.array(
       z.object({
@@ -177,7 +179,8 @@ export function toEventInsert(v: EventFormValues): EventInput {
     meeting_lng: v.meetingLng ?? null,
     destination_lat: v.destinationLat ?? null,
     destination_lng: v.destinationLng ?? null,
-    track_url: orNull(v.trackUrl),
+    // track_url follows the first link in the database (for older app versions).
+    track_urls: cleanTrackUrls(v.trackUrls ?? []),
     ...outingDetails(v),
   };
 }

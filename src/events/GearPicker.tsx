@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+
+import { colors, fonts } from '@/theme/tokens';
 
 import { Button } from '@/ui/Button';
 import { CheckChip } from '@/ui/CheckChip';
@@ -30,9 +32,9 @@ export function GearPicker({ label, value, onChange }: { label: string; value: s
       <MonoLabel size={11}>{label}</MonoLabel>
       {GEAR_GROUPS.map((g) => (
         <View key={g.key} style={styles.group}>
-          <MonoLabel size={11} tone="muted">
+          <Text accessibilityRole="header" style={styles.groupTitle}>
             {t(`events.gearCatalog.groups.${g.key}`)}
-          </MonoLabel>
+          </Text>
           <View style={styles.row}>
             {sortedGearKeys(g.items, t, i18n.language).map((k) => {
               const token = gearToken(k);
@@ -68,6 +70,7 @@ export function GearPicker({ label, value, onChange }: { label: string; value: s
 const styles = StyleSheet.create({
   wrap: { gap: 14 },
   group: { gap: 8 },
+  groupTitle: { fontFamily: fonts.bodySemiBold, fontSize: 15, lineHeight: 20, color: colors.ink },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   custom: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', gap: 8 },
   customField: { flexBasis: 220, flexGrow: 1, minWidth: 0 },

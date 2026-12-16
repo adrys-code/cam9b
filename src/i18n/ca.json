@@ -551,7 +551,10 @@
       "meetingPointHint": "On quedem per sortir (p. ex. Metro Llucmajor)",
       "track": "Track (Wikiloc o GPX)",
       "trackUrl": "Enllaç de Wikiloc",
-      "trackHelp": "Enganxa l'enllaç de la ruta a Wikiloc i/o afegeix un o més fitxers GPX, d'un en un (màx. 2 MB cadascun).",
+      "trackUrlN": "Enllaç de Wikiloc {{n}}",
+      "trackUrlAdd": "Afegeix un altre enllaç de Wikiloc",
+      "trackUrlRemoveN": "Treu l'enllaç de Wikiloc {{n}}",
+      "trackHelp": "Enganxa un o més enllaços de Wikiloc i/o afegeix un o més fitxers GPX, d'un en un (màx. 2 MB cadascun).",
       "trackRemove": "Treu",
       "trackRemoveN": "Treu el track {{n}}",
       "trackAdd": "Afegeix un GPX",
@@ -575,12 +578,12 @@
     },
     "gearCatalog": {
       "groups": {
-        "clothing": "Roba i calçat",
-        "pack": "Motxilla i nit",
-        "foodWater": "Aigua i menjar",
+        "mountaineering": "Alpinisme",
+        "hiking": "Senderisme",
+        "climbing": "Escalada",
         "safety": "Seguretat",
-        "technical": "Tècnic i neu",
-        "documents": "Documents"
+        "food": "Menjar",
+        "other": "Altres"
       },
       "items": {
         "hikingBoots": "Botes",
@@ -613,14 +616,11 @@
         "thickSocks": "Mitjons gruixuts",
         "thermalLayer": "Roba tèrmica",
         "downJacket": "Jaqueta de plomes",
-        "winterGloves": "Guants d'hivern",
         "neckGaiter": "Braga de coll",
         "beanie": "Gorro",
         "sleepingBag": "Sac de dormir",
         "gaiters": "Polaines",
         "sleepingBagLiner": "Sac de llençol",
-        "sunHat": "Barret",
-        "anorak": "Anorac",
         "lanyards": "Ferms"
       }
     },

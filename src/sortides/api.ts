@@ -6,6 +6,7 @@ import { OUTING_TYPES, type EventRow, type EventType } from '@/events/types';
 
 import { photoUrl } from './photos';
 import type { PlaceText } from './places';
+import { cleanTrackUrls, type TrackDraft } from '@/events/track';
 
 export type OutingReportRow = Database['public']['Tables']['outing_reports']['Row'];
 export type Report = OutingReportRow & { event: EventRow };
@@ -29,7 +30,10 @@ export type ReportInput = {
   /** The outing's title (events.title), editable from the report editor. */
   title: string;
   body: string;
-  wikilocUrl: string | null;
+  /** The outing's Wikiloc links (events.track_urls): one list, shared with the event editor. */
+  trackUrls: string[];
+  /** The outing's GPX tracks (event_tracks), edited here too; absent = leave them alone. */
+  tracks?: TrackDraft[];
   albumUrl: string | null;
   photos: string[];
   attendeeIds: string[];
@@ -129,7 +133,8 @@ export async function saveReport(eventId: string, input: ReportInput): Promise<v
   const { error } = await supabase.rpc('save_report', {
     p_event: eventId,
     p_body: input.body.trim(),
-    p_wikiloc_url: input.wikilocUrl?.trim() ?? '', // blank becomes null in save_report
+    // The first link, for older app versions (blank becomes null in save_report).
+    p_wikiloc_url: cleanTrackUrls(input.trackUrls)[0] ?? '',
     p_album_url: input.albumUrl?.trim() ?? '',
     p_photos: input.photos,
     p_attendee_ids: input.attendeeIds,
@@ -156,12 +161,13 @@ export async function setEventCoverFocus(eventId: string, focus: CoverFocus | nu
 }
 
 /** Renames the outing (organizer or admin only; RLS on events). */
-/** The outing's own Wikiloc link (`events.track_url`), which the page shows before the crònica's; null clears it. */
-export async function setEventTrackUrl(eventId: string, url: string | null): Promise<void> {
-  const { error } = await supabase.from('events').update({ track_url: url }).eq('id', eventId);
+/** The outing's Wikiloc links (`events.track_urls`, organizer or admin only; RLS on events). */
+export async function setEventTrackUrls(eventId: string, urls: string[]): Promise<void> {
+  const { error } = await supabase.from('events').update({ track_urls: urls }).eq('id', eventId);
   raise(error);
 }
 
+/** Renames the outing (organizer or admin only; RLS on events). */
 export async function renameEvent(eventId: string, title: string): Promise<void> {
   const { error } = await supabase.from('events').update({ title: title.trim() }).eq('id', eventId);
   raise(error);
