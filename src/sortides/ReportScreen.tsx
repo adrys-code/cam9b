@@ -4,8 +4,9 @@ import { useTranslation } from 'react-i18next';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { hasRole, useAuth } from '@/auth/AuthProvider';
-import { getEvent } from '@/events/api';
+import { getEvent, getOrganizer } from '@/events/api';
 import { dayParts } from '@/events/dates';
+import { OrganizerCard } from '@/events/OrganizerCard';
 import { PlaceFact } from '@/events/PlaceFact';
 import { buildReportShareMessage, reportUrl } from '@/events/share';
 import { outingStats, splitTitle } from '@/events/presentation';
@@ -82,6 +83,10 @@ export function ReportScreen({ section }: { section: ReportSection }) {
   // Names of who went are for members only (the database also returns no rows to anyone else).
   const fetchAttendees = useCallback(() => (member ? listAttendees(id) : noAttendees()), [id, member]);
   const { data: attendees } = useLoader(fetchAttendees);
+  // Who organized it, members only, like on the event page; not knowing never blocks the crònica.
+  const signedIn = !!session;
+  const fetchOrganizer = useCallback(() => (member && signedIn ? getOrganizer(id).catch(() => null) : Promise.resolve(null)), [id, member, signedIn]);
+  const { data: organizedBy } = useLoader(fetchOrganizer);
   const outing = report ? isOuting(report.event.type) : true;
   const fetchMore = useCallback(() => listReports({ kind: outing ? 'outings' : 'events', limit: 4 }), [outing]);
   const { data: more } = useLoader(fetchMore);
@@ -205,6 +210,7 @@ export function ReportScreen({ section }: { section: ReportSection }) {
         }
         aside={
           <Aside>
+            {organizedBy ? <OrganizerCard name={organizedBy.full_name} avatarPath={organizedBy.avatar_path} /> : null}
             <AsideSection style={{ gap: 6 }}>
               <MonoLabel size={11} tone="muted">
                 {d.weekday}
