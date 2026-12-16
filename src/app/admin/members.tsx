@@ -1,16 +1,18 @@
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 
 import { AdminTabs } from '@/admin/AdminTabs';
 import { useNowYear } from '@/events/useNowYear';
 import { ImportUsers } from '@/admin/ImportUsers';
+import { exportFileName, listMembersForExport, membersCsv, membersReportHtml, saveCsv } from '@/admin/memberExport';
 import type { AppRole } from '@/membership/adminMember';
 import { listMembersWithFees, type MemberWithFee } from '@/membership/fees';
 import { useLoader } from '@/lib/useLoader';
 import { MemberCard } from '@/membership/MemberCard';
 import { useViewportWidth } from '@/public/useWide';
 import { space } from '@/theme/tokens';
+import { openReport, pageFontFaces, shareReportPdf } from '@/treasury/report';
 import { Screen } from '@/ui/Screen';
 import { Notice, Title } from '@/ui/Text';
 import { TextField } from '@/ui/TextField';
@@ -27,7 +29,7 @@ const TABS: RoleTab[] = ['users', 'members', 'admins'];
  * bulk sign-up from a CSV. Roles change on each person's page; fees are Tresoreria → Quotes.
  */
 export default function MembersScreen() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const year = useNowYear();
   const fetchMembers = useCallback(
     (): Promise<MemberWithFee[]> => (year === undefined ? Promise.resolve([]) : listMembersWithFees(year)),
@@ -37,10 +39,50 @@ export default function MembersScreen() {
   const [tab, setTab] = useState<RoleTab>('members');
   const [query, setQuery] = useState('');
   const [importing, setImporting] = useState(false);
+  const [exportError, setExportError] = useState<string | null>(null);
 
   const counts = Object.fromEntries(TABS.map((k) => [k, members?.filter((m) => ROLES_OF[k].includes(m.role)).length ?? 0])) as Record<RoleTab, number>;
   const needle = normalize(query.trim());
   const shown = members?.filter((m) => ROLES_OF[tab].includes(m.role) && (!needle || normalize(`${m.full_name ?? ''} ${m.email}`).includes(needle)));
+  /** The people listed right now (tab + search), with every field the export needs. */
+  const exportRows = async () => {
+    const ids = new Set((shown ?? []).map((m) => m.id));
+    return (await listMembersForExport()).filter((m) => ids.has(m.id));
+  };
+  const listTitle = t(`admin.export.lists.${tab}`);
+
+  const exportCsv = async () => {
+    setExportError(null);
+    try {
+      const csv = membersCsv(await exportRows(), i18n.language === 'es' ? 'es' : 'ca');
+      await saveCsv(csv, exportFileName(listTitle, localToday(), 'csv'), Platform.OS);
+    } catch {
+      setExportError('admin.export.failed');
+    }
+  };
+
+  const exportPdf = async () => {
+    setExportError(null);
+    // Web: open the tab inside the click (popup blockers), fill it once the data is in.
+    const tab = Platform.OS === 'web' ? window.open('', '_blank') : null;
+    if (Platform.OS === 'web' && !tab) return setExportError('admin.export.blocked');
+    try {
+      const rows = await exportRows();
+      const base = { rows, t, lang: i18n.language, title: listTitle, generatedOn: localToday() };
+      if (Platform.OS === 'web') {
+        openReport(membersReportHtml({ ...base, fontFaceCss: pageFontFaces(document) }), tab);
+        return;
+      }
+      await shareReportPdf(membersReportHtml({ ...base, fontFaceCss: '', toolbar: false }), listTitle, {
+        landscape: true,
+        fileName: exportFileName(listTitle, localToday(), 'pdf'),
+      });
+    } catch {
+      tab?.close();
+      setExportError('admin.export.failed');
+    }
+  };
+
   const width = useViewportWidth();
   const columns = columnsFor(width);
 
@@ -56,7 +98,10 @@ export default function MembersScreen() {
             compact
             onPress={() => setImporting((v) => !v)}
           />
+          <Button label={t('admin.export.csv')} variant="outline" compact onPress={() => void exportCsv()} />
+          <Button label={t('admin.export.pdf')} variant="outline" compact onPress={() => void exportPdf()} />
         </View>
+        {exportError ? <Notice tone="error">{t(exportError)}</Notice> : null}
         {importing ? <ImportUsers onDone={reload} /> : null}
         <SubTabs label={t('admin.people.tabsLabel')} value={tab} onChange={setTab} tabs={TABS.map((k) => ({ value: k, label: t(`admin.people.${k}`, { count: counts[k] }) }))} />
         <TextField
@@ -78,6 +123,12 @@ export default function MembersScreen() {
       </View>
     </Screen>
   );
+}
+
+/** Today on this device, 'YYYY-MM-DD' (for the file name and the PDF's date). */
+function localToday(): string {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
 /** Same column as the other admin tabs (requests, material). */

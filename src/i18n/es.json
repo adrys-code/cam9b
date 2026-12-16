@@ -286,6 +286,18 @@
       "licence": "Licencia",
       "editTitle": "Editar los datos",
       "licenceUntil": "licencia hasta {{date}}"
+    },
+    "export": {
+      "csv": "Exportar CSV",
+      "pdf": "Exportar PDF",
+      "generated": "Generado el {{date}} · {{count}} personas",
+      "failed": "No se ha podido exportar. Vuelve a intentarlo.",
+      "blocked": "El navegador ha bloqueado la ventana del PDF. Permite las ventanas emergentes y vuelve a intentarlo.",
+      "lists": {
+        "users": "Usuarios",
+        "members": "Socios",
+        "admins": "Admins"
+      }
     }
   },
   "public": {
