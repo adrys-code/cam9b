@@ -153,7 +153,8 @@
         "date": "Tria una data vàlida.",
         "amount": "Escriu un import vàlid en euros."
       },
-      "paidOnDate": "Pagada el {{date}}"
+      "paidOnDate": "Pagada el {{date}}",
+      "pendingCard": "Pendent"
     }
   },
   "admin": {

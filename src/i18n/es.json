@@ -153,7 +153,8 @@
         "date": "Elige una fecha válida.",
         "amount": "Escribe un importe válido en euros."
       },
-      "paidOnDate": "Pagada el {{date}}"
+      "paidOnDate": "Pagada el {{date}}",
+      "pendingCard": "Pendiente"
     }
   },
   "admin": {

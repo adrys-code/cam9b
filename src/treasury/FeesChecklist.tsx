@@ -4,7 +4,10 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { FeeYearPanel } from '@/membership/FeeYearPanel';
 import type { FeeYear, MemberWithFee } from '@/membership/fees';
-import { colors, fonts, space } from '@/theme/tokens';
+import { useViewportWidth } from '@/public/useWide';
+import { colors, fonts, radius, space } from '@/theme/tokens';
+import { Avatar } from '@/ui/Avatar';
+import { smallCardStyle } from '@/ui/SmallCard';
 import { MonoLabel } from '@/ui/MonoLabel';
 import { Body, Notice } from '@/ui/Text';
 import { TextField } from '@/ui/TextField';
@@ -25,8 +28,9 @@ type Props = {
 };
 
 /**
- * Tresoreria → Quotes: the year's amount, then every soci and admin with a tick for the fee, so the
- * treasurer marks who paid without opening each profile. Ticking dates the payment today.
+ * Tresoreria → Quotes: the year's amount, then a card per soci and admin (photo, name, paid or
+ * pending); tapping the card ticks or unticks the fee, so the treasurer marks who paid without
+ * opening each profile. Ticking dates the payment today.
  */
 export function FeesChecklist({ year, members, feeYears, onToggle, onSaveAmount }: Props) {
   const { t } = useTranslation();
@@ -34,6 +38,9 @@ export function FeesChecklist({ year, members, feeYears, onToggle, onSaveAmount 
   const [search, setSearch] = useState('');
   const [busyId, setBusyId] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
+  const width = useViewportWidth();
+  // Two cards a row on phones, three or four in the 720 px column.
+  const columns = width >= 640 ? 4 : width >= 480 ? 3 : 2;
 
   const payers = (members ?? []).filter((m) => m.role !== 'user');
   const paid = payers.filter((m) => m.fee_paid_on).length;
@@ -64,28 +71,30 @@ export function FeesChecklist({ year, members, feeYears, onToggle, onSaveAmount 
           <TextField label={t('admin.search')} placeholder={t('admin.searchPlaceholder')} value={search} onChangeText={setSearch} />
           {failed ? <Notice tone="error">{t('common.error')}</Notice> : null}
           {shown.length === 0 ? <Body>{t('membership.fees.noMembers')}</Body> : null}
-          <View style={styles.list}>
+          <View style={styles.grid}>
             {shown.map((m) => {
               const name = m.full_name || m.email;
               const on = !!m.fee_paid_on;
               return (
-                <Pressable
-                  key={m.id}
-                  accessibilityRole="checkbox"
-                  accessibilityLabel={name}
-                  accessibilityState={{ checked: on, busy: busyId === m.id }}
-                  disabled={busyId !== null}
-                  onPress={() => toggle(m)}
-                  style={styles.row}
-                >
-                  <View style={on ? [styles.box, styles.boxOn] : styles.box}>{on ? <Text style={styles.tick}>✓</Text> : null}</View>
-                  <View style={styles.text}>
-                    <Text style={styles.name}>{name}</Text>
-                    <Text style={on ? styles.paid : styles.pending}>
-                      {m.fee_paid_on ? t('membership.fees.paidOnDate', { date: dmy(m.fee_paid_on) }) : t('membership.fees.pending')}
+                <View key={m.id} style={[styles.cell, { width: `${100 / columns}%` }]}>
+                  <Pressable
+                    accessibilityRole="checkbox"
+                    accessibilityLabel={name}
+                    accessibilityState={{ checked: on, busy: busyId === m.id }}
+                    disabled={busyId !== null}
+                    onPress={() => toggle(m)}
+                    style={on ? cardOn : cardOff}
+                  >
+                    <View style={on ? [styles.box, styles.boxOn] : styles.box}>{on ? <Text style={styles.tick}>✓</Text> : null}</View>
+                    <Avatar path={m.avatar_path} name={m.full_name} email={m.email} size={64} />
+                    <Text style={styles.name} numberOfLines={2}>
+                      {name}
                     </Text>
-                  </View>
-                </Pressable>
+                    <Text style={on ? styles.paid : styles.pending}>
+                      {m.fee_paid_on ? t('membership.fees.paidOnDate', { date: dmy(m.fee_paid_on) }) : t('membership.fees.pendingCard')}
+                    </Text>
+                  </Pressable>
+                </View>
               );
             })}
           </View>
@@ -95,15 +104,19 @@ export function FeesChecklist({ year, members, feeYears, onToggle, onSaveAmount 
   );
 }
 
+const card = { ...smallCardStyle, alignItems: 'center', gap: space.xs, paddingHorizontal: space.sm, paddingTop: space.lg, paddingBottom: space.md } as const;
+/** Paid: a green edge; pending: mustard, so the unpaid ones stand out. */
+const cardOn = { ...card, borderColor: colors.success, borderWidth: 2 };
+const cardOff = { ...card, borderColor: colors.mustard, borderWidth: 2 };
+
 const styles = StyleSheet.create({
   wrap: { gap: space.md },
-  list: { borderTopWidth: 1, borderTopColor: colors.border },
-  row: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 56, paddingVertical: space.sm, borderBottomWidth: 1, borderBottomColor: colors.border },
-  box: { width: 24, height: 24, borderWidth: 2, borderColor: colors.ink, alignItems: 'center', justifyContent: 'center' },
-  boxOn: { backgroundColor: colors.ink },
-  tick: { color: colors.paper, fontFamily: fonts.bodySemiBold, fontSize: 15, lineHeight: 18 },
-  text: { flex: 1, minWidth: 0 },
-  name: { fontFamily: fonts.bodySemiBold, fontSize: 16, color: colors.ink },
-  paid: { fontFamily: fonts.body, fontSize: 14, color: colors.sub },
-  pending: { fontFamily: fonts.body, fontSize: 14, color: colors.danger },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -space.xs, rowGap: space.sm },
+  cell: { paddingHorizontal: space.xs },
+  box: { position: 'absolute', top: space.sm, right: space.sm, width: 24, height: 24, borderRadius: radius.pill, borderWidth: 2, borderColor: colors.ink, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface },
+  boxOn: { backgroundColor: colors.success, borderColor: colors.success },
+  tick: { color: colors.paper, fontFamily: fonts.bodySemiBold, fontSize: 14, lineHeight: 17 },
+  name: { fontFamily: fonts.bodySemiBold, fontSize: 15, lineHeight: 20, color: colors.ink, textAlign: 'center', marginTop: space.xs },
+  paid: { fontFamily: fonts.body, fontSize: 13, color: colors.sub, textAlign: 'center' },
+  pending: { fontFamily: fonts.bodySemiBold, fontSize: 13, color: colors.danger, textAlign: 'center' },
 });

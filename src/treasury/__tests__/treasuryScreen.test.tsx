@@ -367,6 +367,9 @@ describe('Quotes', () => {
     const anna = screen.getByRole('checkbox', { name: 'Anna Sòcia' });
     expect(anna.props.accessibilityState).toMatchObject({ checked: true });
     expect(screen.getByText('Pagada el 10/01/2026')).toBeTruthy();
+    // A card per person, with their photo (or initials).
+    expect(within(anna).getByText('AS', { includeHiddenElements: true })).toBeTruthy();
+    expect(within(screen.getByRole('checkbox', { name: 'Bernat Soci' })).getByText('Pendent')).toBeTruthy();
     expect(screen.getByRole('checkbox', { name: 'Bernat Soci' }).props.accessibilityState).toMatchObject({ checked: false });
     await fireEvent.press(screen.getByRole('checkbox', { name: 'Bernat Soci' }));
     await waitFor(() => expect(setFee).toHaveBeenCalledWith('u2', 2026, true, { paidOn: '2026-12-15' }));
