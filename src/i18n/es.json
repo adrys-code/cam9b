@@ -578,12 +578,12 @@
     },
     "gearCatalog": {
       "groups": {
-        "clothing": "Ropa y calzado",
-        "pack": "Mochila y noche",
-        "foodWater": "Agua y comida",
+        "mountaineering": "Alpinismo",
+        "hiking": "Senderismo",
+        "climbing": "Escalada",
         "safety": "Seguridad",
-        "technical": "Técnico y nieve",
-        "documents": "Documentos"
+        "food": "Comida",
+        "other": "Otros"
       },
       "items": {
         "hikingBoots": "Botas",
@@ -616,14 +616,11 @@
         "thickSocks": "Calcetines gruesos",
         "thermalLayer": "Ropa térmica",
         "downJacket": "Chaqueta de plumas",
-        "winterGloves": "Guantes de invierno",
         "neckGaiter": "Braga de cuello",
         "beanie": "Gorro",
         "sleepingBag": "Saco de dormir",
         "gaiters": "Polainas",
         "sleepingBagLiner": "Saco sábana",
-        "sunHat": "Sombrero",
-        "anorak": "Anorak",
         "lanyards": "Cabos de anclaje"
       }
     },

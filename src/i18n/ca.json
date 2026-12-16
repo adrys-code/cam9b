@@ -578,12 +578,12 @@
     },
     "gearCatalog": {
       "groups": {
-        "clothing": "Roba i calçat",
-        "pack": "Motxilla i nit",
-        "foodWater": "Aigua i menjar",
+        "mountaineering": "Alpinisme",
+        "hiking": "Senderisme",
+        "climbing": "Escalada",
         "safety": "Seguretat",
-        "technical": "Tècnic i neu",
-        "documents": "Documents"
+        "food": "Menjar",
+        "other": "Altres"
       },
       "items": {
         "hikingBoots": "Botes",
@@ -616,14 +616,11 @@
         "thickSocks": "Mitjons gruixuts",
         "thermalLayer": "Roba tèrmica",
         "downJacket": "Jaqueta de plomes",
-        "winterGloves": "Guants d'hivern",
         "neckGaiter": "Braga de coll",
         "beanie": "Gorro",
         "sleepingBag": "Sac de dormir",
         "gaiters": "Polaines",
         "sleepingBagLiner": "Sac de llençol",
-        "sunHat": "Barret",
-        "anorak": "Anorac",
         "lanyards": "Ferms"
       }
     },

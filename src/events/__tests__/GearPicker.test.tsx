@@ -1,23 +1,25 @@
 import { render, screen } from '@testing-library/react-native';
 
+import { StyleSheet } from 'react-native';
+
 import { initI18n } from '@/i18n';
+import { fonts } from '@/theme/tokens';
 
 import { GEAR_GROUPS } from '../gearCatalog';
 import { GearPicker } from '../GearPicker';
 
 const chipNames = () => screen.getAllByRole('checkbox').map((c) => c.props.accessibilityLabel as string);
-const CLOTHING = GEAR_GROUPS.find((g) => g.key === 'clothing')!.items.length;
+const FIRST = GEAR_GROUPS[0].items.length;
 
 describe('GearPicker', () => {
   afterEach(() => initI18n('ca'));
 
-  it('lists "Roba i calçat" as single items in alphabetical order (ca)', async () => {
+  it('lists "Alpinisme" first, as single items in alphabetical order (ca), under a bold heading', async () => {
     initI18n('ca');
     await render(<GearPicker label="Què cal portar" value="" onChange={jest.fn()} />);
-    expect(screen.getByText('Roba i calçat')).toBeTruthy();
-    expect(chipNames().slice(0, CLOTHING)).toEqual([
-      'Anorac', 'Barret', 'Botes', 'Braga de coll', 'Gorra', 'Gorro', 'Guants', "Guants d'hivern", 'Impermeable',
-      'Jaqueta de plomes', 'Mitjons gruixuts', 'Paravents', 'Polar', 'Roba tèrmica', 'Sabatilles de trail',
+    expect(StyleSheet.flatten(screen.getByText('Alpinisme').props.style)).toMatchObject({ fontFamily: fonts.bodySemiBold });
+    expect(chipNames().slice(0, FIRST)).toEqual([
+      'Braga de coll', 'Crampons', 'Gorro', 'Guants', 'Jaqueta de plomes', 'Piolet', 'Polaines', 'Raquetes de neu', 'Roba tèrmica',
     ]);
     expect(screen.queryByText(/parells/)).toBeNull();
   });
@@ -32,7 +34,7 @@ describe('GearPicker', () => {
       expect(group).toEqual([...group].sort((a, b) => a.localeCompare(b, 'es')));
       start += g.items.length;
     }
-    expect(names.slice(0, 4)).toEqual(['Anorak', 'Botas', 'Braga de cuello', 'Calcetines gruesos']);
+    expect(names.slice(0, 4)).toEqual(['Braga de cuello', 'Chaqueta de plumas', 'Crampones', 'Gorro']);
     expect(screen.getByRole('checkbox', { name: 'Calcetines gruesos' }).props.accessibilityState).toMatchObject({ checked: true });
     expect(screen.getByRole('checkbox', { name: 'Piolet' }).props.accessibilityState).toMatchObject({ checked: true });
   });

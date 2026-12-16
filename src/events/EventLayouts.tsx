@@ -21,11 +21,11 @@ import { coverUrl } from './api';
 import { focusFor } from './coverFocus';
 import { dayParts, formatEventDate, shortDate, timeRange, utcToMadridParts } from './dates';
 import { EventCard } from './EventCard';
-import { catalogKeyOf, gearLabel, sortGearByLabel } from './gearCatalog';
+import { catalogKeyOf, gearLabel, groupGear, parseGear } from './gearCatalog';
 import type { Lending } from './gearLending';
 import { PlaceFact } from './PlaceFact';
 import { pinOf, placeOfRow } from './places';
-import { formatPrice, gearItems, itineraryItems, outingStats, placeOf, placesInfo, splitTitle } from './presentation';
+import { formatPrice, itineraryItems, outingStats, placeOf, placesInfo, splitTitle } from './presentation';
 import { hasRouteSection, RouteSection } from './RouteSection';
 import type { EventTrack } from './trackApi';
 import { hasTrackSection, TrackSection, trackUrlsOf } from './TrackSection';
@@ -92,7 +92,7 @@ export function OutingDetail({
   const [titleA, titleB] = splitTitle(event.title);
   const place = placeOf(event);
   const places = placesInfo(event.max_places, counts.accepted);
-  const gear = sortGearByLabel(gearItems(event.gear), t, lang);
+  const gear = groupGear(parseGear(event.gear), t, lang);
   const itinerary = itineraryItems(event.itinerary);
   const lendingFor = (token: string) => {
     const key = catalogKeyOf(token);
@@ -157,19 +157,26 @@ export function OutingDetail({
             ) : null}
             {gear.length ? (
               <Block label={`${n(++block)} ${t('events.page.gearTitle')}`}>
-                <View style={gearGrid}>
-                  {gear.map((g) => (
-                    <View key={g} style={styles.gearRow} testID="gear-row">
-                      <View style={styles.box} />
-                      <View style={styles.gearBody}>
-                        <Text style={styles.gearText}>{gearLabel(g, t)}</Text>
-                        {lendingFor(g) ? (
-                          <TextLink href={lendingFor(g)!.href} label={t('events.page.clubLends', { count: lendingFor(g)!.available })} />
-                        ) : null}
-                      </View>
+                {gear.map((group) => (
+                  <View key={group.key} testID="gear-group" style={styles.gearGroup}>
+                    <Text accessibilityRole="header" style={styles.gearGroupTitle}>
+                      {t(`events.gearCatalog.groups.${group.key}`)}
+                    </Text>
+                    <View style={gearGrid}>
+                      {group.items.map((g) => (
+                        <View key={g} style={styles.gearRow} testID="gear-row">
+                          <View style={styles.box} />
+                          <View style={styles.gearBody}>
+                            <Text style={styles.gearText}>{gearLabel(g, t)}</Text>
+                            {lendingFor(g) ? (
+                              <TextLink href={lendingFor(g)!.href} label={t('events.page.clubLends', { count: lendingFor(g)!.available })} />
+                            ) : null}
+                          </View>
+                        </View>
+                      ))}
                     </View>
-                  ))}
-                </View>
+                  </View>
+                ))}
               </Block>
             ) : null}
             {hasRouteSection(meetingPin, destinationPin) ? (
@@ -341,6 +348,8 @@ const styles = StyleSheet.create({
   dateLine: { fontFamily: fonts.serif, fontSize: 34, lineHeight: 36, color: colors.ink },
   gearRow: { flexBasis: 240, flexGrow: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: 'rgba(22,41,31,0.25)' },
   box: { width: 14, height: 14, borderWidth: 1.5, borderColor: colors.ink },
+  gearGroup: { gap: 4, marginBottom: 12 },
+  gearGroupTitle: { fontFamily: fonts.bodySemiBold, fontSize: 15, lineHeight: 20, color: colors.ink, marginTop: 4 },
   gearBody: { flex: 1, minWidth: 0, gap: 4 },
   gearText: { fontFamily: fonts.body, fontSize: 17, lineHeight: 24, color: colors.ink },
   planList: { borderTopWidth: 2, borderTopColor: colors.ink },
