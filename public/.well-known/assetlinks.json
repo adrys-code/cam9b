@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.get_login_creds"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "cat.cam9b.app",
+      "sha256_cert_fingerprints": [
+        "B5:32:10:C4:96:2A:67:28:11:C2:2A:01:F6:11:E5:B2:54:A6:92:12:65:3C:A6:34:09:74:50:84:1A:62:BF:CE"
+      ]
+    }
+  }
+]
