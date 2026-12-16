@@ -91,9 +91,11 @@ describe('EventCard says when an event is only for members', () => {
     await render(<EventCard event={{ ...event(inYear(thisYear)), is_public: false }} />);
     expect(screen.getByText('Per a socis')).toBeTruthy();
   });
-  it('a meeting is always for members', async () => {
-    await render(<EventCard event={{ ...event(inYear(thisYear)), type: 'meeting', is_public: true }} />);
+  it('a members-only meeting shows it, a public one does not', async () => {
+    await render(<EventCard event={{ ...event(inYear(thisYear)), type: 'meeting', is_public: false }} />);
     expect(screen.getByText('Per a socis')).toBeTruthy();
+    await render(<EventCard event={{ ...event(inYear(thisYear)), type: 'meeting', is_public: true }} />);
+    expect(screen.queryByText('Per a socis')).toBeNull();
   });
   it('a public event has no such chip', async () => {
     await render(<EventCard event={event(inYear(thisYear))} />);

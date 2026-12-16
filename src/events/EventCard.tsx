@@ -31,8 +31,8 @@ export function EventCard({ event, past = false, variant = 'list', href }: { eve
   const daySize = variant === 'home' ? 64 : variant === 'compact' ? 52 : 60;
   const titleSize = variant === 'compact' ? clamp(24, 2.4, 32, width) : clamp(26, 2.6, 38, width);
   const narrow = width < 560;
-  // Same rule as the event page: a meeting is always for members.
-  const membersOnly = event.type === 'meeting' || !event.is_public;
+  // Same rule as the event page (a private outing is always stored with is_public false).
+  const membersOnly = !event.is_public;
   const membersChip = membersOnly ? <Chip label={t('events.page.forMembers')} kind="outline" /> : null;
 
   const row: ViewStyle = {

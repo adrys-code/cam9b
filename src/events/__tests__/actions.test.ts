@@ -46,8 +46,8 @@ describe('availableActions', () => {
   it('asks a non-member to become a member on a private meeting', () => {
     expect(actions({ type: 'meeting', isPublic: false, role: 'user' })).toEqual(['becomeMember']);
   });
-  it('asks a non-member to become a member on a public meeting (only members attend meetings)', () => {
-    expect(actions({ type: 'meeting', isPublic: true, role: 'user' })).toEqual(['becomeMember']);
+  it('lets anyone signed in answer a public meeting', () => {
+    expect(actions({ type: 'meeting', isPublic: true, role: 'user' })).toEqual(['going', 'notGoing']);
   });
   it('does not let a rejected participant leave (the rejection stays)', () => {
     const a = actions({ role: 'user', myStatus: 'rejected' });

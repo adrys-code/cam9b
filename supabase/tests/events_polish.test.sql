@@ -22,10 +22,10 @@ insert into public.events (id, type, title, starts_at, is_public, created_by) va
 
 set local role authenticated;
 
--- 1. RSVP: only members attend meetings, even public ones; a public event is open to anyone signed in.
+-- 1. RSVP: a public meeting or event is open to anyone signed in; a private one only to members.
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-000000000023","role":"authenticated"}';
-select throws_ok($$select public.rsvp('00000000-0000-0000-0000-0000000000f1', true)$$,
-  'not allowed', 'a non-member cannot RSVP to a public meeting');
+select is(public.rsvp('00000000-0000-0000-0000-0000000000f1', true)::text, 'going',
+  'a non-member can RSVP to a public meeting');
 select is(public.rsvp('00000000-0000-0000-0000-0000000000f2', true)::text, 'going',
   'a non-member can RSVP to a public event');
 select throws_ok($$select public.rsvp('00000000-0000-0000-0000-0000000000f3', true)$$,

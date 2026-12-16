@@ -262,7 +262,7 @@ export function GatheringDetail({ event, past, lang, actions, extras, more, coun
   const wide = useWide();
   const mediaHeight = clamp(pageTop.heroMediaHeight[0], pageTop.heroMediaHeight[1], pageTop.heroMediaHeight[2], width);
   const back = past ? { href: '/esdeveniments', label: t('nav.events') } : { href: '/calendari', label: t('nav.calendar') };
-  const membersOnly = meeting || !event.is_public;
+  const membersOnly = !event.is_public;
 
   return (
     <>
