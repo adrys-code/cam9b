@@ -24,7 +24,8 @@ export function FeeYearPanel({
   years: FeeYear[];
   year: number;
   currentYear: number;
-  onSelectYear: (year: number) => void;
+  /** Without it the year is fixed by the page (Tresoreria's own year): no selector, no "open the next year" hint. */
+  onSelectYear?: (year: number) => void;
   onSaveAmount: (year: number, amountCents: number) => Promise<boolean>;
 }) {
   const { t } = useTranslation();
@@ -40,12 +41,14 @@ export function FeeYearPanel({
 
   return (
     <View style={styles.panel}>
-      <SegmentedChoice
-        label={t('membership.fees.year')}
-        options={options.map((y) => ({ value: String(y), label: String(y) }))}
-        value={String(year)}
-        onChange={(v) => onSelectYear(Number(v))}
-      />
+      {onSelectYear ? (
+        <SegmentedChoice
+          label={t('membership.fees.year')}
+          options={options.map((y) => ({ value: String(y), label: String(y) }))}
+          value={String(year)}
+          onChange={(v) => onSelectYear(Number(v))}
+        />
+      ) : null}
       <Body style={{ fontWeight: '600' }}>
         {`${t('membership.fees.title', { year })}: ${amount === undefined ? t('membership.fees.noAmount') : formatEuros(amount)}`}
       </Body>
@@ -78,7 +81,7 @@ export function FeeYearPanel({
           <Button label={t('membership.fees.editAmount')} variant="outline" onPress={() => startEditing(year)} />
         </View>
       )}
-      <Body style={{ color: colors.sub }}>{t('membership.fees.openInTreasury')}</Body>
+      {onSelectYear ? <Body style={{ color: colors.sub }}>{t('membership.fees.openInTreasury')}</Body> : null}
     </View>
   );
 }

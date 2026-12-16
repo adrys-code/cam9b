@@ -506,6 +506,9 @@ isOneToOne: false
 "admin_set_avatar":
 { Args: { "p_path"?: string,"p_user": string }; Returns: undefined
                            },
+"admin_set_role":
+{ Args: { "p_role": Database["public"]['Enums']["app_role"],"p_user": string }; Returns: undefined
+                           },
 "admin_update_profile":
 { Args: { "p_full_name": string,"p_is_federated": boolean,"p_language": string,"p_licence_expires_on"?: string,"p_licence_number"?: string,"p_phone"?: string,"p_role": Database["public"]['Enums']["app_role"],"p_user": string }; Returns: undefined
                            },

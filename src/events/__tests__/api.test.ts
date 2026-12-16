@@ -143,6 +143,24 @@ describe('members-only minutes', () => {
     expect(select.mock.calls[0][0]).not.toMatch(/minutes/);
   });
 
+  it('asks the server for one kind only: outings, or club events and meetings', async () => {
+    const calls: [string, unknown[]][] = [];
+    const chain: Record<string, (...a: unknown[]) => unknown> = {};
+    for (const m of ['select', 'gte', 'in', 'not', 'order']) chain[m] = (...a: unknown[]) => (calls.push([m, a]), chain);
+    chain.limit = (...a: unknown[]) => (calls.push(['limit', a]), Promise.resolve({ data: [], error: null }));
+    from.mockReturnValue(chain);
+    await listUpcoming(4, 'outings');
+    expect(calls).toContainEqual(['in', ['type', ['official_outing', 'private_outing']]]);
+    expect(calls).toContainEqual(['limit', [4]]);
+    calls.length = 0;
+    await listUpcoming(4, 'gatherings');
+    expect(calls).toContainEqual(['not', ['type', 'in', '(official_outing,private_outing)']]);
+    calls.length = 0;
+    await listUpcoming(3);
+    expect(calls.map((c) => c[0])).not.toContain('in');
+    expect(calls.map((c) => c[0])).not.toContain('not');
+  });
+
   it('adds the minutes from event_minutes, empty for non-members', async () => {
     const maybeSingle = jest.fn().mockResolvedValue({ data: { id: 'e1', title: 'Junta' }, error: null });
     const select = jest.fn().mockReturnValue({ eq: () => ({ maybeSingle }) });

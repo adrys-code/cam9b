@@ -15,7 +15,7 @@ import {
   updateMovement,
 } from '../api';
 import type { Movement } from '../ledger';
-import { listFeeYears, setFeeYear } from '@/membership/fees';
+import { listFeeYears, listMembersWithFees, setFee, setFeeYear } from '@/membership/fees';
 import { printToFileAsync } from 'expo-print';
 import { shareAsync } from 'expo-sharing';
 
@@ -62,6 +62,8 @@ jest.mock('@/membership/fees', () => ({
   ...jest.requireActual('@/membership/fees'),
   listFeeYears: jest.fn(),
   setFeeYear: jest.fn(),
+  listMembersWithFees: jest.fn(),
+  setFee: jest.fn(),
 }));
 jest.mock('../api', () => ({
   ...jest.requireActual('../api'),
@@ -78,6 +80,15 @@ jest.mock('../api', () => ({
 const base = { eventId: null, eventTitle: null, notes: '', receiptPath: null, updatedAt: '2026-06-20T10:00:00Z', updatedBy: 'Admin Prova' };
 const roco: Movement = { ...base, id: 'm1', date: '2026-06-14', kind: 'income', amountCents: 50000, concept: 'Rocobloc', category: 'events', eventId: 'e1', eventTitle: 'Rocobloc' };
 const ropes: Movement = { ...base, id: 'm2', date: '2026-03-02', kind: 'expense', amountCents: 12050, concept: 'Cordes', category: 'material' };
+const person = (id: string, full_name: string, role: 'user' | 'member' | 'admin', fee_paid_on: string | null) => ({
+  id, full_name, email: `${id}@test.cat`, phone: null, avatar_path: null, is_federated: false, licence_expires_on: null, role, fee_paid_on, fee_note: null,
+});
+const people = [
+  person('u1', 'Anna Sòcia', 'member', '2026-01-10'),
+  person('u2', 'Bernat Soci', 'member', null),
+  person('u3', 'Uri Usuari', 'user', null),
+  person('u4', 'Ada Admin', 'admin', null),
+];
 const old: Movement = { ...base, id: 'm0', date: '2025-05-01', kind: 'expense', amountCents: 10000, concept: 'Farmaciola', category: 'other' };
 
 beforeAll(() => initI18n('ca'));
@@ -93,6 +104,8 @@ beforeEach(() => {
   (setTreasuryStart as jest.Mock).mockResolvedValue(undefined);
   (listFeeYears as jest.Mock).mockResolvedValue([{ year: 2026, amountCents: 4000 }, { year: 2027, amountCents: 4500 }]);
   (setFeeYear as jest.Mock).mockResolvedValue(undefined);
+  (listMembersWithFees as jest.Mock).mockResolvedValue(people);
+  (setFee as jest.Mock).mockResolvedValue(undefined);
 });
 
 const stat = (label: string) => {
@@ -331,5 +344,58 @@ describe('PDF report on the phone', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Exportar PDF' }));
     expect(await screen.findByText("No s'ha pogut generar el PDF. Torna-ho a provar.")).toBeTruthy();
     expect(shareAsync).not.toHaveBeenCalled();
+  });
+});
+
+describe('Quotes', () => {
+  it('is a section next to Resum and Moviments', async () => {
+    await render(<TreasuryScreen />);
+    await screen.findByText('Saldo actual');
+    expect(screen.getByRole('tab', { name: 'Quotes' })).toBeTruthy();
+    await fireEvent.press(screen.getByRole('tab', { name: 'Quotes' }));
+    expect(router.setParams).toHaveBeenCalledWith({ s: 'quotes' });
+  });
+
+  it("lists the year's members and admins with a tick each; ticking marks the fee paid today, unticking clears it", async () => {
+    mockParams = { s: 'quotes' };
+    await render(<TreasuryScreen />);
+    expect(await screen.findByText('1 de 3 pagades')).toBeTruthy();
+    expect(screen.getByText('Quota 2026: 40 €')).toBeTruthy();
+    expect(listMembersWithFees).toHaveBeenCalledWith(2026);
+    // Plain users have no fee.
+    expect(screen.queryByText('Uri Usuari')).toBeNull();
+    const anna = screen.getByRole('checkbox', { name: 'Anna Sòcia' });
+    expect(anna.props.accessibilityState).toMatchObject({ checked: true });
+    expect(screen.getByText('Pagada el 10/01/2026')).toBeTruthy();
+    expect(screen.getByRole('checkbox', { name: 'Bernat Soci' }).props.accessibilityState).toMatchObject({ checked: false });
+    await fireEvent.press(screen.getByRole('checkbox', { name: 'Bernat Soci' }));
+    await waitFor(() => expect(setFee).toHaveBeenCalledWith('u2', 2026, true, { paidOn: '2026-12-15' }));
+    await fireEvent.press(anna);
+    await waitFor(() => expect(setFee).toHaveBeenCalledWith('u1', 2026, false));
+    // The list and the fee income reload.
+    expect((listMembersWithFees as jest.Mock).mock.calls.length).toBeGreaterThan(1);
+    expect((listFeeIncome as jest.Mock).mock.calls.length).toBeGreaterThan(1);
+  });
+
+  it('filters to the pending ones and searches by name', async () => {
+    mockParams = { s: 'quotes' };
+    await render(<TreasuryScreen />);
+    await screen.findByText('1 de 3 pagades');
+    await fireEvent(screen.getByLabelText('Només pendents'), 'valueChange', true);
+    expect(screen.queryByRole('checkbox', { name: 'Anna Sòcia' })).toBeNull();
+    expect(screen.getByRole('checkbox', { name: 'Ada Admin' })).toBeTruthy();
+    await fireEvent.changeText(screen.getByLabelText('Cerca'), 'bernat');
+    expect(screen.queryByRole('checkbox', { name: 'Ada Admin' })).toBeNull();
+    expect(screen.getByRole('checkbox', { name: 'Bernat Soci' })).toBeTruthy();
+  });
+
+  it("edits the year's amount", async () => {
+    mockParams = { s: 'quotes' };
+    await render(<TreasuryScreen />);
+    await screen.findByText('1 de 3 pagades');
+    await fireEvent.press(screen.getByRole('button', { name: "Canvia l'import" }));
+    await fireEvent.changeText(screen.getByLabelText('Import (€)'), '45');
+    await fireEvent.press(screen.getByRole('button', { name: "Desa l'import" }));
+    await waitFor(() => expect(setFeeYear).toHaveBeenCalledWith(2026, 4500));
   });
 });

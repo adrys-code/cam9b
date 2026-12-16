@@ -8,7 +8,7 @@ import { utcToMadridParts } from '@/events/dates';
 import { useNowYear } from '@/events/useNowYear';
 import { useLoader } from '@/lib/useLoader';
 import { useNow } from '@/lib/useNow';
-import { listFeeYears, setFeeYear } from '@/membership/fees';
+import { listFeeYears, listMembersWithFees, setFee, setFeeYear, type MemberWithFee } from '@/membership/fees';
 import { colors, fonts, space } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
 import { SegmentedChoice } from '@/ui/Choice';
@@ -29,6 +29,7 @@ import {
   uploadReceipt,
 } from '@/treasury/api';
 import { buildEntries, treasuryStartYear, treasuryYears, yearSummary, type Movement, type TreasuryStart } from '@/treasury/ledger';
+import { FeesChecklist } from '@/treasury/FeesChecklist';
 import { InitFiscalYear } from '@/treasury/InitFiscalYear';
 import { formatCents } from '@/treasury/money';
 import { MovementForm } from '@/treasury/MovementForm';
@@ -36,10 +37,11 @@ import { MovementList } from '@/treasury/MovementList';
 import { openReport, pageFontFaces, reportHtml, reportTitle, shareReportPdf } from '@/treasury/report';
 import { TreasurySummary } from '@/treasury/TreasurySummary';
 
-/** The page's sections (`?s=`): the year at a glance, and the movements to add and edit. */
+/** The page's sections (`?s=`): the year at a glance, the movements to add and edit, and who paid the fee. */
 const SECTIONS = [
   { value: 'resum', label: 'summary' },
   { value: 'moviments', label: 'movements' },
+  { value: 'quotes', label: 'fees' },
 ] as const;
 type Section = (typeof SECTIONS)[number]['value'];
 type Filter = 'all' | 'income' | 'expense';
@@ -62,7 +64,7 @@ export default function TreasuryScreen() {
   const today = nowMs === null ? null : utcToMadridParts(new Date(nowMs).toISOString()).date;
 
   const { data: movements, reload: reloadMovements } = useLoader(listMovements);
-  const { data: fees } = useLoader(listFeeIncome);
+  const { data: fees, reload: reloadFees } = useLoader(listFeeIncome);
   const { data: start, reload: reloadStart } = useLoader(getTreasuryStart);
   const { data: feeYears, reload: reloadFeeYears } = useLoader(listFeeYears);
 
@@ -81,6 +83,9 @@ export default function TreasuryScreen() {
   const asked = Number(firstParam(params.y));
   const year = years.includes(asked) || asked === newYear ? asked : (nowYear ?? null);
   const isNewYear = year !== null && year === newYear;
+  // Quotes: the year's members, fetched only on that tab.
+  const fetchFeeMembers = useCallback(() => (section === 'quotes' && year !== null ? listMembersWithFees(year) : Promise.resolve(undefined)), [section, year]);
+  const { data: feeMembers, reload: reloadFeeMembers } = useLoader(fetchFeeMembers);
   const summary = useMemo(() => (loaded && year !== null ? yearSummary(year, start, entries) : null), [loaded, year, start, entries]);
 
   const setYear = (y: number) => {
@@ -100,6 +105,26 @@ export default function TreasuryScreen() {
     await setFeeYear(y, feeCents);
     reloadFeeYears();
     setInitialised(y);
+  };
+
+  const onToggleFee = async (m: MemberWithFee, paid: boolean) => {
+    if (year === null) return;
+    if (paid) await setFee(m.id, year, true, { paidOn: today ?? `${year}-01-01` });
+    else await setFee(m.id, year, false);
+    reloadFeeMembers();
+    reloadFees();
+  };
+
+  const onSaveFeeAmount = async (y: number, cents: number) => {
+    try {
+      await setFeeYear(y, cents);
+      reloadFeeYears();
+      reloadFees();
+      return true;
+    } catch {
+      setMessage({ key: 'common.error', tone: 'error' });
+      return false;
+    }
   };
 
   const onSaveStart = async (next: TreasuryStart) => {
@@ -220,6 +245,8 @@ export default function TreasuryScreen() {
 
               {section === 'resum' ? (
                 <TreasurySummary summary={summary} startYear={startYear ?? year} start={start ?? null} currentYear={nowYear ?? year} onSaveStart={onSaveStart} />
+              ) : section === 'quotes' ? (
+                <FeesChecklist year={year} members={feeMembers} feeYears={feeYears ?? []} onToggle={onToggleFee} onSaveAmount={onSaveFeeAmount} />
               ) : (
                 <View style={styles.movements}>
                   <Text accessibilityRole="header" style={styles.heading}>

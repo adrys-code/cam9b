@@ -157,8 +157,71 @@
     }
   },
   "admin": {
+    "people": {
+      "tabsLabel": "Tipo de cuenta",
+      "users": "Usuarios ({{count}})",
+      "members": "Socios ({{count}})",
+      "admins": "Admins ({{count}})",
+      "empty": "No hay nadie que mostrar.",
+      "roleUser": "Usuario",
+      "makeMember": "Hacer socio",
+      "makeAdmin": "Hacer admin",
+      "removeMember": "Quitar de socio",
+      "removeAdmin": "Quitar admin",
+      "actionOf": "{{action}}: {{name}}",
+      "confirm": {
+        "member": "¿Hacer socio/a a {{name}}? Verá la parte de socios.",
+        "admin": "¿Hacer admin a {{name}}? Podrá gestionarlo todo.",
+        "user": "¿Quitar a {{name}} de socio? Perderá el acceso a la parte de socios.",
+        "demoteAdmin": "¿Quitar a {{name}} de admin? Seguirá siendo socio/a."
+      },
+      "feesMoved": "Las cuotas se marcan en Tesorería → Cuotas."
+    },
+    "import": {
+      "open": "Alta en bloque (CSV)",
+      "close": "Cerrar el alta en bloque",
+      "title": "Alta en bloque",
+      "help": "Una fila por persona, con la primera fila con los nombres de las columnas, separadas por comas o punto y coma. Obligatorias: email, nom, rol (usuari, soci o admin). Opcionales: telefon, idioma (ca/es), federat (sí/no), llicencia, caducitat (dd/mm/aaaa). Cada persona nueva recibe un email para crear la contraseña. La cuota no se toca: se marca en Tesorería → Cuotas.",
+      "file": "Elige un archivo CSV",
+      "field": "Contenido del CSV",
+      "preview": "Revisar",
+      "run_one": "Dar de alta a {{count}} persona",
+      "run_other": "Dar de alta a {{count}} personas",
+      "line": "{{email}} · {{name}} · {{role}} — {{status}}",
+      "invalidLine": "Línea {{line}}: {{email}} — {{problem}}",
+      "roles": {
+        "user": "Usuario/a",
+        "member": "Socio/a",
+        "admin": "Admin"
+      },
+      "status": {
+        "new": "Nuevo",
+        "exists": "Ya tiene cuenta (no se toca)",
+        "created": "Creado, email enviado",
+        "createdNoEmail": "Creado, pero el email no se ha podido enviar",
+        "error": "Error: no se ha creado"
+      },
+      "problems": {
+        "email": "Email no válido",
+        "name": "Falta el nombre",
+        "role": "Rol desconocido (usuari, soci o admin)",
+        "phone": "Teléfono no válido",
+        "language": "Idioma no válido (ca o es)",
+        "federated": "«federat» debe ser sí o no",
+        "licenceDate": "Fecha de caducidad no válida",
+        "duplicate": "Email repetido en el archivo"
+      },
+      "headerErrors": {
+        "empty": "El CSV está vacío.",
+        "columns": "Faltan columnas: hacen falta email, nom y rol (el resto son opcionales).",
+        "tooMany": "Demasiadas filas: como máximo 200 cada vez."
+      },
+      "nothingNew": "No hay ninguna persona nueva que dar de alta.",
+      "done": "Hecho: {{created}} de {{total}} creados.",
+      "working": "Dando de alta… (puede tardar unos segundos por persona)"
+    },
     "requestsTitle": "Solicitudes de socio",
-    "membersTitle": "Socios",
+    "membersTitle": "Usuarios y socios",
     "noRequests": "No hay solicitudes pendientes.",
     "approve": "Aprobar",
     "reject": "Rechazar",
@@ -446,8 +509,6 @@
       "openToAll": "Abierto a todo el mundo",
       "goingLabel": "Asistencia",
       "directions": "Cómo llegar",
-      "alsoTitle": "También",
-      "alsoTitleAccent": "en el calendario",
       "addToCalendar": "Añadir al calendario",
       "calendarGoogle": "Google Calendar",
       "calendarIcs": "Apple / Outlook (.ics)",
@@ -460,7 +521,12 @@
       "priceGuest": "Precio no socios",
       "free": "Gratis",
       "clubLends_one": "El club lo presta · {{count}} disponible",
-      "clubLends_other": "El club lo presta · {{count}} disponibles"
+      "clubLends_other": "El club lo presta · {{count}} disponibles",
+      "nextOutingsTitle": "Próximas",
+      "nextOutingsTitleAccent": "salidas",
+      "nextGatheringsTitle": "Próximos",
+      "nextGatheringsTitleAccent": "eventos",
+      "allGatherings": "Todos los eventos"
     },
     "minutes": {
       "updated": "Acta actualizada el {{date}}",
@@ -701,7 +767,10 @@
     "gallery": "Galería",
     "participants": "Participantes",
     "moreTitle": "Más salidas",
-    "moreTitleAccent": "de la temporada"
+    "moreTitleAccent": "de la temporada",
+    "titleAccent": "del club",
+    "upcomingTitle": "Salidas",
+    "upcomingTitleAccent": "que haremos"
   },
   "placesMap": {
     "title": "Dónde hemos estado",
@@ -970,7 +1039,8 @@
     "sections": {
       "label": "Secciones de la tesorería",
       "summary": "Resumen",
-      "movements": "Movimientos"
+      "movements": "Movimientos",
+      "fees": "Cuotas"
     },
     "year": {
       "label": "Ejercicio",
@@ -1197,7 +1267,9 @@
       },
       "sortides": {
         "capcalera": "Cabecera",
-        "mapa": "Dónde hemos estado"
+        "mapa": "Dónde hemos estado",
+        "properes": "Salidas que haremos",
+        "fetes": "Salidas que hemos hecho"
       }
     }
   }

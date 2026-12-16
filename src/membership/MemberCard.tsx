@@ -30,15 +30,17 @@ export function MemberCard({
 }) {
   const { t } = useTranslation();
   const isAdmin = m.role === 'admin';
+  const isUser = m.role === 'user';
   const paid = !!m.fee_paid_on;
   const name = m.full_name || m.email;
-  const subtitle = [t(isAdmin ? 'admin.roleAdmin' : 'admin.roleMember'), m.is_federated ? t('admin.federated') : null].filter(Boolean).join(' · ');
+  const roleLabel = t(isAdmin ? 'admin.roleAdmin' : isUser ? 'admin.people.roleUser' : 'admin.roleMember');
+  const subtitle = [roleLabel, m.is_federated ? t('admin.federated') : null].filter(Boolean).join(' · ');
   const href = `/admin/members/${m.id}` as Href;
 
   return (
     <Link href={href} asChild>
       <Pressable accessibilityRole="link" accessibilityLabel={t('admin.viewProfileOf', { name })} style={smallCardStyle}>
-        <View style={[styles.band, { backgroundColor: isAdmin ? colors.mustard : colors.ink }]} />
+        <View style={[styles.band, { backgroundColor: isAdmin ? colors.mustard : isUser ? colors.placeholder : colors.ink }]} />
         <View style={styles.avatar}>
           <Avatar path={m.avatar_path} name={m.full_name} email={m.email} size={AVATAR} ring={colors.surface} testID={`member-avatar-photo-${m.id}`} />
         </View>
@@ -49,7 +51,8 @@ export function MemberCard({
           <Text testID={`member-subtitle-${m.id}`} style={styles.subtitle} numberOfLines={1}>
             {subtitle}
           </Text>
-          {year !== undefined ? (
+          {/* A plain user has no fee. */}
+          {year !== undefined && !isUser ? (
             <View style={styles.chip}>
               <Chip
                 testID={`fee-chip-${m.id}`}

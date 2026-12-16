@@ -30,7 +30,7 @@ import { hasRouteSection, RouteSection } from './RouteSection';
 import type { EventTrack } from './trackApi';
 import { hasTrackSection, TrackSection, trackUrlsOf } from './TrackSection';
 import { useNowYear } from './useNowYear';
-import { isOuting, type EventCounts, type EventRow } from './types';
+import type { EventCounts, EventRow } from './types';
 
 type Common = {
   event: EventRow;
@@ -113,7 +113,6 @@ export function OutingDetail({
   const destinationPin = pinOf(placeOfRow(event, 'destination'));
   let block = 0;
   const back = past ? { href: '/sortides', label: t('nav.outings') } : { href: '/calendari', label: t('nav.calendar') };
-  const others = more.filter((e) => isOuting(e.type)).slice(0, 3);
 
   return (
     <>
@@ -222,14 +221,14 @@ export function OutingDetail({
           </Aside>
         }
       />
-      {others.length > 0 ? (
+      {more.length > 0 ? (
         <SectionContainer rule innerStyle={{ paddingVertical: clamp(56, 7, 104, width), gap: 32 }}>
           <View style={styles.moreHead}>
-            <Headline line1={t('public.upcomingTitle')} line2={t('public.upcomingTitleAccent')} size="band" />
-            <BackLink href="/calendari" label={t('public.seeCalendar')} tone="paper" />
+            <Headline line1={t('events.page.nextOutingsTitle')} line2={t('events.page.nextOutingsTitleAccent')} size="band" />
+            <BackLink href="/sortides" label={t('sortides.allLink')} tone="paper" />
           </View>
           <Grid gap={clamp(16, 2, 24, width)} rowGap={32}>
-            {others.map((e) => (
+            {more.map((e) => (
               <PhotoCardCell key={e.id}>
                 <PhotoCard
                   href={`/events/${e.id}`}
@@ -328,11 +327,11 @@ export function GatheringDetail({ event, past, lang, actions, extras, more, coun
       {more.length > 0 ? (
         <SectionContainer rule innerStyle={{ paddingVertical: clamp(56, 7, 104, width), gap: 24 }}>
           <View style={styles.moreHead}>
-            <Headline line1={t('events.page.alsoTitle')} line2={t('events.page.alsoTitleAccent')} size="band" />
-            <BackLink href="/calendari" label={t('public.seeCalendar')} tone="paper" />
+            <Headline line1={t('events.page.nextGatheringsTitle')} line2={t('events.page.nextGatheringsTitleAccent')} size="band" />
+            <BackLink href="/esdeveniments" label={t('events.page.allGatherings')} tone="paper" />
           </View>
           <View style={{ borderTopWidth: 2, borderTopColor: colors.ink }}>
-            {more.slice(0, 4).map((e) => (
+            {more.map((e) => (
               <EventCard key={e.id} event={e} variant="compact" />
             ))}
           </View>

@@ -4,7 +4,10 @@ import MembersScreen from '@/app/admin/members';
 import { useAuth } from '@/auth/AuthProvider';
 import { initI18n } from '@/i18n';
 import { MemberCard } from '@/membership/MemberCard';
-import { listFeeYears, listMembersWithFees, setFeeYear, type MemberWithFee } from '@/membership/fees';
+import { listMembersWithFees, type MemberWithFee } from '@/membership/fees';
+import { setRole } from '@/membership/adminMember';
+import { previewImport, runImport } from '@/membership/importUsers';
+import { confirm } from '@/ui/confirm';
 
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
 jest.mock('@/auth/AuthProvider', () => ({ useAuth: jest.fn() }));
@@ -29,12 +32,12 @@ jest.mock('@/membership/api', () => ({
 jest.mock('@/membership/fees', () => ({
   ...jest.requireActual('@/membership/fees'),
   listMembersWithFees: jest.fn(),
-  listFeeYears: jest.fn(),
-  setFeeYear: jest.fn(),
 }));
+jest.mock('@/membership/adminMember', () => ({ ...jest.requireActual('@/membership/adminMember'), setRole: jest.fn() }));
+jest.mock('@/membership/importUsers', () => ({ previewImport: jest.fn(), runImport: jest.fn() }));
+jest.mock('@/ui/confirm', () => ({ confirm: jest.fn() }));
 
 const mockedList = listMembersWithFees as jest.Mock;
-const mockedYears = listFeeYears as jest.Mock;
 
 function member(over: Partial<MemberWithFee>): MemberWithFee {
   return {
@@ -54,14 +57,37 @@ function member(over: Partial<MemberWithFee>): MemberWithFee {
 
 const anna = member({ fee_paid_on: '2026-01-10', fee_note: 'Bizum' });
 const bernat = member({ id: 'u2', full_name: 'Bernat Soci', email: 'bernat@test.cat', phone: null, is_federated: false, licence_expires_on: null });
+const uri = member({ id: 'u3', full_name: 'Uri Usuari', email: 'uri@test.cat', role: 'user', is_federated: false });
+const ada = member({ id: 'admin', full_name: 'Ada Admin', email: 'ada@test.cat', role: 'admin', is_federated: false });
+const tab = (name: RegExp) => screen.getByRole('tab', { name });
 
 beforeAll(() => initI18n('ca'));
 beforeEach(() => {
   jest.clearAllMocks();
   (useAuth as jest.Mock).mockReturnValue({ profile: { id: 'admin' }, refreshProfile: jest.fn() });
-  mockedList.mockResolvedValue([anna, bernat]);
-  mockedYears.mockResolvedValue([{ year: 2026, amountCents: 4000 }]);
-  (setFeeYear as jest.Mock).mockResolvedValue(undefined);
+  mockedList.mockResolvedValue([anna, bernat, uri, ada]);
+  (setRole as jest.Mock).mockResolvedValue(undefined);
+  (confirm as jest.Mock).mockResolvedValue(true);
+});
+
+it('splits the accounts in Usuaris, Socis and Admins, with counts; Socis first', async () => {
+  await render(<MembersScreen />);
+  expect(await screen.findByText('Anna Sòcia')).toBeTruthy();
+  expect(tab(/^Usuaris/).props.accessibilityLabel ?? '').toBeDefined();
+  expect(screen.getByText('Usuaris (1)')).toBeTruthy();
+  expect(screen.getByText('Socis (2)')).toBeTruthy();
+  expect(screen.getByText('Admins (1)')).toBeTruthy();
+  expect(screen.getByText('Bernat Soci')).toBeTruthy();
+  expect(screen.queryByText('Uri Usuari')).toBeNull();
+  expect(screen.queryByText('Ada Admin')).toBeNull();
+  await fireEvent.press(tab(/^Usuaris/));
+  expect(screen.getByText('Uri Usuari')).toBeTruthy();
+  expect(screen.queryByText('Anna Sòcia')).toBeNull();
+  // A plain user has no fee.
+  expect(screen.queryByTestId('fee-chip-u3')).toBeNull();
+  await fireEvent.press(tab(/^Admins/));
+  expect(screen.getByText('Ada Admin')).toBeTruthy();
+  expect(mockedList).toHaveBeenCalledWith(2026);
 });
 
 it('shows each member as a small profile card with role, licence and the fee of the current year', async () => {
@@ -69,24 +95,37 @@ it('shows each member as a small profile card with role, licence and the fee of 
   expect(await screen.findByText('Anna Sòcia')).toBeTruthy();
   expect(screen.getByTestId('member-subtitle-u1').props.children).toBe('Soci · Federat/da');
   expect(screen.getByTestId('member-subtitle-u2').props.children).toBe('Soci');
-  // Four ~170 px cards per row in the 720 px admin column: the short chip.
   expect(screen.getByTestId('fee-chip-u1').props.children).toBe('2026 ✓ pagada');
   expect(screen.getByTestId('fee-chip-u2').props.children).toBe('2026 · pendent');
-  // Contact details and the actions live on the member page, not on the card.
   expect(screen.queryByText('anna@test.cat')).toBeNull();
-  expect(screen.queryByRole('button', { name: 'Marcar pagada' })).toBeNull();
-  expect(screen.queryByRole('button', { name: 'Treure de soci' })).toBeNull();
-  expect(screen.getAllByText('Veure perfil')).toHaveLength(2);
-  expect(screen.getByText('1 de 2 pagades')).toBeTruthy();
-  expect(screen.getByText('Quota 2026: 40 €')).toBeTruthy();
-  expect(mockedList).toHaveBeenCalledWith(2026);
+  // The fees are managed in Tresoreria → Quotes now.
+  expect(screen.queryByText(/^Quota 2026/)).toBeNull();
 });
 
-it('says when a member is an admin', async () => {
-  mockedList.mockResolvedValue([member({ role: 'admin', is_federated: false }), bernat]);
+it('changes roles from the list: Fes soci, Fes admin, Treu de soci, Treu admin (never yourself)', async () => {
   await render(<MembersScreen />);
   await screen.findByText('Anna Sòcia');
-  expect(screen.getByTestId('member-subtitle-u1').props.children).toBe('Admin');
+  await fireEvent.press(screen.getByRole('button', { name: 'Fes admin: Anna Sòcia' }));
+  await waitFor(() => expect(setRole).toHaveBeenCalledWith('u1', 'admin'));
+  await fireEvent.press(screen.getByRole('button', { name: 'Treu de soci: Bernat Soci' }));
+  await waitFor(() => expect(setRole).toHaveBeenCalledWith('u2', 'user'));
+  expect(confirm).toHaveBeenCalledTimes(2);
+  await fireEvent.press(tab(/^Usuaris/));
+  await fireEvent.press(screen.getByRole('button', { name: 'Fes soci: Uri Usuari' }));
+  await waitFor(() => expect(setRole).toHaveBeenCalledWith('u3', 'member'));
+  await fireEvent.press(tab(/^Admins/));
+  // Ada is the signed-in admin: no button to demote herself.
+  expect(screen.queryByRole('button', { name: 'Treu admin: Ada Admin' })).toBeNull();
+  expect(mockedList.mock.calls.length).toBeGreaterThan(1);
+});
+
+it('does nothing when the change is not confirmed', async () => {
+  (confirm as jest.Mock).mockResolvedValue(false);
+  await render(<MembersScreen />);
+  await screen.findByText('Anna Sòcia');
+  await fireEvent.press(screen.getByRole('button', { name: 'Treu de soci: Bernat Soci' }));
+  await waitFor(() => expect(confirm).toHaveBeenCalled());
+  expect(setRole).not.toHaveBeenCalled();
 });
 
 it('links each card to the member page', async () => {
@@ -94,74 +133,18 @@ it('links each card to the member page', async () => {
   await screen.findByText('Anna Sòcia');
   expect(screen.getByLabelText('Veure el perfil de Anna Sòcia')).toBeTruthy();
   expect(screen.getByHintText('/admin/members/u1')).toBeTruthy();
-  expect(screen.getByHintText('/admin/members/u2')).toBeTruthy();
 });
 
-it('searches members by name or email, ignoring accents and case', async () => {
+it('searches the tab by name or email, ignoring accents and case', async () => {
   await render(<MembersScreen />);
   await screen.findByText('Anna Sòcia');
   await fireEvent.changeText(screen.getByLabelText('Cerca'), 'socia');
   expect(screen.getByText('Anna Sòcia')).toBeTruthy();
   expect(screen.queryByText('Bernat Soci')).toBeNull();
   await fireEvent.changeText(screen.getByLabelText('Cerca'), 'BERNAT@');
-  expect(screen.queryByText('Anna Sòcia')).toBeNull();
   expect(screen.getByText('Bernat Soci')).toBeTruthy();
   await fireEvent.changeText(screen.getByLabelText('Cerca'), 'ningú');
-  expect(screen.getByText('No hi ha socis per mostrar.')).toBeTruthy();
-  // The count is always over the whole year.
-  expect(screen.getByText('1 de 2 pagades')).toBeTruthy();
-});
-
-it('queries the chosen year', async () => {
-  mockedYears.mockResolvedValue([
-    { year: 2025, amountCents: 3500 },
-    { year: 2026, amountCents: 4000 },
-  ]);
-  await render(<MembersScreen />);
-  await screen.findByText('Anna Sòcia');
-  await fireEvent.press(screen.getByRole('radio', { name: '2025' }));
-  await waitFor(() => expect(mockedList).toHaveBeenLastCalledWith(2025));
-  expect(await screen.findByText('Quota 2025: 35 €')).toBeTruthy();
-});
-
-it('shows every fiscal year initialised in Tresoreria; new years are not opened here', async () => {
-  mockedYears.mockResolvedValue([
-    { year: 2026, amountCents: 4000 },
-    { year: 2027, amountCents: 4500 },
-    { year: 2028, amountCents: 4500 },
-  ]);
-  await render(<MembersScreen />);
-  await screen.findByText('Anna Sòcia');
-  expect(screen.getByRole('radio', { name: '2028' })).toBeTruthy();
-  expect(screen.queryByRole('button', { name: /^Obrir/ })).toBeNull();
-  expect(screen.getByText("Els exercicis nous s'inicialitzen a Tresoreria.")).toBeTruthy();
-});
-
-it('rejects an invalid amount', async () => {
-  await render(<MembersScreen />);
-  await screen.findByText('Anna Sòcia');
-  await fireEvent.press(screen.getByRole('button', { name: "Canvia l'import" }));
-  await fireEvent.changeText(screen.getByLabelText('Import (€)'), 'molt');
-  await fireEvent.press(screen.getByRole('button', { name: "Desa l'import" }));
-  expect(await screen.findByText('Escriu un import vàlid en euros.')).toBeTruthy();
-  expect(setFeeYear).not.toHaveBeenCalled();
-});
-
-it('filters to pending members only', async () => {
-  await render(<MembersScreen />);
-  await screen.findByText('Anna Sòcia');
-  await fireEvent(screen.getByLabelText('Només pendents'), 'valueChange', true);
-  expect(screen.queryByText('Anna Sòcia')).toBeNull();
-  expect(screen.getByText('Bernat Soci')).toBeTruthy();
-  expect(screen.getByText('1 de 2 pagades')).toBeTruthy();
-});
-
-it('says so when nobody is pending', async () => {
-  mockedList.mockResolvedValue([anna]);
-  await render(<MembersScreen />);
-  await screen.findByText('Anna Sòcia');
-  await fireEvent(screen.getByLabelText('Només pendents'), 'valueChange', true);
-  expect(screen.getByText('No hi ha socis per mostrar.')).toBeTruthy();
+  expect(screen.getByText('No hi ha ningú per mostrar.')).toBeTruthy();
 });
 
 it("shows each member's profile photo, or their initials without one", async () => {
@@ -178,4 +161,43 @@ it('shows the full fee chip on wider cards and the short one on narrow cards', a
   expect(screen.getByTestId('fee-chip-u2').props.children).toBe('Quota 2026 · pendent');
   await render(<MemberCard member={anna} year={2026} narrow />);
   expect(screen.getByTestId('fee-chip-u1').props.children).toBe('2026 ✓ pagada');
+});
+
+describe('Alta en bloc (CSV)', () => {
+  const CSV = 'email,nom,rol\nnew@x.cat,Nova,soci\nanna@test.cat,Anna,soci\nbad,Bad,soci';
+  const preview = [
+    { line: 2, email: 'new@x.cat', fullName: 'Nova', status: 'new', role: 'member' },
+    { line: 3, email: 'anna@test.cat', fullName: 'Anna', status: 'exists', role: 'member' },
+    { line: 4, email: 'bad', fullName: 'Bad', status: 'invalid', problem: 'email' },
+  ];
+
+  it('previews the CSV, then signs up the new lines and shows what happened to each', async () => {
+    (previewImport as jest.Mock).mockResolvedValue({ results: preview });
+    (runImport as jest.Mock).mockResolvedValue({ results: [{ ...preview[0], status: 'created', emailSent: true }, preview[1], preview[2]] });
+    await render(<MembersScreen />);
+    await screen.findByText('Anna Sòcia');
+    await fireEvent.press(screen.getByRole('button', { name: 'Alta en bloc (CSV)' }));
+    await fireEvent.changeText(screen.getByLabelText('Contingut del CSV'), CSV);
+    await fireEvent.press(screen.getByRole('button', { name: 'Revisa' }));
+    expect(previewImport).toHaveBeenCalledWith(CSV);
+    expect(await screen.findByText('new@x.cat · Nova · Soci/a — Nou')).toBeTruthy();
+    expect(screen.getByText('anna@test.cat · Anna · Soci/a — Ja té compte (no es toca)')).toBeTruthy();
+    expect(screen.getByText('Línia 4: bad — Email no vàlid')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: "Dona d'alta 1 persona" }));
+    await waitFor(() => expect(runImport).toHaveBeenCalledWith(CSV));
+    expect(await screen.findByText('new@x.cat · Nova · Soci/a — Creat, email enviat')).toBeTruthy();
+    // The list reloads with the new accounts.
+    expect(mockedList.mock.calls.length).toBeGreaterThan(1);
+  });
+
+  it('explains a CSV without the required columns', async () => {
+    (previewImport as jest.Mock).mockResolvedValue({ headerError: 'columns', results: [] });
+    await render(<MembersScreen />);
+    await screen.findByText('Anna Sòcia');
+    await fireEvent.press(screen.getByRole('button', { name: 'Alta en bloc (CSV)' }));
+    await fireEvent.changeText(screen.getByLabelText('Contingut del CSV'), 'email,nom\na@x.cat,A');
+    await fireEvent.press(screen.getByRole('button', { name: 'Revisa' }));
+    expect(await screen.findByText('Falten columnes: cal email, nom i rol (la resta són opcionals).')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^Dona d'alta/ })).toBeNull();
+  });
 });

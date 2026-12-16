@@ -157,8 +157,71 @@
     }
   },
   "admin": {
+    "people": {
+      "tabsLabel": "Tipus de compte",
+      "users": "Usuaris ({{count}})",
+      "members": "Socis ({{count}})",
+      "admins": "Admins ({{count}})",
+      "empty": "No hi ha ningú per mostrar.",
+      "roleUser": "Usuari",
+      "makeMember": "Fes soci",
+      "makeAdmin": "Fes admin",
+      "removeMember": "Treu de soci",
+      "removeAdmin": "Treu admin",
+      "actionOf": "{{action}}: {{name}}",
+      "confirm": {
+        "member": "Fer soci/a {{name}}? Veurà la part de socis.",
+        "admin": "Fer admin {{name}}? Podrà gestionar-ho tot.",
+        "user": "Treure {{name}} de soci? Perdrà l'accés a la part de socis.",
+        "demoteAdmin": "Treure {{name}} d'admin? Continuarà sent soci/a."
+      },
+      "feesMoved": "Les quotes es marquen a Tresoreria → Quotes."
+    },
+    "import": {
+      "open": "Alta en bloc (CSV)",
+      "close": "Tanca l'alta en bloc",
+      "title": "Alta en bloc",
+      "help": "Una fila per persona, amb la primera fila amb els noms de les columnes, separades per comes o punt i coma. Obligatòries: email, nom, rol (usuari, soci o admin). Opcionals: telefon, idioma (ca/es), federat (sí/no), llicencia, caducitat (dd/mm/aaaa). Cada persona nova rep un email per crear la contrasenya. La quota no es toca: es marca a Tresoreria → Quotes.",
+      "file": "Tria un fitxer CSV",
+      "field": "Contingut del CSV",
+      "preview": "Revisa",
+      "run_one": "Dona d'alta {{count}} persona",
+      "run_other": "Dona d'alta {{count}} persones",
+      "line": "{{email}} · {{name}} · {{role}} — {{status}}",
+      "invalidLine": "Línia {{line}}: {{email}} — {{problem}}",
+      "roles": {
+        "user": "Usuari/ària",
+        "member": "Soci/a",
+        "admin": "Admin"
+      },
+      "status": {
+        "new": "Nou",
+        "exists": "Ja té compte (no es toca)",
+        "created": "Creat, email enviat",
+        "createdNoEmail": "Creat, però l'email no s'ha pogut enviar",
+        "error": "Error: no s'ha creat"
+      },
+      "problems": {
+        "email": "Email no vàlid",
+        "name": "Falta el nom",
+        "role": "Rol desconegut (usuari, soci o admin)",
+        "phone": "Telèfon no vàlid",
+        "language": "Idioma no vàlid (ca o es)",
+        "federated": "«federat» ha de ser sí o no",
+        "licenceDate": "Data de caducitat no vàlida",
+        "duplicate": "Email repetit al fitxer"
+      },
+      "headerErrors": {
+        "empty": "El CSV és buit.",
+        "columns": "Falten columnes: cal email, nom i rol (la resta són opcionals).",
+        "tooMany": "Massa files: com a màxim 200 per cop."
+      },
+      "nothingNew": "No hi ha cap persona nova per donar d'alta.",
+      "done": "Fet: {{created}} de {{total}} creats.",
+      "working": "Donant d'alta… (pot trigar uns segons per persona)"
+    },
     "requestsTitle": "Sol·licituds de soci",
-    "membersTitle": "Socis",
+    "membersTitle": "Usuaris i socis",
     "noRequests": "No hi ha sol·licituds pendents.",
     "approve": "Aprovar",
     "reject": "Rebutjar",
@@ -446,8 +509,6 @@
       "openToAll": "Obert a tothom",
       "goingLabel": "Assistència",
       "directions": "Com arribar",
-      "alsoTitle": "També",
-      "alsoTitleAccent": "al calendari",
       "addToCalendar": "Afegir al calendari",
       "calendarGoogle": "Google Calendar",
       "calendarIcs": "Apple / Outlook (.ics)",
@@ -460,7 +521,12 @@
       "priceGuest": "Preu no socis",
       "free": "Gratuït",
       "clubLends_one": "El club en presta · {{count}} disponible",
-      "clubLends_other": "El club en presta · {{count}} disponibles"
+      "clubLends_other": "El club en presta · {{count}} disponibles",
+      "nextOutingsTitle": "Properes",
+      "nextOutingsTitleAccent": "sortides",
+      "nextGatheringsTitle": "Propers",
+      "nextGatheringsTitleAccent": "esdeveniments",
+      "allGatherings": "Tots els esdeveniments"
     },
     "minutes": {
       "updated": "Acta actualitzada el {{date}}",
@@ -701,7 +767,10 @@
     "gallery": "Galeria",
     "participants": "Participants",
     "moreTitle": "Més sortides",
-    "moreTitleAccent": "de la temporada"
+    "moreTitleAccent": "de la temporada",
+    "titleAccent": "del club",
+    "upcomingTitle": "Sortides",
+    "upcomingTitleAccent": "que farem"
   },
   "placesMap": {
     "title": "On hem estat",
@@ -970,7 +1039,8 @@
     "sections": {
       "label": "Seccions de la tresoreria",
       "summary": "Resum",
-      "movements": "Moviments"
+      "movements": "Moviments",
+      "fees": "Quotes"
     },
     "year": {
       "label": "Exercici",
@@ -1197,7 +1267,9 @@
       },
       "sortides": {
         "capcalera": "Capçalera",
-        "mapa": "On hem estat"
+        "mapa": "On hem estat",
+        "properes": "Sortides que farem",
+        "fetes": "Sortides que hem fet"
       }
     }
   }

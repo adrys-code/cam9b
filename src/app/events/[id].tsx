@@ -79,7 +79,12 @@ async function loadPage(id: string | undefined, userId: string | null, role: Rol
   return { event, past: isPast(event.starts_at), myStatus, counts, whatsappUrl, hasReport: !!report, wikilocUrl: report?.wikiloc_url ?? null, tracks, participants, minutesFileUrl };
 }
 
-const fetchUpcoming = () => listUpcoming(6);
+// The footer: the next ones of the same kind (one more, in case the page's own event is among them).
+/** How many come under the page. */
+const MORE_LIMIT = 3;
+const fetchNextOutings = () => listUpcoming(MORE_LIMIT + 1, 'outings');
+const fetchNextGatherings = () => listUpcoming(MORE_LIMIT + 1, 'gatherings');
+const noEvents = () => Promise.resolve([]);
 
 export default function EventPage() {
   const { t, i18n } = useTranslation();
@@ -103,7 +108,8 @@ export default function EventPage() {
     }
   }, [id, userId, role]);
   const { data, reload } = useLoader(fetchPage);
-  const { data: upcoming } = useLoader(fetchUpcoming);
+  const kind = data?.event ? (isOuting(data.event.type) ? 'outings' : 'gatherings') : null;
+  const { data: upcoming } = useLoader(kind === 'outings' ? fetchNextOutings : kind === 'gatherings' ? fetchNextGatherings : noEvents);
   // Members see which gear the club lends, for upcoming outings only.
   const outingEvent = data?.event && isOuting(data.event.type) && !data.past ? data.event : null;
   const lending = useGearLending(outingEvent, isMember);
@@ -240,7 +246,7 @@ export default function EventPage() {
     </>
   );
 
-  const more = (upcoming ?? []).filter((e) => e.id !== event.id);
+  const more = (upcoming ?? []).filter((e) => e.id !== event.id).slice(0, MORE_LIMIT);
   const common = { event, past, counts, lang, actions: panel, extras, more } as const;
   return (
     <Page>
