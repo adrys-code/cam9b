@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import { router } from 'expo-router';
 
 import MaterialPage from '@/app/material';
@@ -248,6 +248,22 @@ it('adds a unit per tap on a card, up to what is free, into «La teva reserva»'
   await fireEvent.press(within(panel()).getByRole('button', { name: 'Treu-ne un: Corda 60 m' }));
   expect(within(panel()).queryByText('Corda 60 m')).toBeNull();
   expect(within(panel()).getByText('Afegeix el material que vols reservar.')).toBeTruthy();
+});
+
+it('counts every tap, even several before the page re-renders', async () => {
+  auth('member');
+  mocked.listItems.mockResolvedValue([rope, helmet]);
+  mocked.getAvailability.mockImplementation(async (from: string): Promise<Record<string, number>> => (from === '2026-12-14' ? { i1: 1 } : { i1: 2, i2: 3 }));
+  await render(<MaterialPage />);
+  await withDates();
+  const casc = card('Casc');
+  const corda = card('Corda 60 m');
+  await act(() => {
+    fireEvent.press(casc);
+    fireEvent.press(casc);
+    fireEvent.press(corda);
+  });
+  expect(within(panel()).getByRole('button', { name: 'Reservar 3 peces' })).toBeTruthy();
 });
 
 it('offers a dense list with «+ Afegir» that becomes a stepper', async () => {

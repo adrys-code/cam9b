@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useCallback, useState, type ReactNode } from 'react';
+import { useCallback, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View, type ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -27,7 +27,7 @@ import { MyReservations } from '@/material/MyReservations';
 import { OPEN_STATUSES, type GearItem } from '@/material/types';
 import { useViewportWidth } from '@/public/useWide';
 import { CategoryChips } from '@/shop/CategoryChips';
-import { colors, fonts, radius, space, tracking } from '@/theme/tokens';
+import { clamp, colors, fonts, radius, space, tracking } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
 import { rowsOf } from '@/ui/cardGrid';
 import { SegmentedChoice } from '@/ui/Choice';
@@ -176,11 +176,16 @@ function MemberMaterial() {
     reloadMine();
   };
 
+  // Functional updates, so quick taps in a row all count. The outing link's item becomes a real
+  // pick on the first change (read from a ref: two taps in one tick must not both seed it).
+  const linkRef = useRef(linkItem);
   const change = (next: (s: Selection) => Selection) => {
     setSuccess(false);
     setErrorKey(null);
+    const link = linkRef.current;
+    linkRef.current = null;
     setLinkItem(null);
-    setPicked(next(sel));
+    setPicked((p) => next(reconcile(link && free ? addOne({}, link, free[link] ?? 0) : p, free)));
   };
   const add = (item: GearItem) => change((s) => addOne(s, item.id, freeOf(item.id)));
   const stepItem = (id: string, delta: number) => change((s) => step(s, id, delta, freeOf(id)));
@@ -193,6 +198,7 @@ function MemberMaterial() {
     try {
       await reserveGearMany(lines, from, to);
       setPicked({});
+      linkRef.current = null;
       setLinkItem(null);
       setSuccess(true);
       setSheetOpen(false);
@@ -409,7 +415,7 @@ function MemberMaterial() {
     <View style={styles.page}>
       <Screen maxWidth={MAX_WIDTH}>
         <View style={styles.head}>
-          <Title aria-level={1} style={styles.h1}>
+          <Title aria-level={1} style={{ fontSize: clamp(40, 5, 60, width), lineHeight: clamp(40, 5, 60, width) * 0.96 }}>
             {t('material.title')}
           </Title>
           <SubTabs
@@ -483,7 +489,6 @@ const catCount = { fontFamily: fonts.mono, fontSize: 11, lineHeight: 16, color: 
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.bg },
   head: { gap: space.md },
-  h1: { fontSize: 52, lineHeight: 50 },
   block: { gap: space.md },
   topFilters: { gap: space.sm },
   columns: { flexDirection: 'row', alignItems: 'flex-start', gap: COLUMN_GAP },
