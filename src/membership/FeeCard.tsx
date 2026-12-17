@@ -37,11 +37,20 @@ type Props = {
 export function FeeCard({ userId, paymentResult }: Props) {
   const { t } = useTranslation();
   const year = LICENCE_YEAR;
-  const fetchState = useCallback(async (): Promise<Loaded> => {
-    const [fee, online] = await Promise.all([getMyFee(userId, year), getOnlinePayment()]);
-    return { paidOn: fee.paidOn, online: online && online.year === year ? online : null };
-  }, [userId, year]);
-  const { data, reload } = useLoader(fetchState);
+  // Two loads: the fee state (a quick query) shows at once; the online quote (an Edge Function,
+  // slow on a cold start) fills in the lines and the button when it lands.
+  const fetchFee = useCallback(() => getMyFee(userId, year), [userId, year]);
+  const fetchOnline = useCallback(async () => {
+    const online = await getOnlinePayment();
+    return online && online.year === year ? online : null;
+  }, [year]);
+  const { data: fee, reload: reloadFee } = useLoader(fetchFee);
+  const { data: online, reload: reloadOnline } = useLoader(fetchOnline);
+  const reload = useCallback(() => {
+    reloadFee();
+    reloadOnline();
+  }, [reloadFee, reloadOnline]);
+  const data: Loaded | undefined = fee ? { paidOn: fee.paidOn, online: online ?? null } : undefined;
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const [rechecks, setRechecks] = useState(0);
