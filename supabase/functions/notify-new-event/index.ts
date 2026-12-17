@@ -65,6 +65,10 @@ Deno.serve(async (req) => {
     // Only people with push on (pushNoticeToUser checks again and skips those without devices).
     const { data: profiles } = await admin.from('profiles').select('id, role, language, push_enabled').eq('push_enabled', true);
     const recipients = announceRecipients(event as AnnounceEvent, (profiles ?? []) as AnnounceProfile[]);
+    // Named after whoever created it (an admin may announce someone else's event).
+    const { data: creator } = event.created_by
+      ? await admin.from('profiles').select('full_name').eq('id', event.created_by).maybeSingle()
+      : { data: null };
     const url = `/events/${eventId}`;
     for (const group of chunk(recipients, BATCH)) {
       await Promise.all(
@@ -72,7 +76,7 @@ Deno.serve(async (req) => {
           pushNoticeToUser(
             admin,
             r.id,
-            newEventPushText(event.type, lang(r.language), { title: event.title, startsAt: event.starts_at }, now),
+            newEventPushText(event.type, lang(r.language), { title: event.title, startsAt: event.starts_at, creatorName: creator?.full_name }, now),
             url,
             'notify-new-event',
           ),

@@ -53,7 +53,7 @@ Deno.serve(async (req) => {
       for (const a of admins ?? []) {
         const to = adminChannels(a);
         const { data: u } = await admin.auth.admin.getUserById(a.id);
-        const m = buildMembershipEmail('new_request', a.language === 'es' ? 'es' : 'ca', request.full_name, SITE_URL);
+        const m = buildMembershipEmail('new_request', a.language === 'es' ? 'es' : 'ca', request.full_name, SITE_URL, caller.user.email);
         // Push and email at once: the push no longer waits for the slower SMTP send.
         await Promise.all([
           to.email && u.user?.email ? send([u.user.email], m) : null,

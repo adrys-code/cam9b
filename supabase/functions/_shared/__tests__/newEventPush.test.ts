@@ -39,6 +39,27 @@ describe('newEventPushText', () => {
     expect(newEventPushText('meeting', 'es', p, NOW).title).toBe('Nueva reunión: Pedraforca');
   });
 
+  it('names whoever created it, by first name, in the recipient language', () => {
+    const p = { title: 'Pedraforca', startsAt: '2027-01-10T07:00:00Z', creatorName: 'Adrian Rebollo' };
+    expect(newEventPushText('official_outing', 'ca', p, NOW).title).toBe('Adrian ha creat una sortida: Pedraforca');
+    expect(newEventPushText('private_outing', 'ca', p, NOW).title).toBe('Adrian ha creat una sortida: Pedraforca');
+    expect(newEventPushText('meeting', 'ca', p, NOW).title).toBe('Adrian ha creat una reunió: Pedraforca');
+    expect(newEventPushText('event', 'ca', p, NOW).title).toBe('Adrian ha creat un esdeveniment: Pedraforca');
+    expect(newEventPushText('official_outing', 'es', p, NOW).title).toBe('Adrian ha creado una salida: Pedraforca');
+    expect(newEventPushText('meeting', 'es', p, NOW).title).toBe('Adrian ha creado una reunión: Pedraforca');
+    expect(newEventPushText('event', 'es', p, NOW).title).toBe('Adrian ha creado un evento: Pedraforca');
+    // The date stays in the body.
+    expect(newEventPushText('event', 'ca', p, NOW).body).toContain('08:00');
+  });
+
+  it('keeps today\'s wording when the creator has no name (never their email: it goes to the whole club)', () => {
+    for (const creatorName of ['', '   ', null, undefined, 'pep@example.com']) {
+      const p = { title: 'Pedraforca', startsAt: '2027-01-10T07:00:00Z', creatorName };
+      expect(newEventPushText('official_outing', 'ca', p, NOW).title).toBe('Nova sortida: Pedraforca');
+      expect(newEventPushText('meeting', 'es', p, NOW).title).toBe('Nueva reunión: Pedraforca');
+    }
+  });
+
   it('says when it starts, in Madrid time', () => {
     // 07:00 UTC in January is 08:00 in Madrid.
     const ca = newEventPushText('official_outing', 'ca', { title: 'X', startsAt: '2027-01-10T07:00:00Z' }, NOW).body;

@@ -1,4 +1,6 @@
 // Pure module (no Deno/Node APIs) so it runs in the Edge Function and in Jest.
+import { actorFirstName } from './actorName.ts';
+
 // notify-new-event: a new outing, club event or meeting is announced once, by push only, to
 // whoever may see it. Who may trigger it, who gets it and what it says are decided here.
 export type AnnounceEventType = 'meeting' | 'official_outing' | 'private_outing' | 'event';
@@ -73,12 +75,23 @@ const KIND_LABEL: Record<Lang, Record<AnnounceEventType, string>> = {
   es: { official_outing: 'Nueva salida', private_outing: 'Nueva salida', event: 'Nuevo evento', meeting: 'Nueva reunión' },
 };
 
-/** Push title "Nova sortida: <title>" and the start date (Madrid) as the body. */
+const CREATED: Record<Lang, Record<AnnounceEventType, string>> = {
+  ca: { official_outing: 'ha creat una sortida', private_outing: 'ha creat una sortida', event: 'ha creat un esdeveniment', meeting: 'ha creat una reunió' },
+  es: { official_outing: 'ha creado una salida', private_outing: 'ha creado una salida', event: 'ha creado un evento', meeting: 'ha creado una reunión' },
+};
+
+/**
+ * Push title "Adrian ha creat una sortida: <title>" (the creator's first name; "Nova sortida:
+ * <title>" when they have none) and the start date (Madrid) as the body. Only the profile name,
+ * never the email: this push can go to the whole club.
+ */
 export function newEventPushText(
   type: AnnounceEventType,
   lang: Lang,
-  p: { title: string; startsAt: string },
+  p: { title: string; startsAt: string; creatorName?: string | null },
   now: Date,
 ): { title: string; body: string } {
-  return { title: `${KIND_LABEL[lang][type]}: ${p.title}`, body: formatNoticeDate(p.startsAt, lang, now) };
+  const who = p.creatorName?.includes('@') ? '' : actorFirstName(p.creatorName);
+  const head = who ? `${who} ${CREATED[lang][type]}` : KIND_LABEL[lang][type];
+  return { title: `${head}: ${p.title}`, body: formatNoticeDate(p.startsAt, lang, now) };
 }
