@@ -29,6 +29,19 @@ describe('Pager', () => {
 });
 
 describe('CategoryList', () => {
+  it('can say each option its own way («Roba, 2 productes»)', async () => {
+    await render(
+      <CategoryList
+        label="Categories"
+        options={[{ value: 'roba', label: 'Roba', count: 2 }]}
+        value="roba"
+        onChange={() => {}}
+        optionLabel={(c) => `${c.label}, ${c.count} productes`}
+      />,
+    );
+    expect(screen.getByRole('radio', { name: 'Roba, 2 productes' })).toBeTruthy();
+  });
+
   it('is a radio group of categories with counts', async () => {
     const onChange = jest.fn();
     await render(
