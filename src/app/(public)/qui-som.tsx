@@ -6,6 +6,7 @@ import { Image as RNImage, Pressable, StyleSheet, Text, View } from 'react-nativ
 
 import { useAuth } from '@/auth/AuthProvider';
 import { siteAsset } from '@/lib/siteAsset';
+import { HistorySection, HowWeWork, RockStrip } from '@/public/ClubSections';
 import { ABOUT_PHOTOS } from '@/public/sitePhotos';
 import { useViewportWidth } from '@/public/useWide';
 import { clamp, colors, fonts, radius } from '@/theme/tokens';
@@ -36,7 +37,8 @@ export default function QuiSomScreen() {
   // Each section draws the content-width rule only under a paper neighbour (`ruleAfter`).
   const above = {
     club: useSectionContent('qui-som/capcalera').bg,
-    queFem: useSectionContent('qui-som/club').bg,
+    history: useSectionContent('qui-som/club').bg,
+    queFem: useSectionContent('qui-som/funcionem').bg,
     join: useSectionContent('qui-som/que-fem').bg,
     photos: useSectionContent('qui-som/fes-te-soci').bg,
   };
@@ -74,6 +76,9 @@ export default function QuiSomScreen() {
         }}
       </EditableSection>
 
+      <HistorySection above={above.history} />
+      <HowWeWork />
+
       <EditableSection address="qui-som/que-fem">
         {(c) => (
           <SectionBand c={c} rule above={above.queFem} padded="section">
@@ -98,6 +103,7 @@ export default function QuiSomScreen() {
                 ))}
               </Grid>
             </DataPanel>
+            <RockStrip />
           </SectionBand>
         )}
       </EditableSection>

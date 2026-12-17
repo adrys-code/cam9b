@@ -21,6 +21,7 @@ import { sectionPhotoUrl } from '@/sections/api';
 import { EditableSection } from '@/sections/EditableSection';
 import { sidePhotos } from '@/sections/model';
 import { buttonsFor, DataPanel, SectionBand, SectionHeadline, SectionLabel, SectionParagraphs, SectionPhotos, textColor } from '@/sections/parts';
+import { ClubFacts } from './ClubSections';
 import { INSTAGRAM_URL, MAPS_URL } from './links';
 import { Logo } from './Logo';
 import { useViewportWidth, useWide } from './useWide';
@@ -60,14 +61,14 @@ export function TopStrip() {
   );
 }
 
-/** Below this width the five activities no longer fit on one line. */
+/** Below this width the six activities no longer fit on one line. */
 const TICKER_ONE_LINE = 768;
 
-/** Senderisme ✕ Trail run ✕ Escalada ✕ Alpinisme ✕ Esquí */
+/** Escalada ✕ Alpinisme ✕ Barranquisme ✕ Senderisme ✕ Esquí ✕ Trail run */
 export function ActivityTicker() {
   const { t } = useTranslation();
   const width = useViewportWidth();
-  const words = (['hiking', 'trail', 'climbing', 'mountaineering', 'ski'] as const).map((k) => t(`public.ticker.${k}`));
+  const words = (['climbing', 'mountaineering', 'canyoning', 'hiking', 'ski', 'trail'] as const).map((k) => t(`public.ticker.${k}`));
   const size = clamp(18, 2, 26, width);
   const word = { fontFamily: fonts.condensedBold, fontSize: size, lineHeight: Math.round(size * 1.15), textTransform: 'uppercase', color: colors.ink, letterSpacing: size * 0.02 } as const;
   const line = (list: string[]) =>
@@ -111,6 +112,7 @@ export function AboutSection() {
             </Cell>
           </Grid>
         );
+        const facts = <ClubFacts tone={c.tone} />;
         return (
           <SectionBand c={c} id="qui-som" padded="section">
             {sidePhotos(c).length > 0 ? (
@@ -122,6 +124,7 @@ export function AboutSection() {
                 <Cell basis={300} span={2} style={{ gap: 44 }}>
                   <SectionHeadline c={c} />
                   {text}
+                  {facts}
                 </Cell>
               </Grid>
             ) : (
@@ -130,6 +133,7 @@ export function AboutSection() {
                 <View style={{ gap: 44 }}>
                   <SectionHeadline c={c} />
                   {text}
+                  {facts}
                 </View>
               </View>
             )}

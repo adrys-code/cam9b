@@ -30,7 +30,7 @@ jest.mock('expo-router', () => ({
 
 let mockPath = '/';
 
-const HOME_SECTIONS = ['portada/capcalera', 'portada/qui-som', 'portada/calendari', 'portada/vine', 'portada/xarxes', 'portada/on-som'];
+const HOME_SECTIONS = ['portada/capcalera', 'portada/qui-som', 'portada/seccions', 'portada/calendari', 'portada/barri', 'portada/vine', 'portada/xarxes', 'portada/on-som'];
 
 beforeAll(() => initI18n('ca'));
 beforeEach(async () => {
@@ -65,7 +65,7 @@ describe('visitors', () => {
     await render(<HomeScreen />);
     expect(screen.getByRole('header', { name: 'Som el CAM de barri' })).toBeTruthy();
     expect(screen.queryByText('(01) Qui som')).toBeNull();
-    expect(screen.getByText(/Som un grup de veïns de Nou Barris/)).toBeTruthy();
+    expect(screen.getByText(/Som el club de muntanya de Nou Barris des dels anys 80/)).toBeTruthy();
   });
 
   it('see the social-media grid with our six photos, or the ones an admin picked, each framed on its focal point', async () => {

@@ -310,7 +310,7 @@
   "public": {
     "eyebrow": "Centre d'Activitats de Muntanya · Nou Barris",
     "heroTitle": "La muntanya comença",
-    "heroText": "Sortides de senderisme, trail, escalada, alpinisme i esquí. Obertes a tothom, vine a conèixer-nos!",
+    "heroText": "Escalada, alpinisme i senderisme. Sortides, formacions i un bulder obert al barri. Vine a conèixer-nos!",
     "ctaOutings": "Properes sortides",
     "ctaJoin": "Vull ser soci",
     "ctaJoinShort": "Fes-te soci",
@@ -320,7 +320,8 @@
       "trail": "Trail run",
       "climbing": "Escalada",
       "mountaineering": "Alpinisme",
-      "ski": "Esquí"
+      "ski": "Esquí",
+      "canyoning": "Barranquisme"
     },
     "calendarEmpty": "Aviat publicarem les properes sortides.",
     "locationName": "Masia de la Guineueta",
@@ -332,27 +333,92 @@
     "wordmark": "CAM 9 Barris",
     "footerClub": "Club",
     "heroTitleAccent": "a Nou Barris",
-    "stripOpen": "Sortides obertes a tothom",
+    "stripOpen": "Club de muntanya de Nou Barris · des dels anys 80",
     "stripCoords": "41.441° N — 2.170° E · Nou Barris, Barcelona",
     "aboutLabel": "(01) Qui som",
     "aboutTitleAccent": "de barri",
-    "aboutText1": "Som un grup de veïns de Nou Barris que vam començar fent sortides de cap de setmana des de la Masia de la Guineueta. Amb els anys, aquelles excursions entre amics s'han convertit en un club amb socis de totes les edats i nivells.",
-    "aboutText2": "Caminem, correm i escalem junts. Compartim cotxes i coneixement, i ens cuidem a la muntanya: ningú es queda enrere i tothom torna a casa.",
+    "aboutText1": "Som el club de muntanya de Nou Barris des dels anys 80. Per a nosaltres la muntanya és una eina per aprendre i per transformar el barri: la respectem, hi creixem i la compartim.",
+    "aboutText2": "Funcionem en assemblea, sense ànim de lucre, i som part de La Masia de la Guineueta.",
     "upcomingLabel": "(02) Calendari",
     "upcomingTitle": "Properes",
     "upcomingTitleAccent": "activitats",
     "joinTitle": "Vine a una sortida.",
-    "joinText": "Vine a una reunió informativa a la Masia de la Guineueta: ens coneixerem, coneixeràs la gent del club i t'explicarem com funcionem.",
+    "joinText": "Les formacions i el Rocobloc són obertes a tothom. Si vols venir a les sortides, passa per una reunió informativa a La Masia: et presentem la colla i com funcionem.",
     "joinTitleAccent": "Queda't al club.",
     "instagramTitle": "A les xarxes",
     "instagramTile": "Foto {{n}} a Instagram",
-    "locationLabel": "(02) On som",
+    "locationLabel": "(04) On som",
     "locationTitle": "Masia de la",
     "locationTitleAccent": "Guineueta",
     "archiveLink": "Les sortides que hem fet →",
     "aboutEyebrow": "Qui som",
     "aboutText": "[Text de presentació del club: història, valors i què fem.]",
-    "aboutMore": "Més sobre el club"
+    "aboutMore": "Més sobre el club",
+    "facts": [
+      {
+        "big": "Anys 80",
+        "sub": "Neix el club a Nou Barris"
+      },
+      {
+        "big": "3 seccions",
+        "sub": "Escalada · Alpinisme · Senderisme"
+      },
+      {
+        "big": "1 bulder",
+        "sub": "Al pati de La Masia, obert al barri"
+      }
+    ],
+    "sectionsLabel": "(02) Què fem",
+    "sectionsTitle": "Tres seccions,",
+    "sectionsAccent": "una colla",
+    "sections": [
+      {
+        "title": "Escalada",
+        "text": "De la via clàssica al bloc, i també barrancs.",
+        "tags": [
+          "Clàssica",
+          "Esportiva",
+          "Bloc",
+          "Barranquisme"
+        ]
+      },
+      {
+        "title": "Alpinisme",
+        "text": "Cims, crestes i muntanya d'hivern.",
+        "tags": [
+          "Alpinisme",
+          "Crestes",
+          "Esquí i raquetes"
+        ]
+      },
+      {
+        "title": "Senderisme",
+        "text": "Camins, grans rutes i cims, per a tots els nivells.",
+        "tags": [
+          "Rutes",
+          "Cims"
+        ]
+      }
+    ],
+    "sectionsNote": "Formacions per a socis i per a tothom · Préstec de material i biblioteca",
+    "barriLabel": "(03) Al barri",
+    "barriTitle": "La muntanya",
+    "barriAccent": "també és al carrer",
+    "barri": [
+      {
+        "title": "Rocobloc",
+        "text": "L'open d'escalada urbana de la Festa Major de la Guineueta."
+      },
+      {
+        "title": "Bulder de La Masia",
+        "text": "Equipat pel club al pati de La Masia. Un espai obert al barri."
+      },
+      {
+        "title": "Festes i entitats",
+        "text": "Calçotada de la Guineueta, Festes Majors i dinars amb les entitats del barri."
+      }
+    ],
+    "barriStripAlt": "Escalant al bulder"
   },
   "privacy": {
     "title": "Política de privacitat",
@@ -1038,29 +1104,28 @@
   "aboutPage": {
     "title": "Qui som",
     "eyebrow": "CAM 9B · Nou Barris",
-    "homeText": "El club té la seu a la Masia de la Guineueta, a Nou Barris. Allà ens trobem per preparar les sortides, compartir el material i fer petar la xerrada.",
     "doTitle": "Què fem",
     "do": [
       {
         "h": "Sortides",
-        "p": "Senderisme, trail, escalada, alpinisme, esquí i raquetes. Sortides d'un dia i de cap de setmana, per a tots els nivells, i sempre compartint cotxe."
+        "p": "Escalada, alpinisme i senderisme. D'un dia o de cap de setmana, per a tots els nivells, i sempre compartint cotxe."
       },
       {
         "h": "Formacions",
-        "p": "Fem formacions d'activitats de muntanya: orientació, raquetes de neu i alpinisme. Aprens amb la gent del club, amb calma i amb seguretat."
+        "p": "Per als socis i obertes a tothom: tècnica, seguretat i coneixement del medi."
       },
       {
-        "h": "Material",
-        "p": "El club té material per prestar als socis (cordes, cascs, grampons, piolets i més), que es reserva des de la web."
+        "h": "Material i biblioteca",
+        "p": "Cordes, cascs, grampons, guies i mapes en préstec per als socis, que es reserven des de la web."
       },
       {
         "h": "Al barri",
-        "p": "El Rocobloc, les trobades a la Masia i els dinars de germanor: la muntanya també es viu a Nou Barris."
+        "p": "Rocobloc, el bulder de La Masia, la Calçotada i les Festes Majors."
       }
     ],
     "joinTitle": "Com unir-te",
-    "joinText1": "Som un club de gent propera i ens agrada conèixer la gent abans que s'uneixi al grup.",
-    "joinText2": "La millor manera és venir a la primera reunió informativa a la Masia de la Guineueta: ens coneixerem, coneixeràs la gent del club i t'explicarem com funcionem. Després, si et ve de gust, fes-te soci.",
+    "joinText1": "Ser soci no és només treure't la llicència: el club el fem entre tots.",
+    "joinText2": "Vine a una reunió informativa a La Masia, coneix la colla i, si et ve de gust, fes-te soci.",
     "photosTitle": "El club en fotos",
     "photos": [
       "Cursa dels Bombers de Barcelona",
@@ -1070,7 +1135,72 @@
       "Sortida a la neu",
       "Sortida amb raquetes"
     ],
-    "titleAccent": "gent de muntanya de Nou Barris"
+    "titleAccent": "gent de muntanya de Nou Barris",
+    "clubText1": "El Centre d'Activitats de Muntanya de Nou Barris neix a principis dels anys 80 per aplegar la gent del districte que estima la muntanya.",
+    "clubText2": "No som un centre excursionista a l'ús: venim del lleure educatiu i entenem la muntanya com una eina per educar en valors, amb respecte pel medi i per les persones.",
+    "clubText3": "Avui som un Grup Estable de l'Ateneu de la Guineueta, dins de La Masia de la Guineueta.",
+    "historyTitle": "Més de 40 anys",
+    "historyAccent": "escalant el barri",
+    "history": [
+      {
+        "when": "Anys 80",
+        "h": "Neix el CAM9B",
+        "p": "Equipem un sector d'escalada al Bruc, Montserrat: els «Totxos del CAM9B»."
+      },
+      {
+        "when": "Prosperitat",
+        "h": "Un rocòdrom al barri",
+        "p": "Al Casal de Joves de Prosperitat equipem un rocòdrom i fem tallers d'escalada per a joves."
+      },
+      {
+        "when": "Roquetes",
+        "h": "El Campillo",
+        "p": "Amb el projecte Free Climbing Barcelona i el Districte, neix l'espai d'escalada de la plaça Salvador Puig Antich."
+      },
+      {
+        "when": "Guineueta",
+        "h": "Una nova etapa",
+        "p": "Ens unim al Grup d'Escalada Guineueta i a La Masia: bulder al pati, neix el Rocobloc i una programació estable."
+      },
+      {
+        "when": "2020",
+        "h": "Aturada",
+        "p": "La pandèmia ens obliga a parar."
+      },
+      {
+        "when": "2024",
+        "h": "Tornem",
+        "p": "Recuperem el Rocobloc i les sortides i formacions de cada trimestre."
+      }
+    ],
+    "historyPhotoAlt": "Escalada en roca",
+    "howTitle": "Com",
+    "howAccent": "funcionem",
+    "values": [
+      {
+        "h": "Democràcia",
+        "p": "Un espai comú, obert a les idees de tothom."
+      },
+      {
+        "h": "Participació",
+        "p": "El club el fan els socis, no és un lloc on comprar activitats."
+      },
+      {
+        "h": "Autogestió",
+        "p": "Ens organitzem nosaltres, sense ànim de lucre."
+      }
+    ],
+    "org": [
+      {
+        "h": "Assemblea",
+        "p": "Un cop l'any. Hi decidim els objectius i el pressupost. Tots els socis hi tenen veu."
+      },
+      {
+        "h": "Gestora",
+        "p": "Segon dimecres de cada mes, a les 19 h. Prepara el calendari. Oberta a qualsevol soci."
+      }
+    ],
+    "rockAlt": "Escalada en roca"
   },
   "treasury": {
     "title": "Tresoreria",
@@ -1280,14 +1410,18 @@
         "calendari": "Properes activitats",
         "vine": "Vine a una sortida",
         "xarxes": "A les xarxes",
-        "on-som": "On som"
+        "on-som": "On som",
+        "seccions": "Què fem",
+        "barri": "Al barri"
       },
       "qui-som": {
         "capcalera": "Capçalera",
         "club": "El club",
         "que-fem": "Què fem",
         "fes-te-soci": "Fes-te soci",
-        "fotos": "Fotos del club"
+        "fotos": "Fotos del club",
+        "historia": "Història",
+        "funcionem": "Com funcionem"
       },
       "esdeveniments": {
         "capcalera": "Capçalera",

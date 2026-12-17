@@ -49,7 +49,7 @@ describe('public home (ca)', () => {
 
   it('invites people to an information meeting in the join band', async () => {
     await render(<HomeScreen />);
-    expect(screen.getByText(/Vine a una reunió informativa/)).toBeTruthy();
+    expect(screen.getByText(/passa per una reunió informativa a La Masia/)).toBeTruthy();
   });
 
   it('separates the calendar from the about section with a rule as wide as the content, like «On som»', async () => {
@@ -78,12 +78,12 @@ describe('public home (ca)', () => {
   it('has a real presentation text instead of the placeholder', async () => {
     await render(<HomeScreen />);
     expect(screen.queryByText(/\[Text de presentació/)).toBeNull();
-    expect(screen.getByText(/Som un grup de veïns de Nou Barris/)).toBeTruthy();
+    expect(screen.getByText(/Som el club de muntanya de Nou Barris des dels anys 80/)).toBeTruthy();
   });
 
   it('leads the hero with the club share text, without the old material wording', async () => {
     await render(<HomeScreen />);
-    expect(screen.getByText('Sortides de senderisme, trail, escalada, alpinisme i esquí. Obertes a tothom, vine a conèixer-nos!')).toBeTruthy();
+    expect(screen.getByText('Escalada, alpinisme i senderisme. Sortides, formacions i un bulder obert al barri. Vine a conèixer-nos!')).toBeTruthy();
     expect(screen.queryByText(/compartim material/i)).toBeNull();
   });
 
@@ -106,11 +106,23 @@ describe('public home (ca)', () => {
     expect(headings()).not.toContain('Tres maneres de pujar');
   });
 
+  it('shows the club in figures, its three sections and what it does in the neighbourhood', async () => {
+    await render(<HomeScreen />);
+    expect(within(screen.getByTestId('club-facts')).getByText('Anys 80')).toBeTruthy();
+    expect(screen.getByText('3 seccions')).toBeTruthy();
+    const cards = screen.getAllByTestId('club-card').map((c) => within(c).getByRole('header').props.children);
+    expect(cards).toEqual(['Escalada', 'Alpinisme', 'Senderisme', 'Rocobloc', 'Bulder de La Masia', 'Festes i entitats']);
+    expect(screen.queryByText(/BTT/)).toBeNull();
+    expect(within(screen.getByTestId('barri-strip')).getAllByTestId('strip-photo')).toHaveLength(4);
+  });
+
   it('numbers the home section labels consecutively', async () => {
     await render(<HomeScreen />);
     expect(screen.getByText('(01) Qui som')).toBeTruthy();
-    expect(screen.getByText('(02) On som')).toBeTruthy();
-    expect(screen.queryByText('(04) On som')).toBeNull();
+    expect(screen.getByText('(02) Què fem')).toBeTruthy();
+    expect(screen.getByText('(03) Al barri')).toBeTruthy();
+    expect(screen.getByText('(04) On som')).toBeTruthy();
+    expect(screen.queryByText('(02) On som')).toBeNull();
   });
 
   it('lists the activities in the ticker', async () => {
@@ -120,7 +132,7 @@ describe('public home (ca)', () => {
       .getAllByText(/./)
       .map((n) => n.props.children as string)
       .filter((w) => w !== '✕');
-    expect(words).toEqual(['Senderisme', 'Trail run', 'Escalada', 'Alpinisme', 'Esquí']);
+    expect(words).toEqual(['Escalada', 'Alpinisme', 'Barranquisme', 'Senderisme', 'Esquí', 'Trail run']);
   });
 
   it('links to the club Instagram, also from every photo tile', async () => {
@@ -158,7 +170,7 @@ describe('public home (es)', () => {
     await render(<HomeScreen />);
     expect(headings()).toContain('Un club de montaña de barrio');
     expect(headings()).toContain('La montaña empieza en Nou Barris');
-    expect(screen.getByText('Salidas de senderismo, trail, escalada, alpinismo y esquí. Abiertas a todo el mundo, ¡ven a conocernos!')).toBeTruthy();
+    expect(screen.getByText('Escalada, alpinismo y senderismo. Salidas, formaciones y un búlder abierto al barrio. ¡Ven a conocernos!')).toBeTruthy();
     expect(screen.queryByText(/compartimos material/i)).toBeNull();
   });
 
@@ -168,6 +180,6 @@ describe('public home (es)', () => {
       .getAllByText(/./)
       .map((n) => n.props.children as string)
       .filter((w) => w !== '✕');
-    expect(words).toEqual(['Senderismo', 'Trail run', 'Escalada', 'Alpinismo', 'Esquí']);
+    expect(words).toEqual(['Escalada', 'Alpinismo', 'Barranquismo', 'Senderismo', 'Esquí', 'Trail run']);
   });
 });

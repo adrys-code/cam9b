@@ -9,6 +9,7 @@ import {
   LocationSection,
   TopStrip,
 } from '@/public/HomeSections';
+import { NeighbourhoodSection, SectionsShowcase } from '@/public/ClubSections';
 import { useHashScroll } from '@/public/hashScroll';
 import { Page } from '@/ui/Screen';
 
@@ -23,7 +24,9 @@ export default function HomeScreen() {
       <Hero />
       <ActivityTicker />
       <AboutSection />
+      <SectionsShowcase />
       <CalendarPreview />
+      <NeighbourhoodSection />
       <JoinBand />
       <InstagramGrid />
       <LocationSection />
