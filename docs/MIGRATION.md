@@ -17,7 +17,7 @@ contraseñas del club y en los secretos de GitHub / Supabase.
 | Pieza | Qué es | Para qué |
 |---|---|---|
 | **Gmail del club** (p. ej. `cam9barris@gmail.com`) | Identidad dueña de los servicios | Iniciar sesión en Google Cloud, Firebase, Supabase y Cloudflare; enviar los emails de avisos (SMTP) |
-| **Dominio** (opcional, más adelante, p. ej. `cam9b.cat`) | Dirección pública | Web en `https://cam9b.cat` y contacto `hola@cam9b.cat`, reenviado al Gmail con Cloudflare Email Routing (gratis) |
+| **Dominio** (opcional, más adelante, p. ej. `cam9b.cat`) | Dirección pública | Web en `https://cam9b.cat` y contacto `info@cam9b.cat`, reenviado al Gmail con Cloudflare Email Routing (gratis) |
 | **Gestor de contraseñas del club** (p. ej. Bitwarden Organizations, gratis para 2 usuarios) | Caja fuerte compartida | Contraseña del Gmail, códigos de recuperación 2FA, contraseña y copia del keystore, contraseña de la BD |
 
 Por qué el dueño es un Gmail y no `hola@dominio`: un Gmail no caduca ni depende de pagar un dominio. Si
@@ -128,12 +128,9 @@ El mantenedor sigue trabajando en todo, pero con un rol que el club puede retira
 
 ## 6 · Dominio
 
-- [ ] Comprarlo a nombre del club en Cloudflare Registrar (precio de coste, ~10 €/año un `.com`; un `.cat` puede ir
-      por otro registrador y apuntar los DNS a Cloudflare).
-- [ ] Pages → Custom domains → `cam9b.cat` y `www.cam9b.cat`.
-- [ ] Email Routing → `hola@cam9b.cat` (y las que hagan falta) → reenviar al Gmail del club.
-- [ ] Gmail → Configuración → Cuentas → *Enviar como* `hola@cam9b.cat`, para responder desde esa
-      dirección.
+Plan detallado (compra en cdmon, correo `info@` y `cam9b@`, DNS en Cloudflare): `docs/DOMINI.md`.
+
+- [ ] Comprar `cam9b.cat` a nombre del club y configurar web y correo según `docs/DOMINI.md`.
 - [ ] Cambiar `https://cam9b.pages.dev` por el dominio en: `EXPO_PUBLIC_SITE_URL` (`deploy.yml`,
       `android-release.yml`), el secreto `SITE_URL` de Supabase, Auth → URL Configuration (Site URL y
       Redirect URLs), la restricción por *HTTP referrer* de la clave de mapas web, las plantillas de
