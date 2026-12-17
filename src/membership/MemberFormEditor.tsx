@@ -34,13 +34,15 @@ type Props = {
   year: number;
   /** That year's prices (getCatalogue); null while Tresoreria has not set them. */
   catalogue: Catalogue | null;
+  /** Without the licence questions (the profile's Fitxa: the licence is chosen in Quota). */
+  withLicence?: boolean;
 };
 
 /**
  * The club's form with its own state: checks every field on send (Catalan/Spanish messages under
  * each one, then re-checks as the person corrects them), then calls onSubmit.
  */
-export function MemberFormEditor({ initial, email, submitLabel, onSubmit, children, savedMessage, year, catalogue }: Props) {
+export function MemberFormEditor({ initial, email, submitLabel, onSubmit, children, savedMessage, year, catalogue, withLicence = true }: Props) {
   const { t } = useTranslation();
   const today = useToday();
   const [value, setValue] = useState<MemberFormInput>(initial);
@@ -48,7 +50,8 @@ export function MemberFormEditor({ initial, email, submitLabel, onSubmit, childr
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<{ tone: 'error' | 'success'; key: string } | null>(null);
 
-  const checked = checkMemberForm(value, today);
+  // Without the licence questions they are not checked (nor sent: the caller saves the details only).
+  const checked = checkMemberForm(withLicence ? value : { ...value, federate: false, federation: '', code: '' }, today);
   const errors: MemberFormErrors | undefined = tried && !checked.ok ? checked.errors : undefined;
 
   const submit = async () => {
@@ -71,7 +74,7 @@ export function MemberFormEditor({ initial, email, submitLabel, onSubmit, childr
 
   return (
     <View style={{ gap: space.md }}>
-      <MemberFormFields value={value} onChange={(patch) => setValue((v) => ({ ...v, ...patch }))} errors={errors} email={email} today={today} year={year} catalogue={catalogue} />
+      <MemberFormFields value={value} onChange={(patch) => setValue((v) => ({ ...v, ...patch }))} errors={errors} email={email} today={today} year={year} catalogue={catalogue} withLicence={withLicence} />
       {children}
       {status ? <Notice tone={status.tone}>{t(status.key)}</Notice> : null}
       <Button label={submitLabel} variant="accent" onPress={() => void submit()} loading={busy} />

@@ -179,7 +179,44 @@ export async function saveMemberForm(userId: string, v: MemberFormInput, year: n
     p_whatsapp: v.whatsapp ?? false,
     p_consent: v.consent === true,
   });
+  if (error?.message?.includes('licence locked')) throw new MembershipError('memberForm.errors.licenceLocked');
   if (error?.message?.includes('invalid member form')) throw new MembershipError('memberForm.errors.invalid');
+  raise(error);
+}
+
+/** The Fitxa (profile): the personal data only; the year's licence is chosen in the Quota tab. */
+export async function saveMemberDetails(userId: string, v: MemberFormInput): Promise<void> {
+  const { error } = await supabase.rpc('save_member_form', {
+    p_user: userId,
+    p_first_name: v.firstName.trim(),
+    p_last_name: v.lastName.trim(),
+    p_id_document: v.idDocument.trim(),
+    p_birth_date: v.birthDate,
+    p_phone: v.phone.trim(),
+    p_address: v.address.trim(),
+    p_year: null,
+    p_federation: null,
+    p_code: null,
+    p_whatsapp: v.whatsapp ?? false,
+    p_consent: v.consent === true,
+  });
+  if (error?.message?.includes('invalid member form')) throw new MembershipError('memberForm.errors.invalid');
+  raise(error);
+}
+
+/**
+ * The Quota tab's choice for `year`: a licence or null (club only). Locked once that year's fee is
+ * paid (the junta changes it then).
+ */
+export async function saveMemberLicence(userId: string, year: number, choice: LicenceChoice): Promise<void> {
+  const { error } = await supabase.rpc('save_member_licence', {
+    p_user: userId,
+    p_year: year,
+    p_federation: choice?.federation ?? null,
+    p_code: choice?.code ?? null,
+  });
+  if (error?.message?.includes('licence locked')) throw new MembershipError('memberForm.errors.licenceLocked');
+  if (error?.message?.includes('invalid member form')) throw new MembershipError('memberForm.errors.licence');
   raise(error);
 }
 

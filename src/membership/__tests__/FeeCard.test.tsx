@@ -74,11 +74,11 @@ it('paid, Stripe not configured', async () => {
   expect(payButton()).toBeNull();
 });
 
-it('asks for the form first when the licence for the year is not chosen yet', async () => {
+it('asks to choose the licence (above, in Quota) when the year has none yet', async () => {
   fee(null);
   online({ status: 'no_form', year: 2027 });
   await render(<FeeCard userId="u1" />);
-  await waitFor(() => expect(screen.getByText(/Omple la fitxa de soci 2027/)).toBeTruthy());
+  await waitFor(() => expect(screen.getByText(/Tria a dalt si et vols federar el 2027/)).toBeTruthy());
   expect(payButton()).toBeNull();
 });
 

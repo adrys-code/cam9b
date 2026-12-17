@@ -1,4 +1,4 @@
-import { checkMemberForm, emptyMemberForm, formChoice, formStatus, memberFormDefaults, saveMemberForm, splitFullName, type MemberFormInput } from '../memberForm';
+import { checkMemberForm, emptyMemberForm, formChoice, formStatus, memberFormDefaults, saveMemberDetails, saveMemberForm, saveMemberLicence, splitFullName, type MemberFormInput } from '../memberForm';
 import { supabase } from '@/lib/supabase';
 
 jest.mock('@/lib/supabase', () => ({ supabase: { rpc: jest.fn(), from: jest.fn() } }));
@@ -101,4 +101,23 @@ it('saves through the RPC for the given year, with the licence by code', async (
     p_whatsapp: false,
     p_consent: true,
   });
+});
+
+it('the Fitxa saves only the personal data: no year, so the licence is left alone', async () => {
+  (supabase.rpc as jest.Mock).mockResolvedValue({ error: null });
+  await saveMemberDetails('u1', filled);
+  expect(supabase.rpc).toHaveBeenCalledWith('save_member_form', expect.objectContaining({ p_user: 'u1', p_year: null, p_federation: null, p_code: null, p_phone: '600 111 222' }));
+});
+
+it('the Quota tab saves the licence choice for the year (null = club only)', async () => {
+  (supabase.rpc as jest.Mock).mockResolvedValue({ error: null });
+  await saveMemberLicence('u1', 2027, { federation: 'fedme', code: 'C' });
+  expect(supabase.rpc).toHaveBeenCalledWith('save_member_licence', { p_user: 'u1', p_year: 2027, p_federation: 'fedme', p_code: 'C' });
+  await saveMemberLicence('u1', 2027, null);
+  expect(supabase.rpc).toHaveBeenLastCalledWith('save_member_licence', { p_user: 'u1', p_year: 2027, p_federation: null, p_code: null });
+});
+
+it('a paid year\'s licence is locked: its own message', async () => {
+  (supabase.rpc as jest.Mock).mockResolvedValue({ error: { code: 'P0001', message: 'licence locked' } });
+  await expect(saveMemberLicence('u1', 2027, null)).rejects.toMatchObject({ key: 'memberForm.errors.licenceLocked' });
 });

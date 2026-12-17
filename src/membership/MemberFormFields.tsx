@@ -7,10 +7,12 @@ import { SegmentedChoice } from '@/ui/Choice';
 import { DateField } from '@/ui/DateField';
 import { MonoLabel } from '@/ui/MonoLabel';
 import { Body } from '@/ui/Text';
-import { fieldError, TextField } from '@/ui/TextField';
+import { TextField } from '@/ui/TextField';
 import { formatCents } from '@/treasury/money';
 
-import { CLUB_PAYMENT, FEDERATIONS, LICENCE_CODES, priceOf, type Catalogue, type Federation, type LicenceCode } from './licences';
+import { CLUB_PAYMENT, priceOf, type Catalogue } from './licences';
+import { Question } from './FormBits';
+import { LicencePicker } from './LicencePicker';
 import { formChoice, type MemberFormErrors, type MemberFormInput, type YesNo } from './memberForm';
 
 type Props = {
@@ -26,6 +28,11 @@ type Props = {
   year: number;
   /** Its prices (getCatalogue); null while Tresoreria has not set them: the form works without amounts. */
   catalogue: Catalogue | null;
+  /**
+   * With «Et vols federar?» and what to pay (default). The profile's Fitxa leaves it out: there the
+   * licence is chosen in the Quota tab (LicenceSection).
+   */
+  withLicence?: boolean;
 };
 
 const yesNoValue = (v: YesNo): 'yes' | 'no' | '' => (v === null ? '' : v ? 'yes' : 'no');
@@ -35,7 +42,7 @@ const yesNoValue = (v: YesNo): 'yes' | 'no' | '' => (v === null ? '' : v ? 'yes'
  * address, «Et vols federar?» with the licence and what to pay, WhatsApp and the consent.
  * Used by /membership, the profile and the admin's member page.
  */
-export function MemberFormFields({ value, onChange, errors, email, today, year, catalogue }: Props) {
+export function MemberFormFields({ value, onChange, errors, email, today, year, catalogue, withLicence = true }: Props) {
   const { t } = useTranslation();
   const err = (k: keyof MemberFormInput) => (errors?.[k] ? t(errors[k]!) : undefined);
   const req = (label: string) => `${label} *`;
@@ -103,38 +110,15 @@ export function MemberFormFields({ value, onChange, errors, email, today, year, 
         error={err('address')}
       />
 
-      <Question text={req(t('memberForm.federate'))} error={err('federate')}>
-        <SegmentedChoice
-          label={t('memberForm.federate')}
-          hideLabel
-          value={yesNoValue(value.federate)}
-          onChange={(v) => onChange({ federate: v === 'yes' })}
-          options={yesNo}
+      {withLicence ? (
+        <LicencePicker
+          value={value}
+          onChange={onChange}
+          catalogue={catalogue}
+          errors={{ federate: err('federate'), code: err('code') }}
         />
-      </Question>
-      {value.federate ? (
-        <View style={styles.group}>
-          <SegmentedChoice<Federation | ''>
-            label={req(t('memberForm.federation'))}
-            value={value.federation}
-            onChange={(federation) => onChange({ federation })}
-            options={FEDERATIONS.map((f) => ({ value: f, label: t(`memberForm.federations.${f}`) }))}
-          />
-          {value.federation ? (
-            <SegmentedChoice<LicenceCode | ''>
-              label={req(t('memberForm.licence'))}
-              value={value.code}
-              onChange={(code) => onChange({ code })}
-              options={LICENCE_CODES.map((c) => ({
-                value: c,
-                label: catalogue ? `${c} · ${formatCents(priceOf(catalogue, { federation: value.federation as Federation, code: c }).totalCents)}` : c,
-              }))}
-            />
-          ) : null}
-          {err('code') ? <ErrorText>{err('code')}</ErrorText> : null}
-        </View>
       ) : null}
-      {value.federate !== null ? (
+      {withLicence && value.federate !== null ? (
         <Card>
           <MonoLabel size={11}>{t('memberForm.payment.title', { year })}</MonoLabel>
           {price ? (
@@ -186,29 +170,10 @@ export function MemberFormFields({ value, onChange, errors, email, today, year, 
   );
 }
 
-function Question({ text, error, children }: { text: string; error?: string; children: React.ReactNode }) {
-  return (
-    <View style={styles.group}>
-      <Body>{text}</Body>
-      {children}
-      {error ? <ErrorText>{error}</ErrorText> : null}
-    </View>
-  );
-}
-
-function ErrorText({ children }: { children: React.ReactNode }) {
-  return (
-    <Text style={styles.error} accessibilityLiveRegion="polite">
-      {children}
-    </Text>
-  );
-}
-
 const styles = StyleSheet.create({
   readOnly: { gap: space.xs },
   multiline: { minHeight: 72, paddingTop: 12 },
   group: { gap: space.sm },
   total: { fontFamily: fonts.display, fontSize: 40, lineHeight: 40, color: colors.ink },
   muted: { color: colors.muted },
-  error: fieldError,
 });
