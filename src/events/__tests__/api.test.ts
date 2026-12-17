@@ -100,6 +100,22 @@ describe('members-only minutes', () => {
     rpc.mockResolvedValueOnce({ data: [], error: null });
     expect(await getEvent('e1')).toMatchObject({ minutes_text: null, minutes_path: null });
   });
+  it('adds the body photo on its own: a database without the column still shows the event', async () => {
+    const byColumns = (columns: string) =>
+      columns === 'photo_path'
+        ? photo
+        : Promise.resolve({ data: { id: 'e1', title: 'Sopar' }, error: null });
+    let photo: Promise<unknown> = Promise.resolve({ data: { photo_path: 'e1/a.jpg' }, error: null });
+    const select = jest.fn((columns: string) => ({ eq: () => ({ maybeSingle: () => byColumns(columns) }) }));
+    from.mockReturnValue({ select });
+    rpc.mockResolvedValue({ data: [], error: null });
+    expect(await getEvent('e1')).toMatchObject({ title: 'Sopar', photo_path: 'e1/a.jpg' });
+    // Lists and the main select never ask for it.
+    expect(select.mock.calls[0][0]).not.toMatch(/photo_path/);
+
+    photo = Promise.resolve({ data: null, error: { code: '42703', message: 'column events.photo_path does not exist' } });
+    expect(await getEvent('e1')).toMatchObject({ title: 'Sopar', photo_path: null });
+  });
 });
 
 describe('listPast', () => {

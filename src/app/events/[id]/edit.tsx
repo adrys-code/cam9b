@@ -6,6 +6,7 @@ import { useAuth } from '@/auth/AuthProvider';
 import { useRequireRole } from '@/auth/useRequireRole';
 import { coverUrl, deleteEvent, EventError, getEvent, getWhatsappLink, updateEvent, uploadEventCover } from '@/events/api';
 import { EventForm } from '@/events/EventForm';
+import { eventPhotoUrl, saveEventPhoto, type PhotoChange } from '@/events/photo';
 import { toEventFormValues, toEventInsert, type EventFormValues } from '@/events/schema';
 import { listTracks, saveTracks } from '@/events/trackApi';
 import { useLoader } from '@/lib/useLoader';
@@ -21,7 +22,11 @@ export default function EditEventScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { allowed } = useRequireRole('user');
   const { role, session } = useAuth();
-  const fetcher = useCallback(() => Promise.all([getEvent(id), getWhatsappLink(id), listTracks(id)]), [id]);
+  const fetcher = useCallback(async () => {
+    const [event, whatsappUrl, tracks] = await Promise.all([getEvent(id), getWhatsappLink(id), listTracks(id)]);
+    // The body photo's preview: the bucket is private, so a signed URL.
+    return [event, whatsappUrl, tracks, await eventPhotoUrl(event?.photo_path ?? null)] as const;
+  }, [id]);
   const { data } = useLoader(fetcher);
   const [deleting, setDeleting] = useState(false);
   const [errorKey, setErrorKey] = useState<string | null>(null);
@@ -34,7 +39,7 @@ export default function EditEventScreen() {
       </Screen>
     );
   }
-  const [event, whatsappUrl, tracks] = data;
+  const [event, whatsappUrl, tracks, photoUrl] = data;
   if (!event) {
     return (
       <Screen>
@@ -54,7 +59,7 @@ export default function EditEventScreen() {
 
   const userId = session.user.id;
   const savedFocus = focusFor(event.cover_focus, event.cover_path);
-  const onSubmit = async (values: EventFormValues, coverUri: string | null, focus: FocusPoint | null) => {
+  const onSubmit = async (values: EventFormValues, coverUri: string | null, focus: FocusPoint | null, photo: PhotoChange) => {
     const input = toEventInsert(values);
     // Only touch cover_path when a new image was picked; updateEvent patches the keys it gets.
     const coverPath = coverUri ? await uploadEventCover(userId, coverUri) : event.cover_path;
@@ -63,6 +68,7 @@ export default function EditEventScreen() {
     if (coverUri || !sameFocus(focus, savedFocus)) patch.cover_focus = focus && coverPath ? { path: coverPath, ...focus } : null;
     await updateEvent(event.id, patch);
     await saveTracks(event.id, values.tracks ?? [], tracks);
+    await saveEventPhoto(event.id, photo, event.photo_path);
     router.replace(`/events/${event.id}` as Href);
   };
 
@@ -82,7 +88,7 @@ export default function EditEventScreen() {
   return (
     <Screen maxWidth={640}>
       <Title>{t('events.form.editTitle')}</Title>
-      <EventForm initial={toEventFormValues(event, whatsappUrl, tracks)} initialCoverUrl={coverUrl(event.cover_path)} initialFocus={savedFocus} onSubmit={onSubmit} />
+      <EventForm initial={toEventFormValues(event, whatsappUrl, tracks)} initialCoverUrl={coverUrl(event.cover_path)} initialFocus={savedFocus} initialPhotoUrl={photoUrl} onSubmit={onSubmit} />
       {errorKey ? <Notice tone="error">{t(errorKey)}</Notice> : null}
       <Button label={t('events.form.delete')} variant="danger" loading={deleting} onPress={onDelete} />
     </Screen>

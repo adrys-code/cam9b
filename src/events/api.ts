@@ -46,7 +46,8 @@ async function requireUserId(): Promise<string> {
 /** Every readable column: the minutes are members-only and come from event_minutes(). */
 // prettier-ignore
 export const EVENT_COLUMNS = 'id, type, title, description, cover_path, cover_focus, starts_at, ends_at, location, destination, meeting_point, gear, difficulty, discipline, is_public, created_by, created_at, updated_at, distance_km, elevation_gain_m, duration_text, level_notes, itinerary, price_member, price_guest, transport, guide, location_lat, location_lng, meeting_lat, meeting_lng, destination_lat, destination_lng, track_url, track_urls, track_path';
-const NO_MINUTES = { minutes_text: null, minutes_path: null, minutes_updated_at: null } as const;
+/** Lists leave out what only the event page shows: the minutes and the body photo (see getEvent). */
+const NO_MINUTES = { minutes_text: null, minutes_path: null, minutes_updated_at: null, photo_path: null } as const;
 
 export async function listEvents(from: Date, to: Date): Promise<EventRow[]> {
   const { data, error } = await supabase
@@ -97,11 +98,14 @@ export async function listPastOutings(): Promise<Pick<EventRow, 'id' | 'title' |
 /**
  * null when it does not exist, is not visible to the caller, or the id is not a uuid.
  * minutes_text/minutes_path are filled only for members (event_minutes returns nothing otherwise).
+ * photo_path comes on its own: a database without the column yet (PR previews run against the
+ * production one until the migration is merged) just shows no photo instead of no page.
  */
 export async function getEvent(id: string): Promise<EventRow | null> {
-  const [{ data, error }, minutes] = await Promise.all([
+  const [{ data, error }, minutes, photo] = await Promise.all([
     supabase.from('events').select(EVENT_COLUMNS).eq('id', id).maybeSingle(),
     supabase.rpc('event_minutes', { p_event: id }),
+    supabase.from('events').select('photo_path').eq('id', id).maybeSingle(),
   ]);
   if (error?.code === '22P02') return null; // invalid uuid in the URL
   raise(error);
@@ -112,6 +116,7 @@ export async function getEvent(id: string): Promise<EventRow | null> {
     minutes_text: m?.minutes_text ?? null,
     minutes_path: m?.minutes_path ?? null,
     minutes_updated_at: m?.minutes_updated_at ?? null,
+    photo_path: (!photo.error && photo.data?.photo_path) || null,
   };
 }
 

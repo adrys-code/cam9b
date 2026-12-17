@@ -25,4 +25,5 @@ export const NO_PLACES = {
   track_url: null,
   track_urls: [],
   track_path: null,
+  photo_path: null,
 } satisfies Partial<EventRow>;
