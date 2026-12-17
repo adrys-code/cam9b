@@ -5,7 +5,7 @@ import { colors, fonts, radius, space } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
 import { Notice, Title } from '@/ui/Text';
 
-import { GearStepper } from './GearParts';
+import { GearStepper, RemoveLineButton } from './GearParts';
 import type { GearItem } from './types';
 
 export type PanelLine = { item: GearItem; qty: number; free: number };
@@ -40,6 +40,7 @@ export function BookingPanel({ lines, total, busy, errorKey, onStep, onReserve, 
             <View key={item.id} style={styles.line}>
               <Text style={styles.name}>{item.name}</Text>
               <GearStepper name={item.name} value={qty} max={free} onStep={(d) => onStep(item.id, d)} compact />
+              <RemoveLineButton name={item.name} onPress={() => onStep(item.id, -qty)} />
             </View>
           ))}
         </View>

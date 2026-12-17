@@ -27,6 +27,8 @@ import { shopPhotoUrl, type ShopSettings } from './api';
 import { useCart } from './CartProvider';
 import { LoginGate } from './LoginGate';
 import { Price, ProductPhoto, Swatch } from './parts';
+import { EditablePageHeader } from '@/sections/EditablePageHeader';
+
 import { BackLink, OrderPanel, ShopPage } from './ShopFrame';
 
 /** Quantity stepper (− n +), 44 px targets. */
@@ -95,7 +97,7 @@ export function ProductDetail({ product, settings, category }: { product: ShopPr
 
   return (
     <>
-      <ShopPage aside={<OrderPanel />} bar>
+      <ShopPage top={<EditablePageHeader address="botiga/capcalera" />} tab="products" aside={<OrderPanel />} bar>
         <View style={styles.page}>
           <BackLink href="/botiga" label={t('shop.product.backLink')} />
           <View style={styles.pd}>

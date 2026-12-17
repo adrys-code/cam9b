@@ -1,5 +1,6 @@
 {
   "common": {
+    "removeItem": "Eliminar {{name}}",
     "appName": "CAM 9B",
     "clubName": "Centre d'Activitats de Muntanya 9 Barris",
     "save": "Guardar",
