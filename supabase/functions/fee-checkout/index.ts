@@ -4,13 +4,14 @@
 //                               still valid, else a new one (the old one expired first). 409 when
 //                               there is nothing to pay: paid, SEPA processing, no form...
 // 503 { enabled: false } while STRIPE_SECRET_KEY / STRIPE_WEBHOOK_SECRET are not set: the profile
-// then shows no pay button. The amount is computed here (catalogue + handling fee), never sent by
-// the app. The payment is recorded by stripe-webhook. See docs/STRIPE.md.
+// then shows no pay button. The year is the newest one opened in Tresoreria (membership_fee_years,
+// read here: the app never sends a year) and the amount is computed here (catalogue + handling
+// fee), never sent by the app. The payment is recorded by stripe-webhook. See docs/STRIPE.md.
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 
-import { LICENCE_YEAR } from '../_shared/licenceCatalogue.ts';
 import {
   feeQuote,
+  openFeeYear,
   returnUrls,
   startCheckout,
   stripeConfig,
@@ -77,7 +78,14 @@ Deno.serve(async (req) => {
     const { data: profile } = await admin.from('profiles').select('role').eq('id', user.id).single();
     if (profile?.role !== 'member' && profile?.role !== 'admin') return json({ error: 'forbidden' }, 403);
 
-    const year = LICENCE_YEAR;
+    // The year Tresoreria has opened last; nothing to pay (409 on checkout) while none is open.
+    const opened = await admin.from('membership_fee_years').select('year').order('year', { ascending: false }).limit(1);
+    if (opened.error) throw opened.error;
+    const year = openFeeYear(opened.data);
+    if (year === null) {
+      const quote = feeQuote({ year, paid: false, licence: undefined, handlingFeeCents: 0 });
+      return action === 'status' ? json({ enabled: true, quote }) : json({ error: quote.status }, 409);
+    }
     const [fee, licence, settings, open] = await Promise.all([
       admin.from('membership_fees').select('paid_on').eq('user_id', user.id).eq('year', year).maybeSingle(),
       admin.from('member_licences').select('federation, code').eq('user_id', user.id).eq('year', year).maybeSingle(),

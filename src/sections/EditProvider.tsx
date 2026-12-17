@@ -5,6 +5,7 @@ import { useAuth } from '@/auth/AuthProvider';
 import { afterHydration } from '@/lib/startup';
 import { EditContext, noop, READ_ONLY, type Draft, type EditState } from './editContext';
 import type { SectionValue } from './model';
+import { isSectionPage } from './registry';
 import { startSections } from './store';
 
 export { TestEditProvider, useSectionEditing, type Draft } from './editContext';
@@ -41,7 +42,10 @@ export function SectionsProvider({ children }: { children: ReactNode }) {
     setMounted((m) => ({ ...m, [path]: (m[path] ?? 0) + 1 }));
     return () => setMounted((m) => ({ ...m, [path]: (m[path] ?? 1) - 1 }));
   }, []);
-  const hasSections = useCallback((path: string) => (mounted[path] ?? 0) > 0, [mounted]);
+  // Known from the route itself, so the bar is there from the first paint instead of popping in
+  // (and pushing the page down) once the page's sections have mounted; `mounted` still covers any
+  // page that renders editable sections without a registry page of its own.
+  const hasSections = useCallback((path: string) => isSectionPage(path) || (mounted[path] ?? 0) > 0, [mounted]);
 
   const value = useMemo<EditState>(
     () =>

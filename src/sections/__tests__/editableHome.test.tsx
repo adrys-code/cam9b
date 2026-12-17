@@ -132,6 +132,33 @@ describe('admins', () => {
     expect(screen.getByRole('button', { name: 'Sortir del mode edició' })).toBeTruthy();
   });
 
+  it.each(['/', '/qui-som', '/calendari', '/esdeveniments', '/sortides', '/sortides/'])(
+    'get the bar on %s from the first paint, before the page and its sections have mounted',
+    async (path) => {
+      (useAuth as jest.Mock).mockReturnValue({ role: 'admin', profile: null, session: null });
+      mockPath = path;
+      await render(
+        <SectionsProvider>
+          <EditBar />
+        </SectionsProvider>,
+      );
+      expect(screen.getByTestId('section-edit-bar')).toBeTruthy();
+      mockPath = '/';
+    },
+  );
+
+  it.each(['/profile', '/sortides/abc', '/admin/members', '/login'])('get no bar on %s, a page without sections', async (path) => {
+    (useAuth as jest.Mock).mockReturnValue({ role: 'admin', profile: null, session: null });
+    mockPath = path;
+    await render(
+      <SectionsProvider>
+        <EditBar />
+      </SectionsProvider>,
+    );
+    expect(screen.queryByTestId('section-edit-bar')).toBeNull();
+    mockPath = '/';
+  });
+
   it('get the bar once, above the site header, on the home page and on the other pages alike', async () => {
     (useAuth as jest.Mock).mockReturnValue({ role: 'admin', profile: null, session: null });
     // Home draws its header in its own scroll view; the other pages get it from the Stack, which the
@@ -186,16 +213,6 @@ describe('admins', () => {
     } finally {
       mockPath = '/';
     }
-  });
-
-  it('get no bar on a page without editable sections', async () => {
-    (useAuth as jest.Mock).mockReturnValue({ role: 'admin', profile: null, session: null });
-    await render(
-      <SectionsProvider>
-        <EditBar />
-      </SectionsProvider>,
-    );
-    expect(screen.queryByTestId('section-edit-bar')).toBeNull();
   });
 
   it('get each EDITAR in a strip of its own above the section, never over its content (the hero logo)', async () => {

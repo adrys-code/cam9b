@@ -30,27 +30,7 @@ export function ProfileFields({
 
   return (
     <>
-      <Controller
-        control={control}
-        name="fullName"
-        render={({ field, fieldState }) => (
-          <TextField label={t('auth.fullName')} value={field.value} onChangeText={field.onChange} error={err(fieldState.error?.message)} />
-        )}
-      />
-      <Controller
-        control={control}
-        name="phone"
-        render={({ field, fieldState }) => (
-          <TextField
-            label={t('profile.phone')}
-            value={field.value}
-            onChangeText={field.onChange}
-            keyboardType="phone-pad"
-            autoComplete="tel"
-            error={err(fieldState.error?.message)}
-          />
-        )}
-      />
+      <ContactFields control={control} />
       <Controller
         control={control}
         name="language"
@@ -102,6 +82,37 @@ export function ProfileFields({
           />
         </>
       ) : null}
+    </>
+  );
+}
+
+/** Name and phone: the part of the profile a user edits on the Fitxa tab. */
+export function ContactFields({ control }: { control: Control<ProfileInput> }) {
+  const { t } = useTranslation();
+  const err = (m?: string) => (m ? t(m) : undefined);
+  return (
+    <>
+      <Controller
+        control={control}
+        name="fullName"
+        render={({ field, fieldState }) => (
+          <TextField label={t('auth.fullName')} value={field.value} onChangeText={field.onChange} error={err(fieldState.error?.message)} />
+        )}
+      />
+      <Controller
+        control={control}
+        name="phone"
+        render={({ field, fieldState }) => (
+          <TextField
+            label={t('profile.phone')}
+            value={field.value}
+            onChangeText={field.onChange}
+            keyboardType="phone-pad"
+            autoComplete="tel"
+            error={err(fieldState.error?.message)}
+          />
+        )}
+      />
     </>
   );
 }

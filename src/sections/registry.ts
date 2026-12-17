@@ -134,3 +134,17 @@ export const hasData = (address: SectionAddress) => !!(SECTIONS[address] as Sect
 
 /** The drawer's title for a section ("Qui som", "Vine a una sortida"…). */
 export const sectionNameKey = (address: SectionAddress) => `sections.names.${address.replace('/', '.')}`;
+
+/** The route of each page that has editable sections ("portada" is the home page). */
+export const SECTION_PAGE_PATHS: ReadonlySet<string> = new Set(
+  Object.keys(SECTIONS).map((a) => {
+    const page = a.split('/')[0];
+    return page === 'portada' ? '/' : `/${page}`;
+  }),
+);
+
+/** Whether a route is one of those pages (a trailing slash ignored), known before it renders. */
+export function isSectionPage(path: string): boolean {
+  const p = path.length > 1 ? path.replace(/\/+$/, '') : path;
+  return SECTION_PAGE_PATHS.has(p || '/');
+}

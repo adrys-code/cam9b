@@ -53,6 +53,16 @@ export async function setFeeYear(year: number, amountCents: number): Promise<voi
   raise(error);
 }
 
+/**
+ * The year members see and pay: the newest one admins have opened in Tresoreria (a fee amount in
+ * membership_fee_years). null while none is open. fee-checkout reads the same thing on the server.
+ */
+export async function getOpenFeeYear(): Promise<number | null> {
+  const { data, error } = await supabase.from('membership_fee_years').select('year').order('year', { ascending: false }).limit(1);
+  raise(error);
+  return data?.[0]?.year ?? null;
+}
+
 /** The signed-in member's fee for a year. Filters by user: RLS lets admins read everyone's rows. */
 export async function getMyFee(userId: string, year: number): Promise<MyFee> {
   const [fee, amount] = await Promise.all([
