@@ -34,6 +34,13 @@
       "rangeEnd": "fin del periodo",
       "rangeIn": "dentro del periodo",
       "rangeSingle": "inicio y fin del periodo"
+    },
+    "pager": {
+      "label": "Páginas",
+      "prev": "‹ Anterior",
+      "next": "Siguiente ›",
+      "status": "{{page}} / {{count}}",
+      "statusLabel": "Página {{page}} de {{count}}"
     }
   },
   "nav": {
@@ -1154,8 +1161,7 @@
     "free_other": "{{count}} libres",
     "taken": "Ocupado",
     "atClub": "{{count}} en el club",
-    "add": "+ Añadir",
-    "addShort": "Añadir",
+    "add": "Añadir",
     "addLabel": "Añadir {{name}}",
     "inBooking": "{{count}} en la reserva",
     "less": "Quita uno: {{name}}",
@@ -1180,7 +1186,9 @@
       "summary": "{{pieces}} · {{dates}}",
       "note": "Recoge el material en la Masia el día de recogida y devuélvelo el día de devolución.",
       "close": "Cerrar"
-    }
+    },
+    "remove": "Quitar",
+    "removeLabel": "Quitar {{name}}"
   },
   "place": {
     "noPinHint": "Sin punto en el mapa: no sale en «On hem estat». Márcalo editando la crónica o el evento del calendario.",

@@ -20,14 +20,14 @@ import {
   type Selection,
 } from '@/material/booking';
 import { formatDockRange, isValidDay, useMadridToday } from '@/material/dates';
-import { GearRow } from '@/material/GearRow';
-import { GearTile } from '@/material/GearTile';
+import { GearRow, GearRowFiller } from '@/material/GearRow';
+import { GearTile, GearTileFiller } from '@/material/GearTile';
 import { groupByCategory } from '@/material/group';
 import { MyReservations } from '@/material/MyReservations';
 import { OPEN_STATUSES, type GearItem } from '@/material/types';
 import { useViewportWidth } from '@/public/useWide';
 import { CategoryChips } from '@/shop/CategoryChips';
-import { clamp, colors, fonts, radius, space, tracking } from '@/theme/tokens';
+import { clamp, colors, fonts, radius, space } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
 import { rowsOf } from '@/ui/cardGrid';
 import { SegmentedChoice } from '@/ui/Choice';
@@ -35,6 +35,10 @@ import { toLang } from '@/ui/dateFormat';
 import { DateRangeField, type DateRange } from '@/ui/DateRangeField';
 import { Screen } from '@/ui/Screen';
 import { SubTabs } from '@/ui/SubTabs';
+import { CategoryList } from '@/ui/CategoryList';
+import { Pager } from '@/ui/Pager';
+import { pageOf, pageSize } from '@/ui/paging';
+import { StableHeight } from '@/ui/StableHeight';
 import { Body, Notice, Title } from '@/ui/Text';
 import { TextField } from '@/ui/TextField';
 
@@ -127,6 +131,8 @@ function MemberMaterial() {
   const [errorKey, setErrorKey] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
+  // The catalogue page, for one set of filters: new filters start again at page 1.
+  const [paging, setPaging] = useState({ key: '', page: 0 });
 
   const today = useMadridToday();
   const width = useViewportWidth();
@@ -190,6 +196,7 @@ function MemberMaterial() {
   };
   const add = (item: GearItem) => change((s) => addOne(s, item.id, freeOf(item.id)));
   const stepItem = (id: string, delta: number) => change((s) => step(s, id, delta, freeOf(id)));
+  const removeItem = (id: string) => change((s) => step(s, id, -(s[id] ?? 0), freeOf(id)));
 
   const reserve = async () => {
     const lines = bookingLines(sel, ordered);
@@ -223,7 +230,9 @@ function MemberMaterial() {
     { value: 'all', label: t('material.all'), count: counts.all ?? 0 },
     ...groupByCategory(all).map((g) => ({ value: g.category, label: t(`material.categories.${g.category}`), count: g.items.length })),
   ];
-  const groups = groupByCategory(filterItems(all, category, query));
+  // One flat list in the club's order, paged: «Tot» labels each item with its category.
+  const shown = groupByCategory(filterItems(all, category, query)).flatMap((g) => g.items);
+  const showCategory = category === 'all';
   const panelLines = bookingLines(sel, ordered).map((l) => ({ item: all.find((i) => i.id === l.itemId)!, qty: l.qty, free: freeOf(l.itemId) }));
 
   // Cards per row in the catalogue column: as many of at least `min` px as fit, never fewer than two.
@@ -231,8 +240,15 @@ function MemberMaterial() {
   const mainWidth =
     layout === 'wide' ? content - SIDEBAR_W - PANEL_W - 2 * COLUMN_GAP : layout === 'sidebar' ? content - SIDEBAR_W - COLUMN_GAP : content;
   const tileGap = layout === 'narrow' ? space.sm : 10;
-  const tileMin = layout === 'narrow' ? 96 : 128;
+  // Wide enough for «Treure» and the − N + stepper: two cards per row on phones.
+  const tileMin = layout === 'narrow' ? 140 : 128;
   const columns = Math.max(2, Math.floor((mainWidth + tileGap) / (tileMin + tileGap)));
+
+  const pageKey = `${category}|${query}|${range}|${view}`;
+  const size = pageSize(view, columns);
+  const pg = pageOf(shown, paging.key === pageKey ? paging.page : 0, size);
+  const goTo = (page: number) => setPaging({ key: pageKey, page });
+  const fillers = size - pg.items.length;
 
   const dateField = (
     <DateRangeField
@@ -264,72 +280,71 @@ function MemberMaterial() {
       {success ? <Notice tone="success">{t('material.reserved')}</Notice> : null}
       {!range ? <Notice>{t('material.needDates')}</Notice> : null}
       {current && 'errorKey' in current ? <Notice tone="error">{t(current.errorKey)}</Notice> : null}
-      {items === undefined ? (
-        <Notice>{t('common.loading')}</Notice>
-      ) : 'errorKey' in items ? (
-        <View style={styles.block}>
-          <Notice tone="error">{t(items.errorKey)}</Notice>
-          <Button label={t('common.retry')} variant="outline" onPress={reloadItems} />
-        </View>
-      ) : all.length === 0 ? (
-        <Notice>{t('material.empty')}</Notice>
-      ) : groups.length === 0 ? (
-        <Notice>{t('material.noMatch')}</Notice>
-      ) : (
-        groups.map((g) => {
-          const name = t(`material.categories.${g.category}`);
-          return (
-            <View key={g.category} style={styles.group}>
-              <View style={styles.groupHead}>
-                <Title aria-level={2} accessibilityLabel={name} style={styles.groupTitle}>
-                  {name}
-                </Title>
-                <Text style={styles.groupCount} aria-hidden>
-                  {g.items.length}
-                </Text>
+      {/* Never shorter than a full page: a short page, a small category or no match keep the footer put. */}
+      <StableHeight resetKey={`${view}|${columns}|${showCategory}|${layout}`} testID="catalogue-page">
+        {items === undefined ? (
+          <Notice>{t('common.loading')}</Notice>
+        ) : 'errorKey' in items ? (
+          <View style={styles.block}>
+            <Notice tone="error">{t(items.errorKey)}</Notice>
+            <Button label={t('common.retry')} variant="outline" onPress={reloadItems} />
+          </View>
+        ) : all.length === 0 ? (
+          <Notice>{t('material.empty')}</Notice>
+        ) : shown.length === 0 ? (
+          <Notice>{t('material.noMatch')}</Notice>
+        ) : view === 'cards' ? (
+          <View style={{ gap: tileGap }}>
+            {rowsOf([...pg.items, ...Array<null>(fillers).fill(null)], columns).map((row, r) => (
+              <View key={r} style={[styles.tileRow, { marginHorizontal: -tileGap / 2 }]}>
+                {row.map((item, c) => (
+                  <View key={item?.id ?? `filler-${c}`} style={{ width: `${100 / columns}%`, paddingHorizontal: tileGap / 2 }}>
+                    {item ? (
+                      <GearTile
+                        item={item}
+                        picked={sel[item.id] ?? 0}
+                        free={free ? freeOf(item.id) : undefined}
+                        freeNow={freeNow ? (freeNow[item.id] ?? 0) : undefined}
+                        range={rangeValue}
+                        blockedKey={blockedKey(item)}
+                        showCategory={showCategory}
+                        onAdd={() => add(item)}
+                        onRemove={() => removeItem(item.id)}
+                        onStep={(d) => stepItem(item.id, d)}
+                      />
+                    ) : (
+                      <GearTileFiller showCategory={showCategory} />
+                    )}
+                  </View>
+                ))}
               </View>
-              {view === 'cards' ? (
-                <View style={{ gap: tileGap }}>
-                  {rowsOf(g.items, columns).map((row) => (
-                    <View key={row[0].id} style={[styles.tileRow, { marginHorizontal: -tileGap / 2 }]}>
-                      {row.map((item) => (
-                        <View key={item.id} style={{ width: `${100 / columns}%`, paddingHorizontal: tileGap / 2 }}>
-                          <GearTile
-                            item={item}
-                            picked={sel[item.id] ?? 0}
-                            free={free ? freeOf(item.id) : undefined}
-                            freeNow={freeNow ? (freeNow[item.id] ?? 0) : undefined}
-                            range={rangeValue}
-                            blockedKey={blockedKey(item)}
-                            onAdd={() => add(item)}
-                          />
-                        </View>
-                      ))}
-                    </View>
-                  ))}
-                </View>
-              ) : (
-                <View style={styles.list}>
-                  {g.items.map((item) => (
-                    <GearRow
-                      key={item.id}
-                      item={item}
-                      picked={sel[item.id] ?? 0}
-                      free={free ? freeOf(item.id) : undefined}
-                      freeNow={freeNow ? (freeNow[item.id] ?? 0) : undefined}
-                      range={rangeValue}
-                      blockedKey={blockedKey(item)}
-                      narrow={layout === 'narrow'}
-                      onAdd={() => add(item)}
-                      onStep={(d) => stepItem(item.id, d)}
-                    />
-                  ))}
-                </View>
-              )}
-            </View>
-          );
-        })
-      )}
+            ))}
+          </View>
+        ) : (
+          <View style={styles.list}>
+            {pg.items.map((item) => (
+              <GearRow
+                key={item.id}
+                item={item}
+                picked={sel[item.id] ?? 0}
+                free={free ? freeOf(item.id) : undefined}
+                freeNow={freeNow ? (freeNow[item.id] ?? 0) : undefined}
+                range={rangeValue}
+                blockedKey={blockedKey(item)}
+                showCategory={showCategory}
+                narrow={layout === 'narrow'}
+                onAdd={() => add(item)}
+                onRemove={() => removeItem(item.id)}
+                onStep={(d) => stepItem(item.id, d)}
+              />
+            ))}
+            {Array.from({ length: fillers }, (_, i) => (
+              <GearRowFiller key={`filler-${i}`} narrow={layout === 'narrow'} />
+            ))}
+          </View>
+        )}
+      </StableHeight>
+      <Pager page={pg.page} pageCount={pg.pageCount} onChange={goTo} />
     </View>
   );
 
@@ -371,24 +386,7 @@ function MemberMaterial() {
         <View style={[styles.sidebar, sticky]}>
           {dateField}
           {search}
-          <View accessibilityRole="radiogroup" accessibilityLabel={t('material.filterLabel')}>
-            {categories.map((c) => {
-              const on = c.value === category;
-              return (
-                <Pressable
-                  key={c.value}
-                  accessibilityRole="radio"
-                  accessibilityLabel={t('material.categoryChip', { name: c.label, count: c.count })}
-                  accessibilityState={{ checked: on }}
-                  onPress={() => setCategory(c.value)}
-                  style={on ? styles.catOn : styles.cat}
-                >
-                  <Text style={on ? styles.catTextOn : styles.catText}>{c.label}</Text>
-                  <Text style={on ? styles.catCountOn : styles.catCount}>{c.count}</Text>
-                </Pressable>
-              );
-            })}
-          </View>
+          <CategoryList label={t('material.filterLabel')} options={categories} value={category} onChange={setCategory} />
           {viewChoice}
         </View>
         <View style={styles.main}>{catalogue}</View>
@@ -476,17 +474,6 @@ function MemberMaterial() {
   );
 }
 
-const cat = {
-  flexDirection: 'row',
-  justifyContent: 'space-between',
-  alignItems: 'center',
-  minHeight: 40,
-  paddingHorizontal: 10,
-  borderRadius: radius.control,
-} as const;
-const catText = { fontFamily: fonts.bodySemiBold, fontSize: 15, lineHeight: 20, color: colors.ink } as const;
-const catCount = { fontFamily: fonts.mono, fontSize: 11, lineHeight: 16, color: colors.muted } as const;
-
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.bg },
   head: { gap: space.md },
@@ -502,19 +489,9 @@ const styles = StyleSheet.create({
     borderRadius: radius.panel,
     backgroundColor: colors.surface,
   },
-  cat,
-  catOn: { ...cat, backgroundColor: colors.ink },
-  catText,
-  catTextOn: { ...catText, color: colors.paper },
-  catCount,
-  catCountOn: { ...catCount, color: colors.mustard },
   main: { flex: 1, minWidth: 0 },
   panelColumn: { width: PANEL_W },
   catalogue: { gap: 22 },
-  group: { gap: space.sm + 2 },
-  groupHead: { flexDirection: 'row', alignItems: 'baseline', gap: 10 },
-  groupTitle: { fontSize: 24, lineHeight: 26 },
-  groupCount: { fontFamily: fonts.mono, fontSize: 11, lineHeight: 16, letterSpacing: tracking(11, 0.1), color: colors.muted },
   tileRow: { flexDirection: 'row' },
   list: { borderTopWidth: 1, borderTopColor: colors.ink },
   dockSafe: { backgroundColor: colors.ink },
