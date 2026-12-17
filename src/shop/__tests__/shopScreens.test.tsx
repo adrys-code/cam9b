@@ -117,6 +117,15 @@ describe('product page', () => {
     (getProduct as jest.Mock).mockResolvedValue(polar);
   });
 
+  it('enlarges the photo when it is tapped, and closes it again', async () => {
+    await render(withCart(<ProductScreen />));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Amplia la foto' }));
+    const big = screen.getByTestId('photo-lightbox-image');
+    expect(big.props.source.uri).toContain('/productes/');
+    await fireEvent.press(screen.getByRole('button', { name: 'Tanca' }));
+    expect(screen.queryByTestId('photo-lightbox-image')).toBeNull();
+  });
+
   it('asks for a size before adding', async () => {
     await render(withCart(<ProductScreen />));
     expect(await screen.findAllByLabelText('Tria una talla')).not.toHaveLength(0);
