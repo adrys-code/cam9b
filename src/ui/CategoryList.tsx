@@ -14,11 +14,14 @@ export function CategoryList<T extends string>({
   options,
   value,
   onChange,
+  optionLabel,
 }: {
   label: string;
   options: CategoryOption<T>[];
   value: T;
   onChange: (v: T) => void;
+  /** An option's accessible name; «Escalada, 9» by default. */
+  optionLabel?: (c: CategoryOption<T>) => string;
 }) {
   return (
     <View accessibilityRole="radiogroup" accessibilityLabel={label}>
@@ -28,7 +31,7 @@ export function CategoryList<T extends string>({
           <Pressable
             key={c.value}
             accessibilityRole="radio"
-            accessibilityLabel={`${c.label}, ${c.count}`}
+            accessibilityLabel={optionLabel ? optionLabel(c) : `${c.label}, ${c.count}`}
             accessibilityState={{ checked: on }}
             onPress={() => onChange(c.value)}
             style={on ? styles.catOn : styles.cat}

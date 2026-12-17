@@ -3,20 +3,21 @@ import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useLoader } from '@/lib/useLoader';
-import { getProduct, getShopSettings } from '@/shop/api';
+import { getProduct, getShopSettings, listCategories } from '@/shop/api';
+import { categoryName } from '@/shop/categories';
 import { ProductDetail } from '@/shop/ProductDetail';
 import { MonoLabel } from '@/ui/MonoLabel';
 import { Screen } from '@/ui/Screen';
 import { Body } from '@/ui/Text';
 import { TextLink } from '@/ui/TextLink';
 
-/** /botiga/<slug>: one product, with its variants and «Afegir al carret». */
+/** /botiga/<slug>: one product, with its variants and «Afegir a la comanda». */
 export default function ProductScreen() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const load = useCallback(async () => {
-    const [product, settings] = await Promise.all([getProduct(String(slug ?? '')), getShopSettings()]);
-    return { product, settings };
+    const [product, settings, categories] = await Promise.all([getProduct(String(slug ?? '')), getShopSettings(), listCategories().catch(() => [])]);
+    return { product, settings, categories };
   }, [slug]);
   const { data } = useLoader(load);
   if (!data) {
@@ -34,6 +35,14 @@ export default function ProductScreen() {
       </Screen>
     );
   }
+  const category = data.categories.find((c) => c.id === data.product?.categoryId);
   // Keyed by product: another product starts with its own choice.
-  return <ProductDetail key={data.product.id} product={data.product} settings={data.settings} />;
+  return (
+    <ProductDetail
+      key={data.product.id}
+      product={data.product}
+      settings={data.settings}
+      category={category ? categoryName(category, i18n.language) : undefined}
+    />
+  );
 }

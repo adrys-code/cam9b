@@ -1624,6 +1624,10 @@
     "title": "Tienda",
     "titleAccent": "ropa y cosas del club",
     "catalogue": {
+      "colors_one": "{{count}} color",
+      "colors_other": "{{count}} colores",
+      "models_one": "{{count}} modelo",
+      "models_other": "{{count}} modelos",
       "oneSize": "talla única",
       "and": "y",
       "empty": "Todavía no hay productos en la tienda.",
@@ -1634,7 +1638,10 @@
       "categories": "Categorías",
       "all": "Todo",
       "chip_one": "{{name}}, {{count}} producto",
-      "chip_other": "{{name}}, {{count}} productos"
+      "chip_other": "{{name}}, {{count}} productos",
+      "search": "Buscar",
+      "searchPlaceholder": "Buscar (polar, taza…)",
+      "noMatch": "Ningún producto coincide con la búsqueda."
     },
     "pickup": {
       "title": "Solo recogida en La Masia",
@@ -1649,14 +1656,16 @@
       "less": "Menos",
       "more": "Más",
       "add": "Añadir al carrito · {{price}}",
-      "chooseSize": "Elige una talla",
+      "chooseSize": "Elige la talla",
       "madeToOrder": "Se hace por encargo: lo tendrás en {{lead}}.",
       "samplePhoto": "Foto de muestra en {{shown}}: el {{color}} es igual.",
       "photo": "Foto {{n}}",
       "enlarge": "Ampliar la foto",
       "notFound": "Este producto no existe o ya no se vende.",
-      "added": "✓ {{name}} añadido al carrito",
-      "addError": "No se ha podido añadir al carrito. Vuelve a probarlo."
+      "added": "✓ {{name}} añadido al pedido",
+      "addError": "No se ha podido añadir al carrito. Vuelve a probarlo.",
+      "addToOrder": "Añadir al pedido",
+      "backLink": "‹ Tienda"
     },
     "gate": {
       "title": "Entra para comprar",
@@ -1681,7 +1690,7 @@
       "total": "Total",
       "delivery": "Entrega",
       "pickupDetail": "Gratis · por encargo ({{lead}}) · te avisamos por correo cuando llegue",
-      "pay": "Pagar {{total}}",
+      "pay": "Pagar · {{total}}",
       "payPlain": "Pagar",
       "keepShopping": "Seguir comprando",
       "viewCart": "Ver el carrito",
@@ -1690,7 +1699,11 @@
       "close": "Cerrar el carrito",
       "cancelled": "Has cancelado el pago. No se ha cobrado nada.",
       "pickupFree": "Recogida en La Masia · gratis",
-      "oneSize": "Talla única"
+      "oneSize": "Talla única",
+      "articles": "Artículos",
+      "free": "Gratis",
+      "continue": "‹ Seguir comprando",
+      "payNote": "Pago con tarjeta en una página segura. Cuando llegue el pedido te avisaremos para recogerlo en la Masia (plazo de entrega habitual: {{lead}})."
     },
     "checkout": {
       "errors": {
@@ -1867,6 +1880,34 @@
     },
     "errors": {
       "notAllowed": "No tienes permiso para hacer esto."
+    },
+    "tabs": {
+      "label": "Tienda",
+      "products": "Productos",
+      "cart": "Carrito",
+      "cartCount": "Carrito {{count}}",
+      "orders": "Pedidos"
+    },
+    "panel": {
+      "title": "Tu pedido",
+      "empty": "Todavía no hay nada.",
+      "buy": "Comprar · {{total}}",
+      "buyPlain": "Comprar",
+      "note": "Pago con tarjeta. Recoge el pedido en la Masia cuando te avisemos de que ya ha llegado.",
+      "line": "{{qty}} × {{price}}",
+      "lineVariant": "{{variant}} · {{qty}} × {{price}}",
+      "articles_one": "{{count}} artículo",
+      "articles_other": "{{count}} artículos",
+      "bar": "{{articles}} · {{total}}",
+      "visitor": "Entra para hacer un pedido."
+    },
+    "card": {
+      "add": "Añadir",
+      "addLabel": "Añadir {{name}}",
+      "remove": "Quitar",
+      "removeLabel": "Quitar {{name}}",
+      "choose": "Elegir",
+      "chooseLabel": "Elegir {{name}}"
     }
   }
 }

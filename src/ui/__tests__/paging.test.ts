@@ -10,6 +10,13 @@ describe('paging', () => {
     expect(pageSize('list', 5)).toBe(15);
   });
 
+  it('takes another size of page in cards (the shop: about 8)', () => {
+    expect(pageSize('cards', 4, 8)).toBe(8);
+    expect(pageSize('cards', 3, 8)).toBe(9);
+    expect(pageSize('cards', 2, 8)).toBe(8);
+    expect(pageSize('cards', 5, 8)).toBe(10);
+  });
+
   it('cuts the list into pages, keeping the page within range', () => {
     const list = Array.from({ length: 27 }, (_, i) => i);
     expect(pageOf(list, 0, 12)).toEqual({ items: list.slice(0, 12), page: 0, pageCount: 3 });

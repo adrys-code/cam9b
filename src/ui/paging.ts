@@ -4,11 +4,11 @@
 const CARDS_PER_PAGE = 12;
 const ROWS_PER_PAGE = 15;
 
-/** Items per catalogue page: whole rows of cards (about 12), or 15 list rows. */
-export function pageSize(view: 'cards' | 'list', columns: number): number {
+/** Items per catalogue page: whole rows of cards (about `cards`, 12 unless said), or 15 list rows. */
+export function pageSize(view: 'cards' | 'list', columns: number, cards = CARDS_PER_PAGE): number {
   if (view === 'list') return ROWS_PER_PAGE;
   const cols = Math.max(1, columns);
-  return cols * Math.ceil(CARDS_PER_PAGE / cols);
+  return cols * Math.ceil(cards / cols);
 }
 
 /** Page `page` (0-based, clamped to the pages there are) of `list`; always at least one page. */

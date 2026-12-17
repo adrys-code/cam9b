@@ -505,15 +505,23 @@ Type scale:
 ### Botiga (`src/shop/`)
 
 - `ProductPhoto` — a product photo, contained (never cropped) on `productBg`.
-- `ProductCard` — catalogue card (a `Link asChild` with one flat style object): square photo, sizes
-  `MonoPill`, condensed uppercase name, `Price`, colour `Swatch`es. `compact` on phones (two per row).
-  `category` puts the category name above the name in `monoMedium` 10 px muted caps (the catalogue
-  passes it only under «Tot»).
-- `CategoryChips` — the catalogue's category filter above the grid: «Tot» plus one pill per category
-  with products on sale, each with its count («Roba 4»). One row that scrolls sideways on phones;
-  pills 44 px tall, 1.5 px ink border, `bodySemiBold` 15 (14 compact) label and a `monoMedium` 11
-  muted count; selected = ink fill, paper label, mustard count. A radio group; the choice lives in
-  `/botiga?cat=<slug>`. Above it, a toolbar: mono «Catàleg» left and the muted «15 productes» right.
+- The Botiga is laid out like /material (`src/shop/ShopFrame.tsx`): the page column (1320), the
+  page tabs «Productes · Carret N · Comandes» (`SubTabs` `page`), and from 1100 px «La teva comanda»
+  (`OrderPanel`, sticky, 300 px) on the right; narrower screens get `OrderBar` pinned to the bottom
+  («2 articles · 16,00 € · Comprar», ink). The panel lists each line (44 px photo, name, «variant ·
+  2 × 35,00 €», line total, compact − N +; − at one takes the line out), the total and «Comprar ·
+  total» (to /botiga/carret). Adding on a Botiga page never opens the drawer: the panel and the bar
+  change in place.
+- `ShopCard` — the listing's compact card (four a row at 1440, two on phones, paged by about 8 with
+  `Pager` and `StableHeight`): square photo and name are links to the product; under «Tot» the
+  category in mono caps; `Price`; a mono hint of the variants («3 colors · XS–XL»); then «Triar»
+  (an outline pill link to the product) when it has options, else «Afegir», then − N + in the hint's
+  place and a primary «Treure». The buttons wait while a change is on its way.
+- `CategoryChips` — the category filter on narrow screens (`CategoryList` in the sidebar from 900
+  px, with search above it): «Tot» plus one pill per category with products on sale, each with its
+  count («Roba 4»). One row that scrolls sideways on phones; pills 44 px tall, 1.5 px ink border,
+  `bodySemiBold` 15 (14 compact) label and a `monoMedium` 11 muted count; selected = ink fill, paper
+  label, mustard count. A radio group; the choice lives in `/botiga?cat=<slug>`.
 - Admin › Botiga › Productes starts with `AdminCategories` (rows: condensed name, muted «es name ·
   N productes», compact outline ↑ / ↓ / Editar, ghost Esborrar with a confirm; «+ Nova categoria»).
   The product form picks its category with a `SegmentedChoice` («Sense categoria» + the categories).
@@ -522,10 +530,11 @@ Type scale:
   Recollida success) and its four-step bar.
 - `CartButton` (header, signed in only: trolley glyph + count badge, 44 px) and `CartDrawerHost` —
   the mini-cart that slides in from the right (max 420 px): lines, total, «Pagar», «Seguir comprant».
-  Adding a product opens it. Word: «carret» / «carrito».
+  The header button opens it. Word: «carret» / «carrito».
 - `LoginGate` — the «Entra per comprar» box visitors get on «Afegir».
-- Routes: `/botiga` (catalogue, `EditablePageHeader` `botiga/capcalera`), `/botiga/<slug>` (product;
-  phones pin price + button to the bottom), `/botiga/carret`, `/botiga/comanda/<id>` (order progress),
+- Routes: `/botiga` (catalogue, `EditablePageHeader` `botiga/capcalera`), `/botiga/<slug>` («‹ Botiga»,
+  gallery beside the options and «Afegir a la comanda», with «La teva comanda»), `/botiga/carret` (title
+  «Carret», big rows with a 96 px photo, sticky «Resum» with «Pagar · total»), `/botiga/comanda/<id>` (order progress),
   `/profile/comandes` («Les meves comandes»), `/admin/botiga` (Comandes / Productes / Recollida).
 
 ## Page tops (global rule)

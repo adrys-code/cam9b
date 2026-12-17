@@ -67,19 +67,30 @@ export function GearStepper({
   max,
   onStep,
   compact = false,
+  disabled = false,
 }: {
   name: string;
   value: number;
   max: number;
   onStep: (delta: number) => void;
   compact?: boolean;
+  /** Both buttons held (the Botiga, while a change is on its way). */
+  disabled?: boolean;
 }) {
   const { t } = useTranslation();
   const btn = compact ? styles.btnCompact : styles.btn;
   return (
     <View style={styles.stepper}>
-      <Pressable accessibilityRole="button" accessibilityLabel={t('material.less', { name })} onPress={() => onStep(-1)} style={btn} hitSlop={compact ? 4 : 0}>
-        <Text style={styles.sign}>−</Text>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={t('material.less', { name })}
+        accessibilityState={{ disabled }}
+        disabled={disabled}
+        onPress={() => onStep(-1)}
+        style={btn}
+        hitSlop={compact ? 4 : 0}
+      >
+        <Text style={disabled ? styles.signOff : styles.sign}>−</Text>
       </Pressable>
       <Text style={styles.value} accessibilityLiveRegion="polite">
         {value}
@@ -87,13 +98,13 @@ export function GearStepper({
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={t('material.more', { name })}
-        accessibilityState={{ disabled: value >= max }}
-        disabled={value >= max}
+        accessibilityState={{ disabled: disabled || value >= max }}
+        disabled={disabled || value >= max}
         onPress={() => onStep(1)}
         style={btn}
         hitSlop={compact ? 4 : 0}
       >
-        <Text style={value >= max ? styles.signOff : styles.sign}>+</Text>
+        <Text style={disabled || value >= max ? styles.signOff : styles.sign}>+</Text>
       </Pressable>
     </View>
   );

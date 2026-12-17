@@ -146,15 +146,13 @@ describe('catalogue', () => {
       expect(screen.getByRole('radio', { name: 'Muntanya i escalada, 1 producte' })).toBeTruthy();
       // «Per a casa» only has a hidden product.
       expect(screen.queryByRole('radio', { name: /Per a casa/ })).toBeNull();
-      expect(screen.getByText('Catàleg')).toBeTruthy();
-      expect(screen.getByText('4 productes')).toBeTruthy();
     });
 
     it('under «Tot», each card says its category', async () => {
       await render(<ShopScreen />);
-      const card = await screen.findByTestId('product-polar');
+      const card = await screen.findByTestId('shop-card-polar');
       expect(within(card).getByText('Roba')).toBeTruthy();
-      expect(within(screen.getByTestId('product-mosqueto')).getByText('Muntanya i escalada')).toBeTruthy();
+      expect(within(screen.getByTestId('shop-card-mosqueto')).getByText('Muntanya i escalada')).toBeTruthy();
       expect(screen.getByTestId('product-buf-rocobloc')).toBeTruthy();
       expect(screen.queryByTestId('product-gorro')).toBeNull();
     });
@@ -170,20 +168,19 @@ describe('catalogue', () => {
     it('?cat= filters the grid and the cards drop the category', async () => {
       mockParams.cat = 'roba';
       await render(<ShopScreen />);
-      const card = await screen.findByTestId('product-polar');
+      const card = await screen.findByTestId('shop-card-polar');
       expect(screen.getByTestId('product-samarreta-rocobloc')).toBeTruthy();
       expect(screen.queryByTestId('product-mosqueto')).toBeNull();
       expect(screen.queryByTestId('product-buf-rocobloc')).toBeNull();
       expect(within(card).queryByText('Roba')).toBeNull();
       expect(screen.getByRole('radio', { name: 'Roba, 2 productes' }).props.accessibilityState).toEqual(expect.objectContaining({ checked: true }));
-      expect(screen.getByText('2 productes')).toBeTruthy();
     });
 
     it('an unknown ?cat= shows everything', async () => {
       mockParams.cat = 'casa';
       await render(<ShopScreen />);
       expect(await screen.findByTestId('product-mosqueto')).toBeTruthy();
-      expect(screen.getByText('4 productes')).toBeTruthy();
+      expect(screen.getByRole('radio', { name: 'Tot, 4 productes' }).props.accessibilityState).toEqual(expect.objectContaining({ checked: true }));
     });
 
     it('in Spanish the chips use the Spanish names', async () => {
@@ -224,34 +221,34 @@ describe('product page', () => {
 
   it('asks for a size before adding', async () => {
     await render(withCart(<ProductScreen />));
-    expect(await screen.findAllByLabelText('Tria una talla')).not.toHaveLength(0);
+    expect(await screen.findAllByLabelText('Tria la talla')).not.toHaveLength(0);
   });
 
   it('visitors get «Entra per comprar» instead of adding', async () => {
     signedIn('anon');
     await render(withCart(<ProductScreen />));
     await fireEvent.press(await screen.findByLabelText('M'));
-    await fireEvent.press(screen.getAllByLabelText(/Afegir al carret/)[0]);
+    await fireEvent.press(screen.getByRole('button', { name: 'Afegir a la comanda' }));
     expect(await screen.findByTestId('login-gate')).toBeTruthy();
     expect(addToCart).not.toHaveBeenCalled();
   });
 
-  it('adding saves the line and opens the cart drawer', async () => {
+  it('adding saves the line and says so on the page', async () => {
     (listCart as jest.Mock).mockResolvedValueOnce([]).mockResolvedValue([{ productId: 'p-polar', model: 'Home', color: 'gris', size: 'M', quantity: 1, product: polar }]);
     await render(withCart(<ProductScreen />));
     await fireEvent.press(await screen.findByLabelText('M'));
-    await fireEvent.press(screen.getAllByLabelText(/Afegir al carret/)[0]);
+    await fireEvent.press(screen.getByRole('button', { name: 'Afegir a la comanda' }));
     expect(addToCart).toHaveBeenCalledWith({ productId: 'p-polar', model: 'Home', color: 'gris', size: 'M', quantity: 1 });
-    expect(await screen.findByText(/Polar CAM 9B afegit al carret/)).toBeTruthy();
+    expect(await screen.findByText('✓ Polar CAM 9B afegit a la comanda')).toBeTruthy();
   });
 });
 
 describe('cart', () => {
-  it('pays the whole cart with «Pagar <total>»', async () => {
+  it('pays the whole cart with «Pagar · <total>»', async () => {
     (listCart as jest.Mock).mockResolvedValue([{ productId: 'p-polar', model: 'Home', color: 'gris', size: 'M', quantity: 2, product: polar }]);
     await render(withCart(<CartScreen />));
     const pay = await screen.findByTestId('cart-pay');
-    expect(pay.props.accessibilityLabel).toBe('Pagar 70,00 €');
+    expect(pay.props.accessibilityLabel).toBe('Pagar · 70,00 €');
     await fireEvent.press(pay);
     expect(payCart).toHaveBeenCalled();
   });
