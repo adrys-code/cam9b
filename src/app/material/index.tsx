@@ -281,7 +281,7 @@ function MemberMaterial() {
       {!range ? <Notice>{t('material.needDates')}</Notice> : null}
       {current && 'errorKey' in current ? <Notice tone="error">{t(current.errorKey)}</Notice> : null}
       {/* Never shorter than a full page: a short page, a small category or no match keep the footer put. */}
-      <StableHeight resetKey={`${view}|${columns}|${showCategory}|${layout}`} testID="catalogue-page">
+      <StableHeight resetKey={`${view}|${columns}|${layout}`} testID="catalogue-page">
         {items === undefined ? (
           <Notice>{t('common.loading')}</Notice>
         ) : 'errorKey' in items ? (
