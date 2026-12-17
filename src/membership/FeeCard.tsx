@@ -59,7 +59,8 @@ export function FeeCard({ userId, paymentResult }: Props) {
 
   if (!data) return null;
   const quote = data.online;
-  const payable = !data.paidOn && quote?.status === 'payable' ? quote : null;
+  // Just back from a successful Checkout: no second «Pagar online» while the webhook is on its way.
+  const payable = !data.paidOn && paymentResult !== 'ok' && quote?.status === 'payable' ? quote : null;
 
   const pay = async () => {
     setBusy(true);

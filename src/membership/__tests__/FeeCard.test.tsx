@@ -95,6 +95,7 @@ it('back from Stripe: processing until the webhook ticks it, then thanks', async
     online(payable);
     await render(<FeeCard userId="u1" paymentResult="ok" />);
     await waitFor(() => expect(screen.getByText(/Estem confirmant el pagament/)).toBeTruthy());
+    expect(payButton()).toBeNull();
     fee('2027-01-04');
     online({ status: 'paid', year: 2027 });
     await jest.advanceTimersByTimeAsync(4000);

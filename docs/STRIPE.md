@@ -20,6 +20,9 @@ de la sesión y del pago de Stripe. En Tresoreria esos pagos salen como «Pagada
 - **Idempotente**: cada sesión se registra una sola vez (los reintentos de Stripe no cambian nada).
   Nunca se sobrescribe una quota ya marcada: si alguien paga online una quota que un admin ya había
   marcado, el webhook lo deja en el log (`already_paid`) y hay que devolver el pago desde Stripe.
+  Igual si quien paga ya no es socio cuando llega el webhook (`not_member`): no se marca nada y hay
+  que devolver el pago. Si un admin desmarca en Quotes una quota pagada online, se pierde el id de
+  Stripe guardado (el pago sigue en el dashboard de Stripe).
 - **Métodos de pago**: tarjeta. SEPA (domiciliación) es opcional: ver abajo.
 
 ## Nada de claves en el repo
@@ -42,8 +45,9 @@ Supabase. Nunca en el repo, ni en `.env` subidos, ni claves de test. Los precios
 Se hace igual con la cuenta personal del propietario ahora y con la del club más adelante.
 
 1. **Clave de API** (Dashboard de Stripe → Developers → API keys, con el interruptor «Test mode»):
-   - Recomendado: «Create restricted key» con permisos **Checkout Sessions: Write** (el resto
-     «None»). Sirve también la «Secret key» estándar.
+   - Para la primera prueba en modo test, usa la «Secret key» estándar.
+   - Más adelante (sobre todo en live) puedes cambiarla por una «Create restricted key» con
+     permisos **Checkout Sessions: Write** (el resto «None»).
    - Si al pagar el log de `fee-checkout` dice que a la clave le falta un permiso, añádelo a la
      clave restringida (o usa la secret key estándar).
    - Cópiala: es el valor de `STRIPE_SECRET_KEY`.
