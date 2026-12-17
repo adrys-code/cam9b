@@ -3,6 +3,7 @@
 // renderEmail escapes title, paragraphs and links: pass raw strings, never pre-escaped ones.
 import { actorFirstName } from './actorName.ts';
 import { renderEmail, type EmailLink } from './emailLayout.ts';
+import { shopPhotoEmailUrl } from './shopEmail.ts';
 
 export type GearEmailKind = 'reserved' | 'incident' | 'overdue' | 'returned';
 type GearEmailLang = 'ca' | 'es';
@@ -131,4 +132,79 @@ export function buildGearEmail(kind: GearEmailKind, lang: GearEmailLang, data: G
   const who = actorFirstName(data.personName, data.personEmail);
   const named = ACTOR_SUBJECT[l][kind];
   return { subject: who && named ? named(who, data.itemName) : c.subject, text: c.text, html };
+}
+
+// ---- A booking of several items (one notice for the whole «La teva reserva») ----
+
+export type GearBookingLine = {
+  itemName: string;
+  qty: number;
+  /** gear_items.photo_path: a site path (/seed/…), a full URL or a gear-photos upload. */
+  photo?: string | null;
+};
+
+export type GearBookingParams = {
+  siteUrl: string;
+  /** Public base URL of the gear-photos bucket (…/storage/v1/object/public/gear-photos), for uploaded photos. */
+  photoStorageUrl?: string;
+  /** The member's profile name ('' when they have none). */
+  personName: string;
+  /** Only to name a member without a name: the part before the @, never the address. */
+  personEmail?: string | null;
+  /** YYYY-MM-DD */
+  pickupDate: string;
+  /** YYYY-MM-DD */
+  returnDate: string;
+  lines: GearBookingLine[];
+};
+
+const BOOKING_COPY = {
+  ca: {
+    named: (who: string, what: string) => `CAM 9B · ${who} ha reservat ${what}`,
+    pieces: (n: number) => (n === 1 ? '1 peça de material' : `${n} peces de material`),
+    unnamed: (n: number) => `CAM 9B · Nova reserva de material (${n === 1 ? '1 peça' : `${n} peces`})`,
+    title: 'Nova reserva de material',
+    someone: 'Algú',
+    lead: (who: string, from: string, to: string) => `${who} ha reservat aquest material del ${from} al ${to}:`,
+    button: 'Veure les reserves',
+    see: (url: string) => `Consulta les reserves a ${url}`,
+  },
+  es: {
+    named: (who: string, what: string) => `CAM 9B · ${who} ha reservado ${what}`,
+    pieces: (n: number) => (n === 1 ? '1 pieza de material' : `${n} piezas de material`),
+    unnamed: (n: number) => `CAM 9B · Nueva reserva de material (${n === 1 ? '1 pieza' : `${n} piezas`})`,
+    title: 'Nueva reserva de material',
+    someone: 'Alguien',
+    lead: (who: string, from: string, to: string) => `${who} ha reservado este material del ${from} al ${to}:`,
+    button: 'Ver las reservas',
+    see: (url: string) => `Consulta las reservas en ${url}`,
+  },
+} as const;
+
+/**
+ * The admins' notice (email and push subject) for a booking of one or more items: who, for which
+ * dates, and each item with its quantity and photo. Names the member by profile name; without one,
+ * by the part of the email before the @ at most.
+ */
+export function buildGearBookingEmail(lang: GearEmailLang, data: GearBookingParams): Mail {
+  const l: GearEmailLang = lang === 'es' ? 'es' : 'ca';
+  const c = BOOKING_COPY[l];
+  const site = data.siteUrl.replace(/\/$/, '');
+  const adminUrl = `${site}/admin/material`;
+  const total = data.lines.reduce((sum, line) => sum + line.qty, 0);
+  const who = actorFirstName(data.personName, data.personEmail);
+  const what = data.lines.length === 1 ? `«${data.lines[0].itemName}»` : c.pieces(total);
+  const subject = who ? c.named(who, what) : c.unnamed(total);
+  const name = data.personName.trim() || who || c.someone;
+  const lead = c.lead(name, day(data.pickupDate), day(data.returnDate));
+  const list = {
+    items: data.lines.map((line) => ({
+      name: line.itemName,
+      aside: `×${line.qty}`,
+      imageUrl: shopPhotoEmailUrl(line.photo, site, data.photoStorageUrl),
+    })),
+  };
+  const lines = data.lines.map((line) => `${line.itemName} ×${line.qty}`).join('\n');
+  const html = renderEmail({ lang: l, title: c.title, paragraphs: [lead, list], button: { label: c.button, url: adminUrl } });
+  return { subject, text: `${lead}\n\n${lines}\n\n${c.see(adminUrl)}`, html };
 }
