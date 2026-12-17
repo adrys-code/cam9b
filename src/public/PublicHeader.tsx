@@ -71,7 +71,7 @@ const isMouse = (e?: { nativeEvent?: { pointerType?: string } }) => (e?.nativeEv
 
 /**
  * Signed-in account control: a round avatar (photo, or initials on ink) that opens a small menu with
- * Perfil, Les meves comandes (Botiga orders), Admin (admins only) and Tancar sessió — on mouse hover (web) or on tap/click/keyboard (everywhere).
+ * Perfil, Admin (admins only) and Tancar sessió (orders are the profile's Comandes tab) — on mouse hover (web) or on tap/click/keyboard (everywhere).
  * Only rendered once auth has hydrated (role !== 'anon'), so the static HTML still shows Entrar.
  */
 function HeaderAvatar() {
@@ -113,11 +113,6 @@ function HeaderAvatar() {
             <Link href="/profile" asChild>
               <Pressable accessibilityRole="menuitem" onPress={() => setOpen(false)} style={styles.menuItem}>
                 <Text style={styles.menuText}>{t('nav.profile')}</Text>
-              </Pressable>
-            </Link>
-            <Link href="/profile?tab=comandes" asChild>
-              <Pressable accessibilityRole="menuitem" onPress={() => setOpen(false)} style={styles.menuItem}>
-                <Text style={styles.menuText}>{t('nav.myOrders')}</Text>
               </Pressable>
             </Link>
             {role === 'admin' ? (

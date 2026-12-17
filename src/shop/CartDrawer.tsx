@@ -6,6 +6,7 @@ import { useAuth } from '@/auth/AuthProvider';
 import { colors, fonts, radius, space } from '@/theme/tokens';
 import { formatCents } from '@/treasury/money';
 import { Button } from '@/ui/Button';
+import { RemoveLineButton } from '@/ui/RemoveLineButton';
 import { StatusBarInset } from '@/ui/StatusBarInset';
 import { Body } from '@/ui/Text';
 
@@ -14,9 +15,10 @@ import type { CartLine } from './api';
 import { CartGlyph, ProductPhoto } from './parts';
 import { useCart } from './CartProvider';
 
-/** One cart line in the drawer: photo, name ×qty, variant (or «Mida única»), line price. */
+/** One cart line in the drawer: photo, name ×qty, variant (or «Mida única»), line price and the bin. */
 export function DrawerLine({ line }: { line: CartLine }) {
   const { t } = useTranslation();
+  const cart = useCart();
   const p = line.product;
   const variant = p ? variantLabel({ model: line.model, colorName: colorName(p, line.color), size: line.size }) : '';
   return (
@@ -30,6 +32,7 @@ export function DrawerLine({ line }: { line: CartLine }) {
         <Text style={styles.note}>{p?.active ? variant || t('shop.cart.oneSize') : t('shop.cart.unavailable')}</Text>
       </View>
       <Text style={styles.linePrice}>{p?.active ? formatCents(p.priceCents * line.quantity) : ''}</Text>
+      <RemoveLineButton name={p?.name ?? '—'} onPress={() => void cart.remove(line)} />
     </View>
   );
 }
