@@ -50,6 +50,12 @@ export function MovementList({ entries, editingId, renderEditor, onEdit, onDelet
                 <Avatar path={e.fee.member.avatarPath} name={e.fee.member.name} size={32} />
                 <Text style={[styles.concept, styles.payerName]}>{concept}</Text>
               </View>
+            ) : e.source === 'shop' ? (
+              // A Botiga sale: who bought it, with their photo; it comes from the paid orders.
+              <View style={styles.payer}>
+                <Avatar path={e.sale.buyerAvatarPath ?? null} name={e.sale.buyerName} size={32} testID="shop-buyer-avatar" />
+                <Text style={[styles.concept, styles.payerName]}>{concept}</Text>
+              </View>
             ) : (
               <Text style={styles.concept}>{concept}</Text>
             )}
