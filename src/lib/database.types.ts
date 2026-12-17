@@ -169,6 +169,58 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"member_details": {
+                  Row: {
+                    "address": string,"birth_date": string,"consent_at": string,"created_at": string,"first_name": string,"id_document": string,"last_name": string,"updated_at": string,"user_id": string,"whatsapp": boolean
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "address": string,"birth_date": string,"consent_at"?: string,"created_at"?: string,"first_name": string,"id_document": string,"last_name": string,"updated_at"?: string,"user_id": string,"whatsapp": boolean
+                  }
+                  Update: {
+                    "address"?: string,"birth_date"?: string,"consent_at"?: string,"created_at"?: string,"first_name"?: string,"id_document"?: string,"last_name"?: string,"updated_at"?: string,"user_id"?: string,"whatsapp"?: boolean
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "member_details_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: true
+      referencedRelation: "member_directory"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "member_details_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: true
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"member_licences": {
+                  Row: {
+                    "code": string | null,"federation": string | null,"updated_at": string,"user_id": string,"year": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "code"?: string | null,"federation"?: string | null,"updated_at"?: string,"user_id": string,"year": number
+                  }
+                  Update: {
+                    "code"?: string | null,"federation"?: string | null,"updated_at"?: string,"user_id"?: string,"year"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "member_licences_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "member_directory"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "member_licences_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"membership_fees": {
                   Row: {
                     "created_at": string,"note": string,"paid_on": string,"recorded_by": string | null,"user_id": string,"year": number
@@ -435,8 +487,8 @@ isOneToOne: false
             }[]
                            },
 "admin_member_export":
-{ Args: never; Returns: {
-              "created_at": string,"email": string,"full_name": string,"id": string,"is_federated": boolean,"language": string,"licence_expires_on": string | null,"licence_number": string | null,"phone": string | null,"role": Database["public"]['Enums']["app_role"]
+{ Args: { "p_year": number }; Returns: {
+              "address": string | null,"birth_date": string | null,"consent_at": string | null,"created_at": string,"email": string,"first_name": string | null,"full_name": string,"id": string,"id_document": string | null,"is_federated": boolean,"language": string,"last_name": string | null,"licence_code": string | null,"licence_expires_on": string | null,"licence_federation": string | null,"licence_number": string | null,"licence_year": number | null,"phone": string | null,"role": Database["public"]['Enums']["app_role"],"whatsapp": boolean | null
             }[]
                            },
 "admin_member_list":
@@ -569,6 +621,9 @@ isOneToOne: false
                            },
 "return_gear":
 { Args: { "p_incident": string,"p_res": string }; Returns: undefined
+                           },
+"save_member_form":
+{ Args: { "p_address": string,"p_birth_date": string,"p_code": string | null,"p_consent": boolean,"p_federation": string | null,"p_first_name": string,"p_id_document": string,"p_last_name": string,"p_phone": string,"p_user": string,"p_whatsapp": boolean,"p_year": number }; Returns: undefined
                            },
 "save_report":
 { Args: { "p_album_url": string,"p_attendee_ids": (string)[],"p_body": string,"p_event": string,"p_guests": string,"p_photos": (string)[],"p_place"?: string | null,"p_place_lat"?: number | null,"p_place_lng"?: number | null,"p_wikiloc_url": string }; Returns: undefined

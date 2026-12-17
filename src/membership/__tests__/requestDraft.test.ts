@@ -14,14 +14,14 @@ afterAll(() => {
 beforeEach(() => store.clear());
 
 it('keeps the join fields across the Google round trip, once', () => {
-  saveRequestDraft({ phone: '600111222', isFederated: true, motivation: 'Muntanya' });
-  expect(readRequestDraft()).toEqual({ phone: '600111222', isFederated: true, motivation: 'Muntanya' });
+  saveRequestDraft({ phone: '600111222', motivation: 'Muntanya' });
+  expect(readRequestDraft()).toEqual({ phone: '600111222', motivation: 'Muntanya' });
   clearRequestDraft();
   expect(readRequestDraft()).toEqual({});
 });
 
 it('drops a malformed draft', () => {
-  store.set('cam9b.joinDraft', '{"phone":12,"isFederated":"yes"}');
+  store.set('cam9b.joinDraft', '{"phone":12,"motivation":3}');
   expect(readRequestDraft()).toEqual({});
   store.set('cam9b.joinDraft', 'not json');
   expect(readRequestDraft()).toEqual({});

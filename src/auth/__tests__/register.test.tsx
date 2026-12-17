@@ -55,7 +55,6 @@ describe('join in one step (?join=1)', () => {
   async function fillJoin() {
     await fillAccount();
     await fireEvent.changeText(screen.getByLabelText('Telèfon'), ' 600 111 222 ');
-    await fireEvent(screen.getByLabelText('Estic federat/da'), 'valueChange', true);
     await fireEvent.changeText(screen.getByLabelText('Per què vols fer-te soci?'), ' Muntanya ');
   }
 
@@ -68,8 +67,10 @@ describe('join in one step (?join=1)', () => {
     expect(signUp.mock.calls[0][0]).toMatchObject({
       email: 'ada@b.cat',
       password: 'abc12345',
-      options: { data: { full_name: 'Ada Pujol', join: { phone: '600 111 222', is_federated: true, motivation: 'Muntanya' } } },
+      options: { data: { full_name: 'Ada Pujol', join: { phone: '600 111 222', motivation: 'Muntanya' } } },
     });
+    // The club's form (ID, birth date, address) is personal data: never in the user metadata.
+    expect(JSON.stringify(signUp.mock.calls[0][0].options.data)).not.toMatch(/id_document|birth|address|dni/i);
     expect(await screen.findByText(/Sol·licitud enviada/)).toBeTruthy();
     expect(router.replace).not.toHaveBeenCalled();
   });
@@ -115,7 +116,7 @@ describe('join with Google', () => {
         expect.objectContaining({ options: expect.objectContaining({ redirectTo: expect.stringContaining('next=%2Fmembership') }) }),
       ),
     );
-    expect(JSON.parse(saved['cam9b.joinDraft'])).toEqual({ phone: '600111222', isFederated: false, motivation: '' });
+    expect(JSON.parse(saved['cam9b.joinDraft'])).toEqual({ phone: '600111222', motivation: '' });
     delete (globalThis as { sessionStorage?: unknown }).sessionStorage;
   });
 });

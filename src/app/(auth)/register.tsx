@@ -31,14 +31,16 @@ export default function RegisterScreen() {
   const { control, handleSubmit, formState, setValue } = useForm<JoinInput>({
     // Plain mode validates only the account fields; the request ones keep their defaults.
     resolver: zodResolver(join ? joinSchema : registerSchema) as never,
-    defaultValues: { fullName: '', email: '', password: '', phone: '', isFederated: false, motivation: '' },
+    defaultValues: { fullName: '', email: '', password: '', phone: '', motivation: '' },
   });
   const loginHref = join ? `/login?next=${encodeURIComponent('/membership')}` : '/login';
 
-  const onSubmit = handleSubmit(async ({ fullName, email, password, phone, isFederated, motivation }) => {
+  const onSubmit = handleSubmit(async ({ fullName, email, password, phone, motivation }) => {
     setErrorKey(null);
     const data: Record<string, unknown> = { full_name: fullName, language: i18n.language };
-    if (join) data.join = { phone, is_federated: isFederated, motivation };
+    // Only what the request needs: the club's form (ID, birth date, address...) is personal data
+    // and never rides in the user metadata. It is filled in on /membership once signed in.
+    if (join) data.join = { phone, motivation };
     const { data: res, error } = await supabase.auth.signUp({
       email,
       password,
@@ -52,7 +54,7 @@ export default function RegisterScreen() {
     setSent(true);
   });
 
-  const request = useWatch({ control, name: ['phone', 'isFederated', 'motivation'] });
+  const request = useWatch({ control, name: ['phone', 'motivation'] });
   const title = join ? t('membership.title') : t('auth.registerTitle');
 
   if (sent) {
@@ -117,7 +119,7 @@ export default function RegisterScreen() {
       />
       {join ? (
         <RequestFields
-          value={{ phone: request[0], isFederated: request[1], motivation: request[2] }}
+          value={{ phone: request[0], motivation: request[1] }}
           onChange={(patch) => {
             for (const [k, v] of Object.entries(patch)) setValue(k as 'phone', v as never, { shouldValidate: formState.isSubmitted });
           }}
@@ -136,7 +138,7 @@ export default function RegisterScreen() {
       <GoogleButton
         onError={setErrorKey}
         next={join ? '/membership' : undefined}
-        onStart={join ? () => saveRequestDraft({ phone: request[0], isFederated: request[1], motivation: request[2] }) : undefined}
+        onStart={join ? () => saveRequestDraft({ phone: request[0], motivation: request[1] }) : undefined}
       />
       <TextLink href={loginHref} label={t('auth.haveAccount')} />
     </Screen>

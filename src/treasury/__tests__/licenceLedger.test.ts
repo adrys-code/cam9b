@@ -1,0 +1,56 @@
+import type { MemberWithFee } from '@/membership/fees';
+
+import { ledgerCsv, licenceLedger } from '../licenceLedger';
+
+jest.mock('@/lib/supabase', () => ({ supabase: {} }));
+
+const member = (id: string, name: string, paid: boolean, role: MemberWithFee['role'] = 'member'): MemberWithFee =>
+  ({ id, full_name: name, email: `${id}@test.cat`, role, fee_paid_on: paid ? '2027-01-10' : null }) as MemberWithFee;
+
+const members = [member('a', 'Ada', true), member('b', 'Biel', false), member('c', 'Cesc', false, 'admin'), member('d', 'Dani', false), member('u', 'Usuari', false, 'user')];
+const licences = [
+  { userId: 'a', federation: 'feec', code: 'B' },
+  { userId: 'b', federation: null, code: null },
+  { userId: 'c', federation: 'fedme', code: 'A' },
+];
+
+it('splits what each soci owes into federation part and club fee, with totals', () => {
+  const l = licenceLedger(2027, members, licences);
+  expect(l.hasPrices).toBe(true);
+  expect(l.rows.map((r) => [r.name, r.federationCents, r.clubCents, r.totalCents, r.paid])).toEqual([
+    ['Ada', 8090, 3000, 11090, true],
+    ['Biel', 0, 3000, 3000, false],
+    ['Cesc', 8155, 3000, 11155, false],
+    ['Dani', 0, 0, 0, false],
+  ]);
+  expect(l.totals).toEqual({
+    members: 4,
+    undecided: 1,
+    clubCents: 9000,
+    federationCents: { feec: 8090, fedme: 8155 },
+    totalCents: 25245,
+    paidCents: 11090,
+  });
+});
+
+it('has no amounts for a year without a catalogue', () => {
+  const l = licenceLedger(2026, members, []);
+  expect(l.hasPrices).toBe(false);
+  expect(l.totals.totalCents).toBe(0);
+});
+
+it('exports a CSV with the totals last', () => {
+  const csv = ledgerCsv(licenceLedger(2027, members, licences), {
+    header: ['Soci', 'Llicència', 'Part federació', 'Quota CAM9B', 'Total', 'Pagat'],
+    clubOnly: 'Només quota',
+    undecided: 'Sense triar',
+    yes: 'sí',
+    no: 'no',
+    total: 'Total',
+  });
+  const lines = csv.slice(1).trim().split('\r\n');
+  expect(lines[1]).toBe('Ada;FEEC B;80,90;30,00;110,90;sí');
+  expect(lines[2]).toBe('Biel;Només quota;0,00;30,00;30,00;no');
+  expect(lines[4]).toBe('Dani;Sense triar;;;;no');
+  expect(lines[5]).toBe('Total;;162,45;90,00;252,45;110,90');
+});

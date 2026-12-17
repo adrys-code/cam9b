@@ -130,7 +130,7 @@
   "membership": {
     "title": "Fer-me soci",
     "intro": "Omple la sol·licitud i l'administració del club la revisarà.",
-    "joinIntro": "Crea el compte i envia la sol·licitud en un sol pas. L'administració del club la revisarà.",
+    "joinIntro": "Crea el compte i envia la sol·licitud en un sol pas. Després de confirmar el correu, ompliràs la fitxa d'inscripció del club (DNI, adreça, llicència...).",
     "joinSent": "Sol·licitud enviada. Confirma el teu correu: t'hem enviat un enllaç per activar el compte.",
     "motivation": "Per què vols fer-te soci?",
     "submit": "Envia la sol·licitud",
@@ -165,6 +165,72 @@
       },
       "paidOnDate": "Pagada el {{date}}",
       "pendingCard": "Pendent"
+    }
+  },
+  "memberForm": {
+    "intro": "Les dades de la fitxa d'inscripció del {{year}}. Els camps amb * són obligatoris. Només les veus tu i l'administració del club.",
+    "firstName": "Nom",
+    "lastName": "Cognoms",
+    "idDocument": "DNI/NIE/Passaport",
+    "birthDate": "Data de naixement",
+    "address": "Adreça postal",
+    "addressHint": "Carrer, nº, pis, CP i municipi",
+    "federate": "Et vols federar?",
+    "federation": "Llicència",
+    "licence": "Tipus de llicència",
+    "federations": {
+      "feec": "FEEC · No habilitada",
+      "fedme": "FEDME · Habilitada"
+    },
+    "federationShort": {
+      "feec": "FEEC",
+      "fedme": "FEDME"
+    },
+    "licenceName": "{{federation}} · {{code}}",
+    "payment": {
+      "title": "A pagar · {{year}}",
+      "licenceBreakdown": "Llicència {{licence}}: {{federation}} de la federació + {{club}} de quota CAM9B.",
+      "clubOnly": "Quota CAM9B: {{club}}, per transferència bancària.",
+      "instructions": "Per formalitzar la inscripció, fes el pagament al compte del club indicant el teu NOM, COGNOMS i el tipus de llicència.",
+      "account": "Compte del club: {{account}}",
+      "accountPending": "El número de compte del club te'l farem arribar per correu.",
+      "receipt": "Envia el comprovant del pagament a {{email}}.",
+      "other": "Per a qualsevol altre tipus de llicència, escriu a {{email}} o truca al {{phone}}."
+    },
+    "whatsapp": "Vols incorporar-te al grup de WhatsApp per estar informat de les sortides i reunions del CAM9B?",
+    "consent": "Accepto el tractament de les dades per a la gestió interna de la base de dades del CAM9B així com per rebre les comunicacions pertinents.",
+    "errors": {
+      "firstName": "Escriu el teu nom.",
+      "lastName": "Escriu els teus cognoms.",
+      "idDocument": "Escriu el DNI, NIE o passaport.",
+      "birthDate": "Tria una data de naixement vàlida.",
+      "address": "Escriu l'adreça postal.",
+      "federate": "Respon si et vols federar.",
+      "licence": "Tria la federació i el tipus de llicència.",
+      "whatsapp": "Respon si vols entrar al grup de WhatsApp.",
+      "consent": "Cal acceptar el tractament de les dades per fer-te soci.",
+      "tooLong": "És massa llarg.",
+      "check": "Revisa els camps marcats.",
+      "invalid": "Alguna dada no és vàlida. Revisa la fitxa."
+    },
+    "save": "Desa la fitxa",
+    "fill": "Omple la fitxa",
+    "edit": "Edita la fitxa",
+    "goToProfile": "Veure el meu perfil",
+    "pendingNeedsForm": "Hem rebut la teva sol·licitud. Per acabar, omple la fitxa d'inscripció del club.",
+    "sectionTitle": "Fitxa de soci {{year}}",
+    "prompt": "Encara no tenim la teva fitxa d'inscripció. Quan puguis, omple-la: són dos minuts.",
+    "licencePrompt": "Confirma si et vols federar el {{year}} i quina llicència vols.",
+    "adminMissing": "Aquesta persona encara no ha omplert la fitxa.",
+    "adminLicenceMissing": "Encara no ha triat la llicència del {{year}}.",
+    "summary": {
+      "none": "Fitxa pendent: encara no l'ha omplert.",
+      "noChoice": "Sense triar",
+      "clubOnly": "No federat (només quota CAM9B)",
+      "licence": "Llicència {{year}}",
+      "whatsapp": "Grup de WhatsApp",
+      "consent": "Tractament de dades",
+      "consentOn": "Acceptat el {{date}}"
     }
   },
   "admin": {
@@ -1174,7 +1240,8 @@
       "label": "Seccions de la tresoreria",
       "summary": "Resum",
       "movements": "Moviments",
-      "fees": "Quotes"
+      "fees": "Quotes",
+      "licences": "Llicències"
     },
     "year": {
       "label": "Exercici",
@@ -1311,6 +1378,29 @@
     },
     "errors": {
       "notAllowed": "No tens permís per fer això."
+    },
+    "licences": {
+      "intro": "Què ha de pagar cada soci el {{year}} segons la fitxa: la quota CAM9B i, si es federa, la part de la federació. El pagament es marca a Quotes.",
+      "noPrices": "No hi ha tarifes del {{year}} a l'app: només es mostren les llicències triades.",
+      "exportCsv": "Exportar CSV",
+      "clubOnly": "Només quota",
+      "undecided": "Sense triar",
+      "paid": "Pagat",
+      "pending": "Pendent",
+      "breakdown": "{{federation}} {{name}} + {{club}} quota = {{total}}",
+      "totalsTitle": "Totals {{year}}",
+      "club": "Quotes CAM9B",
+      "total": "Total",
+      "paidTotal": "Ja pagat",
+      "counts": "{{members}} socis · {{undecided}} sense triar",
+      "csvHeader": [
+        "Soci",
+        "Llicència",
+        "Part federació",
+        "Quota CAM9B",
+        "Total",
+        "Pagat"
+      ]
     }
   },
   "sections": {

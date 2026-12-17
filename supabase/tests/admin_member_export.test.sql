@@ -12,20 +12,20 @@ update public.profiles set role = 'member', phone = '600111222', language = 'es'
 
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-000000000051","role":"authenticated"}';
-select throws_ok($$select * from public.admin_member_export()$$, '42501', null, 'a member cannot export');
+select throws_ok($$select * from public.admin_member_export(2027)$$, '42501', null, 'a member cannot export');
 
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-000000000050","role":"authenticated"}';
-select ok((select count(*) from public.admin_member_export()) >= 2, 'an admin exports everyone');
+select ok((select count(*) from public.admin_member_export(2027)) >= 2, 'an admin exports everyone');
 select results_eq(
   $$select full_name, email, role::text, phone, language, is_federated, licence_number, licence_expires_on
-      from public.admin_member_export() where id = '00000000-0000-0000-0000-000000000051'$$,
+      from public.admin_member_export(2027) where id = '00000000-0000-0000-0000-000000000051'$$,
   $$values ('Soci X'::text, 'soci-x@test.cat'::text, 'member'::text, '600111222'::text, 'es'::text, true, 'FEEC-1'::text, '2027-12-31'::date)$$,
   'with every field the import takes');
-select ok((select created_at::date = current_date from public.admin_member_export() where id = '00000000-0000-0000-0000-000000000051'),
+select ok((select created_at::date = current_date from public.admin_member_export(2027) where id = '00000000-0000-0000-0000-000000000051'),
   'and when they signed up');
 
 set local role anon;
-select throws_ok($$select * from public.admin_member_export()$$, '42501', null, 'anon cannot export');
+select throws_ok($$select * from public.admin_member_export(2027)$$, '42501', null, 'anon cannot export');
 
 select * from finish();
 rollback;

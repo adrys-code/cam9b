@@ -243,7 +243,8 @@ Type scale:
 - `TextField` — mono label above, paper-raised input, 1 px ink border, `radius.control` (8 px).
   Its `fieldInput` style is the shared input box (date/time triggers, `PickerPopover` fields).
 - `SegmentedChoice` (`src/ui/Choice.tsx`) — pill radio group for filters and choices (44 px tall pills);
-  `inline` puts the label on the same row; options may show a `count`.
+  `inline` puts the label on the same row; options may show a `count`; `hideLabel` keeps the label as the
+  group's accessible name without drawing it (a yes/no question written above it in body text).
   `pillStyle(selected)` from the same file is that pill as one flat style object, for links
   that look like filter pills (e.g. the admin `AdminTabs`).
 - `SubTabs` (`src/ui/SubTabs.tsx`) — a page's own section switcher, one level below `AdminTabs`
@@ -255,6 +256,14 @@ Type scale:
   the choice in a search param (`router.setParams`) so reload and back keep it, and renders only the
   chosen section. Used by `/admin/material`.
 - `Toggle` — boolean switch.
+- `MemberFormFields` / `MemberFormEditor` / `MemberFormSection` (`src/membership/`) — the club's
+  membership form («Fitxa d'inscripció»): `TextField`s, a `DateField` for the birth date, yes/no
+  questions as a body-text question over Sí/No pills (`hideLabel`; required ones start unanswered),
+  the licence as two `SegmentedChoice`s (federation, then A–E with the total), and a `Card` with the
+  amount in the display font and the payment instructions. Errors show under each field after the
+  first send. Prices come only from `src/membership/licences.ts` (one catalogue per year).
+  `MemberFormSection` is a paper `Card` ("Fitxa de soci 2027") on the profile and the admin member page:
+  label/value rows, a gentle `Notice` when something is missing (never blocking), and the editor on demand.
 - `DateField` (`src/ui/DateField.tsx`) — every date input. Never a text box for dates.
   `value`/`onChange` are a `'YYYY-MM-DD'` string (`''` = empty), so schemas and APIs keep
   their format. Props: `label`, `error`, `min`/`max` (days outside are disabled),
@@ -291,7 +300,9 @@ Type scale:
 - `/admin/treasury` (Tresoreria, `src/treasury/`) — one fiscal (calendar) year at a time, `?y=`, moved
   with outline compact ← → buttons around the year in the display font (no pill per year), plus an
   accent compact "Exportar PDF" (web). Sections (`SubTabs`, `?s=`): Resum (`resum`, default) and
-  Moviments (`moviments`). Resum: a `StatsStrip md` (Saldo inicial · Ingressos · Despeses · Saldo
+  Moviments (`moviments`), Quotes (`quotes`) and Llicències (`llicencies`: one row per soci between
+  `hairline` rules with name, a `success`/`mustard` paid chip, the licence in mono and "80,90 € FEEC +
+  30,00 € quota = 110,90 €", then a totals `Card` and "Exportar CSV"). Resum: a `StatsStrip md` (Saldo inicial · Ingressos · Despeses · Saldo
   actual, or Saldo final for past years); the first year's opening balance is edited in a `Card`,
   later years say "Ve del saldo final del 2025"; category rows between `hairline` rules (name and
   signed net, muted mono income/expense line); `MonthlyFlow`: one stacked row per month (mono month

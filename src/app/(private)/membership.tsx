@@ -4,40 +4,43 @@ import { useTranslation } from 'react-i18next';
 import { useAuth } from '@/auth/AuthProvider';
 import {
   getMyLatestRequest,
-  MembershipError,
   notifyPendingRequest,
   submitMembershipRequest,
   type MembershipRequest,
 } from '@/membership/api';
+import { LICENCE_YEAR } from '@/membership/licences';
+import { MemberFormEditor } from '@/membership/MemberFormEditor';
+import { formStatus, getMemberForm, memberFormDefaults, saveMemberForm, type StoredMemberForm } from '@/membership/memberForm';
 import { clearRequestDraft, readRequestDraft } from '@/membership/requestDraft';
-import { RequestFields } from '@/membership/RequestFields';
-import { requestFieldsSchema, type RequestFieldsInput } from '@/membership/requestSchema';
+import { MOTIVATION_MAX } from '@/membership/requestSchema';
 import { useLoader } from '@/lib/useLoader';
-import { Button } from '@/ui/Button';
 import { Screen } from '@/ui/Screen';
 import { Body, Notice, Title } from '@/ui/Text';
 import { TextField } from '@/ui/TextField';
+import { TextLink } from '@/ui/TextLink';
 
+type Loaded = { latest: MembershipRequest | null; form: StoredMemberForm };
+
+/**
+ * "Fer-me soci": the club's form («Fitxa d'inscripció») plus an optional motivation. Sending it
+ * saves the form and creates the request. A request made at sign-up (one-step join) has no form
+ * yet: the page asks for it, and saving it is enough (the request already exists).
+ */
 export default function MembershipScreen() {
   const { t } = useTranslation();
-  const { profile, role } = useAuth();
-  const [fullName, setFullName] = useState(profile?.full_name ?? '');
-  // Prefilled from the profile, and from the join form when it came back from Google.
-  const [fields, setFields] = useState<RequestFieldsInput>(() => ({
-    phone: profile?.phone ?? '',
-    isFederated: profile?.is_federated ?? false,
-    motivation: '',
-    ...readRequestDraft(),
-  }));
+  const { profile, role, session, refreshProfile } = useAuth();
+  // From the join form when it came back from Google (phone, motivation).
+  const [draft] = useState(readRequestDraft);
   useEffect(() => clearRequestDraft(), []);
-  const [errorKey, setErrorKey] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [motivation, setMotivation] = useState(draft.motivation ?? '');
 
-  const fetchLatest = useCallback(
-    async (): Promise<MembershipRequest | null> => (profile ? getMyLatestRequest(profile.id) : null),
-    [profile],
-  );
-  const { data: latest, reload } = useLoader(fetchLatest);
+  const fetchState = useCallback(async (): Promise<Loaded | null> => {
+    if (!profile) return null;
+    const [latest, form] = await Promise.all([getMyLatestRequest(profile.id), getMemberForm(profile.id)]);
+    return { latest, form };
+  }, [profile]);
+  const { data, reload } = useLoader(fetchState);
+  const latest = data?.latest;
   // A request created at sign-up (join form, confirmations off) is announced here.
   const unannounced = latest?.status === 'pending' && !latest.notified_at;
   useEffect(() => {
@@ -49,11 +52,15 @@ export default function MembershipScreen() {
       <Screen>
         <Title>{t('membership.title')}</Title>
         <Notice tone="success">{t('membership.alreadyMember')}</Notice>
+        <TextLink href="/profile" label={t('memberForm.goToProfile')} />
       </Screen>
     );
   }
-  if (latest === undefined) return null;
-  if (latest?.status === 'pending') {
+  if (!profile || !data) return null;
+
+  const pending = latest?.status === 'pending';
+  const status = formStatus(data.form, profile.phone);
+  if (pending && status === 'complete') {
     return (
       <Screen>
         <Title>{t('membership.title')}</Title>
@@ -62,31 +69,44 @@ export default function MembershipScreen() {
     );
   }
 
-  const parsed = requestFieldsSchema.safeParse(fields);
-  const canSubmit = fullName.trim().length > 0 && parsed.success;
-  const submit = async () => {
-    if (!parsed.success) return;
-    setBusy(true);
-    setErrorKey(null);
-    try {
-      await submitMembershipRequest({ fullName: fullName.trim(), ...parsed.data });
-      reload();
-    } catch (e) {
-      setErrorKey(e instanceof MembershipError ? e.key : 'common.error');
-    } finally {
-      setBusy(false);
-    }
-  };
+  const initial = memberFormDefaults(data.form, { full_name: profile.full_name, phone: profile.phone ?? draft.phone ?? null });
 
   return (
     <Screen>
       <Title>{t('membership.title')}</Title>
       {latest?.status === 'rejected' ? <Notice tone="error">{t('membership.rejected')}</Notice> : null}
-      <Body>{t('membership.intro')}</Body>
-      <TextField label={t('auth.fullName')} value={fullName} onChangeText={setFullName} />
-      <RequestFields value={fields} onChange={(patch) => setFields((f) => ({ ...f, ...patch }))} />
-      {errorKey ? <Notice tone="error">{t(errorKey)}</Notice> : null}
-      <Button label={t('membership.submit')} variant="accent" onPress={submit} loading={busy} disabled={!canSubmit} />
+      {pending ? <Notice>{t('memberForm.pendingNeedsForm')}</Notice> : <Body>{t('membership.intro')}</Body>}
+      <Body>{t('memberForm.intro', { year: LICENCE_YEAR })}</Body>
+      <MemberFormEditor
+        initial={initial}
+        email={session?.user.email}
+        submitLabel={t(pending ? 'memberForm.save' : 'membership.submit')}
+        savedMessage={null}
+        onSubmit={async (v) => {
+          await saveMemberForm(profile.id, v);
+          if (!pending) {
+            await submitMembershipRequest({
+              // The request keeps the account's display name; NOM and COGNOMS stay apart in the form.
+              fullName: profile.full_name.trim() || v.firstName.trim(),
+              phone: v.phone.trim(),
+              motivation: motivation.trim(),
+            });
+          }
+          await refreshProfile();
+          reload();
+        }}
+      >
+        {pending ? null : (
+          <TextField
+            label={t('membership.motivation')}
+            value={motivation}
+            onChangeText={setMotivation}
+            maxLength={MOTIVATION_MAX}
+            multiline
+            style={{ minHeight: 96, paddingTop: 12 }}
+          />
+        )}
+      </MemberFormEditor>
     </Screen>
   );
 }
