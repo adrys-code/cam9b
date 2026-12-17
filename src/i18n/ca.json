@@ -1719,6 +1719,9 @@
         "picked_up": "Marcar recollida"
       },
       "toOrder": {
+        "view": "Veure",
+        "byProduct": "Per producte",
+        "byOrder": "Per comanda",
         "title": "Per encarregar",
         "text": "No hi ha estoc: tot es fa per encàrrec. Aquesta llista suma les comandes pagades que encara no s'han demanat al proveïdor, per fer una sola comanda. Quan la fas, marques «Encarregat» i les comandes passen a «Encarregada».",
         "empty": "No hi ha res per encarregar.",

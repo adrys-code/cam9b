@@ -110,6 +110,7 @@ export async function listShopIncome(): Promise<ShopSale[]> {
     orderId: r.order_id,
     orderNumber: r.order_number,
     buyerName: r.buyer_name,
+    buyerAvatarPath: r.buyer_avatar_path ?? null,
     amountCents: Number(r.amount_cents),
   }));
 }
