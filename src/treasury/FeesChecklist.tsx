@@ -91,7 +91,9 @@ export function FeesChecklist({ year, members, feeYears, onToggle, onSaveAmount 
                       {name}
                     </Text>
                     <Text style={on ? styles.paid : styles.pending}>
-                      {m.fee_paid_on ? t('membership.fees.paidOnDate', { date: dmy(m.fee_paid_on) }) : t('membership.fees.pendingCard')}
+                      {m.fee_paid_on
+                        ? t(m.fee_via_stripe ? 'membership.fees.paidOnlineOnDate' : 'membership.fees.paidOnDate', { date: dmy(m.fee_paid_on) })
+                        : t('membership.fees.pendingCard')}
                     </Text>
                   </Pressable>
                 </View>

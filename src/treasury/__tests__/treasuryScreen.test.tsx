@@ -15,7 +15,7 @@ import {
   updateMovement,
 } from '../api';
 import type { Movement } from '../ledger';
-import { listFeeYears, listMembersWithFees, setFee, setFeeYear } from '@/membership/fees';
+import { getHandlingFee, listFeeYears, listMembersWithFees, setFee, setFeeYear, setHandlingFee } from '@/membership/fees';
 import { printToFileAsync } from 'expo-print';
 import { shareAsync } from 'expo-sharing';
 
@@ -64,6 +64,8 @@ jest.mock('@/membership/fees', () => ({
   setFeeYear: jest.fn(),
   listMembersWithFees: jest.fn(),
   setFee: jest.fn(),
+  getHandlingFee: jest.fn(),
+  setHandlingFee: jest.fn(),
 }));
 jest.mock('../api', () => ({
   ...jest.requireActual('../api'),
@@ -110,6 +112,8 @@ beforeEach(() => {
   (setFeeYear as jest.Mock).mockResolvedValue(undefined);
   (listMembersWithFees as jest.Mock).mockResolvedValue(people);
   (setFee as jest.Mock).mockResolvedValue(undefined);
+  (getHandlingFee as jest.Mock).mockResolvedValue(0);
+  (setHandlingFee as jest.Mock).mockResolvedValue(undefined);
 });
 
 const stat = (label: string) => {
@@ -407,5 +411,47 @@ describe('Quotes', () => {
     await fireEvent.changeText(screen.getByLabelText('Import (€)'), '45');
     await fireEvent.press(screen.getByRole('button', { name: "Desa l'import" }));
     await waitFor(() => expect(setFeeYear).toHaveBeenCalledWith(2026, 4500));
+  });
+
+  it('says which fees were paid online (Stripe)', async () => {
+    mockParams = { s: 'quotes' };
+    (listMembersWithFees as jest.Mock).mockResolvedValue([
+      { ...person('u1', 'Anna Sòcia', 'member', '2026-01-10'), fee_via_stripe: true },
+      person('u2', 'Bernat Soci', 'member', '2026-01-11'),
+    ]);
+    await render(<TreasuryScreen />);
+    expect(await screen.findByText('Pagada online el 10/01/2026')).toBeTruthy();
+    expect(screen.getByText('Pagada el 11/01/2026')).toBeTruthy();
+  });
+
+  it('sets the handling fee for online payments (none by default)', async () => {
+    mockParams = { s: 'quotes' };
+    await render(<TreasuryScreen />);
+    expect(await screen.findByText('Despeses de gestió del pagament online: Sense despeses')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Canvia les despeses' }));
+    await fireEvent.changeText(screen.getByLabelText('Import (€)'), '200');
+    await fireEvent.press(screen.getByRole('button', { name: 'Desa les despeses' }));
+    expect(await screen.findByText('Escriu un import vàlid (de 0 a 100 €).')).toBeTruthy();
+    expect(setHandlingFee).not.toHaveBeenCalled();
+    (getHandlingFee as jest.Mock).mockResolvedValue(150);
+    await fireEvent.changeText(screen.getByLabelText('Import (€)'), '1,50');
+    await fireEvent.press(screen.getByRole('button', { name: 'Desa les despeses' }));
+    await waitFor(() => expect(setHandlingFee).toHaveBeenCalledWith(150));
+    expect(await screen.findByText('Despeses de gestió del pagament online: 1,50 €')).toBeTruthy();
+    expect(screen.getByText('Despeses de gestió desades.')).toBeTruthy();
+  });
+});
+
+describe('fees paid online', () => {
+  it('marks a fee line in Moviments as paid via Stripe', async () => {
+    mockParams = { s: 'moviments' };
+    (listFeeIncome as jest.Mock).mockResolvedValue([
+      { date: '2026-01-20', feeYear: 2026, amountCents: 4000, member: { id: 'u1', name: 'Adrian Rebollo', avatarPath: null }, viaStripe: true },
+      { date: '2026-01-20', feeYear: 2026, amountCents: 4000, member: { id: 'u2', name: 'Bet Soler', avatarPath: null }, viaStripe: false },
+    ]);
+    await render(<TreasuryScreen />);
+    await screen.findByText('Quota soci 2026 · Adrian Rebollo');
+    expect(within(screen.getByTestId('entry-f:2026-01-20:2026:u1')).getByText('Pagada online (Stripe)')).toBeTruthy();
+    expect(within(screen.getByTestId('entry-f:2026-01-20:2026:u2')).queryByText('Pagada online (Stripe)')).toBeNull();
   });
 });

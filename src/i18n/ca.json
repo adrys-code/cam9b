@@ -164,7 +164,18 @@
         "amount": "Escriu un import vàlid en euros."
       },
       "paidOnDate": "Pagada el {{date}}",
-      "pendingCard": "Pendent"
+      "pendingCard": "Pendent",
+      "paidOnlineOnDate": "Pagada online el {{date}}"
+    },
+    "online": {
+      "pending": "Pendent de pagament",
+      "processing": "Estem confirmant el pagament amb Stripe. En uns moments sortirà com a pagada.",
+      "thanks": "Pagament rebut. Gràcies!",
+      "cancelled": "Has cancel·lat el pagament. No s'ha cobrat res.",
+      "needsForm": "Omple la fitxa de soci {{year}} (amb la llicència) per poder pagar la quota online.",
+      "total": "Total",
+      "pay": "Pagar online",
+      "error": "No s'ha pogut obrir el pagament. Torna-ho a provar."
     }
   },
   "memberForm": {
@@ -1298,7 +1309,17 @@
     "fees": {
       "concept": "Quotes de socis {{year}}",
       "missingAmount": "La quota de {{years}} encara no té import: aquests pagaments compten com 0 € fins que el fixis a Quotes.",
-      "memberConcept": "Quota soci {{year}} · {{name}}"
+      "memberConcept": "Quota soci {{year}} · {{name}}",
+      "viaStripe": "Pagada online (Stripe)",
+      "handling": {
+        "title": "Despeses de gestió del pagament online",
+        "help": "Quan un soci paga la quota online, s'afegeixen com a línia a part («Despeses de gestió»). 0 € = sense despeses.",
+        "none": "Sense despeses",
+        "edit": "Canvia les despeses",
+        "save": "Desa les despeses",
+        "saved": "Despeses de gestió desades.",
+        "error": "Escriu un import vàlid (de 0 a 100 €)."
+      }
     },
     "movements": {
       "title": "Moviments {{year}}",

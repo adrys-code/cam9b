@@ -7,12 +7,14 @@ import { raise } from './api';
 type ListRow = Database['public']['Functions']['admin_member_list']['Returns'][number];
 
 /** A member as the admin sees them, with the fee for the chosen year (null fields = not paid). */
-export type MemberWithFee = Omit<ListRow, 'phone' | 'avatar_path' | 'licence_expires_on' | 'fee_paid_on' | 'fee_note'> & {
+export type MemberWithFee = Omit<ListRow, 'phone' | 'avatar_path' | 'licence_expires_on' | 'fee_paid_on' | 'fee_note' | 'fee_via_stripe'> & {
   phone: string | null;
   avatar_path: string | null;
   licence_expires_on: string | null;
   fee_paid_on: string | null;
   fee_note: string | null;
+  /** The year's fee was paid online (Stripe), not ticked by an admin. */
+  fee_via_stripe?: boolean;
 };
 
 export type FeeYear = { year: number; amountCents: number };
@@ -60,6 +62,18 @@ export async function getMyFee(userId: string, year: number): Promise<MyFee> {
   raise(fee.error);
   raise(amount.error);
   return { year, paidOn: fee.data?.paid_on ?? null, amountCents: amount.data?.amount_cents ?? null };
+}
+
+/** The online payment's handling fee («Despeses de gestió», cents; 0 = none). Admins only. */
+export async function getHandlingFee(): Promise<number> {
+  const { data, error } = await supabase.from('payment_settings').select('handling_fee_cents').maybeSingle();
+  raise(error);
+  return data?.handling_fee_cents ?? 0;
+}
+
+export async function setHandlingFee(cents: number): Promise<void> {
+  const { error } = await supabase.rpc('set_handling_fee', { p_cents: cents });
+  raise(error);
 }
 
 /** "40", "35,50" or "12.5" → cents; null when empty or not a non-negative amount. */

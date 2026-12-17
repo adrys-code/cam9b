@@ -38,6 +38,8 @@ export type FeePayment = {
   feeYear: number;
   amountCents: number | null;
   member: { id: string; name: string; avatarPath: string | null };
+  /** Paid online (Stripe Checkout) rather than ticked by an admin. */
+  viaStripe?: boolean;
 };
 
 /** Where the treasury starts: its first year and the cash on hand at 1 January of that year. */

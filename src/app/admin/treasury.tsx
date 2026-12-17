@@ -9,6 +9,7 @@ import { useNowYear } from '@/events/useNowYear';
 import { useLoader } from '@/lib/useLoader';
 import { useNow } from '@/lib/useNow';
 import { listFeeYears, listMembersWithFees, setFee, setFeeYear, type MemberWithFee } from '@/membership/fees';
+import { HandlingFeePanel } from '@/membership/HandlingFeePanel';
 import { listLicences } from '@/membership/memberForm';
 import { colors, fonts, space } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
@@ -261,7 +262,10 @@ export default function TreasuryScreen() {
               ) : section === 'llicencies' ? (
                 <LicencesLedger ledger={ledger} />
               ) : section === 'quotes' ? (
-                <FeesChecklist year={year} members={feeMembers} feeYears={feeYears ?? []} onToggle={onToggleFee} onSaveAmount={onSaveFeeAmount} />
+                <View style={styles.quotes}>
+                  <FeesChecklist year={year} members={feeMembers} feeYears={feeYears ?? []} onToggle={onToggleFee} onSaveAmount={onSaveFeeAmount} />
+                  <HandlingFeePanel />
+                </View>
               ) : (
                 <View style={styles.movements}>
                   <Text accessibilityRole="header" style={styles.heading}>
@@ -310,6 +314,7 @@ export default function TreasuryScreen() {
 }
 
 const styles = StyleSheet.create({
+  quotes: { gap: space.lg },
   yearBar: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: space.md },
   stepper: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   yearText: { alignItems: 'center' },

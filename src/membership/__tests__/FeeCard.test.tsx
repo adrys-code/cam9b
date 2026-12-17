@@ -1,0 +1,115 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+
+import { initI18n } from '@/i18n';
+
+import { FeeCard } from '../FeeCard';
+import { getMyFee } from '../fees';
+import { createCheckout, getOnlinePayment, openCheckout, type FeeQuote } from '../onlinePayment';
+
+jest.mock('@/lib/supabase', () => ({ supabase: {} }));
+jest.mock('../fees', () => ({ ...jest.requireActual('../fees'), getMyFee: jest.fn() }));
+jest.mock('../onlinePayment', () => ({ getOnlinePayment: jest.fn(), createCheckout: jest.fn(), openCheckout: jest.fn() }));
+
+const payable: FeeQuote = {
+  status: 'payable',
+  year: 2027,
+  lines: [
+    { key: 'club', label: 'Quota CAM 9B 2027', cents: 3000 },
+    { key: 'licence', label: 'Llicència FEEC B 2027', cents: 8090 },
+    { key: 'handling', label: 'Despeses de gestió', cents: 150 },
+  ],
+  totalCents: 11240,
+};
+
+const fee = (paidOn: string | null) => (getMyFee as jest.Mock).mockResolvedValue({ year: 2027, paidOn, amountCents: null });
+const online = (q: FeeQuote | null) => (getOnlinePayment as jest.Mock).mockResolvedValue(q);
+const payButton = () => screen.queryByText('Pagar online');
+
+beforeAll(() => initI18n('ca'));
+beforeEach(() => jest.clearAllMocks());
+
+it('unpaid and Stripe configured: lists the lines and offers to pay online', async () => {
+  fee(null);
+  online(payable);
+  await render(<FeeCard userId="u1" />);
+  await waitFor(() => expect(screen.getByText('Quota 2027')).toBeTruthy());
+  expect(screen.getByText('Pendent de pagament')).toBeTruthy();
+  expect(screen.getByText('Despeses de gestió')).toBeTruthy();
+  expect(screen.getByText('1,50 €')).toBeTruthy();
+  expect(screen.getByText('112,40 €')).toBeTruthy();
+  expect(getMyFee).toHaveBeenCalledWith('u1', 2027);
+  (createCheckout as jest.Mock).mockResolvedValue('https://checkout.stripe.com/c/pay/cs_test');
+  await fireEvent.press(payButton()!);
+  await waitFor(() => expect(openCheckout).toHaveBeenCalledWith('https://checkout.stripe.com/c/pay/cs_test'));
+});
+
+it('unpaid and Stripe not configured: shows the state, no pay button', async () => {
+  fee(null);
+  online(null);
+  await render(<FeeCard userId="u1" />);
+  await waitFor(() => expect(screen.getByText('Pendent de pagament')).toBeTruthy());
+  expect(payButton()).toBeNull();
+  expect(screen.queryByText('Total')).toBeNull();
+});
+
+it('paid: shows the date and no pay button, configured or not', async () => {
+  fee('2027-01-04');
+  online({ status: 'paid', year: 2027 });
+  await render(<FeeCard userId="u1" />);
+  await waitFor(() => expect(screen.getByText('Pagada el 04/01/2027')).toBeTruthy());
+  expect(payButton()).toBeNull();
+  expect(screen.queryByText('Pendent de pagament')).toBeNull();
+});
+
+it('paid, Stripe not configured', async () => {
+  fee('2027-01-04');
+  online(null);
+  await render(<FeeCard userId="u1" />);
+  await waitFor(() => expect(screen.getByText('Pagada el 04/01/2027')).toBeTruthy());
+  expect(payButton()).toBeNull();
+});
+
+it('asks for the form first when the licence for the year is not chosen yet', async () => {
+  fee(null);
+  online({ status: 'no_form', year: 2027 });
+  await render(<FeeCard userId="u1" />);
+  await waitFor(() => expect(screen.getByText(/Omple la fitxa de soci 2027/)).toBeTruthy());
+  expect(payButton()).toBeNull();
+});
+
+it('says when opening the payment fails', async () => {
+  fee(null);
+  online(payable);
+  (createCheckout as jest.Mock).mockRejectedValue(new Error('x'));
+  await render(<FeeCard userId="u1" />);
+  await waitFor(() => expect(payButton()).toBeTruthy());
+  await fireEvent.press(payButton()!);
+  await waitFor(() => expect(screen.getByText("No s'ha pogut obrir el pagament. Torna-ho a provar.")).toBeTruthy());
+  expect(openCheckout).not.toHaveBeenCalled();
+});
+
+it('back from Stripe: processing until the webhook ticks it, then thanks', async () => {
+  jest.useFakeTimers();
+  try {
+    fee(null);
+    online(payable);
+    await render(<FeeCard userId="u1" paymentResult="ok" />);
+    await waitFor(() => expect(screen.getByText(/Estem confirmant el pagament/)).toBeTruthy());
+    expect(payButton()).toBeNull();
+    fee('2027-01-04');
+    online({ status: 'paid', year: 2027 });
+    await jest.advanceTimersByTimeAsync(4000);
+    await waitFor(() => expect(screen.getByText('Pagament rebut. Gràcies!')).toBeTruthy());
+    expect(screen.getByText('Pagada el 04/01/2027')).toBeTruthy();
+  } finally {
+    jest.useRealTimers();
+  }
+});
+
+it('back from a cancelled payment', async () => {
+  fee(null);
+  online(payable);
+  await render(<FeeCard userId="u1" paymentResult="cancel" />);
+  await waitFor(() => expect(screen.getByText("Has cancel·lat el pagament. No s'ha cobrat res.")).toBeTruthy());
+  expect(payButton()).toBeTruthy();
+});

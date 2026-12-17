@@ -164,7 +164,18 @@
         "amount": "Escribe un importe válido en euros."
       },
       "paidOnDate": "Pagada el {{date}}",
-      "pendingCard": "Pendiente"
+      "pendingCard": "Pendiente",
+      "paidOnlineOnDate": "Pagada online el {{date}}"
+    },
+    "online": {
+      "pending": "Pendiente de pago",
+      "processing": "Estamos confirmando el pago con Stripe. En unos momentos saldrá como pagada.",
+      "thanks": "Pago recibido. ¡Gracias!",
+      "cancelled": "Has cancelado el pago. No se ha cobrado nada.",
+      "needsForm": "Rellena la ficha de socio {{year}} (con la licencia) para poder pagar la cuota online.",
+      "total": "Total",
+      "pay": "Pagar online",
+      "error": "No se ha podido abrir el pago. Vuelve a intentarlo."
     }
   },
   "memberForm": {
@@ -1298,7 +1309,17 @@
     "fees": {
       "concept": "Cuotas de socios {{year}}",
       "missingAmount": "La cuota de {{years}} todavía no tiene importe: estos pagos cuentan como 0 € hasta que lo fijes en Cuotas.",
-      "memberConcept": "Cuota socio {{year}} · {{name}}"
+      "memberConcept": "Cuota socio {{year}} · {{name}}",
+      "viaStripe": "Pagada online (Stripe)",
+      "handling": {
+        "title": "Gastos de gestión del pago online",
+        "help": "Cuando un socio paga la cuota online, se añaden como línea aparte («Despeses de gestió»). 0 € = sin gastos.",
+        "none": "Sin gastos",
+        "edit": "Cambia los gastos",
+        "save": "Guarda los gastos",
+        "saved": "Gastos de gestión guardados.",
+        "error": "Escribe un importe válido (de 0 a 100 €)."
+      }
     },
     "movements": {
       "title": "Movimientos {{year}}",
