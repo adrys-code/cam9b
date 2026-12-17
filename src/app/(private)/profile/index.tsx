@@ -18,6 +18,7 @@ import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
 import { MonoLabel } from '@/ui/MonoLabel';
 import { Screen } from '@/ui/Screen';
+import { MyOrders } from '@/shop/MyOrders';
 import { SubTabs } from '@/ui/SubTabs';
 import { Body } from '@/ui/Text';
 
@@ -134,7 +135,7 @@ function ProfileBody({
 
       {tab === 'quota' && fee ? <FeeCardView fee={fee} /> : null}
 
-      {/* Extension point: the shop's «Comandes» tab (see src/profile/profileTabs.ts) renders here. */}
+      {tab === 'comandes' ? <MyOrders /> : null}
 
       {tab === 'avisos' ? (
         <Card style={styles.card}>

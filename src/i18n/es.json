@@ -140,6 +140,7 @@
       "label": "Secciones del perfil",
       "fitxa": "Ficha",
       "quota": "Cuota",
+      "comandes": "Pedidos",
       "avisos": "Avisos",
       "compte": "Cuenta"
     },
@@ -1885,8 +1886,7 @@
       "label": "Tienda",
       "products": "Productos",
       "cart": "Carrito",
-      "cartCount": "Carrito {{count}}",
-      "orders": "Pedidos"
+      "cartCount": "Carrito {{count}}"
     },
     "panel": {
       "title": "Tu pedido",

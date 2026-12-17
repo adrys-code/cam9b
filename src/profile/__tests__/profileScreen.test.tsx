@@ -14,6 +14,7 @@ let mockParams: Record<string, string> = {};
 
 jest.mock('@/lib/supabase', () => ({ supabase: { from: jest.fn() } }));
 jest.mock('@/auth/AuthProvider', () => ({ useAuth: jest.fn() }));
+jest.mock('@/shop/MyOrders', () => ({ MyOrders: () => { const { Text } = require('react-native'); return <Text>my-orders-pane</Text>; } }));
 jest.mock('@/lib/useNow', () => ({ useNow: () => Date.UTC(2026, 11, 17, 10) }));
 jest.mock('expo-router', () => {
   const { Text } = require('react-native');
@@ -138,7 +139,7 @@ it('soci: name, role chip, fee summary with «Pagar <total>» at the top, and th
   await waitFor(() => expect(screen.getByText('Quota 2027 pendent')).toBeTruthy());
   await waitFor(() => expect(screen.getByRole('button', { name: 'Pagar 110,90 €' })).toBeTruthy());
   // jest-expo runs as iOS: no push switch there, so no Avisos tab for a soci.
-  expect(tabNames()).toEqual(['Fitxa', 'Quota', 'Compte']);
+  expect(tabNames()).toEqual(['Fitxa', 'Quota', 'Comandes', 'Compte']);
   expect(selectedTab()).toBe('Fitxa');
   // The form as a grid, with the phone and email (edited only here).
   await waitFor(() => expect(screen.getByText('00000001R')).toBeTruthy());
@@ -234,7 +235,7 @@ it('admin: Soci + Admin chips, the Avisos tab with the admin toggles, and no Adm
   await render(<ProfileScreen />);
   expect(screen.getByText('Soci')).toBeTruthy();
   expect(screen.getByText('Admin')).toBeTruthy();
-  expect(tabNames()).toEqual(['Fitxa', 'Quota', 'Avisos', 'Compte']);
+  expect(tabNames()).toEqual(['Fitxa', 'Quota', 'Comandes', 'Avisos', 'Compte']);
   await fireEvent.press(screen.getByRole('tab', { name: 'Avisos' }));
   const email = screen.getByLabelText("Correus d'administració");
   await fireEvent(email, 'valueChange', true);
@@ -247,7 +248,7 @@ it('user: «Usuari», «Fer-me soci», no fee, and name/phone edited in Fitxa', 
   signIn('user');
   await render(<ProfileScreen />);
   expect(screen.getByText('Usuari')).toBeTruthy();
-  expect(tabNames()).toEqual(['Fitxa', 'Compte']);
+  expect(tabNames()).toEqual(['Fitxa', 'Comandes', 'Compte']);
   expect(getMyFee).not.toHaveBeenCalled();
   expect(getOnlinePayment).not.toHaveBeenCalled();
   await fireEvent.press(screen.getByRole('button', { name: 'Fer-me soci' }));
@@ -294,7 +295,7 @@ it('no year open in Tresoreria: no fee at the top and no Quota tab', async () =>
   (getOpenFeeYear as jest.Mock).mockResolvedValue(null);
   await render(<ProfileScreen />);
   await waitFor(() => expect(getOpenFeeYear).toHaveBeenCalled());
-  await waitFor(() => expect(tabNames()).toEqual(['Fitxa', 'Compte']));
+  await waitFor(() => expect(tabNames()).toEqual(['Fitxa', 'Comandes', 'Compte']));
   expect(screen.queryByTestId('fee-summary')).toBeNull();
 });
 
@@ -312,4 +313,12 @@ it.each(['member', 'user'] as const)('%s: edits the licence number and its expir
     expect(update).toHaveBeenCalledWith({ is_federated: true, licence_number: 'FEEC-77', licence_expires_on: '2026-12-31' }),
   );
   expect(refreshProfile).toHaveBeenCalled();
+});
+
+it('«Comandes» shows the person\'s Botiga orders', async () => {
+  signIn('user');
+  await render(<ProfileScreen />);
+  expect(screen.queryByText('my-orders-pane')).toBeNull();
+  await fireEvent.press(screen.getByRole('tab', { name: 'Comandes' }));
+  expect(screen.getByText('my-orders-pane')).toBeTruthy();
 });
