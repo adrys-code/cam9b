@@ -1,0 +1,121 @@
+import { useCallback, useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { StyleSheet, View } from 'react-native';
+
+import { useLoader } from '@/lib/useLoader';
+import { colors, space } from '@/theme/tokens';
+import { formatCents } from '@/treasury/money';
+import { Button } from '@/ui/Button';
+import { Card } from '@/ui/Card';
+import { MonoLabel } from '@/ui/MonoLabel';
+import { Body, Notice } from '@/ui/Text';
+
+import { getMyFee } from './fees';
+import { LICENCE_YEAR } from './licences';
+import { createCheckout, getOnlinePayment, openCheckout, type FeeQuote } from './onlinePayment';
+
+/** 'YYYY-MM-DD' → 'DD/MM/YYYY'. */
+const dmy = (iso: string) => iso.split('-').reverse().join('/');
+
+/** How many times the card looks again for the webhook's tick after coming back from Stripe. */
+const RECHECKS = 3;
+const RECHECK_MS = 4000;
+
+type Loaded = { paidOn: string | null; online: FeeQuote | null };
+
+type Props = {
+  userId: string;
+  /** `?pagament=` on the profile, set by Stripe's return URLs. */
+  paymentResult?: 'ok' | 'cancel';
+};
+
+/**
+ * «Quota <year>» on a soci's profile: paid (with the date) or pending. When online payment is on
+ * (fee-checkout answers; Stripe configured) and there is something to pay, it lists what Stripe
+ * will charge and offers «Pagar online». Without Stripe it just shows the state, as before.
+ */
+export function FeeCard({ userId, paymentResult }: Props) {
+  const { t } = useTranslation();
+  const year = LICENCE_YEAR;
+  const fetchState = useCallback(async (): Promise<Loaded> => {
+    const [fee, online] = await Promise.all([getMyFee(userId, year), getOnlinePayment()]);
+    return { paidOn: fee.paidOn, online: online && online.year === year ? online : null };
+  }, [userId, year]);
+  const { data, reload } = useLoader(fetchState);
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [rechecks, setRechecks] = useState(0);
+
+  // Back from Stripe: the webhook may land a moment later, so look again a few times.
+  const waiting = paymentResult === 'ok' && !!data && !data.paidOn && rechecks < RECHECKS;
+  useEffect(() => {
+    if (!waiting) return;
+    const id = setTimeout(() => {
+      setRechecks((n) => n + 1);
+      reload();
+    }, RECHECK_MS);
+    return () => clearTimeout(id);
+  }, [waiting, rechecks, reload]);
+
+  if (!data) return null;
+  const quote = data.online;
+  const payable = !data.paidOn && quote?.status === 'payable' ? quote : null;
+
+  const pay = async () => {
+    setBusy(true);
+    setFailed(false);
+    try {
+      await openCheckout(await createCheckout());
+      reload();
+    } catch {
+      setFailed(true);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Card style={styles.card}>
+      <MonoLabel>{t('membership.fees.title', { year })}</MonoLabel>
+      {data.paidOn ? (
+        <Notice tone="success">{t('membership.fees.paidOnDate', { date: dmy(data.paidOn) })}</Notice>
+      ) : (
+        <Body style={styles.pending}>{t('membership.online.pending')}</Body>
+      )}
+      {paymentResult === 'ok' && !data.paidOn ? <Notice>{t('membership.online.processing')}</Notice> : null}
+      {paymentResult === 'ok' && data.paidOn ? <Notice tone="success">{t('membership.online.thanks')}</Notice> : null}
+      {paymentResult === 'cancel' && !data.paidOn ? <Notice>{t('membership.online.cancelled')}</Notice> : null}
+      {!data.paidOn && quote?.status === 'no_form' ? <Notice>{t('membership.online.needsForm', { year })}</Notice> : null}
+      {payable ? (
+        <>
+          <View style={styles.lines}>
+            {payable.lines.map((l) => (
+              <View key={l.key} style={styles.line}>
+                <Body style={styles.label}>{l.label}</Body>
+                <Body>{formatCents(l.cents)}</Body>
+              </View>
+            ))}
+            <View style={styles.line}>
+              <Body style={[styles.label, styles.total]}>{t('membership.online.total')}</Body>
+              <Body style={styles.total}>{formatCents(payable.totalCents)}</Body>
+            </View>
+          </View>
+          {failed ? <Notice tone="error">{t('membership.online.error')}</Notice> : null}
+          <View style={styles.actions}>
+            <Button label={t('membership.online.pay')} variant="accent" compact loading={busy} disabled={busy} onPress={pay} />
+          </View>
+        </>
+      ) : null}
+    </Card>
+  );
+}
+
+const styles = StyleSheet.create({
+  card: { backgroundColor: colors.paper },
+  pending: { color: colors.danger, fontWeight: '600' },
+  lines: { gap: space.xs },
+  line: { flexDirection: 'row', justifyContent: 'space-between', gap: space.md },
+  label: { flex: 1, color: colors.sub },
+  total: { fontWeight: '600', color: colors.ink },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+});

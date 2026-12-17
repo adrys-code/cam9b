@@ -223,14 +223,14 @@ isOneToOne: false
                   ]
                 },"membership_fees": {
                   Row: {
-                    "created_at": string,"note": string,"paid_on": string,"recorded_by": string | null,"user_id": string,"year": number
+                    "created_at": string,"note": string,"paid_on": string,"recorded_by": string | null,"stripe_amount_cents": number | null,"stripe_payment_intent": string | null,"stripe_session_id": string | null,"user_id": string,"year": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"note"?: string,"paid_on": string,"recorded_by"?: string | null,"user_id": string,"year": number
+                    "created_at"?: string,"note"?: string,"paid_on": string,"recorded_by"?: string | null,"stripe_amount_cents"?: number | null,"stripe_payment_intent"?: string | null,"stripe_session_id"?: string | null,"user_id": string,"year": number
                   }
                   Update: {
-                    "created_at"?: string,"note"?: string,"paid_on"?: string,"recorded_by"?: string | null,"user_id"?: string,"year"?: number
+                    "created_at"?: string,"note"?: string,"paid_on"?: string,"recorded_by"?: string | null,"stripe_amount_cents"?: number | null,"stripe_payment_intent"?: string | null,"stripe_session_id"?: string | null,"user_id"?: string,"year"?: number
                   }
                   Relationships: [
                     {
@@ -296,6 +296,19 @@ isOneToOne: false
       referencedRelation: "profiles"
       referencedColumns: ["id"]
     }
+                  ]
+                },"payment_settings": {
+                  Row: {
+                    "handling_fee_cents": number,"id": boolean,"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "handling_fee_cents"?: number,"id"?: boolean,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "handling_fee_cents"?: number,"id"?: boolean,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
                   ]
                 },"page_sections": {
                   Row: {
@@ -493,7 +506,7 @@ isOneToOne: false
                            },
 "admin_member_list":
 { Args: { "p_year": number }; Returns: {
-              "avatar_path": string,"email": string,"fee_note": string,"fee_paid_on": string,"full_name": string,"id": string,"is_federated": boolean,"licence_expires_on": string,"phone": string,"role": Database["public"]['Enums']["app_role"]
+              "avatar_path": string,"email": string,"fee_note": string,"fee_paid_on": string,"fee_via_stripe": boolean,"full_name": string,"id": string,"is_federated": boolean,"licence_expires_on": string,"phone": string,"role": Database["public"]['Enums']["app_role"]
             }[]
                            },
 "admin_set_avatar":
@@ -600,6 +613,9 @@ isOneToOne: false
 "unregister_push_token":
 { Args: { "p_token": string }; Returns: undefined
                            },
+"record_stripe_fee":
+{ Args: { "p_amount_cents": number,"p_paid_on": string,"p_payment_intent": string,"p_session_id": string,"p_user": string,"p_year": number }; Returns: string
+                           },
 "reject_membership":
 { Args: { "request_id": string }; Returns: undefined
                            },
@@ -637,6 +653,9 @@ isOneToOne: false
 "set_fee_year":
 { Args: { "p_amount_cents": number,"p_year": number }; Returns: undefined
                            },
+"set_handling_fee":
+{ Args: { "p_cents": number }; Returns: undefined
+                           },
 "set_minutes_path":
 { Args: { "p_event": string,"p_path": string }; Returns: string
                            },
@@ -648,7 +667,7 @@ isOneToOne: false
                            },
 "treasury_fee_income":
 { Args: Record<PropertyKey, never>; Returns: {
-              "amount_cents": number | null,"avatar_path": string | null,"fee_year": number,"member_name": string,"paid_on": string,"user_id": string
+              "amount_cents": number | null,"avatar_path": string | null,"fee_year": number,"member_name": string,"paid_on": string,"user_id": string,"via_stripe": boolean
             }[]
                            }
           }

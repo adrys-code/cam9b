@@ -84,6 +84,7 @@ export async function listFeeIncome(): Promise<FeePayment[]> {
     feeYear: r.fee_year,
     amountCents: r.amount_cents,
     member: { id: r.user_id, name: r.member_name, avatarPath: r.avatar_path },
+    viaStripe: r.via_stripe,
   }));
 }
 

@@ -53,6 +53,11 @@ export function MovementList({ entries, editingId, renderEditor, onEdit, onDelet
             ) : (
               <Text style={styles.concept}>{concept}</Text>
             )}
+            {e.source === 'fees' && e.fee.viaStripe ? (
+              <MonoLabel tone="muted" size={10}>
+                {t('treasury.fees.viaStripe')}
+              </MonoLabel>
+            ) : null}
             {e.source === 'fees' ? null : (
               <>
                 {e.movement.eventTitle ? <Text style={styles.sub}>{t('treasury.movements.event', { title: e.movement.eventTitle })}</Text> : null}
