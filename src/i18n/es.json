@@ -986,6 +986,11 @@
     "calendarTitleAccent": "calendario"
   },
   "material": {
+    "header": {
+      "title": "Material",
+      "accent": "del club",
+      "intro": "Cuerdas, arneses, cascos y más para tus salidas. Elige las fechas, añade las piezas y recógelas en la Masia."
+    },
     "errors": {
       "notAllowed": "No tienes permiso para hacer esto.",
       "notEnough": "No hay suficientes unidades libres para estas fechas.",
@@ -1608,6 +1613,9 @@
         "fetes": "Salidas que hemos hecho"
       },
       "botiga": {
+        "capcalera": "Cabecera"
+      },
+      "material": {
         "capcalera": "Cabecera"
       }
     }

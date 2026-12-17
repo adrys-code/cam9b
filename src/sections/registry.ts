@@ -106,6 +106,14 @@ export const SECTIONS = {
   'sortides/properes': { title: 'sortides.upcomingTitle', accent: 'sortides.upcomingTitleAccent', cols: 1, bg: 'paper', data: true },
   'sortides/fetes': { title: 'sortides.archiveTitle', accent: 'sortides.archiveTitleAccent', cols: 1, bg: 'paper', data: true },
   'botiga/capcalera': { title: 'shop.title', accent: 'shop.titleAccent', cols: 1, bg: 'photo', photos: [PAGE_HEADER_PHOTOS.botiga] },
+  'material/capcalera': {
+    title: 'material.header.title',
+    accent: 'material.header.accent',
+    text: ['material.header.intro'],
+    cols: 1,
+    bg: 'photo',
+    photos: [PAGE_HEADER_PHOTOS.material],
+  },
   'sortides/mapa': { title: 'placesMap.title', accent: 'placesMap.titleAccent', cols: 1, bg: 'paper', data: true },
 } satisfies Record<string, SectionDef>;
 

@@ -6,6 +6,8 @@ import { useAuth } from '@/auth/AuthProvider';
 import { initI18n } from '@/i18n';
 import * as api from '@/material/api';
 import type { GearItem, GearReservation } from '@/material/types';
+import { TestEditProvider } from '@/sections/EditProvider';
+import { replaceSections, resetSectionsStore } from '@/sections/store';
 import { colors } from '@/theme/tokens';
 
 jest.mock('expo-router', () => {
@@ -14,6 +16,7 @@ jest.mock('expo-router', () => {
     Link: ({ children }: { children: unknown }) => <Text>{children}</Text>,
     router: { push: jest.fn(), setParams: jest.fn() },
     useLocalSearchParams: () => mockParams,
+    usePathname: () => '/material',
   };
 });
 
@@ -174,11 +177,48 @@ it('shows the inventory to a member with today\'s stock until there are dates', 
   expect(within(panel()).getByRole('button', { name: 'Reservar' })).toBeDisabled();
 });
 
-it('puts the title above the sub-menu: «Reservar» and «Les meves reserves»', async () => {
+it('opens with the club\'s page header, then the sub-menu: «Reservar» and «Les meves reserves»', async () => {
   auth('member');
   await render(<MaterialPage />);
-  expect(screen.getByRole('header', { name: 'Material del club' })).toBeTruthy();
+  const header = screen.getByTestId('section:material/capcalera');
+  expect(within(header).getByRole('header', { name: /^Material/ })).toBeTruthy();
+  expect(within(header).getByText('del club')).toBeTruthy();
   expect((await screen.findByRole('tab', { name: 'Reservar' })).props.accessibilityState).toMatchObject({ selected: true });
+  expect(within(header).queryByRole('tab')).toBeNull();
+  // Plain members have nothing to edit.
+  expect(screen.queryByText('Editar')).toBeNull();
+});
+
+it('gives admins in edit mode an «Editar» on the page header', async () => {
+  auth('admin');
+  await render(
+    <TestEditProvider>
+      <MaterialPage />
+    </TestEditProvider>,
+  );
+  expect(within(screen.getByTestId('section:material/capcalera')).getByText('Editar')).toBeTruthy();
+  expect(screen.getAllByText('Editar')).toHaveLength(1);
+  expect(await screen.findByText('Corda 60 m')).toBeTruthy();
+});
+
+it('shows a saved title and intro in the page header', async () => {
+  await act(async () =>
+    replaceSections([{ address: 'material/capcalera', texts: { ca: { title: 'El nostre material', text: 'Cordes i cascs.' } }, cols: null, bg: null, photos: null }]),
+  );
+  try {
+    auth('member');
+    await render(<MaterialPage />);
+    expect(screen.getByRole('header', { name: /^El nostre material/ })).toBeTruthy();
+    expect(screen.getByText('Cordes i cascs.')).toBeTruthy();
+  } finally {
+    await act(async () => resetSectionsStore());
+  }
+});
+
+it('shows the page header to non-members too', async () => {
+  auth('user');
+  await render(<MaterialPage />);
+  expect(screen.getByTestId('section:material/capcalera')).toBeTruthy();
 });
 
 it('lists the categories that have items, with their counts, in the sidebar, and filters by them', async () => {

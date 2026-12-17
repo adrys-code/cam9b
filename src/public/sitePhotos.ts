@@ -45,4 +45,5 @@ export const PAGE_HEADER_PHOTOS = {
   calendari: '/fotos-club/neu.jpg',
   sortides: '/fotos-club/raquetes.jpg',
   botiga: '/productes/producte_polar_2.jpg',
+  material: '/club/roca-3.jpg',
 } as const;

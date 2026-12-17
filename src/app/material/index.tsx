@@ -27,19 +27,21 @@ import { MyReservations } from '@/material/MyReservations';
 import { OPEN_STATUSES, type GearItem } from '@/material/types';
 import { useViewportWidth } from '@/public/useWide';
 import { CategoryChips } from '@/shop/CategoryChips';
-import { clamp, colors, fonts, radius, space } from '@/theme/tokens';
+import { clamp, colors, fonts, layout as siteLayout, radius, space } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
 import { rowsOf } from '@/ui/cardGrid';
 import { SegmentedChoice } from '@/ui/Choice';
 import { toLang } from '@/ui/dateFormat';
 import { DateRangeField, type DateRange } from '@/ui/DateRangeField';
-import { Screen } from '@/ui/Screen';
+import { Page } from '@/ui/Screen';
+import { SectionContainer } from '@/ui/Section';
+import { EditablePageHeader } from '@/sections/EditablePageHeader';
 import { SubTabs } from '@/ui/SubTabs';
 import { CategoryList } from '@/ui/CategoryList';
 import { Pager } from '@/ui/Pager';
 import { pageOf, pageSize } from '@/ui/paging';
 import { StableHeight } from '@/ui/StableHeight';
-import { Body, Notice, Title } from '@/ui/Text';
+import { Body, Notice } from '@/ui/Text';
 import { TextField } from '@/ui/TextField';
 
 type Loaded<T> = { value: T } | { errorKey: string };
@@ -71,8 +73,6 @@ const WITH_SIDEBAR = 900;
 const SIDEBAR_W = 240;
 const PANEL_W = 300;
 const COLUMN_GAP = 28;
-/** Screen side padding (space.lg each side). */
-const SIDE = 2 * space.lg;
 
 /** Sticky columns on the web (native scroll views have no `position: sticky`). */
 const sticky: ViewStyle = Platform.OS === 'web' ? ({ position: 'sticky', top: 24 } as unknown as ViewStyle) : {};
@@ -91,28 +91,44 @@ export default function MaterialPage() {
 
   if (loading) {
     return (
-      <Screen>
+      <MaterialShell>
         <Notice>{t('common.loading')}</Notice>
-      </Screen>
+      </MaterialShell>
     );
   }
 
   if (!hasRole(role, 'member')) {
     return (
-      <Screen>
-        <Title aria-level={1}>{t('material.title')}</Title>
-        <Body>{t('material.membersOnly')}</Body>
-        {role === 'anon' ? (
-          <Button label={t('material.login')} variant="accent" onPress={() => router.push('/login')} />
-        ) : (
-          <Button label={t('material.becomeMember')} variant="accent" onPress={() => router.push('/membership')} />
-        )}
-      </Screen>
+      <MaterialShell>
+        <View style={styles.gate}>
+          <Body>{t('material.membersOnly')}</Body>
+          {role === 'anon' ? (
+            <Button label={t('material.login')} variant="accent" onPress={() => router.push('/login')} />
+          ) : (
+            <Button label={t('material.becomeMember')} variant="accent" onPress={() => router.push('/membership')} />
+          )}
+        </View>
+      </MaterialShell>
     );
   }
 
   // Mounted only for members, so non-members never query the inventory.
   return <MemberMaterial />;
+}
+
+/**
+ * The page frame, as on the other section pages: the club's editable header band
+ * (`material/capcalera`, admins get «Editar»), then the page's own content in a wide column.
+ */
+function MaterialShell({ children }: { children: ReactNode }) {
+  const width = useViewportWidth();
+  const gutter = clamp(siteLayout.gutter[0], siteLayout.gutter[1], siteLayout.gutter[2], width);
+  return (
+    <Page>
+      <EditablePageHeader address="material/capcalera" />
+      <SectionContainer innerStyle={{ maxWidth: MAX_WIDTH + 2 * gutter, paddingTop: space.lg, paddingBottom: 72, gap: space.lg }}>{children}</SectionContainer>
+    </Page>
+  );
 }
 
 function MemberMaterial() {
@@ -236,7 +252,8 @@ function MemberMaterial() {
   const panelLines = bookingLines(sel, ordered).map((l) => ({ item: all.find((i) => i.id === l.itemId)!, qty: l.qty, free: freeOf(l.itemId) }));
 
   // Cards per row in the catalogue column: as many of at least `min` px as fit, never fewer than two.
-  const content = Math.min(Math.max(width - SIDE, 0), MAX_WIDTH);
+  const gutter = clamp(siteLayout.gutter[0], siteLayout.gutter[1], siteLayout.gutter[2], width);
+  const content = Math.min(Math.max(width - 2 * gutter, 0), MAX_WIDTH);
   const mainWidth =
     layout === 'wide' ? content - SIDEBAR_W - PANEL_W - 2 * COLUMN_GAP : layout === 'sidebar' ? content - SIDEBAR_W - COLUMN_GAP : content;
   const tileGap = layout === 'narrow' ? space.sm : 10;
@@ -412,31 +429,26 @@ function MemberMaterial() {
 
   return (
     <View style={styles.page}>
-      <Screen maxWidth={MAX_WIDTH}>
-        <View style={styles.head}>
-          <Title aria-level={1} style={{ fontSize: clamp(40, 5, 60, width), lineHeight: clamp(40, 5, 60, width) * 0.96 }}>
-            {t('material.title')}
-          </Title>
-          <SubTabs
-            variant="page"
-            label={t('material.sections.label')}
-            value={section}
-            onChange={(s) => {
-              setSection(s);
-              // In the URL too, like the admin page: a reload keeps the tab.
-              router.setParams({ s });
-            }}
-            tabs={[
-              { value: 'reservar', label: t('material.sections.reserve') },
-              {
-                value: 'reserves',
-                label: t('material.mine.title'),
-                badge: openMine,
-                badgeLabel: `${t('material.mine.title')} (${openMine})`,
-              },
-            ]}
-          />
-        </View>
+      <MaterialShell>
+        <SubTabs
+          variant="page"
+          label={t('material.sections.label')}
+          value={section}
+          onChange={(s) => {
+            setSection(s);
+            // In the URL too, like the admin page: a reload keeps the tab.
+            router.setParams({ s });
+          }}
+          tabs={[
+            { value: 'reservar', label: t('material.sections.reserve') },
+            {
+              value: 'reserves',
+              label: t('material.mine.title'),
+              badge: openMine,
+              badgeLabel: `${t('material.mine.title')} (${openMine})`,
+            },
+          ]}
+        />
 
         {section === 'reserves' ? (
           mine === undefined ? (
@@ -452,7 +464,7 @@ function MemberMaterial() {
         ) : (
           body
         )}
-      </Screen>
+      </MaterialShell>
       {dock}
       <Modal visible={sheetOpen && layout !== 'wide'} transparent animationType="fade" onRequestClose={() => setSheetOpen(false)}>
         <View style={styles.sheetLayer}>
@@ -476,7 +488,7 @@ function MemberMaterial() {
 
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.bg },
-  head: { gap: space.md },
+  gate: { gap: space.md, alignItems: 'flex-start' },
   block: { gap: space.md },
   topFilters: { gap: space.sm },
   columns: { flexDirection: 'row', alignItems: 'flex-start', gap: COLUMN_GAP },
