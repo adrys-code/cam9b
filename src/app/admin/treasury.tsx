@@ -24,6 +24,7 @@ import {
   deleteMovement,
   getTreasuryStart,
   listFeeIncome,
+  listShopIncome,
   listMovements,
   receiptUrl,
   setTreasuryStart,
@@ -70,6 +71,7 @@ export default function TreasuryScreen() {
 
   const { data: movements, reload: reloadMovements } = useLoader(listMovements);
   const { data: fees, reload: reloadFees } = useLoader(listFeeIncome);
+  const { data: sales } = useLoader(listShopIncome);
   const { data: start, reload: reloadStart } = useLoader(getTreasuryStart);
   const { data: feeYears, reload: reloadFeeYears } = useLoader(listFeeYears);
 
@@ -79,8 +81,8 @@ export default function TreasuryScreen() {
   const [message, setMessage] = useState<Message | null>(null);
   const [initialised, setInitialised] = useState<number | null>(null);
 
-  const loaded = movements !== undefined && fees !== undefined && start !== undefined && feeYears !== undefined && nowYear !== undefined;
-  const entries = useMemo(() => (movements && fees ? buildEntries(movements, fees) : []), [movements, fees]);
+  const loaded = movements !== undefined && fees !== undefined && sales !== undefined && start !== undefined && feeYears !== undefined && nowYear !== undefined;
+  const entries = useMemo(() => (movements && fees ? buildEntries(movements, fees, sales ?? []) : []), [movements, fees, sales]);
   const startYear = loaded ? treasuryStartYear(start, entries, nowYear) : null;
   const years = startYear !== null && nowYear !== undefined ? treasuryYears(startYear, entries, nowYear, (feeYears ?? []).map((f) => f.year)) : [];
   // One step past the last fiscal year is always reachable: that is where the next one is initialised.

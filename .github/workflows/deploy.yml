@@ -45,6 +45,9 @@ jobs:
       - run: supabase functions deploy admin-import-users --project-ref "$SUPABASE_PROJECT_REF" --yes
       # Online fee payment (Stripe Checkout). Off (503, no pay button) until the Stripe secrets are set: see docs/STRIPE.md.
       - run: supabase functions deploy fee-checkout --project-ref "$SUPABASE_PROJECT_REF" --yes
+      # Botiga checkout (same Stripe secrets; off with 503 until they are set) and its pickup notices.
+      - run: supabase functions deploy shop-checkout --project-ref "$SUPABASE_PROJECT_REF" --yes
+      - run: supabase functions deploy notify-shop --project-ref "$SUPABASE_PROJECT_REF" --yes
       # Public on purpose (Stripe sends no Supabase JWT; every request must carry a valid Stripe signature): see docs/STRIPE.md.
       - run: supabase functions deploy stripe-webhook --project-ref "$SUPABASE_PROJECT_REF" --no-verify-jwt --yes
       # Public on purpose (called daily by keepalive.yml): see docs/RUNBOOK.md.

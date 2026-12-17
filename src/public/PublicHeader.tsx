@@ -6,6 +6,7 @@ import { Image, Modal, Platform, Pressable, StyleSheet, Text, View, type TextSty
 import { useAuth } from '@/auth/AuthProvider';
 import { type Language } from '@/i18n';
 import { avatarUrl, initialsFor } from '@/profile/avatarUrl';
+import { CartButton } from '@/shop/CartDrawer';
 import { colors, fonts, radius, space, tracking } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
 import { SectionContainer } from '@/ui/Section';
@@ -46,7 +47,7 @@ const isMouse = (e?: { nativeEvent?: { pointerType?: string } }) => (e?.nativeEv
 
 /**
  * Signed-in account control: a round avatar (photo, or initials on ink) that opens a small menu with
- * Perfil, Admin (admins only) and Tancar sessió — on mouse hover (web) or on tap/click/keyboard (everywhere).
+ * Perfil, Les meves comandes (Botiga orders), Admin (admins only) and Tancar sessió — on mouse hover (web) or on tap/click/keyboard (everywhere).
  * Only rendered once auth has hydrated (role !== 'anon'), so the static HTML still shows Entrar.
  */
 function HeaderAvatar() {
@@ -90,6 +91,11 @@ function HeaderAvatar() {
                 <Text style={styles.menuText}>{t('nav.profile')}</Text>
               </Pressable>
             </Link>
+            <Link href="/profile/comandes" asChild>
+              <Pressable accessibilityRole="menuitem" onPress={() => setOpen(false)} style={styles.menuItem}>
+                <Text style={styles.menuText}>{t('nav.myOrders')}</Text>
+              </Pressable>
+            </Link>
             {role === 'admin' ? (
               <Link href="/admin" asChild>
                 <Pressable accessibilityRole="menuitem" onPress={() => setOpen(false)} style={styles.menuItem}>
@@ -126,6 +132,8 @@ export function navItems(role: string, t: (k: string) => string, withAnchors: bo
     { key: 'events', label: t('nav.events'), href: '/esdeveniments' },
   );
   if (role === 'member' || role === 'admin') items.push({ key: 'material', label: t('nav.material'), href: '/material' });
+  // The shop is open to everyone (buying needs an account, browsing does not).
+  items.push({ key: 'shop', label: t('nav.shop'), href: '/botiga' });
   if (withAnchors) items.push({ key: 'location', label: t('nav.location'), anchor: 'on-som' });
   return items;
 }
@@ -242,6 +250,8 @@ export function PublicHeader() {
         {compact ? null : navLinks}
         <View style={compact ? styles.rightCompact : styles.right}>
           {langs}
+          {/* Only signed-in people can buy, so only they get a cart. */}
+          {signedIn ? <CartButton /> : null}
           {signedIn ? (
             <HeaderAvatar />
           ) : bar.login ? (

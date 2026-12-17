@@ -28,6 +28,7 @@ tokens) and document it here, then use it.
 | `colors.hairline` / `hairlineOnInk` | ink 20 % / paper 25 % | Thin rules inside lists |
 | `colors.danger` / `success` | `#A3261B` / `#2E6B3F` | Errors, confirmations only |
 | `colors.scrim` | ink 45 % | Backdrop behind bottom sheets (date/time pickers) |
+| `colors.productBg` | `#FFFFFF` | Behind Botiga product photos (shot on white): `ProductPhoto` only |
 | `trackColors` | ink, `#B07D0E`, `#2F5D7C`, `#8E3B5E`, `#5E7A2B` | GPX track lines on one map and their legend swatches, in track order (cycles) |
 
 The legacy role names (`primary`, `bg`, `surface`, `accent`...) map onto the palette so older
@@ -466,6 +467,22 @@ Type scale:
 - `Logo` — `assets/logo.png`; `onDark` tints it paper.
 - Photos: only `public/seed/*`, `public/activities/*` and uploaded covers/report photos.
   Named photos live in `src/public/sitePhotos.ts`. No stock images.
+
+### Botiga (`src/shop/`)
+
+- `ProductPhoto` — a product photo, contained (never cropped) on `productBg`.
+- `ProductCard` — catalogue card (a `Link asChild` with one flat style object): square photo, sizes
+  `MonoPill`, condensed uppercase name, `Price`, colour `Swatch`es. `compact` on phones (two per row).
+- `Swatch` — colour dot; a bicolour product (`panel`) shows its second tone in the lower-right half.
+- `StatusChip` / `OrderProgress` — an order's status (Pagada mustard, Encarregada outline, Llesta ink,
+  Recollida success) and its four-step bar.
+- `CartButton` (header, signed in only: trolley glyph + count badge, 44 px) and `CartDrawerHost` —
+  the mini-cart that slides in from the right (max 420 px): lines, total, «Pagar», «Seguir comprant».
+  Adding a product opens it. Word: «carret» / «carrito».
+- `LoginGate` — the «Entra per comprar» box visitors get on «Afegir».
+- Routes: `/botiga` (catalogue, `EditablePageHeader` `botiga/capcalera`), `/botiga/<slug>` (product;
+  phones pin price + button to the bottom), `/botiga/carret`, `/botiga/comanda/<id>` (order progress),
+  `/profile/comandes` («Les meves comandes»), `/admin/botiga` (Comandes / Productes / Recollida).
 
 ## Page tops (global rule)
 
