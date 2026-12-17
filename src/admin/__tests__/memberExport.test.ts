@@ -58,9 +58,34 @@ describe('membersCsv', () => {
     const csv = membersCsv([ada], 'ca');
     expect(csv.startsWith('﻿')).toBe(true);
     const [header, row] = csv.slice(1).split('\r\n');
-    expect(header).toBe('Nom;Correu;Rol;Telèfon;Idioma;Federat;Llicència;Caducitat;Alta');
-    expect(row).toBe('Ada Pérez;ada@b.cat;soci;+34 600 111 222;es;sí;FEEC-1;31/12/2027;14/12/2026');
-    expect(membersCsv([ada], 'es').slice(1).split('\r\n')[0]).toBe('Nombre;Correo;Rol;Teléfono;Idioma;Federado;Licencia;Caducidad;Alta');
+    expect(header).toBe(
+      'Nom;Correu;Rol;Telèfon;Idioma;Federat;Llicència;Caducitat;Alta;Nom (fitxa);Cognoms;DNI/NIE/Passaport;Data de naixement;Adreça;Es federa;Tipus llicència;Part federació;Quota CAM9B;Total;WhatsApp;Consentiment',
+    );
+    expect(row).toBe('Ada Pérez;ada@b.cat;soci;+34 600 111 222;es;sí;FEEC-1;31/12/2027;14/12/2026;;;;;;;;;;;;');
+    expect(membersCsv([ada], 'es').slice(1).split('\r\n')[0]).toMatch(/^Nombre;Correo;Rol;Teléfono;Idioma;Federado;Licencia;Caducidad;Alta;Nombre \(ficha\);Apellidos;DNI/);
+  });
+
+  it('adds the club form and the year\'s licence with its amounts (fake data)', () => {
+    const withForm: ExportMember = {
+      ...ada,
+      firstName: 'Ada',
+      lastName: 'Pérez Prova',
+      idDocument: '00000000T',
+      birthDate: '1990-05-04',
+      address: 'Carrer Fals 1, 08000 Enlloc',
+      whatsapp: true,
+      consentAt: '2026-12-20T10:00:00Z',
+      licenceYear: 2027,
+      licenceFederation: 'fedme',
+      licenceCode: 'B',
+    };
+    const row = membersCsv([withForm, { ...withForm, licenceFederation: null, licenceCode: null, whatsapp: false }], 'ca').slice(1).split('\r\n');
+    expect(row[1].split(';').slice(9)).toEqual([
+      'Ada', 'Pérez Prova', '00000000T', '04/05/1990', 'Carrer Fals 1, 08000 Enlloc', 'sí', 'FEDME B', '96,40', '30,00', '126,40', 'sí', '20/12/2026',
+    ]);
+    expect(row[2].split(';').slice(14, 21)).toEqual(['no', '', '0,00', '30,00', '30,00', 'no', '20/12/2026']);
+    // Still imports.
+    expect(parseUserCsv(membersCsv([withForm], 'ca')).lines[0].problem).toBeUndefined();
   });
 
   it('never lets a name run as a spreadsheet formula', () => {

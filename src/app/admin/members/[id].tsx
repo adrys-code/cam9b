@@ -9,6 +9,7 @@ import { useAuth } from '@/auth/AuthProvider';
 import { useNowYear } from '@/events/useNowYear';
 import { getMember, setMemberAvatar, type AdminMember } from '@/membership/adminMember';
 import { MembershipError } from '@/membership/api';
+import { MemberFormSection } from '@/membership/MemberFormSection';
 import { useLoader } from '@/lib/useLoader';
 import { AvatarEditor } from '@/profile/AvatarPicker';
 import { space } from '@/theme/tokens';
@@ -107,11 +108,18 @@ export default function AdminMemberScreen() {
             <MonoLabel tone="muted">{t('admin.member.licence')}</MonoLabel>
             <Body>{licence}</Body>
           </View>
+          <MemberFormSection
+            userId={member.id}
+            profile={member}
+            email={member.email}
+            admin
+            onSaved={() => run(async () => undefined)}
+          />
           {errorKey ? <Notice tone="error">{t(errorKey)}</Notice> : null}
           <MonoLabel tone="muted">{t('admin.member.editTitle')}</MonoLabel>
           {/* The role is chosen here, the same for everyone (no separate role buttons). Keyed by role so a saved change resets it. */}
           <MemberEditForm
-            key={`${member.id}:${member.role}`}
+            key={`${member.id}:${member.role}:${member.full_name}:${member.phone ?? ''}`}
             member={member}
             onSaved={async () => {
               await run(async () => undefined);

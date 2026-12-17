@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 
 import { useAuth } from '@/auth/AuthProvider';
+import { MemberFormSection } from '@/membership/MemberFormSection';
 import { AdminNoticeSettings } from '@/profile/AdminNoticeSettings';
 import { AvatarPicker } from '@/profile/AvatarPicker';
 import { ProfileForm } from '@/profile/ProfileForm';
@@ -12,13 +13,23 @@ import { Title } from '@/ui/Text';
 
 export default function ProfileScreen() {
   const { t } = useTranslation();
-  const { profile, role, refreshProfile, signOut } = useAuth();
+  const { profile, role, session, refreshProfile, signOut } = useAuth();
   if (!profile) return null;
   return (
     <Screen>
       <Title>{t('profile.title')}</Title>
       <AvatarPicker profile={profile} onChanged={refreshProfile} />
-      <ProfileForm profile={profile} onSaved={refreshProfile} role={role === 'anon' ? 'user' : role} />
+      {/* Socis keep the club's form (ID, address, licence...) up to date here; nothing else waits for it. */}
+      {role === 'member' || role === 'admin' ? (
+        <MemberFormSection userId={profile.id} profile={profile} email={session?.user.email} onSaved={refreshProfile} />
+      ) : null}
+      {/* Keyed by name and phone: saving the club's form changes both, so the form starts again from them. */}
+      <ProfileForm
+        key={`${profile.full_name}|${profile.phone ?? ''}`}
+        profile={profile}
+        onSaved={refreshProfile}
+        role={role === 'anon' ? 'user' : role}
+      />
       <PushToggle userId={profile.id} enabled={profile.push_enabled} onSaved={refreshProfile} />
       {role === 'admin' ? (
         <AdminNoticeSettings

@@ -42,7 +42,6 @@ export function raise(error: { code?: string; message?: string } | null): void {
 export async function submitMembershipRequest(input: {
   fullName: string;
   phone: string;
-  isFederated: boolean;
   motivation: string;
 }): Promise<void> {
   const { data: auth } = await supabase.auth.getUser();
@@ -53,7 +52,6 @@ export async function submitMembershipRequest(input: {
       user_id: auth.user.id,
       full_name: input.fullName,
       phone: input.phone,
-      is_federated: input.isFederated,
       motivation: input.motivation,
     })
     .select('id')

@@ -10,7 +10,7 @@ jest.mock('@/lib/supabase', () => ({
   },
 }));
 
-const input = { fullName: 'Pere', phone: '600333444', isFederated: false, motivation: 'Muntanya' };
+const input = { fullName: 'Pere', phone: '600333444', motivation: 'Muntanya' };
 
 function mockInsert(result: { data?: unknown; error: unknown }) {
   const single = jest.fn().mockResolvedValue(result);
@@ -29,7 +29,6 @@ it('creates a pending request for the current user and notifies the admins', asy
     user_id: 'u1',
     full_name: 'Pere',
     phone: '600333444',
-    is_federated: false,
     motivation: 'Muntanya',
   });
   expect(supabase.functions.invoke).toHaveBeenCalledWith('notify-membership', {

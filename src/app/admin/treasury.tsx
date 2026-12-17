@@ -9,6 +9,7 @@ import { useNowYear } from '@/events/useNowYear';
 import { useLoader } from '@/lib/useLoader';
 import { useNow } from '@/lib/useNow';
 import { listFeeYears, listMembersWithFees, setFee, setFeeYear, type MemberWithFee } from '@/membership/fees';
+import { listLicences } from '@/membership/memberForm';
 import { colors, fonts, space } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
 import { SegmentedChoice } from '@/ui/Choice';
@@ -31,6 +32,8 @@ import {
 import { buildEntries, treasuryStartYear, treasuryYears, yearSummary, type Movement, type TreasuryStart } from '@/treasury/ledger';
 import { FeesChecklist } from '@/treasury/FeesChecklist';
 import { InitFiscalYear } from '@/treasury/InitFiscalYear';
+import { licenceLedger } from '@/treasury/licenceLedger';
+import { LicencesLedger } from '@/treasury/LicencesLedger';
 import { formatCents } from '@/treasury/money';
 import { MovementForm } from '@/treasury/MovementForm';
 import { MovementList } from '@/treasury/MovementList';
@@ -42,6 +45,7 @@ const SECTIONS = [
   { value: 'resum', label: 'summary' },
   { value: 'moviments', label: 'movements' },
   { value: 'quotes', label: 'fees' },
+  { value: 'llicencies', label: 'licences' },
 ] as const;
 type Section = (typeof SECTIONS)[number]['value'];
 type Filter = 'all' | 'income' | 'expense';
@@ -86,6 +90,15 @@ export default function TreasuryScreen() {
   // Quotes: the year's members, fetched only on that tab.
   const fetchFeeMembers = useCallback(() => (section === 'quotes' && year !== null ? listMembersWithFees(year) : Promise.resolve(undefined)), [section, year]);
   const { data: feeMembers, reload: reloadFeeMembers } = useLoader(fetchFeeMembers);
+  // Llicències: each soci's licence choice for the year, with what they owe (prices from the app's catalogue).
+  const fetchLedger = useCallback(
+    async () =>
+      section === 'llicencies' && year !== null
+        ? licenceLedger(year, await listMembersWithFees(year), await listLicences(year))
+        : undefined,
+    [section, year],
+  );
+  const { data: ledger } = useLoader(fetchLedger);
   const summary = useMemo(() => (loaded && year !== null ? yearSummary(year, start, entries) : null), [loaded, year, start, entries]);
 
   const setYear = (y: number) => {
@@ -245,6 +258,8 @@ export default function TreasuryScreen() {
 
               {section === 'resum' ? (
                 <TreasurySummary summary={summary} startYear={startYear ?? year} start={start ?? null} currentYear={nowYear ?? year} onSaveStart={onSaveStart} />
+              ) : section === 'llicencies' ? (
+                <LicencesLedger ledger={ledger} />
               ) : section === 'quotes' ? (
                 <FeesChecklist year={year} members={feeMembers} feeYears={feeYears ?? []} onToggle={onToggleFee} onSaveAmount={onSaveFeeAmount} />
               ) : (

@@ -1,7 +1,6 @@
 import { useTranslation } from 'react-i18next';
 
 import { TextField } from '@/ui/TextField';
-import { Toggle } from '@/ui/Toggle';
 import type { RequestFieldsInput } from './requestSchema';
 
 type Props = {
@@ -11,7 +10,7 @@ type Props = {
   errors?: Partial<Record<keyof RequestFieldsInput, string | undefined>>;
 };
 
-/** Phone, federated and motivation: the membership request fields (see requestSchema). */
+/** Phone and motivation: the membership request fields (see requestSchema). */
 export function RequestFields({ value, onChange, errors }: Props) {
   const { t } = useTranslation();
   return (
@@ -24,7 +23,6 @@ export function RequestFields({ value, onChange, errors }: Props) {
         autoComplete="tel"
         error={errors?.phone && t(errors.phone)}
       />
-      <Toggle label={t('profile.federated')} value={value.isFederated} onChange={(isFederated) => onChange({ isFederated })} />
       <TextField
         label={t('membership.motivation')}
         value={value.motivation}

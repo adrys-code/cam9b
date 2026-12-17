@@ -6,6 +6,7 @@ import { shareAsync } from 'expo-sharing';
 import type { TFunction } from 'i18next';
 
 import { supabase } from '@/lib/supabase';
+import { catalogueFor, choiceOf, LICENCE_YEAR, priceOf } from '@/membership/licences';
 import { colors } from '@/theme/tokens';
 
 export type ExportMember = {
@@ -21,6 +22,20 @@ export type ExportMember = {
   licenceExpiresOn: string | null;
   /** ISO timestamp */
   createdAt: string;
+  /** The club's form (member_details): null fields when they haven't filled it in. */
+  firstName?: string | null;
+  lastName?: string | null;
+  idDocument?: string | null;
+  /** YYYY-MM-DD */
+  birthDate?: string | null;
+  address?: string | null;
+  whatsapp?: boolean | null;
+  /** ISO timestamp */
+  consentAt?: string | null;
+  /** The licence chosen for the export's year (member_licences); null year = not chosen. */
+  licenceYear?: number | null;
+  licenceFederation?: string | null;
+  licenceCode?: string | null;
 };
 
 type Lang = 'ca' | 'es';
@@ -28,13 +43,18 @@ type Lang = 'ca' | 'es';
 /** Header names and values the import understands, in each language. */
 const CSV_TEXT: Record<Lang, { header: string[]; roles: Record<ExportMember['role'], string>; yes: string; no: string }> = {
   ca: {
-    header: ['Nom', 'Correu', 'Rol', 'Telèfon', 'Idioma', 'Federat', 'Llicència', 'Caducitat', 'Alta'],
+    // The import reads the first nine; the form's columns come after (names it does not take).
+    header: ['Nom', 'Correu', 'Rol', 'Telèfon', 'Idioma', 'Federat', 'Llicència', 'Caducitat', 'Alta',
+      'Nom (fitxa)', 'Cognoms', 'DNI/NIE/Passaport', 'Data de naixement', 'Adreça', 'Es federa', 'Tipus llicència',
+      'Part federació', 'Quota CAM9B', 'Total', 'WhatsApp', 'Consentiment'],
     roles: { user: 'usuari', member: 'soci', admin: 'admin' },
     yes: 'sí',
     no: 'no',
   },
   es: {
-    header: ['Nombre', 'Correo', 'Rol', 'Teléfono', 'Idioma', 'Federado', 'Licencia', 'Caducidad', 'Alta'],
+    header: ['Nombre', 'Correo', 'Rol', 'Teléfono', 'Idioma', 'Federado', 'Licencia', 'Caducidad', 'Alta',
+      'Nombre (ficha)', 'Apellidos', 'DNI/NIE/Pasaporte', 'Fecha de nacimiento', 'Dirección', 'Se federa', 'Tipo licencia',
+      'Parte federación', 'Cuota CAM9B', 'Total', 'WhatsApp', 'Consentimiento'],
     roles: { user: 'usuario', member: 'socio', admin: 'admin' },
     yes: 'sí',
     no: 'no',
@@ -49,9 +69,29 @@ function day(iso: string | null): string {
 }
 
 /** One CSV field: a leading = + - @ would run as a formula in Excel, so it gets a quote mark. */
-function field(value: string, { formulaSafe = true } = {}): string {
+export function field(value: string, { formulaSafe = true } = {}): string {
   const safe = formulaSafe && /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
   return /[;"\r\n]/.test(safe) || safe !== value ? `"${safe.replace(/"/g, '""')}"` : safe;
+}
+
+/** 11090 → "110,90" (a number Excel reads in Catalan/Spanish locales). */
+function euros(cents: number): string {
+  return `${Math.floor(cents / 100)},${String(cents % 100).padStart(2, '0')}`;
+}
+
+/** The licence columns: se federa, tipus ("FEEC B"), federation part, club fee, total. Blank when not chosen. */
+function licenceCells(m: ExportMember, text: (typeof CSV_TEXT)[Lang]): string[] {
+  if (m.licenceYear == null) return ['', '', '', '', ''];
+  const choice = choiceOf(m.licenceFederation, m.licenceCode);
+  const catalogue = catalogueFor(m.licenceYear);
+  const price = catalogue ? priceOf(catalogue, choice) : null;
+  return [
+    choice ? text.yes : text.no,
+    choice ? `${choice.federation.toUpperCase()} ${choice.code}` : '',
+    price ? euros(price.federationCents) : '',
+    price ? euros(price.clubCents) : '',
+    price ? euros(price.totalCents) : '',
+  ];
 }
 
 function cells(m: ExportMember, lang: Lang): string[] {
@@ -66,6 +106,14 @@ function cells(m: ExportMember, lang: Lang): string[] {
     m.licenceNumber ?? '',
     day(m.licenceExpiresOn),
     day(m.createdAt),
+    m.firstName ?? '',
+    m.lastName ?? '',
+    m.idDocument ?? '',
+    day(m.birthDate ?? null),
+    m.address ?? '',
+    ...licenceCells(m, text),
+    m.whatsapp == null ? '' : m.whatsapp ? text.yes : text.no,
+    day(m.consentAt ?? null),
   ];
 }
 
@@ -114,15 +162,15 @@ export function membersReportHtml({
 ${fontFaceCss}
 :root { --ink: ${colors.ink}; --paper: ${colors.paper}; --muted: ${colors.muted}; --hairline: ${colors.hairline}; --accent: ${colors.mustardText}; }
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--paper); color: var(--ink); font-family: 'Archivo-Regular', Arial, sans-serif; font-size: 11px; line-height: 1.4; }
-main { max-width: 1200px; margin: 0 auto; padding: 32px 24px 48px; }
+body { margin: 0; background: var(--paper); color: var(--ink); font-family: 'Archivo-Regular', Arial, sans-serif; font-size: 8px; line-height: 1.3; }
+main { max-width: 1600px; margin: 0 auto; padding: 32px 24px 48px; }
 .mono { font-family: 'IBMPlexMono-Regular', 'Courier New', monospace; text-transform: uppercase; letter-spacing: 0.12em; font-size: 10px; color: var(--muted); }
 header { border-bottom: 1px solid var(--ink); padding-bottom: 12px; margin-bottom: 16px; }
 h1 { font-family: 'ArchivoDisplay', 'Arial Narrow', sans-serif; text-transform: uppercase; font-size: 32px; line-height: 1; margin: 6px 0 4px; }
 h1 em { font-family: 'InstrumentSerif-Italic', Georgia, serif; text-transform: none; font-weight: normal; color: var(--accent); }
 table { width: 100%; border-collapse: collapse; }
-th { text-align: left; border-bottom: 1px solid var(--ink); padding: 6px 5px; font-family: 'IBMPlexMono-Regular', 'Courier New', monospace; text-transform: uppercase; letter-spacing: 0.08em; font-size: 9px; }
-td { border-bottom: 1px solid var(--hairline); padding: 5px; vertical-align: top; word-break: break-word; }
+th { text-align: left; border-bottom: 1px solid var(--ink); padding: 4px 3px; font-family: 'IBMPlexMono-Regular', 'Courier New', monospace; text-transform: uppercase; letter-spacing: 0.04em; font-size: 7px; }
+td { border-bottom: 1px solid var(--hairline); padding: 3px; vertical-align: top; word-break: break-word; }
 .toolbar { display: flex; justify-content: flex-end; gap: 8px; margin-bottom: 16px; }
 .toolbar button { font: inherit; font-family: 'IBMPlexMono-Medium', 'Courier New', monospace; text-transform: uppercase; letter-spacing: 0.1em; font-size: 12px; min-height: 44px; padding: 0 16px; border-radius: 8px; border: 1px solid var(--ink); background: var(--ink); color: var(--paper); cursor: pointer; }
 @page { size: A4 landscape; margin: 12mm 10mm; }
@@ -160,9 +208,9 @@ export function exportFileName(title: string, date: string, ext: 'csv' | 'pdf'):
   return `${slug}.${ext}`;
 }
 
-/** Everyone's data for the export (admins only: the RPC refuses anyone else). */
-export async function listMembersForExport(): Promise<ExportMember[]> {
-  const { data, error } = await supabase.rpc('admin_member_export');
+/** Everyone's data for the export, with the licence chosen for `year` (admins only: the RPC refuses anyone else). */
+export async function listMembersForExport(year: number = LICENCE_YEAR): Promise<ExportMember[]> {
+  const { data, error } = await supabase.rpc('admin_member_export', { p_year: year });
   if (error) throw error;
   return (data ?? []).map((r) => ({
     id: r.id,
@@ -175,6 +223,16 @@ export async function listMembersForExport(): Promise<ExportMember[]> {
     licenceNumber: r.licence_number,
     licenceExpiresOn: r.licence_expires_on,
     createdAt: r.created_at,
+    firstName: r.first_name,
+    lastName: r.last_name,
+    idDocument: r.id_document,
+    birthDate: r.birth_date,
+    address: r.address,
+    whatsapp: r.whatsapp,
+    consentAt: r.consent_at,
+    licenceYear: r.licence_year,
+    licenceFederation: r.licence_federation,
+    licenceCode: r.licence_code,
   }));
 }
 

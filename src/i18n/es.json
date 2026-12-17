@@ -130,7 +130,7 @@
   "membership": {
     "title": "Hacerme socio",
     "intro": "Rellena la solicitud y la administración del club la revisará.",
-    "joinIntro": "Crea la cuenta y envía la solicitud en un solo paso. La administración del club la revisará.",
+    "joinIntro": "Crea la cuenta y envía la solicitud en un solo paso. Después de confirmar el correo, rellenarás la ficha de inscripción del club (DNI, dirección, licencia...).",
     "joinSent": "Solicitud enviada. Confirma tu correo: te hemos enviado un enlace para activar la cuenta.",
     "motivation": "¿Por qué quieres hacerte socio?",
     "submit": "Enviar la solicitud",
@@ -165,6 +165,72 @@
       },
       "paidOnDate": "Pagada el {{date}}",
       "pendingCard": "Pendiente"
+    }
+  },
+  "memberForm": {
+    "intro": "Los datos de la ficha de inscripción de {{year}}. Los campos con * son obligatorios. Solo los ves tú y la administración del club.",
+    "firstName": "Nombre",
+    "lastName": "Apellidos",
+    "idDocument": "DNI/NIE/Pasaporte",
+    "birthDate": "Fecha de nacimiento",
+    "address": "Dirección postal",
+    "addressHint": "Calle, nº, piso, CP y municipio",
+    "federate": "¿Te quieres federar?",
+    "federation": "Licencia",
+    "licence": "Tipo de licencia",
+    "federations": {
+      "feec": "FEEC · No habilitada",
+      "fedme": "FEDME · Habilitada"
+    },
+    "federationShort": {
+      "feec": "FEEC",
+      "fedme": "FEDME"
+    },
+    "licenceName": "{{federation}} · {{code}}",
+    "payment": {
+      "title": "A pagar · {{year}}",
+      "licenceBreakdown": "Licencia {{licence}}: {{federation}} de la federación + {{club}} de cuota CAM9B.",
+      "clubOnly": "Cuota CAM9B: {{club}}, por transferencia bancaria.",
+      "instructions": "Para formalizar la inscripción, haz el pago a la cuenta del club indicando tu NOMBRE, APELLIDOS y el tipo de licencia.",
+      "account": "Cuenta del club: {{account}}",
+      "accountPending": "Te haremos llegar el número de cuenta del club por correo.",
+      "receipt": "Envía el comprobante del pago a {{email}}.",
+      "other": "Para cualquier otro tipo de licencia, escribe a {{email}} o llama al {{phone}}."
+    },
+    "whatsapp": "¿Quieres unirte al grupo de WhatsApp para estar informado de las salidas y reuniones del CAM9B?",
+    "consent": "Acepto el tratamiento de los datos para la gestión interna de la base de datos del CAM9B así como para recibir las comunicaciones pertinentes.",
+    "errors": {
+      "firstName": "Escribe tu nombre.",
+      "lastName": "Escribe tus apellidos.",
+      "idDocument": "Escribe el DNI, NIE o pasaporte.",
+      "birthDate": "Elige una fecha de nacimiento válida.",
+      "address": "Escribe la dirección postal.",
+      "federate": "Responde si te quieres federar.",
+      "licence": "Elige la federación y el tipo de licencia.",
+      "whatsapp": "Responde si quieres entrar en el grupo de WhatsApp.",
+      "consent": "Hay que aceptar el tratamiento de los datos para hacerte socio.",
+      "tooLong": "Es demasiado largo.",
+      "check": "Revisa los campos marcados.",
+      "invalid": "Algún dato no es válido. Revisa la ficha."
+    },
+    "save": "Guardar la ficha",
+    "fill": "Rellena la ficha",
+    "edit": "Editar la ficha",
+    "goToProfile": "Ver mi perfil",
+    "pendingNeedsForm": "Hemos recibido tu solicitud. Para terminar, rellena la ficha de inscripción del club.",
+    "sectionTitle": "Ficha de socio {{year}}",
+    "prompt": "Aún no tenemos tu ficha de inscripción. Cuando puedas, rellénala: son dos minutos.",
+    "licencePrompt": "Confirma si te quieres federar en {{year}} y qué licencia quieres.",
+    "adminMissing": "Esta persona aún no ha rellenado la ficha.",
+    "adminLicenceMissing": "Aún no ha elegido la licencia de {{year}}.",
+    "summary": {
+      "none": "Ficha pendiente: aún no la ha rellenado.",
+      "noChoice": "Sin elegir",
+      "clubOnly": "No federado (solo cuota CAM9B)",
+      "licence": "Licencia {{year}}",
+      "whatsapp": "Grupo de WhatsApp",
+      "consent": "Tratamiento de datos",
+      "consentOn": "Aceptado el {{date}}"
     }
   },
   "admin": {
@@ -1174,7 +1240,8 @@
       "label": "Secciones de la tesorería",
       "summary": "Resumen",
       "movements": "Movimientos",
-      "fees": "Cuotas"
+      "fees": "Cuotas",
+      "licences": "Licencias"
     },
     "year": {
       "label": "Ejercicio",
@@ -1311,6 +1378,29 @@
     },
     "errors": {
       "notAllowed": "No tienes permiso para hacer esto."
+    },
+    "licences": {
+      "intro": "Qué debe pagar cada socio en {{year}} según la ficha: la cuota CAM9B y, si se federa, la parte de la federación. El pago se marca en Cuotas.",
+      "noPrices": "No hay tarifas de {{year}} en la app: solo se muestran las licencias elegidas.",
+      "exportCsv": "Exportar CSV",
+      "clubOnly": "Solo cuota",
+      "undecided": "Sin elegir",
+      "paid": "Pagado",
+      "pending": "Pendiente",
+      "breakdown": "{{federation}} {{name}} + {{club}} cuota = {{total}}",
+      "totalsTitle": "Totales {{year}}",
+      "club": "Cuotas CAM9B",
+      "total": "Total",
+      "paidTotal": "Ya pagado",
+      "counts": "{{members}} socios · {{undecided}} sin elegir",
+      "csvHeader": [
+        "Socio",
+        "Licencia",
+        "Parte federación",
+        "Cuota CAM9B",
+        "Total",
+        "Pagado"
+      ]
     }
   },
   "sections": {

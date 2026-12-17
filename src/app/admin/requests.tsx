@@ -3,7 +3,9 @@ import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
 import { AdminTabs } from '@/admin/AdminTabs';
-import { approveRequest, listPendingRequests, MembershipError, rejectRequest } from '@/membership/api';
+import { approveRequest, listPendingRequests, MembershipError, rejectRequest, type MembershipRequest } from '@/membership/api';
+import { listMemberForms, type StoredMemberForm } from '@/membership/memberForm';
+import { MemberFormSummary } from '@/membership/MemberFormSection';
 import { useLoader } from '@/lib/useLoader';
 import { colors, fonts, radius } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
@@ -12,7 +14,8 @@ import { Body, Notice, Title } from '@/ui/Text';
 
 export default function RequestsScreen() {
   const { t, i18n } = useTranslation();
-  const { data: requests, reload } = useLoader(listPendingRequests);
+  const { data, reload } = useLoader(loadRequests);
+  const requests = data?.requests;
   const [busyId, setBusyId] = useState<string | null>(null);
   const [errorKey, setErrorKey] = useState<string | null>(null);
 
@@ -38,8 +41,10 @@ export default function RequestsScreen() {
       {requests?.map((r) => (
         <View key={r.id} style={styles.card}>
           <Body style={styles.name}>{r.full_name}</Body>
-          <Body>{r.phone} · {t(r.is_federated ? 'admin.federated' : 'admin.notFederated')}</Body>
+          <Body>{r.phone}</Body>
           {r.motivation ? <Body style={styles.sub}>“{r.motivation}”</Body> : null}
+          {/* The club's form, if they sent it (a one-step join sends it after confirming the email). */}
+          <MemberFormSummary form={data?.forms.get(r.user_id) ?? { details: null, licence: null }} />
           <Body style={styles.sub}>
             {t('admin.requestedOn', { date: new Date(r.created_at).toLocaleDateString(i18n.language) })}
           </Body>
@@ -51,6 +56,13 @@ export default function RequestsScreen() {
       ))}
     </Screen>
   );
+}
+
+/** Pending requests with each person's form (admins read every form). */
+async function loadRequests(): Promise<{ requests: MembershipRequest[]; forms: Map<string, StoredMemberForm> }> {
+  const requests = await listPendingRequests();
+  const forms = await listMemberForms(requests.map((r) => r.user_id));
+  return { requests, forms };
 }
 
 const styles = StyleSheet.create({

@@ -14,16 +14,19 @@ export function SegmentedChoice<T extends string>({
   value,
   onChange,
   inline = false,
+  hideLabel = false,
 }: {
   label: string;
   options: Option<T>[];
   value: T;
   onChange: (v: T) => void;
   inline?: boolean;
+  /** The label stays the group's accessible name but is not drawn (the question is already above). */
+  hideLabel?: boolean;
 }) {
   return (
     <View style={inline ? styles.wrapInline : styles.wrap} accessibilityRole="radiogroup" accessibilityLabel={label}>
-      <Text style={[styles.label, inline && styles.labelInline]}>{label}</Text>
+      {hideLabel ? null : <Text style={[styles.label, inline && styles.labelInline]}>{label}</Text>}
       <View style={inline ? styles.rowInline : styles.row}>
         {options.map((o) => {
           const selected = o.value === value;
