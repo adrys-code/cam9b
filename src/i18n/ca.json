@@ -125,7 +125,23 @@
       "help": "Els que reps per ser admin: sol·licituds de soci i reserves i incidències de material. Els teus avisos personals arriben sempre.",
       "push": "Notificacions d'administració",
       "email": "Correus d'administració"
-    }
+    },
+    "tabs": {
+      "label": "Seccions del perfil",
+      "fitxa": "Fitxa",
+      "quota": "Quota",
+      "avisos": "Avisos",
+      "compte": "Compte"
+    },
+    "chips": {
+      "member": "Soci",
+      "admin": "Admin",
+      "user": "Usuari"
+    },
+    "photo": "Foto de perfil",
+    "session": "Sessió",
+    "contactTitle": "Les teves dades",
+    "noticesTitle": "Notificacions"
   },
   "membership": {
     "title": "Fer-me soci",
@@ -165,7 +181,10 @@
       },
       "paidOnDate": "Pagada el {{date}}",
       "pendingCard": "Pendent",
-      "paidOnlineOnDate": "Pagada online el {{date}}"
+      "paidOnlineOnDate": "Pagada online el {{date}}",
+      "chipPaid": "Quota {{year}} pagada",
+      "chipPending": "Quota {{year}} pendent",
+      "chipProcessing": "Quota {{year}} en tràmit"
     },
     "online": {
       "pending": "Pendent de pagament",
@@ -176,7 +195,8 @@
       "total": "Total",
       "pay": "Pagar online",
       "error": "No s'ha pogut obrir el pagament. Torna-ho a provar.",
-      "sepaProcessing": "Pagament en tràmit (domiciliació bancària)"
+      "sepaProcessing": "Pagament en tràmit (domiciliació bancària)",
+      "payTotal": "Pagar {{total}}"
     }
   },
   "memberForm": {

@@ -270,6 +270,18 @@ Type scale:
   first send. Prices come only from `src/membership/licences.ts` (one catalogue per year).
   `MemberFormSection` is a paper `Card` ("Fitxa de soci 2027") on the profile and the admin member page:
   label/value rows, a gentle `Notice` when something is missing (never blocking), and the editor on demand.
+  `compact` (the profile's Fitxa tab): no card, "Edita la fitxa" beside the title and the data as a
+  two-column grid (`MemberFormSummary layout="grid"`: mono 10 px muted label over a semibold 15 px value,
+  hairline under each; address and licence across), with the phone and email.
+- Profile (`/profile`, `src/app/(private)/profile.tsx`, 720 px `Screen`) — a top strip (`ProfileTop`):
+  64 px round photo with a mustard ✎ badge (pressing it changes the photo), the name as the page `Title`,
+  role `Chip`s (`ink` Soci, `outline` Admin, `ink` Usuari) and, on the right (below on phones), the fee
+  summary for socis (`FeeSummary`: `mustard` "Quota 2027 pendent" + accent "Pagar 110,90 €", `success`
+  "pagada", `outline` "en tràmit") or the accent "Fer-me soci" for users. Then `SubTabs` (`?tab=`), only
+  those that apply: Fitxa (socis: `MemberFormSection compact`; users: name + phone) · Quota (socis:
+  `FeeCardView`; `?pagament=` opens it) · Avisos (push switch + admin notices in one card; only when there
+  is something to switch) · Compte (photo, language, sign out as hairline rows). Name and phone are edited
+  in one place. No Admin button (it is in the menu). The fee is loaded once (`useFee`) for both places.
 - `DateField` (`src/ui/DateField.tsx`) — every date input. Never a text box for dates.
   `value`/`onChange` are a `'YYYY-MM-DD'` string (`''` = empty), so schemas and APIs keep
   their format. Props: `label`, `error`, `min`/`max` (days outside are disabled),

@@ -24,9 +24,11 @@ type EditorProps = {
   testID?: string;
 };
 
-/** Big round photo with change (and optionally remove) for any user's avatar. */
-export function AvatarEditor({ userId, path, name, email, onSave, removable = false, testID }: EditorProps) {
-  const { t } = useTranslation();
+/**
+ * The photo's state and actions (pick + upload, remove), for pages that draw their own controls
+ * (the profile's top strip and its Compte tab share one).
+ */
+export function useAvatarEditor({ userId, path, name, email, onSave }: Omit<EditorProps, 'removable' | 'testID'>) {
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const [version, setVersion] = useState(0);
@@ -58,6 +60,14 @@ export function AvatarEditor({ userId, path, name, email, onSave, removable = fa
       if (path) await removeAvatar(path);
     });
 
+  return { url, initials, busy, failed, change, remove, hasPhoto: !!path };
+}
+
+/** Big round photo with change (and optionally remove) for any user's avatar. */
+export function AvatarEditor({ userId, path, name, email, onSave, removable = false, testID }: EditorProps) {
+  const { t } = useTranslation();
+  const { url, initials, busy, failed, change, remove } = useAvatarEditor({ userId, path, name, email, onSave });
+
   return (
     <View style={styles.wrap}>
       {url ? (
@@ -76,20 +86,18 @@ export function AvatarEditor({ userId, path, name, email, onSave, removable = fa
   );
 }
 
+/** Saves the signed-in member's own photo path on their profile. */
+export function saveOwnAvatar(profile: Profile, onChanged: () => void) {
+  return async (path: string | null) => {
+    const { error } = await supabase.from('profiles').update({ avatar_path: path }).eq('id', profile.id);
+    if (error) throw error;
+    onChanged();
+  };
+}
+
 /** The signed-in member's own photo on their profile page. */
 export function AvatarPicker({ profile, onChanged }: { profile: Profile; onChanged: () => void }) {
-  return (
-    <AvatarEditor
-      userId={profile.id}
-      path={profile.avatar_path}
-      name={profile.full_name}
-      onSave={async (path) => {
-        const { error } = await supabase.from('profiles').update({ avatar_path: path }).eq('id', profile.id);
-        if (error) throw error;
-        onChanged();
-      }}
-    />
-  );
+  return <AvatarEditor userId={profile.id} path={profile.avatar_path} name={profile.full_name} onSave={saveOwnAvatar(profile, onChanged)} />;
 }
 
 const styles = StyleSheet.create({

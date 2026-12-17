@@ -7,6 +7,7 @@ import { colors, space } from '@/theme/tokens';
 import { formatCents } from '@/treasury/money';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
+import { Chip } from '@/ui/Chip';
 import { MonoLabel } from '@/ui/MonoLabel';
 import { Body, Notice } from '@/ui/Text';
 
@@ -29,13 +30,26 @@ type Props = {
   paymentResult?: 'ok' | 'cancel';
 };
 
+/** What useFee hands to FeeCardView and FeeSummary: one load, one pay action. */
+export type FeeState = {
+  year: number;
+  /** undefined while the fee state loads. */
+  data: Loaded | undefined;
+  /** What Stripe would charge, when there is something to pay now (null otherwise). */
+  payable: Extract<FeeQuote, { status: 'payable' }> | null;
+  busy: boolean;
+  failed: boolean;
+  paymentResult?: 'ok' | 'cancel';
+  pay: () => Promise<void>;
+  /** Loads the state again (e.g. after the form changed the licence, hence the price). */
+  reload: () => void;
+};
+
 /**
- * «Quota <year>» on a soci's profile: paid (with the date) or pending. When online payment is on
- * (fee-checkout answers; Stripe configured) and there is something to pay, it lists what Stripe
- * will charge and offers «Pagar online». Without Stripe it just shows the state, as before.
+ * The fee state and the pay action behind FeeCard. The profile calls it once and shows the result
+ * twice (summary at the top, full card in its tab): one load, one recheck loop, one checkout.
  */
-export function FeeCard({ userId, paymentResult }: Props) {
-  const { t } = useTranslation();
+export function useFee({ userId, paymentResult }: Props): FeeState {
   const year = LICENCE_YEAR;
   // Two loads: the fee state (a quick query) shows at once; the online quote (an Edge Function,
   // slow on a cold start) fills in the lines and the button when it lands.
@@ -66,10 +80,9 @@ export function FeeCard({ userId, paymentResult }: Props) {
     return () => clearTimeout(id);
   }, [waiting, rechecks, reload]);
 
-  if (!data) return null;
-  const quote = data.online;
+  const quote = data?.online;
   // Just back from a successful Checkout: no second «Pagar online» while the webhook is on its way.
-  const payable = !data.paidOn && paymentResult !== 'ok' && quote?.status === 'payable' ? quote : null;
+  const payable = data && !data.paidOn && paymentResult !== 'ok' && quote?.status === 'payable' ? quote : null;
 
   const pay = async () => {
     setBusy(true);
@@ -85,6 +98,25 @@ export function FeeCard({ userId, paymentResult }: Props) {
       setBusy(false);
     }
   };
+
+  return { year, data, payable, busy, failed, paymentResult, pay, reload };
+}
+
+/**
+ * «Quota <year>» on a soci's profile: paid (with the date) or pending. When online payment is on
+ * (fee-checkout answers; Stripe configured) and there is something to pay, it lists what Stripe
+ * will charge and offers «Pagar online». Without Stripe it just shows the state, as before.
+ */
+export function FeeCard(props: Props) {
+  return <FeeCardView fee={useFee(props)} />;
+}
+
+/** FeeCard's look, for a state the caller already holds (see useFee). */
+export function FeeCardView({ fee }: { fee: FeeState }) {
+  const { t } = useTranslation();
+  const { year, data, payable, busy, failed, paymentResult, pay } = fee;
+  if (!data) return null;
+  const quote = data.online;
 
   return (
     <Card style={styles.card}>
@@ -125,8 +157,37 @@ export function FeeCard({ userId, paymentResult }: Props) {
   );
 }
 
+/**
+ * The fee at a glance for the top of the profile: «Quota <year> pagada» or «… pendent» and, when
+ * there is something to pay online, «Pagar <total>» (the same action as the card's button).
+ */
+export function FeeSummary({ fee }: { fee: FeeState }) {
+  const { t } = useTranslation();
+  const { year, data, payable, busy, pay } = fee;
+  if (!data) return null;
+  const state = data.paidOn ? 'paid' : data.online?.status === 'processing' ? 'processing' : 'pending';
+  const look = { paid: 'success', processing: 'outline', pending: 'mustard' } as const;
+  const label = { paid: 'chipPaid', processing: 'chipProcessing', pending: 'chipPending' } as const;
+  return (
+    <View style={styles.summary} testID="fee-summary">
+      <Chip kind={look[state]} size="md" label={t(`membership.fees.${label[state]}`, { year })} />
+      {payable ? (
+        <Button
+          label={t('membership.online.payTotal', { total: formatCents(payable.totalCents) })}
+          variant="accent"
+          compact
+          loading={busy}
+          disabled={busy}
+          onPress={pay}
+        />
+      ) : null}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   card: { backgroundColor: colors.paper },
+  summary: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm },
   pending: { color: colors.danger, fontWeight: '600' },
   lines: { gap: space.xs },
   line: { flexDirection: 'row', justifyContent: 'space-between', gap: space.md },

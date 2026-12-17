@@ -125,7 +125,23 @@
       "help": "Los que recibes por ser admin: solicitudes de socio y reservas e incidencias de material. Tus avisos personales llegan siempre.",
       "push": "Notificaciones de administración",
       "email": "Correos de administración"
-    }
+    },
+    "tabs": {
+      "label": "Secciones del perfil",
+      "fitxa": "Ficha",
+      "quota": "Cuota",
+      "avisos": "Avisos",
+      "compte": "Cuenta"
+    },
+    "chips": {
+      "member": "Socio",
+      "admin": "Admin",
+      "user": "Usuario"
+    },
+    "photo": "Foto de perfil",
+    "session": "Sesión",
+    "contactTitle": "Tus datos",
+    "noticesTitle": "Notificaciones"
   },
   "membership": {
     "title": "Hacerme socio",
@@ -165,7 +181,10 @@
       },
       "paidOnDate": "Pagada el {{date}}",
       "pendingCard": "Pendiente",
-      "paidOnlineOnDate": "Pagada online el {{date}}"
+      "paidOnlineOnDate": "Pagada online el {{date}}",
+      "chipPaid": "Cuota {{year}} pagada",
+      "chipPending": "Cuota {{year}} pendiente",
+      "chipProcessing": "Cuota {{year}} en trámite"
     },
     "online": {
       "pending": "Pendiente de pago",
@@ -176,7 +195,8 @@
       "total": "Total",
       "pay": "Pagar online",
       "error": "No se ha podido abrir el pago. Vuelve a intentarlo.",
-      "sepaProcessing": "Pago en trámite (domiciliación bancaria)"
+      "sepaProcessing": "Pago en trámite (domiciliación bancaria)",
+      "payTotal": "Pagar {{total}}"
     }
   },
   "memberForm": {

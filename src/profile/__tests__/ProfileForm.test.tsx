@@ -77,3 +77,17 @@ it('shows the role, read-only, right below the language', async () => {
   expect(tree.indexOf('Castellano')).toBeLessThan(tree.indexOf('Administrador/a'));
   expect(tree.indexOf('Administrador/a')).toBeLessThan(tree.indexOf('Estic federat'));
 });
+
+it('contactOnly: just name and phone, and saves only those (no language change)', async () => {
+  const setLanguage = jest.spyOn(i18nModule, 'setLanguage').mockResolvedValue();
+  const onSaved = jest.fn();
+  await render(<ProfileForm profile={profile} onSaved={onSaved} contactOnly />);
+  expect(screen.queryByRole('radiogroup')).toBeNull();
+  expect(screen.queryByText('Estic federat/da')).toBeNull();
+  await fireEvent.changeText(screen.getByDisplayValue('Ada'), 'Ada Lovelace');
+  await fireEvent.press(screen.getByRole('button', { name: 'Desa' }));
+  await waitFor(() => expect(onSaved).toHaveBeenCalled());
+  expect(update).toHaveBeenCalledWith({ full_name: 'Ada Lovelace', phone: null });
+  expect(setLanguage).not.toHaveBeenCalled();
+  setLanguage.mockRestore();
+});

@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react-nativ
 
 import { initI18n } from '@/i18n';
 
-import { FeeCard } from '../FeeCard';
+import { FeeCard, FeeCardView, FeeSummary, useFee } from '../FeeCard';
 import { getMyFee } from '../fees';
 import { createCheckout, getOnlinePayment, openCheckout, type FeeQuote } from '../onlinePayment';
 
@@ -138,4 +138,61 @@ it('shows the fee state straight away, without waiting for the online-payment ch
   await waitFor(() => expect(screen.getByText('Quota 2027')).toBeTruthy());
   expect(screen.getByText('Pendent de pagament')).toBeTruthy();
   expect(payButton()).toBeNull();
+});
+
+describe('FeeSummary (top of the profile) shares one state with FeeCardView', () => {
+  function Both({ paymentResult }: { paymentResult?: 'ok' | 'cancel' }) {
+    const fee = useFee({ userId: 'u1', paymentResult });
+    return (
+      <>
+        <FeeSummary fee={fee} />
+        <FeeCardView fee={fee} />
+      </>
+    );
+  }
+
+  it('pending: «Quota 2027 pendent» and «Pagar <total>», which opens the same checkout; one load', async () => {
+    fee(null);
+    online(payable);
+    await render(<Both />);
+    await waitFor(() => expect(screen.getByText('Quota 2027 pendent')).toBeTruthy());
+    await waitFor(() => expect(screen.getByText('Pagar 112,40 €')).toBeTruthy());
+    expect(getOnlinePayment).toHaveBeenCalledTimes(1);
+    expect(getMyFee).toHaveBeenCalledTimes(1);
+    (createCheckout as jest.Mock).mockResolvedValue('https://checkout.stripe.com/c/pay/cs_test');
+    await fireEvent.press(screen.getByText('Pagar 112,40 €'));
+    await waitFor(() => expect(openCheckout).toHaveBeenCalledWith('https://checkout.stripe.com/c/pay/cs_test'));
+  });
+
+  it('paid: «Quota 2027 pagada», no pay button', async () => {
+    fee('2027-01-04');
+    online({ status: 'paid', year: 2027 });
+    await render(<Both />);
+    await waitFor(() => expect(screen.getByText('Quota 2027 pagada')).toBeTruthy());
+    expect(screen.queryByText(/^Pagar /)).toBeNull();
+  });
+
+  it('a SEPA payment in flight: «en tràmit», no pay button', async () => {
+    fee(null);
+    online({ status: 'processing', year: 2027 });
+    await render(<Both />);
+    await waitFor(() => expect(screen.getByText('Quota 2027 en tràmit')).toBeTruthy());
+    expect(screen.queryByText(/^Pagar /)).toBeNull();
+  });
+
+  it('online payment off: just the pending chip', async () => {
+    fee(null);
+    online(null);
+    await render(<Both />);
+    await waitFor(() => expect(screen.getByText('Quota 2027 pendent')).toBeTruthy());
+    expect(screen.queryByText(/^Pagar /)).toBeNull();
+  });
+
+  it('back from the payment page: no «Pagar» at the top while it is confirmed', async () => {
+    fee(null);
+    online(payable);
+    await render(<Both paymentResult="ok" />);
+    await waitFor(() => expect(screen.getByText(/Estem confirmant el pagament/)).toBeTruthy());
+    expect(screen.queryByText(/^Pagar /)).toBeNull();
+  });
 });
