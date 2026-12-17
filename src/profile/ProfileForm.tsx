@@ -31,7 +31,9 @@ export function ProfileForm({
   const [status, setStatus] = useState<'idle' | 'saved' | 'error'>('idle');
   const { control, handleSubmit, formState } = useForm<ProfileInput>({
     resolver: zodResolver(profileSchema),
-    defaultValues: profileDefaults(profile),
+    // Name and phone only: the licence fields are neither shown nor saved, so their checks (a
+    // federated profile needs an expiry date) must not block the save.
+    defaultValues: contactOnly ? { ...profileDefaults(profile), isFederated: false } : profileDefaults(profile),
   });
 
   const onSubmit = handleSubmit(async (v) => {

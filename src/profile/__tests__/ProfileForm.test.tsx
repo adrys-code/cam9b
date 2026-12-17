@@ -91,3 +91,11 @@ it('contactOnly: just name and phone, and saves only those (no language change)'
   expect(setLanguage).not.toHaveBeenCalled();
   setLanguage.mockRestore();
 });
+
+it('contactOnly saves even when the stored licence data would not pass the full form', async () => {
+  const onSaved = jest.fn();
+  await render(<ProfileForm profile={{ ...profile, is_federated: true, licence_expires_on: null }} onSaved={onSaved} contactOnly />);
+  await fireEvent.press(screen.getByRole('button', { name: 'Desa' }));
+  await waitFor(() => expect(onSaved).toHaveBeenCalled());
+  expect(update).toHaveBeenCalledWith({ full_name: 'Ada', phone: null });
+});
