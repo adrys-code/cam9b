@@ -6,7 +6,7 @@ import { shareAsync } from 'expo-sharing';
 import type { TFunction } from 'i18next';
 
 import { supabase } from '@/lib/supabase';
-import { catalogueFor, choiceOf, priceOf } from '@/membership/licences';
+import { choiceOf, priceOf, type Catalogue } from '@/membership/licences';
 import { colors } from '@/theme/tokens';
 
 export type ExportMember = {
@@ -79,12 +79,14 @@ function euros(cents: number): string {
   return `${Math.floor(cents / 100)},${String(cents % 100).padStart(2, '0')}`;
 }
 
-/** The licence columns: se federa, tipus ("FEEC B"), federation part, club fee, total. Blank when not chosen. */
-function licenceCells(m: ExportMember, text: (typeof CSV_TEXT)[Lang]): string[] {
+/**
+ * The licence columns: se federa, tipus ("FEEC B"), federation part, club fee, total. Blank when
+ * not chosen; no amounts without the licence year's prices (`catalogue`, from Tresoreria).
+ */
+function licenceCells(m: ExportMember, text: (typeof CSV_TEXT)[Lang], catalogue: Catalogue | null): string[] {
   if (m.licenceYear == null) return ['', '', '', '', ''];
   const choice = choiceOf(m.licenceFederation, m.licenceCode);
-  const catalogue = catalogueFor(m.licenceYear);
-  const price = catalogue ? priceOf(catalogue, choice) : null;
+  const price = catalogue && catalogue.year === m.licenceYear ? priceOf(catalogue, choice) : null;
   return [
     choice ? text.yes : text.no,
     choice ? `${choice.federation.toUpperCase()} ${choice.code}` : '',
@@ -94,7 +96,7 @@ function licenceCells(m: ExportMember, text: (typeof CSV_TEXT)[Lang]): string[] 
   ];
 }
 
-function cells(m: ExportMember, lang: Lang): string[] {
+function cells(m: ExportMember, lang: Lang, catalogue: Catalogue | null): string[] {
   const text = CSV_TEXT[lang];
   return [
     m.fullName,
@@ -111,16 +113,17 @@ function cells(m: ExportMember, lang: Lang): string[] {
     m.idDocument ?? '',
     day(m.birthDate ?? null),
     m.address ?? '',
-    ...licenceCells(m, text),
+    ...licenceCells(m, text, catalogue),
     m.whatsapp == null ? '' : m.whatsapp ? text.yes : text.no,
     day(m.consentAt ?? null),
   ];
 }
 
-export function membersCsv(rows: ExportMember[], lang: Lang): string {
+/** `catalogue`: the prices of the export's licence year (getCatalogue), for the amounts. */
+export function membersCsv(rows: ExportMember[], lang: Lang, catalogue: Catalogue | null = null): string {
   const header = CSV_TEXT[lang].header.join(';');
   // Phones are checked by the database (+, digits, spaces): a leading + stays as is to import again.
-  const body = rows.map((m) => cells(m, lang).map((v, i) => field(v, { formulaSafe: i !== 3 })).join(';'));
+  const body = rows.map((m) => cells(m, lang, catalogue).map((v, i) => field(v, { formulaSafe: i !== 3 })).join(';'));
   // BOM so Excel reads UTF-8 (accents); CRLF line ends.
   return `﻿${[header, ...body].join('\r\n')}\r\n`;
 }
@@ -136,6 +139,7 @@ export function membersReportHtml({
   generatedOn,
   fontFaceCss,
   toolbar = true,
+  catalogue = null,
 }: {
   rows: ExportMember[];
   t: TFunction;
@@ -147,11 +151,13 @@ export function membersReportHtml({
   fontFaceCss: string;
   /** The "Save as PDF / Print" bar on screen (web). Off for the PDF the phone makes. */
   toolbar?: boolean;
+  /** The prices of the export's licence year (getCatalogue), for the amounts. */
+  catalogue?: Catalogue | null;
 }): string {
   const l: Lang = lang === 'es' ? 'es' : 'ca';
   const text = CSV_TEXT[l];
   const head = text.header.map((h) => `<th>${esc(h)}</th>`).join('');
-  const body = rows.map((m) => `<tr>${cells(m, l).map((c) => `<td>${esc(c)}</td>`).join('')}</tr>`).join('');
+  const body = rows.map((m) => `<tr>${cells(m, l, catalogue).map((c) => `<td>${esc(c)}</td>`).join('')}</tr>`).join('');
   return `<!DOCTYPE html>
 <html lang="${esc(lang)}">
 <head>

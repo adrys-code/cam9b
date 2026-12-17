@@ -8,7 +8,7 @@ import { utcToMadridParts } from '@/events/dates';
 import { useNowYear } from '@/events/useNowYear';
 import { useLoader } from '@/lib/useLoader';
 import { useNow } from '@/lib/useNow';
-import { listFeeYears, listMembersWithFees, setFee, setFeeYear, type MemberWithFee } from '@/membership/fees';
+import { getCatalogue, listFeeYears, listMembersWithFees, setFee, setFeeYear, type MemberWithFee } from '@/membership/fees';
 import { HandlingFeePanel } from '@/membership/HandlingFeePanel';
 import { listLicences } from '@/membership/memberForm';
 import { colors, fonts, space } from '@/theme/tokens';
@@ -33,6 +33,7 @@ import {
 import { buildEntries, treasuryStartYear, treasuryYears, yearSummary, type Movement, type TreasuryStart } from '@/treasury/ledger';
 import { FeesChecklist } from '@/treasury/FeesChecklist';
 import { InitFiscalYear } from '@/treasury/InitFiscalYear';
+import { LicencePricesPanel } from '@/treasury/LicencePricesPanel';
 import { licenceCollections, licenceLedger } from '@/treasury/licenceLedger';
 import { LicencesLedger } from '@/treasury/LicencesLedger';
 import { formatCents } from '@/treasury/money';
@@ -91,14 +92,12 @@ export default function TreasuryScreen() {
   // Quotes: the year's members, fetched only on that tab.
   const fetchFeeMembers = useCallback(() => (section === 'quotes' && year !== null ? listMembersWithFees(year) : Promise.resolve(undefined)), [section, year]);
   const { data: feeMembers, reload: reloadFeeMembers } = useLoader(fetchFeeMembers);
-  // Llicències: each soci's licence choice for the year, with what they owe (prices from the app's catalogue).
-  const fetchLedger = useCallback(
-    async () =>
-      section === 'llicencies' && year !== null
-        ? licenceLedger(year, await listMembersWithFees(year), await listLicences(year))
-        : undefined,
-    [section, year],
-  );
+  // Llicències: each soci's licence choice for the year, with what they owe (the year's prices, set in Quotes).
+  const fetchLedger = useCallback(async () => {
+    if (section !== 'llicencies' || year === null) return undefined;
+    const [members, licences, catalogue] = await Promise.all([listMembersWithFees(year), listLicences(year), getCatalogue(year)]);
+    return licenceLedger(year, members, licences, catalogue);
+  }, [section, year]);
   const { data: ledger } = useLoader(fetchLedger);
   // …and the licence parts paid online with the fee: collected for FEEC/FEDME, not club income.
   const collections = useMemo(() => (fees && year !== null ? licenceCollections(year, fees) : undefined), [fees, year]);
@@ -266,6 +265,7 @@ export default function TreasuryScreen() {
               ) : section === 'quotes' ? (
                 <View style={styles.quotes}>
                   <FeesChecklist year={year} members={feeMembers} feeYears={feeYears ?? []} onToggle={onToggleFee} onSaveAmount={onSaveFeeAmount} />
+                  <LicencePricesPanel year={year} />
                   <HandlingFeePanel />
                 </View>
               ) : (

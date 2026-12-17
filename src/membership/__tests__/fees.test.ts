@@ -1,5 +1,19 @@
 import { MembershipError } from '../api';
-import { eurosToCents, formatEuros, madridDate, getMyFee, getOpenFeeYear, listFeeYears, listMembersWithFees, setFee, setFeeYear } from '../fees';
+import {
+  eurosToCents,
+  formatEuros,
+  getCatalogue,
+  getLicencePrices,
+  getNewestPricedYear,
+  madridDate,
+  getMyFee,
+  getOpenFeeYear,
+  listFeeYears,
+  listMembersWithFees,
+  setFee,
+  setFeeYear,
+  setLicencePrices,
+} from '../fees';
 import { supabase } from '@/lib/supabase';
 
 jest.mock('@/lib/supabase', () => ({ supabase: { from: jest.fn(), rpc: jest.fn() } }));
@@ -100,5 +114,49 @@ describe('getOpenFeeYear (the year Tresoreria has opened)', () => {
   it('is null when no year has been opened', async () => {
     from.mockReturnValue(query({ data: [], error: null }));
     await expect(getOpenFeeYear()).resolves.toBeNull();
+  });
+});
+
+describe('the year\'s catalogue, from Tresoreria', () => {
+  const prices = {
+    feec: { A: 6605, B: 8090, C: 13520, D: 20320, E: 118815 },
+    fedme: { A: 8155, B: 9640, C: 15070, D: 21870, E: 120365 },
+  };
+  const rows = (['feec', 'fedme'] as const).flatMap((federation) =>
+    (['A', 'B', 'C', 'D', 'E'] as const).map((code) => ({ year: 2027, federation, code, cents: prices[federation][code] })),
+  );
+
+  it('the club quota is the year\'s fee amount; the licence prices come from licence_prices', async () => {
+    const fee = query({ data: { amount_cents: 3000 }, error: null });
+    const lp = query({ data: rows, error: null });
+    from.mockImplementation((table: string) => (table === 'membership_fee_years' ? fee : lp));
+    await expect(getCatalogue(2027)).resolves.toEqual({ year: 2027, clubFeeCents: 3000, licences: prices });
+    expect(fee.eq).toHaveBeenCalledWith('year', 2027);
+    expect(lp.eq).toHaveBeenCalledWith('year', 2027);
+  });
+
+  it('no catalogue while the year is not open or has no prices', async () => {
+    from.mockImplementation((table: string) => (table === 'membership_fee_years' ? query({ data: null, error: null }) : query({ data: rows, error: null })));
+    await expect(getCatalogue(2027)).resolves.toBeNull();
+    from.mockImplementation((table: string) => (table === 'membership_fee_years' ? query({ data: { amount_cents: 2700 }, error: null }) : query({ data: [], error: null })));
+    await expect(getCatalogue(2026)).resolves.toBeNull();
+  });
+
+  it('reads and sets a year\'s licence prices', async () => {
+    from.mockReturnValue(query({ data: rows, error: null }));
+    await expect(getLicencePrices(2027)).resolves.toEqual(prices);
+    rpc.mockResolvedValue({ error: null });
+    await setLicencePrices(2028, prices);
+    expect(rpc).toHaveBeenCalledWith('set_licence_prices', { p_year: 2028, p_prices: prices });
+  });
+
+  it('the newest year with prices', async () => {
+    const q = query({ data: [{ year: 2027 }], error: null });
+    from.mockReturnValue(q);
+    await expect(getNewestPricedYear()).resolves.toBe(2027);
+    expect(from).toHaveBeenCalledWith('licence_prices');
+    expect(q.order).toHaveBeenCalledWith('year', { ascending: false });
+    from.mockReturnValue(query({ data: [], error: null }));
+    await expect(getNewestPricedYear()).resolves.toBeNull();
   });
 });

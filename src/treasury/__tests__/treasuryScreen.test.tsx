@@ -15,7 +15,17 @@ import {
   updateMovement,
 } from '../api';
 import type { Movement } from '../ledger';
-import { getHandlingFee, listFeeYears, listMembersWithFees, setFee, setFeeYear, setHandlingFee } from '@/membership/fees';
+import {
+  getCatalogue,
+  getHandlingFee,
+  getLicencePrices,
+  listFeeYears,
+  listMembersWithFees,
+  setFee,
+  setFeeYear,
+  setHandlingFee,
+  setLicencePrices,
+} from '@/membership/fees';
 import { printToFileAsync } from 'expo-print';
 import { shareAsync } from 'expo-sharing';
 
@@ -66,6 +76,9 @@ jest.mock('@/membership/fees', () => ({
   setFee: jest.fn(),
   getHandlingFee: jest.fn(),
   setHandlingFee: jest.fn(),
+  getCatalogue: jest.fn(),
+  getLicencePrices: jest.fn(),
+  setLicencePrices: jest.fn(),
 }));
 jest.mock('@/membership/memberForm', () => ({
   ...jest.requireActual('@/membership/memberForm'),
@@ -95,6 +108,10 @@ const people = [
   person('u3', 'Uri Usuari', 'user', null),
   person('u4', 'Ada Admin', 'admin', null),
 ];
+const PRICES = {
+  feec: { A: 6605, B: 8090, C: 13520, D: 20320, E: 118815 },
+  fedme: { A: 8155, B: 9640, C: 15070, D: 21870, E: 120365 },
+};
 const old: Movement = { ...base, id: 'm0', date: '2025-05-01', kind: 'expense', amountCents: 10000, concept: 'Farmaciola', category: 'other' };
 
 beforeAll(() => initI18n('ca'));
@@ -118,6 +135,9 @@ beforeEach(() => {
   (setFee as jest.Mock).mockResolvedValue(undefined);
   (getHandlingFee as jest.Mock).mockResolvedValue(0);
   (setHandlingFee as jest.Mock).mockResolvedValue(undefined);
+  (getCatalogue as jest.Mock).mockResolvedValue(null);
+  (getLicencePrices as jest.Mock).mockResolvedValue(PRICES);
+  (setLicencePrices as jest.Mock).mockResolvedValue(undefined);
 });
 
 const stat = (label: string) => {
@@ -305,10 +325,11 @@ describe('fiscal years', () => {
     await render(<TreasuryScreen />);
     expect(await screen.findByText("L'exercici 2028 encara no està inicialitzat")).toBeTruthy();
     expect(screen.queryByText('Saldo actual')).toBeNull();
+    expect(screen.getByText(/els preus de les llicències es copien del 2027/)).toBeTruthy();
     await fireEvent.changeText(screen.getByLabelText('Quota de socis 2028 (€)'), '45');
     await fireEvent.press(screen.getByRole('button', { name: "Inicialitzar l'exercici 2028" }));
     await waitFor(() => expect(setFeeYear).toHaveBeenCalledWith(2028, 4500));
-    expect(await screen.findByText('Exercici 2028 inicialitzat. Ja surt a Socis.')).toBeTruthy();
+    expect(await screen.findByText('Exercici 2028 inicialitzat. Ja surt a Socis; revisa els preus de les llicències a Quotes.')).toBeTruthy();
   });
 
   it('rejects an invalid fee when initialising', async () => {
@@ -443,6 +464,50 @@ describe('Quotes', () => {
     await waitFor(() => expect(setHandlingFee).toHaveBeenCalledWith(150));
     expect(await screen.findByText('Despeses de gestió del pagament online: 1,50 €')).toBeTruthy();
     expect(screen.getByText('Despeses de gestió desades.')).toBeTruthy();
+  });
+});
+
+describe('licence prices', () => {
+  it('shows the year\'s licence prices (the federation part) and edits them all at once', async () => {
+    mockParams = { s: 'quotes' };
+    await render(<TreasuryScreen />);
+    expect(await screen.findByText('Preus de les llicències 2026')).toBeTruthy();
+    expect(getLicencePrices).toHaveBeenCalledWith(2026);
+    expect(screen.getByText('FEEC: A 66,05 € · B 80,90 € · C 135,20 € · D 203,20 € · E 1.188,15 €')).toBeTruthy();
+    expect(screen.getByText('FEDME: A 81,55 € · B 96,40 € · C 150,70 € · D 218,70 € · E 1.203,65 €')).toBeTruthy();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Canvia els preus' }));
+    expect(screen.getByLabelText('FEEC E (€)').props.value).toBe('1188,15');
+    await fireEvent.changeText(screen.getByLabelText('FEEC B (€)'), 'vuitanta');
+    await fireEvent.press(screen.getByRole('button', { name: 'Desa els preus' }));
+    expect(await screen.findByText('Escriu un import vàlid.')).toBeTruthy();
+    expect(setLicencePrices).not.toHaveBeenCalled();
+
+    const next = { ...PRICES, feec: { ...PRICES.feec, B: 8500 } };
+    (getLicencePrices as jest.Mock).mockResolvedValue(next);
+    await fireEvent.changeText(screen.getByLabelText('FEEC B (€)'), '85');
+    await fireEvent.press(screen.getByRole('button', { name: 'Desa els preus' }));
+    await waitFor(() => expect(setLicencePrices).toHaveBeenCalledWith(2026, next));
+    expect(await screen.findByText('FEEC: A 66,05 € · B 85,00 € · C 135,20 € · D 203,20 € · E 1.188,15 €')).toBeTruthy();
+    expect(screen.getByText('Preus de les llicències desats.')).toBeTruthy();
+  });
+
+  it('a year without prices asks for them (empty fields)', async () => {
+    mockParams = { s: 'quotes' };
+    (getLicencePrices as jest.Mock).mockResolvedValue(null);
+    await render(<TreasuryScreen />);
+    expect(await screen.findByText(/Encara no hi ha preus de les llicències del 2026/)).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Posa els preus' }));
+    expect(screen.getByLabelText('FEDME A (€)').props.value).toBe('');
+    await fireEvent.press(screen.getByRole('button', { name: 'Desa els preus' }));
+    expect(setLicencePrices).not.toHaveBeenCalled();
+    expect(screen.getAllByText('Escriu un import vàlid.').length).toBe(10);
+  });
+
+  it('tells the admin the year\'s fee is the club quota charged online', async () => {
+    mockParams = { s: 'quotes' };
+    await render(<TreasuryScreen />);
+    expect(await screen.findByText(/És la quota CAM 9B del 2026/)).toBeTruthy();
   });
 });
 

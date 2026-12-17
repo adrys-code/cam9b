@@ -2,11 +2,23 @@ import { parseUserCsv } from '../../../supabase/functions/_shared/userImport';
 import { initI18n } from '@/i18n';
 import i18n from 'i18next';
 
+import type { Catalogue } from '@/membership/licences';
+
 import { exportFileName, membersCsv, membersReportHtml, type ExportMember } from '../memberExport';
 
 jest.mock('@/lib/supabase', () => ({ supabase: { rpc: jest.fn() } }));
 
 beforeAll(() => initI18n('ca'));
+
+/** The export year's prices as Tresoreria has them (getCatalogue). */
+const CAT_2027: Catalogue = {
+  year: 2027,
+  clubFeeCents: 3000,
+  licences: {
+    feec: { A: 6605, B: 8090, C: 13520, D: 20320, E: 118815 },
+    fedme: { A: 8155, B: 9640, C: 15070, D: 21870, E: 120365 },
+  },
+};
 
 const ada: ExportMember = {
   id: 'u1',
@@ -79,13 +91,18 @@ describe('membersCsv', () => {
       licenceFederation: 'fedme',
       licenceCode: 'B',
     };
-    const row = membersCsv([withForm, { ...withForm, licenceFederation: null, licenceCode: null, whatsapp: false }], 'ca').slice(1).split('\r\n');
+    const row = membersCsv([withForm, { ...withForm, licenceFederation: null, licenceCode: null, whatsapp: false }], 'ca', CAT_2027).slice(1).split('\r\n');
     expect(row[1].split(';').slice(9)).toEqual([
       'Ada', 'Pérez Prova', '00000000T', '04/05/1990', 'Carrer Fals 1, 08000 Enlloc', 'sí', 'FEDME B', '96,40', '30,00', '126,40', 'sí', '20/12/2026',
     ]);
     expect(row[2].split(';').slice(14, 21)).toEqual(['no', '', '0,00', '30,00', '30,00', 'no', '20/12/2026']);
     // Still imports.
-    expect(parseUserCsv(membersCsv([withForm], 'ca')).lines[0].problem).toBeUndefined();
+    expect(parseUserCsv(membersCsv([withForm], 'ca', CAT_2027)).lines[0].problem).toBeUndefined();
+    // Without that year's prices (not set in Tresoreria): the choice, no amounts.
+    const bare = membersCsv([withForm], 'ca', null).slice(1).split('\r\n')[1];
+    expect(bare.split(';').slice(14, 19)).toEqual(['sí', 'FEDME B', '', '', '']);
+    // Prices of another year never apply.
+    expect(membersCsv([withForm], 'ca', { ...CAT_2027, year: 2028 }).slice(1).split('\r\n')[1]).toBe(bare);
   });
 
   it('never lets a name run as a spreadsheet formula', () => {

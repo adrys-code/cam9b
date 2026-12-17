@@ -13,7 +13,7 @@ import { parseEuros } from './money';
 /**
  * The year after the last fiscal year, shown when the admin steps forward past it. Initialising it
  * sets that year's members' fee (membership_fee_years), which also makes the year show up in
- * Socis to mark payments.
+ * Socis to mark payments, and copies the previous year's licence prices (set_fee_year).
  */
 export function InitFiscalYear({ year, onInit }: { year: number; onInit: (year: number, feeCents: number) => Promise<void> }) {
   const { t } = useTranslation();
@@ -46,7 +46,7 @@ export function InitFiscalYear({ year, onInit }: { year: number; onInit: (year: 
         <Text accessibilityRole="header" style={styles.heading}>
           {t('treasury.year.init.title', { year })}
         </Text>
-        <Body>{t('treasury.year.init.text', { year })}</Body>
+        <Body>{t('treasury.year.init.text', { year, previous: year - 1 })}</Body>
         <TextField
           label={t('treasury.year.init.fee', { year })}
           value={amount}

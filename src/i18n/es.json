@@ -185,7 +185,8 @@
       "paidOnlineOnDate": "Pagada online el {{date}}",
       "chipPaid": "Cuota {{year}} pagada",
       "chipPending": "Cuota {{year}} pendiente",
-      "chipProcessing": "Cuota {{year}} en trámite"
+      "chipProcessing": "Cuota {{year}} en trámite",
+      "clubQuotaHelp": "Es la cuota CAM 9B de {{year}}: la que suman el formulario de socio y el pago online, y la que cuentan las cuotas marcadas a mano."
     },
     "online": {
       "pending": "Pendiente de pago",
@@ -228,7 +229,8 @@
       "account": "Cuenta del club: {{account}}",
       "accountPending": "Te haremos llegar el número de cuenta del club por correo.",
       "receipt": "Envía el comprobante del pago a {{email}}.",
-      "other": "Para cualquier otro tipo de licencia, escribe a {{email}} o llama al {{phone}}."
+      "other": "Para cualquier otro tipo de licencia, escribe a {{email}} o llama al {{phone}}.",
+      "noPrices": "Los importes de {{year}} todavía no están fijados."
     },
     "whatsapp": "¿Quieres unirte al grupo de WhatsApp para estar informado de las salidas y reuniones del CAM9B?",
     "consent": "Acepto el tratamiento de los datos para la gestión interna de la base de datos del CAM9B así como para recibir las comunicaciones pertinentes.",
@@ -1290,10 +1292,10 @@
       "next": "Ejercicio siguiente ({{year}})",
       "init": {
         "title": "El ejercicio {{year}} todavía no está inicializado",
-        "text": "Al inicializarlo fijas la cuota de socios de {{year}}, y el año aparece en Socios para marcar quién ha pagado.",
+        "text": "Al inicializarlo fijas la cuota de socios de {{year}}, y el año aparece en Socios para marcar quién ha pagado; los precios de las licencias se copian de {{previous}} y puedes cambiarlos en Cuotas.",
         "fee": "Cuota de socios {{year}} (€)",
         "button": "Inicializar el ejercicio {{year}}",
-        "done": "Ejercicio {{year}} inicializado. Ya aparece en Socios."
+        "done": "Ejercicio {{year}} inicializado. Ya aparece en Socios; revisa los precios de las licencias en Cuotas."
       }
     },
     "stats": {
@@ -1342,7 +1344,19 @@
         "saved": "Gastos de gestión guardados.",
         "error": "Escribe un importe válido (de 0 a 100 €)."
       },
-      "licencePassThrough": "Licencia {{licence}} cobrada para la federación: {{amount}} (no es ingreso del club)"
+      "licencePassThrough": "Licencia {{licence}} cobrada para la federación: {{amount}} (no es ingreso del club)",
+      "licencePrices": {
+        "title": "Precios de las licencias {{year}}",
+        "help": "La parte de la federación de cada licencia, sin la cuota. El formulario de socio y el pago online le suman la cuota CAM 9B de {{year}}.",
+        "line": "{{federation}}: {{prices}}",
+        "none": "Todavía no hay precios de las licencias de {{year}}. Sin precios, el formulario de socio no muestra importes y la cuota no se puede pagar online.",
+        "edit": "Cambia los precios",
+        "set": "Pon los precios",
+        "save": "Guarda los precios",
+        "saved": "Precios de las licencias guardados.",
+        "field": "{{federation}} {{code}} (€)",
+        "error": "Escribe un importe válido."
+      }
     },
     "movements": {
       "title": "Movimientos {{year}}",
@@ -1433,7 +1447,7 @@
     },
     "licences": {
       "intro": "Qué debe pagar cada socio en {{year}} según la ficha: la cuota CAM9B y, si se federa, la parte de la federación. El pago se marca en Cuotas.",
-      "noPrices": "No hay tarifas de {{year}} en la app: solo se muestran las licencias elegidas.",
+      "noPrices": "Todavía no hay precios de las licencias de {{year}}: ponlos en Cuotas. Solo se muestran las licencias elegidas.",
       "exportCsv": "Exportar CSV",
       "clubOnly": "Solo cuota",
       "undecided": "Sin elegir",

@@ -7,10 +7,11 @@
 // secrets STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET (docs/STRIPE.md). Without both, the feature
 // is off: the functions answer 503 and the profile shows no pay button.
 //
-// The amount is always computed here, on the server, from the same catalogue the app shows
-// (licenceCatalogue.ts: club fee + the federation part of the licence chosen for the year) plus
-// the handling fee admins set in Tresoreria. The client never sends an amount.
-import { catalogueFor, choiceOf, priceOf, type Catalogue, type Federation, type LicenceCode } from './licenceCatalogue.ts';
+// The amount is always computed here, on the server, from the same catalogue the app shows (the
+// year's club quota and licence prices, set in Tresoreria: membership_fee_years + licence_prices,
+// see licenceCatalogue.ts) plus the handling fee admins set in Tresoreria. The client never sends
+// an amount.
+import { choiceOf, priceOf, type Catalogue, type Federation, type LicenceCode } from './licenceCatalogue.ts';
 
 /** Marks our sessions (metadata.kind) so the webhook ignores any other payment on the account. */
 export const FEE_KIND = 'membership_fee';
@@ -85,8 +86,8 @@ export function openFeeYear(rows: { year: number }[] | null | undefined): number
  * What a member owes for `year` (the open year; null = none open), as Checkout line items: «Quota CAM 9B <year>», the licence's
  * federation part when they chose one, and «Despeses de gestió» when the handling fee is > 0.
  * Nothing to pay when the fee is already ticked, a SEPA payment is processing, the year has no
- * catalogue, or the member has not chosen for the year yet (no licence row: never assume "club fee
- * only").
+ * catalogue (no club quota or licence prices in Tresoreria), or the member has not chosen for
+ * the year yet (no licence row: never assume "club fee only").
  */
 export function feeQuote(input: {
   year: number | null;
@@ -95,14 +96,15 @@ export function feeQuote(input: {
   /** A completed Checkout with a delayed method (SEPA) is waiting for Stripe's confirmation. */
   processing?: boolean;
   handlingFeeCents: number;
-  catalogue?: Catalogue | null;
+  /** The year's catalogue (catalogueFromRows); null when it has no club quota or licence prices. */
+  catalogue: Catalogue | null;
 }): FeeQuote {
   const { year } = input;
   if (year === null) return { status: 'not_open', year: null };
   if (input.paid) return { status: 'paid', year };
   if (input.processing) return { status: 'processing', year };
-  const catalogue = input.catalogue === undefined ? catalogueFor(year) : input.catalogue;
-  if (!catalogue) return { status: 'no_catalogue', year };
+  const { catalogue } = input;
+  if (!catalogue || catalogue.year !== year) return { status: 'no_catalogue', year };
   if (!input.licence) return { status: 'no_form', year };
   const choice = choiceOf(input.licence.federation, input.licence.code);
   const price = priceOf(catalogue, choice);

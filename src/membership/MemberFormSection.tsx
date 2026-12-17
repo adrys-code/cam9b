@@ -12,17 +12,25 @@ import { Card } from '@/ui/Card';
 import { MonoLabel } from '@/ui/MonoLabel';
 import { Body, Notice } from '@/ui/Text';
 
-import { catalogueFor, choiceOf, LICENCE_YEAR, priceOf } from './licences';
+import { getCatalogue } from './fees';
+import { choiceOf, priceOf, type Catalogue } from './licences';
 import { MemberFormEditor } from './MemberFormEditor';
 import { formStatus, getFormYear, getMemberForm, memberFormDefaults, saveMemberForm, type StoredMemberForm } from './memberForm';
 
 /** 'YYYY-MM-DD' (or ISO timestamp) → 'DD/MM/YYYY'. */
 const dmy = (iso: string) => iso.slice(0, 10).split('-').reverse().join('/');
 
-/** "FEEC · B · 110,90 €", "No (quota CAM 9B · 30,00 €)", or "—" when not chosen for that year. */
-export function licenceText(t: TFunction, licence: StoredMemberForm['licence'] | { year: number; federation: string | null; code: string | null } | null): string {
+/**
+ * "FEEC · B · 110,90 €", "No (quota CAM 9B · 30,00 €)", or "—" when not chosen for that year. The
+ * amount only when `catalogue` (the form year's prices) is the licence's year.
+ */
+export function licenceText(
+  t: TFunction,
+  licence: StoredMemberForm['licence'] | { year: number; federation: string | null; code: string | null } | null,
+  catalogue?: Catalogue | null,
+): string {
   if (!licence) return t('memberForm.summary.noChoice');
-  const catalogue = catalogueFor(licence.year);
+  catalogue = catalogue?.year === licence.year ? catalogue : null;
   const choice = choiceOf(licence.federation, licence.code);
   const total = catalogue ? ` · ${formatCents(priceOf(catalogue, choice).totalCents)}` : '';
   return choice
@@ -35,14 +43,18 @@ export function MemberFormSummary({
   form,
   phone,
   email,
-  year = LICENCE_YEAR,
+  year,
+  catalogue,
   layout = 'list',
 }: {
   form: StoredMemberForm;
   phone?: string | null;
   /** Shown after the phone when given (the member's own profile). */
   email?: string | null;
+  /** The form's year (getFormYear), for the licence's label when there is no licence row. */
   year?: number;
+  /** That year's prices (getCatalogue), for the licence's amount. */
+  catalogue?: Catalogue | null;
   /** 'grid': two columns of short values, long ones across (the profile's Fitxa tab). */
   layout?: 'list' | 'grid';
 }) {
@@ -58,7 +70,7 @@ export function MemberFormSummary({
     ...(phone !== undefined ? ([[t('profile.phone'), phone ?? '—']] as [string, string][]) : []),
     ...(email !== undefined ? ([[t('auth.email'), email ?? '—']] as [string, string][]) : []),
     [t('memberForm.address'), d.address, true],
-    [t('memberForm.summary.licence', { year: form.licence?.year ?? year }), licenceText(t, form.licence), true],
+    [t('memberForm.summary.licence', { year: form.licence?.year ?? year ?? '' }), licenceText(t, form.licence, catalogue), true],
     [t('memberForm.summary.whatsapp'), t(d.whatsapp ? 'common.yes' : 'common.no')],
     [t('memberForm.summary.consent'), t('memberForm.summary.consentOn', { date: dmy(d.consent_at) })],
   ];
@@ -115,12 +127,13 @@ export function MemberFormSection({ userId, profile, email, onSaved, admin = fal
   const { t } = useTranslation();
   const fetchForm = useCallback(async () => {
     const year = await getFormYear();
-    return { year, form: await getMemberForm(userId, year) };
+    const [form, catalogue] = await Promise.all([getMemberForm(userId, year), getCatalogue(year)]);
+    return { year, form, catalogue };
   }, [userId]);
   const { data, reload } = useLoader(fetchForm);
   const [editing, setEditing] = useState(false);
   if (data === undefined) return null;
-  const { year, form } = data;
+  const { year, form, catalogue } = data;
   const status = formStatus(form, profile.phone);
 
   const title = <MonoLabel>{t('memberForm.sectionTitle', { year })}</MonoLabel>;
@@ -143,6 +156,7 @@ export function MemberFormSection({ userId, profile, email, onSaved, admin = fal
             email={email}
             submitLabel={t('memberForm.save')}
             year={year}
+            catalogue={catalogue}
             onSubmit={async (v) => {
               await saveMemberForm(userId, v, year);
               setEditing(false);
@@ -154,11 +168,11 @@ export function MemberFormSection({ userId, profile, email, onSaved, admin = fal
         </>
       ) : compact ? (
         form.details ? (
-          <MemberFormSummary form={form} year={year} phone={profile.phone} email={email} layout="grid" />
+          <MemberFormSummary form={form} year={year} catalogue={catalogue} phone={profile.phone} email={email} layout="grid" />
         ) : null
       ) : (
         <>
-          {form.details ? <MemberFormSummary form={form} year={year} /> : null}
+          {form.details ? <MemberFormSummary form={form} year={year} catalogue={catalogue} /> : null}
           <View style={styles.actions}>{editButton}</View>
         </>
       )}

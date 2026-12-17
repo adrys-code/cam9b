@@ -10,7 +10,7 @@ import { Body } from '@/ui/Text';
 import { fieldError, TextField } from '@/ui/TextField';
 import { formatCents } from '@/treasury/money';
 
-import { CURRENT_CATALOGUE, FEDERATIONS, LICENCE_CODES, priceOf, type Catalogue, type Federation, type LicenceCode } from './licences';
+import { CLUB_PAYMENT, FEDERATIONS, LICENCE_CODES, priceOf, type Catalogue, type Federation, type LicenceCode } from './licences';
 import { formChoice, type MemberFormErrors, type MemberFormInput, type YesNo } from './memberForm';
 
 type Props = {
@@ -22,7 +22,10 @@ type Props = {
   email?: string | null;
   /** 'YYYY-MM-DD': the latest birth date the calendar offers. */
   today?: string;
-  catalogue?: Catalogue;
+  /** The form's year (getFormYear). */
+  year: number;
+  /** Its prices (getCatalogue); null while Tresoreria has not set them: the form works without amounts. */
+  catalogue: Catalogue | null;
 };
 
 const yesNoValue = (v: YesNo): 'yes' | 'no' | '' => (v === null ? '' : v ? 'yes' : 'no');
@@ -32,7 +35,7 @@ const yesNoValue = (v: YesNo): 'yes' | 'no' | '' => (v === null ? '' : v ? 'yes'
  * address, «Et vols federar?» with the licence and what to pay, WhatsApp and the consent.
  * Used by /membership, the profile and the admin's member page.
  */
-export function MemberFormFields({ value, onChange, errors, email, today, catalogue = CURRENT_CATALOGUE }: Props) {
+export function MemberFormFields({ value, onChange, errors, email, today, year, catalogue }: Props) {
   const { t } = useTranslation();
   const err = (k: keyof MemberFormInput) => (errors?.[k] ? t(errors[k]!) : undefined);
   const req = (label: string) => `${label} *`;
@@ -41,7 +44,7 @@ export function MemberFormFields({ value, onChange, errors, email, today, catalo
     { value: 'no' as const, label: t('common.no') },
   ];
   const choice = formChoice(value);
-  const price = priceOf(catalogue, choice);
+  const price = catalogue ? priceOf(catalogue, choice) : null;
 
   return (
     <>
@@ -124,7 +127,7 @@ export function MemberFormFields({ value, onChange, errors, email, today, catalo
               onChange={(code) => onChange({ code })}
               options={LICENCE_CODES.map((c) => ({
                 value: c,
-                label: `${c} · ${formatCents(priceOf(catalogue, { federation: value.federation as Federation, code: c }).totalCents)}`,
+                label: catalogue ? `${c} · ${formatCents(priceOf(catalogue, { federation: value.federation as Federation, code: c }).totalCents)}` : c,
               }))}
             />
           ) : null}
@@ -133,25 +136,31 @@ export function MemberFormFields({ value, onChange, errors, email, today, catalo
       ) : null}
       {value.federate !== null ? (
         <Card>
-          <MonoLabel size={11}>{t('memberForm.payment.title', { year: catalogue.year })}</MonoLabel>
-          <Text style={styles.total}>{formatCents(price.totalCents)}</Text>
-          <Body style={styles.muted}>
-            {choice
-              ? t('memberForm.payment.licenceBreakdown', {
-                  licence: t('memberForm.licenceName', { federation: t(`memberForm.federationShort.${choice.federation}`), code: choice.code }),
-                  federation: formatCents(price.federationCents),
-                  club: formatCents(price.clubCents),
-                })
-              : t('memberForm.payment.clubOnly', { club: formatCents(price.clubCents) })}
-          </Body>
+          <MonoLabel size={11}>{t('memberForm.payment.title', { year })}</MonoLabel>
+          {price ? (
+            <>
+              <Text style={styles.total}>{formatCents(price.totalCents)}</Text>
+              <Body style={styles.muted}>
+                {choice
+                  ? t('memberForm.payment.licenceBreakdown', {
+                      licence: t('memberForm.licenceName', { federation: t(`memberForm.federationShort.${choice.federation}`), code: choice.code }),
+                      federation: formatCents(price.federationCents),
+                      club: formatCents(price.clubCents),
+                    })
+                  : t('memberForm.payment.clubOnly', { club: formatCents(price.clubCents) })}
+              </Body>
+            </>
+          ) : (
+            <Body style={styles.muted}>{t('memberForm.payment.noPrices', { year })}</Body>
+          )}
           <Body>{t('memberForm.payment.instructions')}</Body>
-          {catalogue.bankAccount ? (
-            <Body>{t('memberForm.payment.account', { account: catalogue.bankAccount })}</Body>
+          {CLUB_PAYMENT.bankAccount ? (
+            <Body>{t('memberForm.payment.account', { account: CLUB_PAYMENT.bankAccount })}</Body>
           ) : (
             <Body style={styles.muted}>{t('memberForm.payment.accountPending')}</Body>
           )}
-          <Body>{t('memberForm.payment.receipt', { email: catalogue.contactEmail })}</Body>
-          <Body style={styles.muted}>{t('memberForm.payment.other', { email: catalogue.contactEmail, phone: catalogue.contactPhone })}</Body>
+          <Body>{t('memberForm.payment.receipt', { email: CLUB_PAYMENT.contactEmail })}</Body>
+          <Body style={styles.muted}>{t('memberForm.payment.other', { email: CLUB_PAYMENT.contactEmail, phone: CLUB_PAYMENT.contactPhone })}</Body>
         </Card>
       ) : null}
 

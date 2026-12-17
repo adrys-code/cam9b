@@ -28,7 +28,19 @@ jest.mock('expo-router', () => {
     ),
   };
 });
-jest.mock('@/membership/fees', () => ({ ...jest.requireActual('@/membership/fees'), getMyFee: jest.fn(), getOpenFeeYear: jest.fn() }));
+jest.mock('@/membership/fees', () => ({
+  ...jest.requireActual('@/membership/fees'),
+  getMyFee: jest.fn(),
+  getOpenFeeYear: jest.fn(),
+  // 2027 as Tresoreria has it: club quota and licence prices.
+  getCatalogue: jest.fn((year: number) =>
+    Promise.resolve({
+      year,
+      clubFeeCents: 3000,
+      licences: { feec: { A: 6605, B: 8090, C: 13520, D: 20320, E: 118815 }, fedme: { A: 8155, B: 9640, C: 15070, D: 21870, E: 120365 } },
+    }),
+  ),
+}));
 jest.mock('@/membership/onlinePayment', () => ({ getOnlinePayment: jest.fn(), createCheckout: jest.fn(), openCheckout: jest.fn() }));
 jest.mock('@/membership/memberForm', () => ({
   ...jest.requireActual('@/membership/memberForm'),

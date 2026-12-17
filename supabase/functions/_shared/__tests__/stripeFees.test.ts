@@ -1,4 +1,4 @@
-import { CATALOGUES } from '../licenceCatalogue';
+import type { Catalogue } from '../licenceCatalogue';
 import {
   checkoutForm,
   FEE_KIND,
@@ -53,11 +53,21 @@ describe('stripeConfig', () => {
   });
 });
 
+/** 2027 as Tresoreria has it: the club quota (membership_fee_years) and the licence prices (licence_prices). */
+const CAT_2027: Catalogue = {
+  year: 2027,
+  clubFeeCents: 3000,
+  licences: {
+    feec: { A: 6605, B: 8090, C: 13520, D: 20320, E: 118815 },
+    fedme: { A: 8155, B: 9640, C: 15070, D: 21870, E: 120365 },
+  },
+};
+
 describe('feeQuote', () => {
-  const cat = CATALOGUES[2027];
+  const cat = CAT_2027;
 
   it('charges the club fee only when the member chose no licence', () => {
-    expect(feeQuote({ year: 2027, paid: false, licence: { federation: null, code: null }, handlingFeeCents: 0 })).toEqual({
+    expect(feeQuote({ year: 2027, catalogue: CAT_2027, paid: false, licence: { federation: null, code: null }, handlingFeeCents: 0 })).toEqual({
       status: 'payable',
       year: 2027,
       lines: [{ key: 'club', label: 'Quota CAM 9B 2027', cents: cat.clubFeeCents }],
@@ -67,7 +77,7 @@ describe('feeQuote', () => {
   });
 
   it('adds the licence and the handling fee as their own lines', () => {
-    const q = feeQuote({ year: 2027, paid: false, licence: { federation: 'feec', code: 'B' }, handlingFeeCents: 150 });
+    const q = feeQuote({ year: 2027, catalogue: CAT_2027, paid: false, licence: { federation: 'feec', code: 'B' }, handlingFeeCents: 150 });
     expect(q).toEqual({
       status: 'payable',
       year: 2027,
@@ -82,24 +92,24 @@ describe('feeQuote', () => {
   });
 
   it('has nothing to pay when paid, without a catalogue or before the form is filled in', () => {
-    expect(feeQuote({ year: 2027, paid: true, licence: { federation: null, code: null }, handlingFeeCents: 0 }).status).toBe('paid');
-    expect(feeQuote({ year: 1999, paid: false, licence: { federation: null, code: null }, handlingFeeCents: 0 }).status).toBe('no_catalogue');
-    expect(feeQuote({ year: 2027, paid: false, licence: undefined, handlingFeeCents: 0 }).status).toBe('no_form');
+    expect(feeQuote({ year: 2027, catalogue: CAT_2027, paid: true, licence: { federation: null, code: null }, handlingFeeCents: 0 }).status).toBe('paid');
+    expect(feeQuote({ year: 1999, catalogue: null, paid: false, licence: { federation: null, code: null }, handlingFeeCents: 0 }).status).toBe('no_catalogue');
+    expect(feeQuote({ year: 2027, catalogue: CAT_2027, paid: false, licence: undefined, handlingFeeCents: 0 }).status).toBe('no_form');
   });
 
   it('is «processing» while a SEPA payment is on its way, unless the fee is already paid', () => {
     const licence = { federation: null, code: null };
-    expect(feeQuote({ year: 2027, paid: false, processing: true, licence, handlingFeeCents: 0 })).toEqual({ status: 'processing', year: 2027 });
-    expect(feeQuote({ year: 2027, paid: true, processing: true, licence, handlingFeeCents: 0 }).status).toBe('paid');
+    expect(feeQuote({ year: 2027, catalogue: CAT_2027, paid: false, processing: true, licence, handlingFeeCents: 0 })).toEqual({ status: 'processing', year: 2027 });
+    expect(feeQuote({ year: 2027, catalogue: CAT_2027, paid: true, processing: true, licence, handlingFeeCents: 0 }).status).toBe('paid');
   });
 
   it('keeps the FEDME licence (habilitació included) as one federation amount', () => {
-    const q = feeQuote({ year: 2027, paid: false, licence: { federation: 'fedme', code: 'C' }, handlingFeeCents: 0 });
+    const q = feeQuote({ year: 2027, catalogue: CAT_2027, paid: false, licence: { federation: 'fedme', code: 'C' }, handlingFeeCents: 0 });
     expect(q.status === 'payable' && q.breakdown).toEqual({ clubCents: 3000, licenceCents: 15070, handlingCents: 0, federation: 'fedme', code: 'C' });
   });
 
   it('ignores a negative or broken handling fee', () => {
-    const q = feeQuote({ year: 2027, paid: false, licence: { federation: null, code: null }, handlingFeeCents: -5 });
+    const q = feeQuote({ year: 2027, catalogue: CAT_2027, paid: false, licence: { federation: null, code: null }, handlingFeeCents: -5 });
     expect(q.status === 'payable' && q.lines.map((l) => l.key)).toEqual(['club']);
   });
 });
@@ -112,25 +122,26 @@ describe('the year: the newest one Tresoreria has opened (membership_fee_years)'
   });
 
   it('nothing to pay while no year is open', () => {
-    expect(feeQuote({ year: null, paid: false, licence: { federation: 'feec', code: 'B' }, handlingFeeCents: 0 })).toEqual({ status: 'not_open', year: null });
+    expect(feeQuote({ year: null, catalogue: null, paid: false, licence: { federation: 'feec', code: 'B' }, handlingFeeCents: 0 })).toEqual({ status: 'not_open', year: null });
   });
 
-  it('a year with no prices of its own (2028) charges the newest earlier catalogue (2027), labelled 2028', () => {
-    const q = feeQuote({ year: 2028, paid: false, licence: { federation: 'feec', code: 'B' }, handlingFeeCents: 0 });
+  it('charges the year\'s own club quota and licence prices, as set in Tresoreria', () => {
+    const cat2028: Catalogue = { year: 2028, clubFeeCents: 3200, licences: { ...CAT_2027.licences, feec: { ...CAT_2027.licences.feec, B: 8500 } } };
+    const q = feeQuote({ year: 2028, catalogue: cat2028, paid: false, licence: { federation: 'feec', code: 'B' }, handlingFeeCents: 0 });
     expect(q).toEqual({
       status: 'payable',
       year: 2028,
       lines: [
-        { key: 'club', label: 'Quota CAM 9B 2028', cents: CATALOGUES[2027].clubFeeCents },
-        { key: 'licence', label: 'Llicència FEEC B 2028', cents: CATALOGUES[2027].licences.feec.B },
+        { key: 'club', label: 'Quota CAM 9B 2028', cents: 3200 },
+        { key: 'licence', label: 'Llicència FEEC B 2028', cents: 8500 },
       ],
-      totalCents: CATALOGUES[2027].clubFeeCents + CATALOGUES[2027].licences.feec.B,
-      breakdown: { clubCents: 3000, licenceCents: 8090, handlingCents: 0, federation: 'feec', code: 'B' },
+      totalCents: 3200 + 8500,
+      breakdown: { clubCents: 3200, licenceCents: 8500, handlingCents: 0, federation: 'feec', code: 'B' },
     });
   });
 
-  it('a year before any catalogue (2026) cannot be paid online', () => {
-    expect(feeQuote({ year: 2026, paid: false, licence: { federation: null, code: null }, handlingFeeCents: 0 }).status).toBe('no_catalogue');
+  it('a year without a complete catalogue (no licence prices, e.g. 2026) cannot be paid online', () => {
+    expect(feeQuote({ year: 2026, catalogue: null, paid: false, licence: { federation: null, code: null }, handlingFeeCents: 0 }).status).toBe('no_catalogue');
   });
 });
 
@@ -412,7 +423,7 @@ describe('isPaymentMethodError', () => {
 });
 
 describe('startCheckout', () => {
-  const quote = feeQuote({ year: 2027, paid: false, licence: { federation: 'feec', code: 'A' }, handlingFeeCents: 0 });
+  const quote = feeQuote({ year: 2027, catalogue: CAT_2027, paid: false, licence: { federation: 'feec', code: 'A' }, handlingFeeCents: 0 });
   const payable = quote.status === 'payable' ? quote : (null as never);
   const sessionFor = (id: string, over: Partial<StripeSession> = {}): StripeSession => ({
     id,
@@ -546,13 +557,22 @@ describe('startCheckout', () => {
 
 describe('sameCheckout', () => {
   it('matches a session to the quote by amount and split', () => {
-    const q = feeQuote({ year: 2027, paid: false, licence: { federation: null, code: null }, handlingFeeCents: 0 });
+    const q = feeQuote({ year: 2027, catalogue: CAT_2027, paid: false, licence: { federation: null, code: null }, handlingFeeCents: 0 });
     if (q.status !== 'payable') throw new Error('payable');
     const meta = { kind: FEE_KIND, user_id: USER, year: '2027', club_cents: '3000', licence_cents: '0', handling_cents: '0', licence: '' };
     expect(sameCheckout({ id: 'cs', amount_total: 3000, metadata: meta }, q)).toBe(true);
     expect(sameCheckout({ id: 'cs', amount_total: 3000, metadata: { ...meta, licence: 'feec:A' } }, q)).toBe(false);
     expect(sameCheckout({ id: 'cs', amount_total: 3100, metadata: meta }, q)).toBe(false);
     expect(sameCheckout({ id: 'cs', amount_total: 3000, metadata: { kind: FEE_KIND } }, q)).toBe(false);
+  });
+
+  it('an open session no longer matches once Tresoreria changes the price (a new one replaces it)', () => {
+    const before = feeQuote({ year: 2027, catalogue: CAT_2027, paid: false, licence: { federation: 'feec', code: 'A' }, handlingFeeCents: 0 });
+    const after = feeQuote({ year: 2027, catalogue: { ...CAT_2027, clubFeeCents: 3500 }, paid: false, licence: { federation: 'feec', code: 'A' }, handlingFeeCents: 0 });
+    if (before.status !== 'payable' || after.status !== 'payable') throw new Error('payable');
+    const meta = { kind: FEE_KIND, user_id: USER, year: '2027', club_cents: '3000', licence_cents: '6605', handling_cents: '0', licence: 'feec:A' };
+    expect(sameCheckout({ id: 'cs', amount_total: before.totalCents, metadata: meta }, before)).toBe(true);
+    expect(sameCheckout({ id: 'cs', amount_total: before.totalCents, metadata: meta }, after)).toBe(false);
   });
 });
 
