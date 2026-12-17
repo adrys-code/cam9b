@@ -6,7 +6,7 @@ import type { TFunction } from 'i18next';
 import { colors } from '@/theme/tokens';
 
 import { entryConcept, formatDay, monthName } from './labels';
-import type { YearSummary } from './ledger';
+import { entryShownDate, type YearSummary } from './ledger';
 import { formatCents, signedCents } from './money';
 
 /**
@@ -70,7 +70,7 @@ export function reportHtml({
       running += signedCents(e);
       const extra = e.source === 'manual' ? [e.movement.eventTitle ? t('treasury.movements.event', { title: e.movement.eventTitle }) : '', e.movement.notes].filter(Boolean) : [];
       return (
-        `<tr><td class="date">${formatDay(e.date)}</td><td>${esc(entryConcept(e, t))}` +
+        `<tr><td class="date">${formatDay(entryShownDate(e))}</td><td>${esc(entryConcept(e, t))}` +
         `${extra.map((x) => `<div class="sub">${esc(x)}</div>`).join('')}</td>` +
         `<td>${esc(t(`treasury.categories.${e.category}`))}</td>` +
         `<td class="num">${e.kind === 'income' ? money(e.amountCents) : ''}</td>` +

@@ -2,6 +2,7 @@ import { initI18n } from '@/i18n';
 
 import { buildEntries, yearSummary, type Movement } from '../ledger';
 import { reportHtml } from '../report';
+import { formatDay } from '../labels';
 
 const base: Omit<Movement, 'id' | 'date' | 'kind' | 'amountCents' | 'concept' | 'category'> = {
   eventId: null,
@@ -94,4 +95,13 @@ it('names who paid each fee, one line per payment, without photos', () => {
   expect(html).toContain('Quota soci 2026 · Anna &lt;Sòcia&gt;');
   expect(html).not.toContain('<img');
   expect(html).not.toContain('u1/a.jpg');
+});
+
+it('dates a fee paid in advance with the day it was paid, inside the year it is for', () => {
+  const t = initI18n('ca').t;
+  const early = [{ date: '2025-12-20', feeYear: 2026, amountCents: 4000, member: { id: 'u9', name: 'Avançada', avatarPath: null } }];
+  const summary = yearSummary(2026, { year: 2026, openingCents: 0 }, buildEntries([], early));
+  const html = reportHtml({ summary, t, lang: 'ca', generatedOn: '2026-12-15', fontFaceCss: '' });
+  expect(html).toContain(`<td class="date">${formatDay('2025-12-20')}</td>`);
+  expect(html).toContain('40,00 €');
 });
