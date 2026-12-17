@@ -1107,13 +1107,10 @@
       "showArchived": "Mostrar archivados"
     },
     "title": "Material del club",
-    "intro": "Consulta qué hay en la Masia y resérvalo para tus fechas.",
     "membersOnly": "El material es para los socios.",
     "becomeMember": "Hacerme socio",
     "login": "Entra",
     "dates": {
-      "heading": "Fechas",
-      "hint": "Indica las fechas para ver qué hay libre y poder reservar.",
       "range": "Recogida y devolución",
       "placeholder": "Elige las fechas"
     },
@@ -1126,20 +1123,12 @@
     "stockChip": "{{n}} de {{total}}",
     "availableForDates": "Del {{from}} al {{to}}: {{n}} de {{total}} disponibles",
     "photo": "Foto de {{name}}",
-    "reserve": "Reservar",
     "needDates": "Elige las fechas para reservar.",
     "noneAvailable": "No queda ninguno para estas fechas.",
-    "form": {
-      "title": "Reservar {{name}}",
-      "range": "Del {{from}} al {{to}}",
-      "qty": "Cantidad",
-      "qtyRange": "Entre 1 y {{max}}.",
-      "confirm": "Confirmar reserva"
-    },
     "reserved": "¡Reserva hecha! La encontrarás en «Mis reservas».",
     "sections": {
       "label": "Secciones del material",
-      "reserve": "Reservar material"
+      "reserve": "Reservar"
     },
     "mine": {
       "title": "Mis reservas",
@@ -1161,7 +1150,37 @@
       "confirmReturn": "Confirmar devolución",
       "incidentSaved": "Incidencia: {{text}}"
     },
-    "selectedLabel": "Fecha seleccionada"
+    "free_one": "{{count}} libre",
+    "free_other": "{{count}} libres",
+    "taken": "Ocupado",
+    "atClub": "{{count}} en el club",
+    "add": "+ Añadir",
+    "addShort": "Añadir",
+    "addLabel": "Añadir {{name}}",
+    "inBooking": "{{count}} en la reserva",
+    "less": "Quita uno: {{name}}",
+    "more": "Añade uno: {{name}}",
+    "search": "Buscar",
+    "searchPlaceholder": "Busca (cuerda, casco…)",
+    "noMatch": "Ningún artículo coincide con la búsqueda.",
+    "categoryChip": "{{name}}, {{count}}",
+    "view": {
+      "label": "Vista",
+      "cards": "Tarjetas",
+      "list": "Lista"
+    },
+    "booking": {
+      "title": "Tu reserva",
+      "empty": "Añade el material que quieres reservar.",
+      "reserve": "Reservar",
+      "reserveN_one": "Reservar {{count}} pieza",
+      "reserveN_other": "Reservar {{count}} piezas",
+      "pieces_one": "{{count}} pieza",
+      "pieces_other": "{{count}} piezas",
+      "summary": "{{pieces}} · {{dates}}",
+      "note": "Recoge el material en la Masia el día de recogida y devuélvelo el día de devolución.",
+      "close": "Cerrar"
+    }
   },
   "place": {
     "noPinHint": "Sin punto en el mapa: no sale en «On hem estat». Márcalo editando la crónica o el evento del calendario.",

@@ -14,7 +14,7 @@ import {
   listReservationHistory,
   listReturnedBetween,
   pickUp,
-  reserveGear,
+  reserveGearMany,
   returnGear,
   updateItem,
 } from '../api';
@@ -55,26 +55,38 @@ function query(result: { data: unknown; error: unknown; count?: number }) {
   return calls;
 }
 
-describe('reserveGear', () => {
-  it('reserves through the database and notifies the admins', async () => {
-    rpc.mockResolvedValue({ data: 'r1', error: null });
-    await expect(reserveGear('i1', 2, '2026-12-20', '2026-12-22')).resolves.toBe('r1');
-    expect(rpc).toHaveBeenCalledWith('reserve_gear', { p_item: 'i1', p_qty: 2, p_from: '2026-12-20', p_to: '2026-12-22' });
-    expect(invoke).toHaveBeenCalledWith('notify-gear', { body: { reservationId: 'r1', kind: 'reserved' } });
+describe('reserveGearMany', () => {
+  const lines = [
+    { itemId: 'i1', qty: 2 },
+    { itemId: 'i2', qty: 1 },
+  ];
+
+  it('reserves every line in one call and sends the admins one notice', async () => {
+    rpc.mockResolvedValue({ data: ['r1', 'r2'], error: null });
+    await expect(reserveGearMany(lines, '2026-12-20', '2026-12-22')).resolves.toEqual(['r1', 'r2']);
+    expect(rpc).toHaveBeenCalledWith('reserve_gear_many', {
+      p_items: [
+        { item: 'i1', qty: 2 },
+        { item: 'i2', qty: 1 },
+      ],
+      p_from: '2026-12-20',
+      p_to: '2026-12-22',
+    });
+    expect(invoke).toHaveBeenCalledTimes(1);
+    expect(invoke).toHaveBeenCalledWith('notify-gear', { body: { reservationIds: ['r1', 'r2'], kind: 'reserved' } });
   });
 
-  it('returns without waiting for the notice (email and push go out in the background)', async () => {
-    rpc.mockResolvedValue({ data: 'r1', error: null });
+  it('does not wait for the notice and survives it failing', async () => {
+    rpc.mockResolvedValue({ data: ['r1'], error: null });
     invoke.mockReturnValueOnce(new Promise(() => {}));
-    await expect(reserveGear('i1', 2, '2026-12-20', '2026-12-22')).resolves.toBe('r1');
+    await expect(reserveGearMany(lines, '2026-12-20', '2026-12-22')).resolves.toEqual(['r1']);
+    invoke.mockRejectedValueOnce(new Error('smtp down'));
+    await expect(reserveGearMany(lines, '2026-12-20', '2026-12-22')).resolves.toEqual(['r1']);
   });
 
-  it('still succeeds when the email throws or fails', async () => {
-    rpc.mockResolvedValue({ data: 'r1', error: null });
-    invoke.mockRejectedValueOnce(new Error('smtp down'));
-    await expect(reserveGear('i1', 1, '2026-12-20', '2026-12-20')).resolves.toBe('r1');
-    invoke.mockResolvedValueOnce({ error: new Error('500') });
-    await expect(reserveGear('i1', 1, '2026-12-20', '2026-12-20')).resolves.toBe('r1');
+  it('refuses an empty booking without calling the database', async () => {
+    await expect(reserveGearMany([], '2026-12-20', '2026-12-22')).rejects.toEqual(new GearError('material.errors.invalidQuantity'));
+    expect(rpc).not.toHaveBeenCalled();
   });
 
   it.each([
@@ -84,9 +96,9 @@ describe('reserveGear', () => {
     ['archived', 'material.errors.archived'],
     ['not allowed', 'material.errors.notAllowed'],
     ['something else', 'common.error'],
-  ])('maps "%s" to %s and sends no email', async (message, key) => {
+  ])('maps "%s" to %s and sends no notice', async (message, key) => {
     rpc.mockResolvedValue({ data: null, error: { message } });
-    await expect(reserveGear('i1', 1, '2026-12-20', '2026-12-20')).rejects.toEqual(new GearError(key));
+    await expect(reserveGearMany(lines, '2026-12-20', '2026-12-20')).rejects.toEqual(new GearError(key));
     expect(invoke).not.toHaveBeenCalled();
   });
 });

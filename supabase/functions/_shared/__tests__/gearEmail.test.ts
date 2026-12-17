@@ -1,4 +1,4 @@
-import { buildGearEmail, type GearEmailKind } from '../gearEmail';
+import { buildGearBookingEmail, buildGearEmail, type GearEmailKind } from '../gearEmail';
 
 const base = {
   siteUrl: 'https://cam9b.pages.dev/',
@@ -116,5 +116,66 @@ describe('buildGearEmail html', () => {
     expect(buildGearEmail('reserved', 'ca', evil).html).toContain('Tom &amp; Jerry');
     expect(buildGearEmail('incident', 'ca', evil).html).toContain('Tom &amp; Jerry');
     expect(buildGearEmail('incident', 'ca', evil).html).toContain('Trencat &lt;img src=x onerror=alert(1)&gt;');
+  });
+});
+
+describe('buildGearBookingEmail', () => {
+  const booking = {
+    siteUrl: 'https://cam9b.pages.dev/',
+    photoStorageUrl: 'https://x.supabase.co/storage/v1/object/public/gear-photos',
+    personName: 'Ada Lovelace',
+    personEmail: 'ada.l@example.com',
+    pickupDate: '2027-01-09',
+    returnDate: '2027-01-11',
+    lines: [
+      { itemName: 'Casc', qty: 2, photo: 'u1/casc.jpg' },
+      { itemName: 'Arnès', qty: 1, photo: '/seed/arnes.jpg' },
+      { itemName: 'Cinta <exprés>', qty: 4, photo: null },
+    ],
+  };
+
+  it('names the member by first name and counts the pieces in the subject', () => {
+    expect(buildGearBookingEmail('ca', booking).subject).toBe('CAM 9B · Ada ha reservat 7 peces de material');
+    expect(buildGearBookingEmail('es', booking).subject).toBe('CAM 9B · Ada ha reservado 7 piezas de material');
+    // One line reads like the single-item notice.
+    const one = { ...booking, lines: [booking.lines[0]] };
+    expect(buildGearBookingEmail('ca', one).subject).toBe('CAM 9B · Ada ha reservat «Casc»');
+    expect(buildGearBookingEmail('es', one).subject).toBe('CAM 9B · Ada ha reservado «Casc»');
+  });
+
+  it('never writes the member email: the part before the @ at most', () => {
+    const noName = { ...booking, personName: '' };
+    const ca = buildGearBookingEmail('ca', noName);
+    expect(ca.subject).toBe('CAM 9B · ada.l ha reservat 7 peces de material');
+    expect(ca.text).not.toContain('@');
+    expect(ca.html).not.toContain('ada.l@example.com');
+    expect(ca.text).toContain('ada.l ha reservat aquest material del 09/01/2027 al 11/01/2027:');
+    const nobody = buildGearBookingEmail('ca', { ...noName, personEmail: null });
+    expect(nobody.subject).toBe('CAM 9B · Nova reserva de material (7 peces)');
+    expect(buildGearBookingEmail('es', { ...noName, personEmail: null }).subject).toBe('CAM 9B · Nueva reserva de material (7 piezas)');
+  });
+
+  it('lists every item with its quantity, in both languages', () => {
+    const ca = buildGearBookingEmail('ca', booking);
+    expect(ca.text).toContain('Ada Lovelace ha reservat aquest material del 09/01/2027 al 11/01/2027:');
+    expect(ca.text).toContain('Casc ×2\nArnès ×1\nCinta <exprés> ×4');
+    expect(ca.text).toContain('https://cam9b.pages.dev/admin/material');
+    const es = buildGearBookingEmail('es', booking);
+    expect(es.text).toContain('Ada Lovelace ha reservado este material del 09/01/2027 al 11/01/2027:');
+    expect(es.html).toContain('Ver las reservas');
+  });
+
+  it('shows the item photos in the html, escaped', () => {
+    const { html } = buildGearBookingEmail('ca', booking);
+    expect(html).toContain('src="https://x.supabase.co/storage/v1/object/public/gear-photos/u1/casc.jpg"');
+    expect(html).toContain('src="https://cam9b.pages.dev/seed/arnes.jpg"');
+    expect(html).toContain('Cinta &lt;exprés&gt;');
+    expect(html).not.toContain('<exprés>');
+    expect(html).toContain('×4');
+    expect(html).toContain('https://cam9b.pages.dev/admin/material');
+  });
+
+  it('falls back to Catalan for an unknown language', () => {
+    expect(buildGearBookingEmail('fr' as 'ca', booking).subject).toBe('CAM 9B · Ada ha reservat 7 peces de material');
   });
 });

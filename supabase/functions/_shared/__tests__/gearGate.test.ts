@@ -1,4 +1,4 @@
-import { gearNoticeDecision, madridToday, reminderCutoff } from '../gearGate';
+import { bookingNoticeDecision, bookingNoticeIds, gearNoticeDecision, madridToday, reminderCutoff } from '../gearGate';
 
 const owner = 'u1';
 const row = { user_id: owner, status: 'reserved', incident: null, notified_reserved_at: null, notified_incident_at: null, notified_returned_at: null };
@@ -48,5 +48,38 @@ describe('madridToday', () => {
 describe('reminderCutoff', () => {
   it('is 20 hours before now', () => {
     expect(reminderCutoff(new Date('2026-12-15T07:00:00Z'))).toBe('2026-12-14T11:00:00.000Z');
+  });
+});
+
+describe('bookingNoticeIds', () => {
+  const row = (id: string, over: Partial<{ user_id: string; notified_reserved_at: string | null }> = {}) => ({
+    id,
+    user_id: 'u1',
+    incident: null,
+    notified_reserved_at: null,
+    notified_incident_at: null,
+    ...over,
+  });
+
+  it('takes a list of ids or a single one, and nothing else', () => {
+    expect(bookingNoticeIds({ reservationIds: ['a', 'b', 'a'], kind: 'reserved' })).toEqual(['a', 'b']);
+    expect(bookingNoticeIds({ reservationId: 'a', kind: 'reserved' })).toEqual(['a']);
+    expect(bookingNoticeIds({ reservationIds: [], kind: 'reserved' })).toBeNull();
+    expect(bookingNoticeIds({ reservationIds: ['a', 3], kind: 'reserved' })).toBeNull();
+    expect(bookingNoticeIds({ reservationIds: Array.from({ length: 101 }, (_, i) => `r${i}`), kind: 'reserved' })).toBeNull();
+    // A list is only for a new booking: returns and incidents are one reservation at a time.
+    expect(bookingNoticeIds({ reservationIds: ['a'], kind: 'returned' })).toBeNull();
+    expect(bookingNoticeIds({ kind: 'reserved' })).toBeNull();
+  });
+
+  it('is forbidden unless every reservation exists and is the caller\'s', () => {
+    expect(bookingNoticeDecision(['a', 'b'], [row('a')], 'u1')).toEqual({ decision: 'forbidden' });
+    expect(bookingNoticeDecision(['a', 'b'], [row('a'), row('b', { user_id: 'u2' })], 'u1')).toEqual({ decision: 'forbidden' });
+  });
+
+  it('sends only the reservations not notified yet, in the given order', () => {
+    expect(bookingNoticeDecision(['b', 'a'], [row('a'), row('b')], 'u1')).toEqual({ decision: 'send', ids: ['b', 'a'] });
+    expect(bookingNoticeDecision(['a', 'b'], [row('a', { notified_reserved_at: 'x' }), row('b')], 'u1')).toEqual({ decision: 'send', ids: ['b'] });
+    expect(bookingNoticeDecision(['a'], [row('a', { notified_reserved_at: 'x' })], 'u1')).toEqual({ decision: 'skip' });
   });
 });

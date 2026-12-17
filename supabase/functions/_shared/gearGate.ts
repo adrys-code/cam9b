@@ -33,3 +33,36 @@ export function madridToday(now: Date): string {
 export function reminderCutoff(now: Date): string {
   return new Date(now.getTime() - REMIND_EVERY_MS).toISOString();
 }
+
+/** Most reservations one booking notice may cover (reserve_gear_many takes up to 100 lines). */
+const MAX_BOOKING_IDS = 100;
+
+/**
+ * The reservation ids a notify-gear request is about: `reservationIds` (a new booking of several
+ * items, kind 'reserved' only) or the single `reservationId`; null for a malformed request.
+ */
+export function bookingNoticeIds(body: { reservationId?: unknown; reservationIds?: unknown; kind?: unknown }): string[] | null {
+  if (body.reservationIds !== undefined) {
+    const ids = body.reservationIds;
+    if (body.kind !== 'reserved' || !Array.isArray(ids) || ids.length === 0 || ids.length > MAX_BOOKING_IDS) return null;
+    if (!ids.every((id): id is string => typeof id === 'string' && id.length > 0)) return null;
+    return [...new Set(ids)];
+  }
+  return typeof body.reservationId === 'string' && body.reservationId ? [body.reservationId] : null;
+}
+
+/**
+ * The 'reserved' notice of a booking: forbidden unless every id is an existing reservation of the
+ * caller (so others' ids reveal nothing); otherwise the ids still to notify, in the given order.
+ */
+export function bookingNoticeDecision(
+  ids: string[],
+  rows: (NonNullable<GearNoticeRow> & { id: string })[],
+  callerId: string,
+): { decision: 'forbidden' } | { decision: 'skip' } | { decision: 'send'; ids: string[] } {
+  const byId = new Map(rows.map((r) => [r.id, r]));
+  const decisions = ids.map((id) => gearNoticeDecision('reserved', byId.get(id) ?? null, callerId));
+  if (decisions.includes('forbidden')) return { decision: 'forbidden' };
+  const pending = ids.filter((_, i) => decisions[i] === 'send');
+  return pending.length ? { decision: 'send', ids: pending } : { decision: 'skip' };
+}

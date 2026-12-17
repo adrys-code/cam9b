@@ -740,6 +740,9 @@ isOneToOne: false
 "reserve_gear":
 { Args: { "p_from": string,"p_item": string,"p_qty": number,"p_to": string }; Returns: string
                            },
+"reserve_gear_many":
+{ Args: { "p_from": string,"p_items": Json,"p_to": string }; Returns: (string)[]
+                           },
 "return_gear":
 { Args: { "p_incident": string,"p_res": string }; Returns: undefined
                            },

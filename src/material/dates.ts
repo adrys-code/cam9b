@@ -32,3 +32,18 @@ export function useMadridToday(): string | null {
   const now = useNow();
   return now === null ? null : utcToMadridParts(new Date(now).toISOString()).date;
 }
+
+const monthFormat = { ca: new Intl.DateTimeFormat('ca', { month: 'short', timeZone: 'UTC' }), es: new Intl.DateTimeFormat('es', { month: 'short', timeZone: 'UTC' }) };
+const dayMonth = (day: string, lang: 'ca' | 'es') => {
+  const [y, m, d] = day.split('-').map(Number);
+  return { d, month: monthFormat[lang].format(new Date(Date.UTC(y, m - 1, d))) };
+};
+
+/** The booking bar's dates: "9–11 gen." (same month), "9 gen." (one day), "28 des. – 2 gen." otherwise. */
+export function formatDockRange(from: string, to: string, lang: 'ca' | 'es'): string {
+  const a = dayMonth(from, lang);
+  const b = dayMonth(to, lang);
+  if (from === to) return `${a.d} ${a.month}`;
+  if (from.slice(0, 7) === to.slice(0, 7)) return `${a.d}–${b.d} ${b.month}`;
+  return `${a.d} ${a.month} – ${b.d} ${b.month}`;
+}
