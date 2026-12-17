@@ -455,8 +455,8 @@ describe('fees paid online', () => {
     ]);
     await render(<TreasuryScreen />);
     await screen.findByText('Quota soci 2026 · Adrian Rebollo');
-    expect(within(screen.getByTestId('entry-f:2026-01-20:2026:u1')).getByText('Pagada online (Stripe)')).toBeTruthy();
-    expect(within(screen.getByTestId('entry-f:2026-01-20:2026:u2')).queryByText('Pagada online (Stripe)')).toBeNull();
+    expect(within(screen.getByTestId('entry-f:2026-01-20:2026:u1')).getByText('Pagada online')).toBeTruthy();
+    expect(within(screen.getByTestId('entry-f:2026-01-20:2026:u2')).queryByText('Pagada online')).toBeNull();
   });
 
   it('counts only the club quota (+ handling fee) as income; the licence part is shown as collected for the federation', async () => {

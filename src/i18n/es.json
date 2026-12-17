@@ -169,14 +169,14 @@
     },
     "online": {
       "pending": "Pendiente de pago",
-      "processing": "Estamos confirmando el pago con Stripe. En unos momentos saldrá como pagada.",
+      "processing": "Estamos confirmando el pago. En unos momentos saldrá como pagada.",
       "thanks": "Pago recibido. ¡Gracias!",
       "cancelled": "Has cancelado el pago. No se ha cobrado nada.",
       "needsForm": "Rellena la ficha de socio {{year}} (con la licencia) para poder pagar la cuota online.",
       "total": "Total",
       "pay": "Pagar online",
       "error": "No se ha podido abrir el pago. Vuelve a intentarlo.",
-      "sepaProcessing": "Pago en trámite (SEPA)"
+      "sepaProcessing": "Pago en trámite (domiciliación bancaria)"
     }
   },
   "memberForm": {
@@ -1311,7 +1311,7 @@
       "concept": "Cuotas de socios {{year}}",
       "missingAmount": "La cuota de {{years}} todavía no tiene importe: estos pagos cuentan como 0 € hasta que lo fijes en Cuotas.",
       "memberConcept": "Cuota socio {{year}} · {{name}}",
-      "viaStripe": "Pagada online (Stripe)",
+      "viaStripe": "Pagada online",
       "handling": {
         "title": "Gastos de gestión del pago online",
         "help": "Cuando un socio paga la cuota online, se añaden como línea aparte («Despeses de gestió»). 0 € = sin gastos.",

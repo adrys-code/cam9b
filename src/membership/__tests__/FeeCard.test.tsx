@@ -115,11 +115,27 @@ it('back from a cancelled payment', async () => {
   expect(payButton()).toBeTruthy();
 });
 
-it('a SEPA payment in flight: «Pagament en tràmit (SEPA)» and no pay button', async () => {
+it('a SEPA payment in flight: «Pagament en tràmit (domiciliació bancària)» and no pay button', async () => {
   fee(null);
   online({ status: 'processing', year: 2027 });
   await render(<FeeCard userId="u1" />);
-  await waitFor(() => expect(screen.getByText('Pagament en tràmit (SEPA)')).toBeTruthy());
+  await waitFor(() => expect(screen.getByText('Pagament en tràmit (domiciliació bancària)')).toBeTruthy());
   expect(payButton()).toBeNull();
   expect(screen.queryByText('Pendent de pagament')).toBeNull();
+});
+
+it('never names the payment provider to the member', () => {
+  const ca = require('@/i18n/ca.json');
+  const es = require('@/i18n/es.json');
+  const memberFacing = JSON.stringify([ca.membership ?? {}, es.membership ?? {}, ca.profile ?? {}, es.profile ?? {}]);
+  expect(memberFacing).not.toMatch(/Stripe/);
+});
+
+it('shows the fee state straight away, without waiting for the online-payment check', async () => {
+  fee(null);
+  (getOnlinePayment as jest.Mock).mockReturnValue(new Promise(() => undefined));
+  await render(<FeeCard userId="u1" />);
+  await waitFor(() => expect(screen.getByText('Quota 2027')).toBeTruthy());
+  expect(screen.getByText('Pendent de pagament')).toBeTruthy();
+  expect(payButton()).toBeNull();
 });
