@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen, within } from '@testing-library/react-native';
 import { router } from 'expo-router';
 
 import QuiSomScreen from '@/app/(public)/qui-som';
@@ -27,18 +27,37 @@ it('tells who the club is, what it does and how to join', async () => {
   await render(<QuiSomScreen />);
   const headings = screen.getAllByRole('header').map((h) => h.props.accessibilityLabel ?? [h.props.children].flat().join(''));
   expect(headings).toEqual(expect.arrayContaining(['Qui som gent de muntanya de Nou Barris', 'Què fem', 'Com unir-te']));
-  expect(screen.getByText(/Som un grup de veïns de Nou Barris/)).toBeTruthy();
+  expect(screen.getByText(/neix a principis dels anys 80/)).toBeTruthy();
+  expect(screen.getByText(/Grup Estable de l'Ateneu de la Guineueta/)).toBeTruthy();
 });
 
-it('mentions the mountain training courses: orientation, snowshoes and mountaineering', async () => {
+it('mentions the training courses, open to members and to everyone', async () => {
   await render(<QuiSomScreen />);
-  expect(screen.getByText(/orientació, raquetes de neu i alpinisme/)).toBeTruthy();
+  expect(screen.getByText(/Per als socis i obertes a tothom/)).toBeTruthy();
+});
+
+it('tells the club history in six steps, from the 80s to 2024, with photos', async () => {
+  await render(<QuiSomScreen />);
+  for (const when of ['Anys 80', 'Prosperitat', 'Roquetes', 'Guineueta', '2020', '2024']) expect(screen.getByText(when)).toBeTruthy();
+  expect(screen.getByText(/Totxos del CAM9B/)).toBeTruthy();
+  expect(screen.getAllByTestId('history-photo')).toHaveLength(3);
+});
+
+it('explains how the club is run: values, the yearly assembly and the monthly Gestora', async () => {
+  await render(<QuiSomScreen />);
+  for (const h of ['Democràcia', 'Participació', 'Autogestió', 'Assemblea', 'Gestora']) expect(screen.getByRole('header', { name: h })).toBeTruthy();
+  expect(screen.getByText(/Segon dimecres de cada mes, a les 19 h/)).toBeTruthy();
+});
+
+it('shows rock-climbing photos under what we do', async () => {
+  await render(<QuiSomScreen />);
+  expect(within(screen.getByTestId('rock-strip')).getAllByTestId('strip-photo')).toHaveLength(4);
 });
 
 it('asks people to come to an information meeting before joining', async () => {
   await render(<QuiSomScreen />);
-  expect(screen.getByText(/ens agrada conèixer la gent abans/)).toBeTruthy();
-  expect(screen.getByText(/primera reunió informativa/)).toBeTruthy();
+  expect(screen.getByText(/el club el fem entre tots/)).toBeTruthy();
+  expect(screen.getByText(/Vine a una reunió informativa a La Masia/)).toBeTruthy();
 });
 
 it('shows the six club photos', async () => {
@@ -68,7 +87,7 @@ it('sends a visitor to sign up and join, and links the upcoming outings', async 
 it('does not offer joining to a member', async () => {
   mockedUseAuth.mockReturnValue({ role: 'member', profile: { id: 'u1' }, session: {} });
   await render(<QuiSomScreen />);
-  expect(screen.queryByText(/primera reunió informativa/)).toBeTruthy();
+  expect(screen.queryByText(/Vine a una reunió informativa a La Masia/)).toBeTruthy();
   expect(screen.queryAllByRole('button', { name: 'Vull ser soci' })).toHaveLength(0);
 });
 

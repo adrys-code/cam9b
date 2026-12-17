@@ -47,11 +47,11 @@ describe('home on a phone', () => {
     expect(screen.getByTestId('hero-text').props.style).toEqual(expect.objectContaining({ flexShrink: 1 }));
   });
 
-  it('sets the activities in two centred rows (3 + 2), so no row ends on a ✕', async () => {
+  it('sets the activities in two centred rows (3 + 3), so no row ends on a ✕', async () => {
     mockWidth = 390;
     await render(<ActivityTicker />);
     const rows = screen.getAllByTestId('activity-ticker-row');
-    expect(rows.map(words)).toEqual([['Senderisme', 'Trail run', 'Escalada'], ['Alpinisme', 'Esquí']]);
+    expect(rows.map(words)).toEqual([['Escalada', 'Alpinisme', 'Barranquisme'], ['Senderisme', 'Esquí', 'Trail run']]);
     for (const row of rows) expect(row.props.style).toEqual(expect.objectContaining({ justifyContent: 'center' }));
   });
 

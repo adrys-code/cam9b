@@ -29,13 +29,13 @@ beforeEach(async () => {
 });
 
 describe('Qui som', () => {
-  it('has an EDITAR for each of its five sections in edit mode', async () => {
+  it('has an EDITAR for each of its seven sections in edit mode', async () => {
     await render(
       <TestEditProvider>
         <QuiSomScreen />
       </TestEditProvider>,
     );
-    expect(screen.getAllByText('Editar')).toHaveLength(5);
+    expect(screen.getAllByText('Editar')).toHaveLength(7);
   });
 
   it('shows a saved page title and an intro under it', async () => {
@@ -55,10 +55,12 @@ describe('Qui som', () => {
     const rule = (address: string) => within(screen.getByTestId(`section:${address}`)).queryByTestId('section-rule');
     await render(<QuiSomScreen />);
     expect(rule('qui-som/club')).toBeTruthy();
-    expect(rule('qui-som/que-fem')).toBeTruthy();
+    expect(rule('qui-som/historia')).toBeTruthy();
+    // «Com funcionem» is an ink band: the section under it needs no rule.
+    expect(rule('qui-som/que-fem')).toBeNull();
     await act(async () => replaceSections([row('qui-som/capcalera', { bg: 'ink' })]));
     expect(rule('qui-som/club')).toBeNull();
-    expect(rule('qui-som/que-fem')).toBeTruthy();
+    expect(rule('qui-som/historia')).toBeTruthy();
   });
 
   it('hides the club photo with one column', async () => {

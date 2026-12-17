@@ -1,6 +1,6 @@
 import i18next from 'i18next';
 
-import { ABOUT_PHOTOS, SITE_PHOTOS } from '@/public/sitePhotos';
+import { ABOUT_PHOTOS, HISTORY_PHOTOS, SITE_PHOTOS } from '@/public/sitePhotos';
 import { SECTION_LANGS, type Background, type Cols, type SectionDefaults, type SectionLang, type Texts } from './model';
 
 /**
@@ -39,7 +39,28 @@ export const SECTIONS = {
     bg: 'paper',
     photos: [SITE_PHOTOS.about],
   },
+  // The three cards (Escalada, Alpinisme, Senderisme) take the section's photos, in order.
+  'portada/seccions': {
+    label: 'public.sectionsLabel',
+    title: 'public.sectionsTitle',
+    accent: 'public.sectionsAccent',
+    text: ['public.sectionsNote'],
+    cols: 1,
+    bg: 'paper',
+    data: true,
+    photos: SITE_PHOTOS.sections,
+  },
   'portada/calendari': { title: 'public.upcomingTitle', accent: 'public.upcomingTitleAccent', cols: 1, bg: 'paper', data: true },
+  // The three cards (Rocobloc, bulder, festes) take the section's photos, in order.
+  'portada/barri': {
+    label: 'public.barriLabel',
+    title: 'public.barriTitle',
+    accent: 'public.barriAccent',
+    cols: 1,
+    bg: 'ink',
+    data: true,
+    photos: SITE_PHOTOS.barri,
+  },
   'portada/vine': { title: 'public.joinTitle', accent: 'public.joinTitleAccent', text: ['public.joinText'], cols: 1, bg: 'mustard' },
   // The six tiles are the section's photos (up to 6 here, see maxPhotosOf).
   'portada/xarxes': { accent: 'public.instagramTitle', cols: 1, bg: 'paper', data: true, photos: SITE_PHOTOS.instagram },
@@ -56,11 +77,13 @@ export const SECTIONS = {
   'qui-som/club': {
     title: 'public.aboutTitle',
     accent: 'public.aboutTitleAccent',
-    text: ['public.aboutText1', 'public.aboutText2', 'aboutPage.homeText'],
+    text: ['aboutPage.clubText1', 'aboutPage.clubText2', 'aboutPage.clubText3'],
     cols: 2,
     bg: 'paper',
     photos: [ABOUT_PHOTOS[1]],
   },
+  'qui-som/historia': { title: 'aboutPage.historyTitle', accent: 'aboutPage.historyAccent', cols: 1, bg: 'paper', data: true, photos: HISTORY_PHOTOS },
+  'qui-som/funcionem': { title: 'aboutPage.howTitle', accent: 'aboutPage.howAccent', cols: 1, bg: 'ink', data: true },
   'qui-som/que-fem': { title: 'aboutPage.doTitle', cols: 1, bg: 'paper', data: true },
   'qui-som/fes-te-soci': { title: 'aboutPage.joinTitle', text: ['aboutPage.joinText1', 'aboutPage.joinText2'], cols: 1, bg: 'mustard' },
   'qui-som/fotos': { title: 'aboutPage.photosTitle', cols: 1, bg: 'paper', data: true },
