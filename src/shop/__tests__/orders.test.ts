@@ -1,4 +1,4 @@
-import { adminOrders, lineText, orderLabel, shopCounts, stepsDone, toOrderCsv, toOrderList, visibleOrders, type Order, type OrderLine } from '../orders';
+import { adminOrders, lineText, orderLabel, shopCounts, stepsDone, toOrderByOrder, toOrderCsv, toOrderList, visibleOrders, type Order, type OrderLine } from '../orders';
 
 const line = (over: Partial<OrderLine> = {}): OrderLine => ({
   productId: 'p-polar',
@@ -71,4 +71,16 @@ it('adds up «Per encarregar» per product and variant, with its orders', () => 
   ]);
   const csv = toOrderCsv(rows, { product: 'Producte', variant: 'Variant', quantity: 'Quantitat', orders: 'Comandes' });
   expect(csv).toBe('﻿Producte;Variant;Quantitat;Comandes\r\nBuf Rocobloc;;3;#B-0007 #B-0008\r\nPolar CAM 9B;Home · Gris marí · M;1;#B-0007\r\n');
+});
+
+it('tells, in «Per encarregar», who placed each order a row comes from', () => {
+  const rows = toOrderList([order(7, 'paid', [line({ ...BUF })]), { ...order(8, 'paid', [line({ ...BUF })]), buyerName: 'Pep' }]);
+  expect(rows[0].refs).toEqual([
+    { id: 'o7', label: '#B-0007', buyerName: 'Anna' },
+    { id: 'o8', label: '#B-0008', buyerName: 'Pep' },
+  ]);
+});
+
+it('lists «Per encarregar» order by order too: the paid ones, oldest first', () => {
+  expect(toOrderByOrder(ORDERS).map((o) => o.number)).toEqual([7, 8]);
 });

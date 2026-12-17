@@ -84,7 +84,22 @@ export function shopCounts(orders: Order[], today: string): ShopCounts {
   };
 }
 
-export type ToOrderRow = { key: string; productName: string; variant: string; quantity: number; orders: string[]; orderIds: string[] };
+/** An order a «Per encarregar» row comes from: its label and who placed it. */
+export type ToOrderRef = { id: string; label: string; buyerName: string };
+export type ToOrderRow = {
+  key: string;
+  productName: string;
+  variant: string;
+  quantity: number;
+  orders: string[];
+  orderIds: string[];
+  refs: ToOrderRef[];
+};
+
+/** «Per encarregar» order by order: the paid, not-yet-ordered orders, oldest first. */
+export function toOrderByOrder(orders: Order[]): Order[] {
+  return orders.filter((o) => o.status === 'paid').sort((a, b) => a.number - b.number);
+}
 
 /**
  * «Per encarregar»: what the paid, not-yet-ordered orders add up to, per product and variant, in
@@ -92,15 +107,16 @@ export type ToOrderRow = { key: string; productName: string; variant: string; qu
  */
 export function toOrderList(orders: Order[]): ToOrderRow[] {
   const rows = new Map<string, ToOrderRow>();
-  for (const o of orders.filter((x) => x.status === 'paid').sort((a, b) => a.number - b.number)) {
+  for (const o of toOrderByOrder(orders)) {
     for (const l of o.lines) {
       const variant = variantLabel({ model: l.model, colorName: l.colorName, size: l.size });
       const key = `${l.productId ?? l.productName}|${l.model}|${l.color}|${l.size}`;
-      const row = rows.get(key) ?? { key, productName: l.productName, variant, quantity: 0, orders: [], orderIds: [] };
+      const row = rows.get(key) ?? { key, productName: l.productName, variant, quantity: 0, orders: [], orderIds: [], refs: [] };
       row.quantity += l.quantity;
       if (!row.orderIds.includes(o.id)) {
         row.orderIds.push(o.id);
         row.orders.push(orderLabel(o));
+        row.refs.push({ id: o.id, label: orderLabel(o), buyerName: o.buyerName });
       }
       rows.set(key, row);
     }

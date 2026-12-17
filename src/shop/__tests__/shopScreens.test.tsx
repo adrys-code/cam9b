@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen, within } from '@testing-library/react-native';
 
 import AdminShopScreen from '@/app/admin/botiga';
 import MyOrdersScreen from '@/app/(private)/profile/comandes';
@@ -197,6 +197,21 @@ describe('Admin › Botiga', () => {
     expect(advanceOrders).toHaveBeenCalledWith(['o7'], 'ordered');
     await fireEvent.press(screen.getByTestId('to-order-csv'));
     expect((saveCsv as jest.Mock).mock.calls[0][0]).toContain('Polar CAM 9B;Home · Gris marí · M;1;#B-0007');
+  });
+
+  it('«Per encarregar» says whose each order is, and can be seen order by order', async () => {
+    await render(<AdminShopScreen />);
+    const byProduct = await screen.findByTestId('to-order');
+    expect(within(byProduct).getAllByText('#B-0007 · Anna Soci').length).toBeGreaterThan(0);
+    await fireEvent.press(screen.getByRole('radio', { name: 'Per comanda' }));
+    const card = screen.getByTestId('to-order-order-7');
+    expect(within(card).getByText('#B-0007')).toBeTruthy();
+    expect(within(card).getByText('Anna Soci')).toBeTruthy();
+    expect(within(card).getByText('Polar CAM 9B · Home · Gris marí · M')).toBeTruthy();
+    expect(within(card).getByText('Buf Rocobloc ×2')).toBeTruthy();
+    expect(screen.queryByTestId('to-order-order-6')).toBeNull();
+    await fireEvent.press(screen.getByRole('radio', { name: 'Per producte' }));
+    expect(screen.getByTestId('to-order')).toBeTruthy();
   });
 
   it('edits a product\'s price', async () => {
