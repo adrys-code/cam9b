@@ -1,6 +1,6 @@
 import i18next from 'i18next';
 
-import { ABOUT_PHOTOS, HISTORY_PHOTOS, SITE_PHOTOS } from '@/public/sitePhotos';
+import { ABOUT_PHOTOS, HISTORY_PHOTOS, PAGE_HEADER_PHOTOS, SITE_PHOTOS } from '@/public/sitePhotos';
 import { SECTION_LANGS, type Background, type Cols, type SectionDefaults, type SectionLang, type Texts } from './model';
 
 /**
@@ -73,7 +73,7 @@ export const SECTIONS = {
     bg: 'paper',
     data: true,
   },
-  'qui-som/capcalera': { label: 'aboutPage.eyebrow', title: 'aboutPage.title', accent: 'aboutPage.titleAccent', cols: 1, bg: 'paper' },
+  'qui-som/capcalera': { title: 'aboutPage.title', accent: 'aboutPage.titleAccent', cols: 1, bg: 'photo', photos: [PAGE_HEADER_PHOTOS.quiSom] },
   'qui-som/club': {
     title: 'public.aboutTitle',
     accent: 'public.aboutTitleAccent',
@@ -87,10 +87,10 @@ export const SECTIONS = {
   'qui-som/que-fem': { title: 'aboutPage.doTitle', cols: 1, bg: 'paper', data: true },
   'qui-som/fes-te-soci': { title: 'aboutPage.joinTitle', text: ['aboutPage.joinText1', 'aboutPage.joinText2'], cols: 1, bg: 'mustard' },
   'qui-som/fotos': { title: 'aboutPage.photosTitle', cols: 1, bg: 'paper', data: true },
-  'esdeveniments/capcalera': { title: 'esdeveniments.title', accent: 'esdeveniments.titleAccent', cols: 1, bg: 'paper' },
+  'esdeveniments/capcalera': { title: 'esdeveniments.title', accent: 'esdeveniments.titleAccent', cols: 1, bg: 'photo', photos: [PAGE_HEADER_PHOTOS.esdeveniments] },
   'esdeveniments/fets': { title: 'esdeveniments.moreTitle', accent: 'esdeveniments.moreTitleAccent', cols: 1, bg: 'paper', data: true },
   'esdeveniments/calendari': { title: 'esdeveniments.calendarTitle', accent: 'esdeveniments.calendarTitleAccent', cols: 1, bg: 'paper' },
-  'calendari/capcalera': { label: 'events.calendar.label', title: 'events.calendar.title', accent: 'events.calendar.titleAccent', cols: 1, bg: 'paper' },
+  'calendari/capcalera': { title: 'events.calendar.title', accent: 'events.calendar.titleAccent', cols: 1, bg: 'photo', photos: [PAGE_HEADER_PHOTOS.calendari] },
   'calendari/subscriu': {
     title: 'events.calendar.subscribeTitle',
     accent: 'events.calendar.subscribeTitleAccent',
@@ -102,7 +102,7 @@ export const SECTIONS = {
   'calendari/sortides-properes': { title: 'events.calendar.outingsTitle', accent: 'events.calendar.upcomingOutingsTitleAccent', cols: 1, bg: 'paper', data: true },
   'calendari/sortides-fetes': { title: 'events.calendar.outingsTitle', accent: 'events.calendar.outingsTitleAccent', cols: 1, bg: 'paper', data: true },
   'calendari/esdeveniments-fets': { title: 'events.calendar.eventsTitle', accent: 'events.calendar.eventsTitleAccent', cols: 1, bg: 'paper', data: true },
-  'sortides/capcalera': { title: 'sortides.title', accent: 'sortides.titleAccent', cols: 1, bg: 'paper' },
+  'sortides/capcalera': { title: 'sortides.title', accent: 'sortides.titleAccent', cols: 1, bg: 'photo', photos: [PAGE_HEADER_PHOTOS.sortides] },
   'sortides/properes': { title: 'sortides.upcomingTitle', accent: 'sortides.upcomingTitleAccent', cols: 1, bg: 'paper', data: true },
   'sortides/fetes': { title: 'sortides.archiveTitle', accent: 'sortides.archiveTitleAccent', cols: 1, bg: 'paper', data: true },
   'sortides/mapa': { title: 'placesMap.title', accent: 'placesMap.titleAccent', cols: 1, bg: 'paper', data: true },

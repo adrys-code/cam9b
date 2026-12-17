@@ -37,3 +37,14 @@ it('mirrors what the home shows today', () => {
   expect(defaultsOf('portada/vine').bg).toBe('mustard');
   expect(defaultsOf('portada/vine').texts.es.title).toBe('Ven a una salida.');
 });
+
+it('gives every page the same header: a photo band with a photo and no eyebrow', () => {
+  const headers = addresses.filter((a) => a.endsWith('/capcalera') && a !== 'portada/capcalera');
+  expect(headers.length).toBeGreaterThanOrEqual(4);
+  for (const a of headers) {
+    const d = defaultsOf(a);
+    expect({ a, bg: d.bg, cols: d.cols }).toEqual({ a, bg: 'photo', cols: 1 });
+    expect(d.photos.length).toBeGreaterThan(0);
+    expect(d.texts.ca.label ?? '').toBe('');
+  }
+});

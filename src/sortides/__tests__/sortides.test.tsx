@@ -188,8 +188,9 @@ describe('/sortides: the outings to come', () => {
     expect(at('que hem fet')).toBeLessThan(at('Des de'));
     expect(at('Des de')).toBeLessThan(at('Totes'));
     expect(at('Totes')).toBeLessThan(at('CAM Vallibierna'));
-    // A rule between paper sections, the map included (it sits right under the paper header).
-    for (const a of ['sortides/mapa', 'sortides/properes', 'sortides/fetes']) {
+    // The map sits right under the photo header band: no rule there; rules between paper sections.
+    expect(within(screen.getByTestId('section:sortides/mapa')).queryByTestId('section-rule')).toBeNull();
+    for (const a of ['sortides/properes', 'sortides/fetes']) {
       expect(within(screen.getByTestId(`section:${a}`)).queryByTestId('section-rule')).toBeTruthy();
     }
   });
