@@ -34,6 +34,13 @@
       "rangeEnd": "final del període",
       "rangeIn": "dins del període",
       "rangeSingle": "inici i final del període"
+    },
+    "pager": {
+      "label": "Pàgines",
+      "prev": "‹ Anterior",
+      "next": "Següent ›",
+      "status": "{{page}} / {{count}}",
+      "statusLabel": "Pàgina {{page}} de {{count}}"
     }
   },
   "nav": {
@@ -979,6 +986,11 @@
     "calendarTitleAccent": "calendari"
   },
   "material": {
+    "header": {
+      "title": "Material",
+      "accent": "del club",
+      "intro": "Cordes, arnesos, cascs i més per a les teves sortides. Tria les dates, afegeix les peces i recull-les a la Masia."
+    },
     "errors": {
       "notAllowed": "No tens permís per fer això.",
       "notEnough": "No hi ha prou unitats lliures per a aquestes dates.",
@@ -1154,8 +1166,7 @@
     "free_other": "{{count}} lliures",
     "taken": "Ocupat",
     "atClub": "{{count}} al club",
-    "add": "+ Afegir",
-    "addShort": "Afegir",
+    "add": "Afegir",
     "addLabel": "Afegir {{name}}",
     "inBooking": "{{count}} a la reserva",
     "less": "Treu-ne un: {{name}}",
@@ -1180,7 +1191,9 @@
       "summary": "{{pieces}} · {{dates}}",
       "note": "Recull el material a la Masia el dia de recollida i torna'l el dia de retorn.",
       "close": "Tancar"
-    }
+    },
+    "remove": "Treure",
+    "removeLabel": "Treure {{name}}"
   },
   "place": {
     "noPinHint": "Sense punt al mapa: no surt a «On hem estat». Marca'l editant la crònica o l'event del calendari.",
@@ -1600,6 +1613,9 @@
         "fetes": "Sortides que hem fet"
       },
       "botiga": {
+        "capcalera": "Capçalera"
+      },
+      "material": {
         "capcalera": "Capçalera"
       }
     }

@@ -6,6 +6,8 @@ import { useAuth } from '@/auth/AuthProvider';
 import { initI18n } from '@/i18n';
 import * as api from '@/material/api';
 import type { GearItem, GearReservation } from '@/material/types';
+import { TestEditProvider } from '@/sections/EditProvider';
+import { replaceSections, resetSectionsStore } from '@/sections/store';
 import { colors } from '@/theme/tokens';
 
 jest.mock('expo-router', () => {
@@ -14,6 +16,7 @@ jest.mock('expo-router', () => {
     Link: ({ children }: { children: unknown }) => <Text>{children}</Text>,
     router: { push: jest.fn(), setParams: jest.fn() },
     useLocalSearchParams: () => mockParams,
+    usePathname: () => '/material',
   };
 });
 
@@ -150,6 +153,8 @@ it('asks anon to log in', async () => {
 
 const helmet: GearItem = { ...rope, id: 'i2', name: 'Casc', category: 'climbing', notes: '', total_qty: 4 };
 const card = (name: string) => screen.getByRole('button', { name: `Afegir ${name}` });
+const remove = (name: string) => screen.getByRole('button', { name: `Treure ${name}` });
+const tile = (id: string) => screen.getByTestId(`gear-tile-${id}`);
 const panel = () => screen.getByLabelText('La teva reserva');
 
 async function withDates() {
@@ -172,11 +177,48 @@ it('shows the inventory to a member with today\'s stock until there are dates', 
   expect(within(panel()).getByRole('button', { name: 'Reservar' })).toBeDisabled();
 });
 
-it('puts the title above the sub-menu: «Reservar» and «Les meves reserves»', async () => {
+it('opens with the club\'s page header, then the sub-menu: «Reservar» and «Les meves reserves»', async () => {
   auth('member');
   await render(<MaterialPage />);
-  expect(screen.getByRole('header', { name: 'Material del club' })).toBeTruthy();
+  const header = screen.getByTestId('section:material/capcalera');
+  expect(within(header).getByRole('header', { name: /^Material/ })).toBeTruthy();
+  expect(within(header).getByText('del club')).toBeTruthy();
   expect((await screen.findByRole('tab', { name: 'Reservar' })).props.accessibilityState).toMatchObject({ selected: true });
+  expect(within(header).queryByRole('tab')).toBeNull();
+  // Plain members have nothing to edit.
+  expect(screen.queryByText('Editar')).toBeNull();
+});
+
+it('gives admins in edit mode an «Editar» on the page header', async () => {
+  auth('admin');
+  await render(
+    <TestEditProvider>
+      <MaterialPage />
+    </TestEditProvider>,
+  );
+  expect(within(screen.getByTestId('section:material/capcalera')).getByText('Editar')).toBeTruthy();
+  expect(screen.getAllByText('Editar')).toHaveLength(1);
+  expect(await screen.findByText('Corda 60 m')).toBeTruthy();
+});
+
+it('shows a saved title and intro in the page header', async () => {
+  await act(async () =>
+    replaceSections([{ address: 'material/capcalera', texts: { ca: { title: 'El nostre material', text: 'Cordes i cascs.' } }, cols: null, bg: null, photos: null }]),
+  );
+  try {
+    auth('member');
+    await render(<MaterialPage />);
+    expect(screen.getByRole('header', { name: /^El nostre material/ })).toBeTruthy();
+    expect(screen.getByText('Cordes i cascs.')).toBeTruthy();
+  } finally {
+    await act(async () => resetSectionsStore());
+  }
+});
+
+it('shows the page header to non-members too', async () => {
+  auth('user');
+  await render(<MaterialPage />);
+  expect(screen.getByTestId('section:material/capcalera')).toBeTruthy();
 });
 
 it('lists the categories that have items, with their counts, in the sidebar, and filters by them', async () => {
@@ -192,7 +234,7 @@ it('lists the categories that have items, with their counts, in the sidebar, and
   expect(screen.queryByText('Corda 60 m')).toBeNull();
 });
 
-it('groups the inventory under one heading per category, in the club order (legacy last)', async () => {
+it('lists the inventory flat, in the club order (legacy last), with each item\'s category under «Tot»', async () => {
   auth('member');
   mocked.listItems.mockResolvedValue([
     { ...rope, id: 'i2', name: 'Samarreta M', category: 'tshirts', notes: '' },
@@ -201,9 +243,13 @@ it('groups the inventory under one heading per category, in the club order (lega
   ]);
   await render(<MaterialPage />);
   await screen.findByText('Arnès');
-  const headings = screen.getAllByRole('header').map((h) => h.props.accessibilityLabel ?? h.props.children);
-  const sections = headings.filter((h) => ['Escalada', 'Samarretes', 'Cordes'].includes(h));
-  expect(sections).toEqual(['Escalada', 'Samarretes', 'Cordes']);
+  const names = screen.getAllByTestId(/^gear-tile-/).map((t) => t.props.testID);
+  expect(names).toEqual(['gear-tile-i3', 'gear-tile-i2', 'gear-tile-i1']);
+  expect(within(tile('i1')).getByText('Cordes')).toBeTruthy();
+  expect(within(tile('i3')).getByText('Escalada')).toBeTruthy();
+  // One category picked: no label on the items.
+  await fireEvent.press(within(screen.getByLabelText('Categoria')).getByRole('radio', { name: 'Escalada, 1' }));
+  expect(within(tile('i3')).queryByText('Escalada')).toBeNull();
 });
 
 it('searches by name, ignoring accents', async () => {
@@ -227,27 +273,45 @@ it('shows what is free for the dates, and "Ocupat" when nothing is', async () =>
   expect(screen.getByLabelText('Del 19/12/2026 al 21/12/2026: 2 de 3 disponibles')).toHaveStyle({ backgroundColor: colors.success });
   expect(screen.getByText('Ocupat')).toHaveStyle({ backgroundColor: colors.mustard });
   expect(card('Corda 60 m')).toBeEnabled();
+  // Occupied: a disabled «Afegir».
   expect(card('Casc')).toBeDisabled();
   expect(mocked.getAvailability).toHaveBeenCalledWith('2026-12-19', '2026-12-21');
 });
 
-it('adds a unit per tap on a card, up to what is free, into «La teva reserva»', async () => {
+it('adds with «Afegir», sets how many with − N +, and takes it out with «Treure»', async () => {
   auth('member');
   await render(<MaterialPage />);
   await withDates();
+  // The card itself is not a button: only «Afegir» adds.
+  expect(tile('i1').props.accessibilityRole).toBeUndefined();
+  expect(tile('i1').props.onPress).toBeUndefined();
   await fireEvent.press(card('Corda 60 m'));
-  expect(within(card('Corda 60 m')).getByText('1')).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Afegir Corda 60 m' })).toBeNull();
+  expect(within(tile('i1')).getByRole('button', { name: 'Treure Corda 60 m' })).toBeTruthy();
   expect(within(panel()).getByText('Corda 60 m')).toBeTruthy();
   expect(within(panel()).getByRole('button', { name: 'Reservar 1 peça' })).toBeEnabled();
-  await fireEvent.press(card('Corda 60 m'));
-  await fireEvent.press(card('Corda 60 m'));
-  expect(within(card('Corda 60 m')).getByText('2')).toBeTruthy();
+  // Two are free: a stepper next to «Treure», in sync with the panel.
+  await fireEvent.press(within(tile('i1')).getByRole('button', { name: 'Afegeix-ne un: Corda 60 m' }));
+  expect(within(tile('i1')).getByRole('button', { name: 'Afegeix-ne un: Corda 60 m' })).toBeDisabled();
   expect(within(panel()).getByRole('button', { name: 'Reservar 2 peces' })).toBeTruthy();
-  // The panel's stepper takes units away; at zero the line goes.
   await fireEvent.press(within(panel()).getByRole('button', { name: 'Treu-ne un: Corda 60 m' }));
-  await fireEvent.press(within(panel()).getByRole('button', { name: 'Treu-ne un: Corda 60 m' }));
+  expect(within(panel()).getByRole('button', { name: 'Reservar 1 peça' })).toBeTruthy();
+  await fireEvent.press(remove('Corda 60 m'));
   expect(within(panel()).queryByText('Corda 60 m')).toBeNull();
   expect(within(panel()).getByText('Afegeix el material que vols reservar.')).toBeTruthy();
+  expect(card('Corda 60 m')).toBeEnabled();
+});
+
+it('shows no stepper when only one unit is free', async () => {
+  auth('member');
+  mocked.getAvailability.mockImplementation(async (from: string): Promise<Record<string, number>> => ({ i1: 1 }));
+  await render(<MaterialPage />);
+  await screen.findByText('Corda 60 m');
+  await setDates(SAT, MON);
+  await screen.findByText('1 lliure');
+  await fireEvent.press(card('Corda 60 m'));
+  expect(within(tile('i1')).getByRole('button', { name: 'Treure Corda 60 m' })).toBeTruthy();
+  expect(within(tile('i1')).queryByRole('button', { name: 'Afegeix-ne un: Corda 60 m' })).toBeNull();
 });
 
 it('counts every tap, even several before the page re-renders', async () => {
@@ -260,24 +324,75 @@ it('counts every tap, even several before the page re-renders', async () => {
   const corda = card('Corda 60 m');
   await act(() => {
     fireEvent.press(casc);
-    fireEvent.press(casc);
     fireEvent.press(corda);
   });
-  expect(within(panel()).getByRole('button', { name: 'Reservar 3 peces' })).toBeTruthy();
+  expect(within(panel()).getByRole('button', { name: 'Reservar 2 peces' })).toBeTruthy();
 });
 
-it('offers a dense list with «+ Afegir» that becomes a stepper', async () => {
+it('offers a dense list with «Afegir», then − N + and «Treure»', async () => {
   auth('member');
   await render(<MaterialPage />);
   await withDates();
   await fireEvent.press(within(screen.getByLabelText('Vista')).getByRole('radio', { name: 'Llista' }));
-  expect(screen.getByText('3 al club · Dinàmica, 9,8 mm')).toBeTruthy();
+  expect(screen.getByText('Cordes · 3 al club · Dinàmica, 9,8 mm')).toBeTruthy();
   await fireEvent.press(screen.getByRole('button', { name: 'Afegir Corda 60 m' }));
   const row = screen.getByTestId('gear-row-i1');
   expect(within(row).getByText('1')).toBeTruthy();
   await fireEvent.press(within(row).getByRole('button', { name: 'Afegeix-ne un: Corda 60 m' }));
   expect(within(row).getByText('2')).toBeTruthy();
   expect(within(row).getByRole('button', { name: 'Afegeix-ne un: Corda 60 m' })).toBeDisabled();
+  await fireEvent.press(within(row).getByRole('button', { name: 'Treure Corda 60 m' }));
+  expect(within(row).getByRole('button', { name: 'Afegir Corda 60 m' })).toBeTruthy();
+});
+
+describe('pages', () => {
+  // 20 items of one category, «Item 01»…«Item 20»: 15 cards a page at 1440 px (5 columns), 15 rows in the list.
+  const many = Array.from({ length: 20 }, (_, i) => ({ ...rope, id: `m${i + 1}`, name: `Item ${String(i + 1).padStart(2, '0')}`, category: 'climbing' as const, notes: '' }));
+
+  it('pages the catalogue, with «‹ Anterior · 1 / 2 · Següent ›» under it', async () => {
+    auth('member');
+    mocked.listItems.mockResolvedValue([...many, { ...rope, category: 'snow' }]);
+    await render(<MaterialPage />);
+    await screen.findByText('Item 01');
+    expect(screen.getAllByTestId(/^gear-tile-/)).toHaveLength(15);
+    expect(within(screen.getByTestId('pager')).getByText('1 / 2')).toBeTruthy();
+    expect(screen.getByRole('button', { name: '‹ Anterior' })).toBeDisabled();
+    await fireEvent.press(screen.getByRole('button', { name: 'Següent ›' }));
+    expect(screen.getByText('Item 16')).toBeTruthy();
+    expect(screen.queryByText('Item 01')).toBeNull();
+    expect(screen.getAllByTestId(/^gear-tile-/)).toHaveLength(6);
+    // The short last page is padded, so the catalogue keeps its height.
+    expect(screen.getAllByTestId('gear-tile-filler', { includeHiddenElements: true })).toHaveLength(9);
+    // A new category goes back to page 1.
+    await fireEvent.press(within(screen.getByLabelText('Categoria')).getByRole('radio', { name: 'Escalada, 20' }));
+    expect(within(screen.getByTestId('pager')).getByText('1 / 2')).toBeTruthy();
+    expect(screen.getByText('Item 01')).toBeTruthy();
+  });
+
+  it('goes back to page 1 when the search or the dates change', async () => {
+    auth('member');
+    mocked.listItems.mockResolvedValue(many);
+    await render(<MaterialPage />);
+    await screen.findByText('Item 01');
+    await fireEvent.press(screen.getByRole('button', { name: 'Següent ›' }));
+    await setDates(SAT, MON);
+    expect(await within(screen.getByTestId('pager')).findByText('1 / 2')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Següent ›' }));
+    await fireEvent.changeText(screen.getByLabelText('Cerca'), 'item');
+    expect(within(screen.getByTestId('pager')).getByText('1 / 2')).toBeTruthy();
+  });
+
+  it('shows 15 rows a page in the list', async () => {
+    auth('member');
+    mocked.listItems.mockResolvedValue(many);
+    await render(<MaterialPage />);
+    await screen.findByText('Item 01');
+    await fireEvent.press(within(screen.getByLabelText('Vista')).getByRole('radio', { name: 'Llista' }));
+    expect(screen.getAllByTestId(/^gear-row-m/)).toHaveLength(15);
+    await fireEvent.press(screen.getByRole('button', { name: 'Següent ›' }));
+    expect(screen.getAllByTestId(/^gear-row-m/)).toHaveLength(5);
+    expect(screen.getAllByTestId('gear-row-filler', { includeHiddenElements: true })).toHaveLength(10);
+  });
 });
 
 it('reserves everything picked in one go for the chosen dates', async () => {
@@ -289,7 +404,7 @@ it('reserves everything picked in one go for the chosen dates', async () => {
   await withDates();
   await fireEvent.press(card('Casc'));
   await fireEvent.press(card('Corda 60 m'));
-  await fireEvent.press(card('Casc'));
+  await fireEvent.press(within(tile('i2')).getByRole('button', { name: 'Afegeix-ne un: Casc' }));
   await fireEvent.press(within(panel()).getByRole('button', { name: 'Reservar 3 peces' }));
   await waitFor(() =>
     expect(mocked.reserveGearMany).toHaveBeenCalledWith(
@@ -338,10 +453,11 @@ it('opens with the dates and the item picked from an outing link (/material?item
   auth('member');
   mockParams = { item: 'i1', from: '2099-07-01', to: '2099-07-03' };
   await render(<MaterialPage />);
-  expect(await screen.findByLabelText('Del 01/07/2099 al 03/07/2099: 2 de 3 disponibles')).toBeTruthy();
+  expect(await within(panel()).findByText('Corda 60 m')).toBeTruthy();
   expect(mocked.getAvailability).toHaveBeenCalledWith('2099-07-01', '2099-07-03');
   expect(screen.getByText('dc., 1 de jul. – dv., 3 de jul. 2099')).toBeTruthy();
-  expect(await within(panel()).findByText('Corda 60 m')).toBeTruthy();
+  // Picked: its card shows «Treure» and the stepper (two are free) in the chip's place.
+  expect(within(tile('i1')).getByRole('button', { name: 'Treure Corda 60 m' })).toBeTruthy();
   expect(within(panel()).getByRole('button', { name: 'Reservar 1 peça' })).toBeTruthy();
 });
 

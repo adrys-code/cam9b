@@ -34,6 +34,13 @@
       "rangeEnd": "fin del periodo",
       "rangeIn": "dentro del periodo",
       "rangeSingle": "inicio y fin del periodo"
+    },
+    "pager": {
+      "label": "Páginas",
+      "prev": "‹ Anterior",
+      "next": "Siguiente ›",
+      "status": "{{page}} / {{count}}",
+      "statusLabel": "Página {{page}} de {{count}}"
     }
   },
   "nav": {
@@ -979,6 +986,11 @@
     "calendarTitleAccent": "calendario"
   },
   "material": {
+    "header": {
+      "title": "Material",
+      "accent": "del club",
+      "intro": "Cuerdas, arneses, cascos y más para tus salidas. Elige las fechas, añade las piezas y recógelas en la Masia."
+    },
     "errors": {
       "notAllowed": "No tienes permiso para hacer esto.",
       "notEnough": "No hay suficientes unidades libres para estas fechas.",
@@ -1154,8 +1166,7 @@
     "free_other": "{{count}} libres",
     "taken": "Ocupado",
     "atClub": "{{count}} en el club",
-    "add": "+ Añadir",
-    "addShort": "Añadir",
+    "add": "Añadir",
     "addLabel": "Añadir {{name}}",
     "inBooking": "{{count}} en la reserva",
     "less": "Quita uno: {{name}}",
@@ -1180,7 +1191,9 @@
       "summary": "{{pieces}} · {{dates}}",
       "note": "Recoge el material en la Masia el día de recogida y devuélvelo el día de devolución.",
       "close": "Cerrar"
-    }
+    },
+    "remove": "Quitar",
+    "removeLabel": "Quitar {{name}}"
   },
   "place": {
     "noPinHint": "Sin punto en el mapa: no sale en «On hem estat». Márcalo editando la crónica o el evento del calendario.",
@@ -1600,6 +1613,9 @@
         "fetes": "Salidas que hemos hecho"
       },
       "botiga": {
+        "capcalera": "Cabecera"
+      },
+      "material": {
         "capcalera": "Cabecera"
       }
     }

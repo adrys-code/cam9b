@@ -187,14 +187,23 @@ Type scale:
   to the bottom («2 peces · 9–11 gen.» + accent «Reservar»), outside the scroll view, which opens
   the `BookingPanel` in a bottom sheet to review and book. Nothing can be added until there are
   dates; new dates trim the booking to what is free (`reconcile` in `src/material/booking.ts`).
+  - The catalogue is one flat list in the club's category order (no group headings), paged
+    (`src/ui/paging.ts`: about 12 cards a page rounded up to full rows, 15 list rows), with
+    `Pager` under it. Under «Tot» each item carries its category as a small mono label. A new
+    category, search, dates or view goes back to page 1. A short page is padded with invisible
+    fillers to a full page and the whole area sits in a `StableHeight`, so the footer never moves
+    between pages, categories or an empty result.
   - `GearTile` — compact card: photo 4:3 (`GearPhoto`: initial on `colors.placeholder` without
-    one), name (semibold 14, two lines), one `AvailabilityChip`. Tapping adds a unit (up to what is
-    free); picked → ink count badge, ink border and a 2 px mustard ring; free and not picked → a
-    paper «+» badge; occupied or no dates → disabled at 55 % with the reason as hint.
-    Min 128 px wide (96 on phones, three per row).
-  - `GearRow` — dense row: 48 px thumbnail (40 on phones), name over «N al club · notes», the
-    chip in a fixed 110 px column (in the text column on phones), and a fixed 128 px control
-    column: outline pill «+ Afegir», then a compact `GearStepper`.
+    one), optional category label, name (semibold 14, always two lines tall), one
+    `AvailabilityChip`, and an explicit pill button: outline «Afegir» (disabled with the reason as
+    hint when occupied or without dates), ink «Treure» once picked. Picked → ink count badge on the
+    photo, ink border with a 2 px mustard ring, and a compact − N + `GearStepper` in the chip's
+    place when more than one unit is free. Tapping the card itself does nothing. Min 128 px wide
+    (140 on phones: two per row). Every part has a fixed height, so all cards match.
+  - `GearRow` — dense row of one fixed height (64 px; 92 on phones), one-line name over
+    «Categoria · N al club · notes», the chip in a fixed 110 px column, and a fixed 220 px control
+    column: «Afegir», or − N + and «Treure». On phones the chip (or the stepper) goes under the
+    name and only the button stays on the right.
   - `AvailabilityChip` — with dates «3 lliures» (`success`) or «Ocupat» (`mustard`); before
     them today's «1 de 3» (outline). The full wording ("Del … al …: 2 de 3 disponibles",
     "Disponibles ara: 1 de 3") is its `accessibilityLabel`.
@@ -278,6 +287,12 @@ Type scale:
   its title (member `/material`): a full-width bar on a 1 px ink rule, mono 13 px labels, 52 px
   tall targets with 14 px side padding (both labels fit one row on a 360 px phone), a 3 px mustard underline when active, and the badge as a
   mustard count pill (a plain count, not an alert).
+- Catalogue parts (`src/ui/`), shared by the paged catalogues: `Pager` («‹ Anterior · 2 / 3 ·
+  Següent ›», compact outline pills around a mono `page / count`, always drawn, ends disabled),
+  `CategoryList` (a sidebar radio group of categories: one 40 px row each with its mono count,
+  ink with paper text and a mustard count when selected; options read «Escalada, 9»),
+  `StableHeight` (keeps the tallest height it has had as its min height until its `resetKey`
+  changes) and `paging.ts` (`pageSize`, `pageOf`).
 - `Toggle` — boolean switch.
 - `MemberFormFields` / `MemberFormEditor` / `MemberFormSection` (`src/membership/`) — the club's
   membership form («Fitxa d'inscripció»): `TextField`s, a `DateField` for the birth date, yes/no
