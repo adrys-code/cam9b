@@ -62,6 +62,8 @@ export type FeeBreakdown = {
 };
 
 export type FeeQuote =
+  /** Tresoreria has not opened any year (membership_fee_years is empty): nothing to pay. */
+  | { status: 'not_open'; year: null }
   | { status: 'paid'; year: number }
   /** A delayed payment (SEPA) was made and Stripe is confirming it: nothing to pay meanwhile. */
   | { status: 'processing'; year: number }
@@ -70,14 +72,24 @@ export type FeeQuote =
   | { status: 'payable'; year: number; lines: FeeLine[]; totalCents: number; breakdown: FeeBreakdown };
 
 /**
- * What a member owes for `year`, as Checkout line items: «Quota CAM 9B <year>», the licence's
+ * The year members pay: the newest one Tresoreria has opened (a row in membership_fee_years, which
+ * «Inicialitzar l'any» / the fee amount creates). null while none is open. Earlier unpaid years are
+ * not payable online.
+ */
+export function openFeeYear(rows: { year: number }[] | null | undefined): number | null {
+  const years = (rows ?? []).map((r) => r.year).filter((y) => Number.isInteger(y));
+  return years.length > 0 ? Math.max(...years) : null;
+}
+
+/**
+ * What a member owes for `year` (the open year; null = none open), as Checkout line items: «Quota CAM 9B <year>», the licence's
  * federation part when they chose one, and «Despeses de gestió» when the handling fee is > 0.
  * Nothing to pay when the fee is already ticked, a SEPA payment is processing, the year has no
  * catalogue, or the member has not chosen for the year yet (no licence row: never assume "club fee
  * only").
  */
 export function feeQuote(input: {
-  year: number;
+  year: number | null;
   licence: LicenceRow;
   paid: boolean;
   /** A completed Checkout with a delayed method (SEPA) is waiting for Stripe's confirmation. */
@@ -86,6 +98,7 @@ export function feeQuote(input: {
   catalogue?: Catalogue | null;
 }): FeeQuote {
   const { year } = input;
+  if (year === null) return { status: 'not_open', year: null };
   if (input.paid) return { status: 'paid', year };
   if (input.processing) return { status: 'processing', year };
   const catalogue = input.catalogue === undefined ? catalogueFor(year) : input.catalogue;

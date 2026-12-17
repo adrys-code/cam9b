@@ -7,7 +7,8 @@ import { supabase } from '@/lib/supabase';
 import { isValidIsoDate } from '@/profile/schema';
 
 import { MembershipError, raise } from './api';
-import { choiceOf, FEDERATIONS, LICENCE_CODES, LICENCE_YEAR, type Federation, type LicenceChoice, type LicenceCode } from './licences';
+import { getOpenFeeYear } from './fees';
+import { choiceOf, FEDERATIONS, formYearFor, LICENCE_CODES, type Federation, type LicenceChoice, type LicenceCode } from './licences';
 import { PHONE_RE } from './requestSchema';
 
 /** Required yes/no questions start unanswered: null is "no answer yet". */
@@ -111,8 +112,16 @@ export type StoredMemberForm = {
   licence: { year: number; federation: string | null; code: string | null } | null;
 };
 
+/**
+ * The form's year (Fitxa de soci <year>, member_licences.year): the same year the fee is paid for,
+ * i.e. the newest one opened in Tresoreria (formYearFor covers "none open yet").
+ */
+export async function getFormYear(): Promise<number> {
+  return formYearFor(await getOpenFeeYear());
+}
+
 /** One person's form and their licence for `year` (own row, or anyone's for an admin). */
-export async function getMemberForm(userId: string, year: number = LICENCE_YEAR): Promise<StoredMemberForm> {
+export async function getMemberForm(userId: string, year: number): Promise<StoredMemberForm> {
   const [details, licence] = await Promise.all([
     supabase
       .from('member_details')
@@ -150,8 +159,8 @@ export function formStatus(stored: StoredMemberForm | null | undefined, phone: s
   return 'complete';
 }
 
-/** Saves the whole form for `userId` (themself, or anyone for an admin) for the catalogue's year. */
-export async function saveMemberForm(userId: string, v: MemberFormInput, year: number = LICENCE_YEAR): Promise<void> {
+/** Saves the whole form for `userId` (themself, or anyone for an admin), the licence for `year` (getFormYear). */
+export async function saveMemberForm(userId: string, v: MemberFormInput, year: number): Promise<void> {
   const choice = formChoice(v);
   if (v.federate && !choice) throw new MembershipError('memberForm.errors.licence');
   const { error } = await supabase.rpc('save_member_form', {
@@ -182,7 +191,7 @@ export async function listLicences(year: number): Promise<LicenceRow[]> {
 }
 
 /** The forms of these people (admins: the requests list). */
-export async function listMemberForms(userIds: string[], year: number = LICENCE_YEAR): Promise<Map<string, StoredMemberForm>> {
+export async function listMemberForms(userIds: string[], year: number): Promise<Map<string, StoredMemberForm>> {
   const out = new Map<string, StoredMemberForm>();
   if (userIds.length === 0) return out;
   const [details, licences] = await Promise.all([

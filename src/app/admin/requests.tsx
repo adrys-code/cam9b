@@ -4,7 +4,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { AdminTabs } from '@/admin/AdminTabs';
 import { approveRequest, listPendingRequests, MembershipError, rejectRequest, type MembershipRequest } from '@/membership/api';
-import { listMemberForms, type StoredMemberForm } from '@/membership/memberForm';
+import { getFormYear, listMemberForms, type StoredMemberForm } from '@/membership/memberForm';
 import { MemberFormSummary } from '@/membership/MemberFormSection';
 import { useLoader } from '@/lib/useLoader';
 import { colors, fonts, radius } from '@/theme/tokens';
@@ -44,7 +44,7 @@ export default function RequestsScreen() {
           <Body>{r.phone}</Body>
           {r.motivation ? <Body style={styles.sub}>“{r.motivation}”</Body> : null}
           {/* The club's form, if they sent it (a one-step join sends it after confirming the email). */}
-          <MemberFormSummary form={data?.forms.get(r.user_id) ?? { details: null, licence: null }} />
+          <MemberFormSummary form={data?.forms.get(r.user_id) ?? { details: null, licence: null }} year={data?.year} />
           <Body style={styles.sub}>
             {t('admin.requestedOn', { date: new Date(r.created_at).toLocaleDateString(i18n.language) })}
           </Body>
@@ -59,10 +59,10 @@ export default function RequestsScreen() {
 }
 
 /** Pending requests with each person's form (admins read every form). */
-async function loadRequests(): Promise<{ requests: MembershipRequest[]; forms: Map<string, StoredMemberForm> }> {
-  const requests = await listPendingRequests();
-  const forms = await listMemberForms(requests.map((r) => r.user_id));
-  return { requests, forms };
+async function loadRequests(): Promise<{ requests: MembershipRequest[]; forms: Map<string, StoredMemberForm>; year: number }> {
+  const [requests, year] = await Promise.all([listPendingRequests(), getFormYear()]);
+  const forms = await listMemberForms(requests.map((r) => r.user_id), year);
+  return { requests, forms, year };
 }
 
 const styles = StyleSheet.create({
