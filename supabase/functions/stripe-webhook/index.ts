@@ -1,4 +1,5 @@
-// Stripe webhook: records membership fees paid online (Checkout) in membership_fees, exactly where
+// Stripe webhook: records Botiga orders paid online (metadata.kind = shop_order: shop_orders,
+// see _shared/stripeShop.ts) and membership fees paid online (Checkout) in membership_fees, exactly where
 // an admin's manual tick goes, with the Stripe ids and the split (club quota / federation licence /
 // handling fee) frozen at checkout (idempotent: retries change nothing). A payment for a fee that
 // is already paid is refunded automatically (POST /v1/refunds, idempotent per session). SEPA
@@ -9,7 +10,25 @@
 // checkout.session.async_payment_failed, checkout.session.expired. See docs/STRIPE.md.
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 
+import { notifyShopPaid } from '../_shared/shopNotices.ts';
 import { handleWebhook, refundForm, refundKey, type RecordResult } from '../_shared/stripeFees.ts';
+import { handleShopEvent, isShopEvent, shopRefundForm, shopRefundKey, type ShopRecordResult } from '../_shared/stripeShop.ts';
+
+/** POST /v1/refunds with an idempotency key; returns the refund id. */
+async function refund(key: string, form: URLSearchParams): Promise<string> {
+  const res = await fetch('https://api.stripe.com/v1/refunds', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${Deno.env.get('STRIPE_SECRET_KEY')}`,
+      'Content-Type': 'application/x-www-form-urlencoded',
+      'Idempotency-Key': key,
+    },
+    body: form.toString(),
+  });
+  const body = (await res.json().catch(() => ({}))) as { id?: string; error?: { message?: string } };
+  if (!res.ok || !body.id) throw new Error(`refund ${res.status} ${body.error?.message ?? ''}`);
+  return body.id;
+}
 
 Deno.serve(async (req) => {
   if (req.method !== 'POST') return new Response('method not allowed', { status: 405 });
@@ -51,20 +70,34 @@ Deno.serve(async (req) => {
       });
       if (error) throw new Error(error.message);
     },
-    refund: async (r) => {
-      const res = await fetch('https://api.stripe.com/v1/refunds', {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${Deno.env.get('STRIPE_SECRET_KEY')}`,
-          'Content-Type': 'application/x-www-form-urlencoded',
-          'Idempotency-Key': refundKey(r.sessionId),
-        },
-        body: refundForm(r).toString(),
-      });
-      const body = (await res.json().catch(() => ({}))) as { id?: string; error?: { message?: string } };
-      if (!res.ok || !body.id) throw new Error(`refund ${res.status} ${body.error?.message ?? ''}`);
-      return body.id;
-    },
+    refund: (r) => refund(refundKey(r.sessionId), refundForm(r)),
+    // Botiga orders share the endpoint (and its signature check): routed on metadata.kind.
+    other: async (event) =>
+      isShopEvent(event)
+        ? handleShopEvent(
+            event,
+            {
+              record: async (p) => {
+                const { data, error } = await admin().rpc('record_shop_payment', {
+                  p_order: p.orderId,
+                  p_session_id: p.sessionId,
+                  p_payment_intent: p.paymentIntent,
+                  p_amount_cents: p.amountCents,
+                  p_paid_at: p.paidAt,
+                });
+                if (error) throw new Error(error.message);
+                return data as ShopRecordResult;
+              },
+              session: async (s, ev) => {
+                const { error } = await admin().rpc('shop_session_event', { p_order: s.orderId, p_session_id: s.sessionId, p_event: ev });
+                if (error) throw new Error(error.message);
+              },
+              refund: (r) => refund(shopRefundKey(r.sessionId), shopRefundForm(r)),
+              notifyPaid: (orderId) => notifyShopPaid(admin(), orderId),
+            },
+            (m) => console.log('[stripe-webhook]', m),
+          )
+        : null,
   });
   return new Response(JSON.stringify(res.body), { status: res.status, headers: { 'Content-Type': 'application/json' } });
 });

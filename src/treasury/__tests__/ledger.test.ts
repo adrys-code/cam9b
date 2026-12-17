@@ -43,6 +43,10 @@ describe('categories', () => {
     expect(MANUAL_CATEGORIES).not.toContain('fees');
     expect(MANUAL_CATEGORIES).toEqual(expect.arrayContaining(['events', 'material', 'outings', 'insurance', 'other']));
   });
+  it('keeps Botiga sales out of them too (they come from the paid orders)', () => {
+    expect(CATEGORIES).toContain('shop');
+    expect(MANUAL_CATEGORIES).not.toContain('shop');
+  });
 });
 
 describe('buildEntries', () => {
@@ -61,6 +65,13 @@ describe('buildEntries', () => {
     const [entry] = buildEntries([], [fee('2026-02-01', 2027, 2, null)]);
     expect(entry.amountCents).toBe(0);
     expect(entry.source === 'fees' && entry.fee.missingAmount).toBe(true);
+  });
+  it('adds the Botiga\'s paid orders as income in «Botiga»', () => {
+    const entries = buildEntries([mv('2026-12-01', 'income', 1)], [], [{ date: '2026-12-17', orderId: 'o7', orderNumber: 7, buyerName: 'Anna', amountCents: 5100 }]);
+    expect(entries.map((e) => [e.date, e.source, e.kind, e.amountCents, e.category, e.key])).toEqual([
+      ['2026-12-01', 'manual', 'income', 1, 'other', expect.any(String)],
+      ['2026-12-17', 'shop', 'income', 5100, 'shop', 's:o7'],
+    ]);
   });
   it('gives every entry a unique key', () => {
     const entries = buildEntries([mv('2026-01-01', 'income', 1)], [fee('2026-01-01', 2026, 1, 100), fee('2026-01-01', 2027, 1, 100)]);
@@ -102,7 +113,7 @@ describe('yearSummary', () => {
   ];
   const fees = [
     fee('2025-01-20', 2025, 10, 400000), // 10 × 40 €
-    fee('2025-12-28', 2026, 2, 90000), // paid in 2025 for 2026: cash in 2025
+    fee('2025-12-28', 2026, 2, 90000), // paid in 2025 for 2026: counts in 2026, on 1 January
     fee('2026-02-02', 2026, 5, 225000), // 5 × 45 €
   ];
   const entries = buildEntries(movements, fees);
@@ -110,9 +121,9 @@ describe('yearSummary', () => {
   it('starts the first year at the configured opening balance', () => {
     const y = yearSummary(2025, start, entries);
     expect(y.openingCents).toBe(100000);
-    expect(y.incomeCents).toBe(50000 + 400000 + 90000);
+    expect(y.incomeCents).toBe(50000 + 400000);
     expect(y.expenseCents).toBe(30000 + 1050);
-    expect(y.closingCents).toBe(100000 + 540000 - 31050);
+    expect(y.closingCents).toBe(100000 + 450000 - 31050);
   });
 
   it('carries the closing balance of one year over as the next year\'s opening balance', () => {
@@ -121,7 +132,7 @@ describe('yearSummary', () => {
     const y2027 = yearSummary(2027, start, entries);
     expect(y2026.openingCents).toBe(y2025.closingCents);
     expect(y2027.openingCents).toBe(y2026.closingCents);
-    expect(y2026.incomeCents).toBe(50000 + 225000);
+    expect(y2026.incomeCents).toBe(90000 + 50000 + 225000);
     expect(y2026.expenseCents).toBe(20000 + 12345);
     expect(y2027.closingCents).toBe(y2026.closingCents - 999);
   });
@@ -149,13 +160,13 @@ describe('yearSummary', () => {
 
   it('lists only the year\'s entries, oldest first', () => {
     const y = yearSummary(2026, start, entries);
-    expect(y.entries.map((e) => e.date)).toEqual(['2026-01-15', '2026-02-02', '2026-06-14', '2026-06-14']);
+    expect(y.entries.map((e) => e.date)).toEqual(['2026-01-01', '2026-01-15', '2026-02-02', '2026-06-14', '2026-06-14']);
   });
 
   it('totals each category, fees included, in the fixed category order, skipping empty ones', () => {
     const y = yearSummary(2026, start, entries);
     expect(y.byCategory).toEqual([
-      { category: 'fees', incomeCents: 225000, expenseCents: 0 },
+      { category: 'fees', incomeCents: 90000 + 225000, expenseCents: 0 },
       { category: 'events', incomeCents: 50000, expenseCents: 12345 },
       { category: 'insurance', incomeCents: 0, expenseCents: 20000 },
     ]);
@@ -166,8 +177,8 @@ describe('yearSummary', () => {
   it('builds the monthly cash flow with the running balance at each month end', () => {
     const y = yearSummary(2026, start, entries);
     expect(y.months).toHaveLength(12);
-    expect(y.months[0]).toEqual({ month: 1, incomeCents: 0, expenseCents: 20000, balanceCents: y.openingCents - 20000 });
-    expect(y.months[1]).toEqual({ month: 2, incomeCents: 225000, expenseCents: 0, balanceCents: y.openingCents - 20000 + 225000 });
+    expect(y.months[0]).toEqual({ month: 1, incomeCents: 90000, expenseCents: 20000, balanceCents: y.openingCents + 90000 - 20000 });
+    expect(y.months[1]).toEqual({ month: 2, incomeCents: 225000, expenseCents: 0, balanceCents: y.openingCents + 90000 - 20000 + 225000 });
     expect(y.months[5]).toMatchObject({ month: 6, incomeCents: 50000, expenseCents: 12345 });
     expect(y.months[11].balanceCents).toBe(y.closingCents);
     expect(y.months[3]).toMatchObject({ incomeCents: 0, expenseCents: 0, balanceCents: y.months[2].balanceCents });
@@ -176,6 +187,30 @@ describe('yearSummary', () => {
   it('reports fee years whose amount is not set yet', () => {
     const e = buildEntries([], [fee('2026-01-10', 2026, 4, null), fee('2026-02-10', 2026, 1, null)]);
     expect(yearSummary(2026, null, e).feeYearsWithoutAmount).toEqual([2026]);
+  });
+});
+
+describe('a member fee counts in the fiscal year it is for', () => {
+  it('paid in advance (December for next year): in its year, on 1 January, keeping the real payment day', () => {
+    const e = buildEntries([], [fee('2026-12-17', 2027, 1, 3000)]);
+    expect(yearSummary(2026, null, e).incomeCents).toBe(0);
+    const y = yearSummary(2027, null, e);
+    expect(y.incomeCents).toBe(3000);
+    expect(y.entries[0].date).toBe('2027-01-01');
+    expect(y.entries[0].source === 'fees' && y.entries[0].fee.date).toBe('2026-12-17');
+  });
+
+  it('paid late (the next year): in its own year, on 31 December', () => {
+    const e = buildEntries([], [fee('2027-02-03', 2026, 1, 2700)]);
+    const y = yearSummary(2026, { year: 2026, openingCents: 0 }, e);
+    expect(y.incomeCents).toBe(2700);
+    expect(y.entries[0].date).toBe('2026-12-31');
+    expect(yearSummary(2027, { year: 2026, openingCents: 0 }, e)).toMatchObject({ openingCents: 2700, incomeCents: 0 });
+  });
+
+  it('paid within its year: on the day it was paid', () => {
+    const e = buildEntries([], [fee('2027-03-09', 2027, 1, 3000)]);
+    expect(yearSummary(2027, null, e).entries[0].date).toBe('2027-03-09');
   });
 });
 

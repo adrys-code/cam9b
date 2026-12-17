@@ -67,6 +67,36 @@ de la sesión y del pago de Stripe, y el desglose del importe. En Tresoreria eso
     guardados (el pago sigue en el dashboard de Stripe).
 - **Métodos de pago**: tarjeta y SEPA (domiciliación) por defecto. Ver abajo.
 
+## Botiga (comandas de la tienda)
+
+La Botiga (`/botiga`) cobra con la misma cuenta, el mismo endpoint y los mismos cuatro eventos: **no
+hay que tocar nada en Stripe**.
+
+- **Quién**: cualquier usuario registrado (socio o no). El carrito se guarda en `shop_cart_items`.
+- **Función `shop-checkout`** (JWT del usuario): lee su carrito en el servidor, lo valora con los
+  precios de `shop_products` (`priceCart` en `_shared/shopCatalogue.ts`; la app nunca manda precios),
+  abre una comanda `pending` en `shop_orders` (con las líneas copiadas a `shop_order_lines`) y crea la
+  sesión de Checkout con `allowed_payment_method_types` tarjeta + SEPA (si la cuenta no tiene SEPA,
+  reintenta solo con tarjeta). Metadata: `kind = shop_order`, `order_id`, `user_id`. Antes caduca las
+  sesiones abiertas de comandas anteriores del mismo usuario; si una ya se pagó o está en trámite,
+  responde 409 (`paid` / `processing`).
+- **Webhook**: `stripe-webhook` mira `metadata.kind` después de verificar la firma; las sesiones
+  `shop_order` van a `handleShopEvent` (`_shared/stripeShop.ts`) y las demás siguen el camino de la
+  quota. `record_shop_payment` marca la comanda como pagada una sola vez (los reintentos no hacen
+  nada) y vacía del carrito lo comprado. SEPA: con `completed` + `unpaid` la comanda pasa a
+  «Pagament en tràmit» (y el carrito se vacía); `async_payment_succeeded` la marca pagada;
+  `async_payment_failed` o `expired` la cancelan.
+- **Devolución automática** (`POST /v1/refunds`, `Idempotency-Key` `shop-refund-<sesión>`): si llega
+  un pago para una comanda que no existe, que está cancelada, que tiene otra sesión, o cuyo importe no
+  coincide con el total. Queda en el log.
+- **Correos**: al pagar, al comprador («Comanda rebuda») y a los admins («Nova comanda», enlace a
+  `/admin/botiga`); cuando un admin la marca «llesta» y «recollida», al comprador
+  (`notify-shop`). En ca o es según el idioma de cada uno.
+- **Tresoreria**: cada comanda pagada es un ingreso de categoría «Botiga» el día del pago
+  (`treasury_shop_income`).
+- **Nunca se nombra a Stripe ni «SEPA»** en la tienda: el botón es «Pagar <total>» (test en
+  `src/shop/__tests__/noProviderNames.test.ts` y en los correos).
+
 ## Pendiente (propietario)
 
 - **Precios FEEC/FEDME cada año**: al abrir un año nuevo en Tresoreria se copian los del año

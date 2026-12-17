@@ -101,6 +101,31 @@ describe('PublicHeader', () => {
     expect(screen.queryByText('Admin')).toBeNull();
   });
 
+  it('links Botiga for everyone, between Material and On som', async () => {
+    await render(<PublicHeader />);
+    expect(screen.getByTestId('link:/botiga')).toContainElement(screen.getByText('Botiga'));
+    asRole('member');
+    await render(<PublicHeader />);
+    const nav = within(screen.getByTestId('site-nav'));
+    const order = nav.getAllByTestId(/^link:/).map((l) => l.props.testID as string);
+    expect(order.slice(-2)).toEqual(['link:/material', 'link:/botiga']);
+  });
+
+  it('shows the cart button only when signed in (visitors cannot buy)', async () => {
+    await render(<PublicHeader />);
+    expect(screen.queryByTestId('header-cart')).toBeNull();
+    asRole('user');
+    await render(<PublicHeader />);
+    expect(screen.getByRole('button', { name: 'Carret' })).toBeTruthy();
+  });
+
+  it('puts «Comandes» in the avatar menu', async () => {
+    (useAuth as jest.Mock).mockReturnValue({ role: 'user', profile: { full_name: 'Pep', avatar_path: null }, session: { user: {} }, changeLanguage: mockChangeLanguage });
+    await render(<PublicHeader />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Perfil · Pep' }));
+    expect(screen.getByTestId('link:/profile/comandes')).toContainElement(screen.getByRole('menuitem', { name: 'Comandes' }));
+  });
+
   it('puts Admin in the avatar menu for admins only', async () => {
     (useAuth as jest.Mock).mockReturnValue({ role: 'admin', profile: { full_name: 'Ada', avatar_path: null }, session: { user: {} }, changeLanguage: mockChangeLanguage });
     await render(<PublicHeader />);

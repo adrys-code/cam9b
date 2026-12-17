@@ -13,6 +13,7 @@ export const ADMIN_TABS = [
   { key: 'meetings', href: '/admin/meetings' },
   { key: 'material', href: '/admin/material' },
   { key: 'requests', href: '/admin/requests' },
+  { key: 'botiga', href: '/admin/botiga' },
 ] as const satisfies readonly { key: string; href: Href }[];
 
 /**

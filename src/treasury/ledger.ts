@@ -5,17 +5,20 @@ import { signedCents } from './money';
 /**
  * The club's yearly treasury, computed from two sources:
  *  - manual movements (income and expenses an admin records), and
- *  - member fee payments, derived from the fee records (`membership_fees`): one line per payment
- *    day and fee year. Fees are never typed in as movements, so they cannot be counted twice.
+ *  - member fee payments, derived from the fee records (`membership_fees`): one line per payment.
+ *    A fee counts in the fiscal year it is for: on the day it was paid when that falls in its year,
+ *    else on 1 January (paid in advance) or 31 December (paid late). Fees are never typed in as
+ *    movements, so they cannot be counted twice.
+ *  - Botiga sales: one line per paid order (`shop_orders`), category «Botiga».
  * A fiscal year is a calendar year. Dates are 'YYYY-MM-DD' strings and are compared as text.
  */
 
 export type MovementKind = 'income' | 'expense';
 
-/** Categories, in display order. `fees` is only ever fed by the fee records. */
-export const CATEGORIES = ['fees', 'events', 'material', 'outings', 'insurance', 'other'] as const;
+/** Categories, in display order. `fees` is only fed by the fee records and `shop` by the paid orders. */
+export const CATEGORIES = ['fees', 'shop', 'events', 'material', 'outings', 'insurance', 'other'] as const;
 export type Category = (typeof CATEGORIES)[number];
-export const MANUAL_CATEGORIES = CATEGORIES.filter((c): c is Exclude<Category, 'fees'> => c !== 'fees');
+export const MANUAL_CATEGORIES = CATEGORIES.filter((c): c is Exclude<Category, 'fees' | 'shop'> => c !== 'fees' && c !== 'shop');
 export type ManualCategory = (typeof MANUAL_CATEGORIES)[number];
 
 export type Movement = {
@@ -53,13 +56,17 @@ export type FeePayment = {
   licence?: { federation: Federation; code: LicenceCode; cents: number } | null;
 };
 
+/** A paid Botiga order: the club's income on its payment day (Madrid). */
+export type ShopSale = { date: string; orderId: string; orderNumber: number; buyerName: string; amountCents: number };
+
 /** Where the treasury starts: its first year and the cash on hand at 1 January of that year. */
 export type TreasuryStart = { year: number; openingCents: number };
 
 type EntryBase = { key: string; date: string; kind: MovementKind; amountCents: number; category: Category };
 export type Entry =
   | (EntryBase & { source: 'manual'; movement: Movement })
-  | (EntryBase & { source: 'fees'; fee: FeePayment & { missingAmount: boolean } });
+  | (EntryBase & { source: 'fees'; fee: FeePayment & { missingAmount: boolean } })
+  | (EntryBase & { source: 'shop'; sale: ShopSale });
 
 export type CategoryTotal = { category: Category; incomeCents: number; expenseCents: number };
 export type MonthFlow = { month: number; incomeCents: number; expenseCents: number; balanceCents: number };
@@ -80,9 +87,23 @@ export type YearSummary = {
 
 const yearOf = (date: string) => Number(date.slice(0, 4));
 
-/** Every movement and fee payment as one list, oldest first. */
-export function buildEntries(movements: Movement[], fees: FeePayment[]): Entry[] {
+/** The day a fee is booked on: its payment day, moved into the fiscal year the fee is for. */
+export function feeBookingDate(paidOn: string, feeYear: number): string {
+  const paidYear = yearOf(paidOn);
+  if (paidYear < feeYear) return `${feeYear}-01-01`;
+  if (paidYear > feeYear) return `${feeYear}-12-31`;
+  return paidOn;
+}
+
+/** The day to show for an entry: a fee shows the day it was really paid. */
+export const entryShownDate = (e: Entry): string => (e.source === 'fees' ? e.fee.date : e.date);
+
+/** Every movement, fee payment and Botiga sale as one list, oldest first. */
+export function buildEntries(movements: Movement[], fees: FeePayment[], sales: ShopSale[] = []): Entry[] {
   const entries: Entry[] = [];
+  for (const s of sales) {
+    entries.push({ key: `s:${s.orderId}`, date: s.date, kind: 'income', amountCents: s.amountCents, category: 'shop', source: 'shop', sale: s });
+  }
   for (const m of movements) {
     if ((m.category as Category) === 'fees') throw new Error('member fees come from the fee records, not from movements');
     entries.push({ key: `m:${m.id}`, date: m.date, kind: m.kind, amountCents: m.amountCents, category: m.category, source: 'manual', movement: m });
@@ -90,7 +111,7 @@ export function buildEntries(movements: Movement[], fees: FeePayment[]): Entry[]
   for (const f of fees) {
     entries.push({
       key: `f:${f.date}:${f.feeYear}:${f.member.id}`,
-      date: f.date,
+      date: feeBookingDate(f.date, f.feeYear),
       kind: 'income',
       amountCents: f.amountCents ?? 0,
       category: 'fees',

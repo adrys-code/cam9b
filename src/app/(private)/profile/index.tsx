@@ -98,26 +98,38 @@ function ProfileBody({
       />
 
       {tab === 'fitxa' ? (
-        member ? (
-          // Name and phone live in the club's form for socis: edited here only.
-          <MemberFormSection
-            compact
-            userId={profile.id}
-            profile={profile}
-            email={session?.user.email}
-            onSaved={async () => {
-              // Saving the form can change what the fee costs (licence).
-              fee?.reload();
-              await refreshProfile();
-            }}
-          />
-        ) : (
+        <>
+          {member ? (
+            // Name and phone live in the club's form for socis: edited here only.
+            <MemberFormSection
+              compact
+              userId={profile.id}
+              profile={profile}
+              email={session?.user.email}
+              onSaved={async () => {
+                // Saving the form can change what the fee costs (licence).
+                fee?.reload();
+                await refreshProfile();
+              }}
+            />
+          ) : (
+            <View style={styles.pane}>
+              <MonoLabel>{t('profile.contactTitle')}</MonoLabel>
+              {/* Keyed by name and phone: a save elsewhere starts it again from them. */}
+              <ProfileForm key={`${profile.full_name}|${profile.phone ?? ''}`} part="contact" profile={profile} onSaved={refreshProfile} />
+            </View>
+          )}
+          {/* Everyone keeps their own federation licence number and expiry up to date. */}
           <View style={styles.pane}>
-            <MonoLabel>{t('profile.contactTitle')}</MonoLabel>
-            {/* Keyed by name and phone: a save elsewhere starts it again from them. */}
-            <ProfileForm key={`${profile.full_name}|${profile.phone ?? ''}`} contactOnly profile={profile} onSaved={refreshProfile} />
+            <MonoLabel>{t('profile.licenceTitle')}</MonoLabel>
+            <ProfileForm
+              key={`${profile.is_federated}|${profile.licence_number ?? ''}|${profile.licence_expires_on ?? ''}`}
+              part="licence"
+              profile={profile}
+              onSaved={refreshProfile}
+            />
           </View>
-        )
+        </>
       ) : null}
 
       {tab === 'quota' && fee ? <FeeCardView fee={fee} /> : null}

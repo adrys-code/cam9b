@@ -419,7 +419,7 @@ export type WebhookAction =
   | { kind: 'release'; session: SessionRef; reason: string }
   | { kind: 'ignore'; reason: string };
 
-type StripeEvent = { id?: string; type?: string; created?: number; data?: { object?: Record<string, unknown> } };
+export type StripeEvent = { id?: string; type?: string; created?: number; data?: { object?: Record<string, unknown> } };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -514,6 +514,11 @@ export async function handleWebhook(
     nowSeconds: number;
     subtle: SubtleCrypto;
     log?: (msg: string) => void;
+    /**
+     * Other payments on the same endpoint (the shop): called with every verified event first;
+     * a response ends it there, null leaves the event to the fees.
+     */
+    other?: (event: StripeEvent) => Promise<WebhookResponse | null>;
   } & WebhookDeps,
 ): Promise<WebhookResponse> {
   const log = input.log ?? (() => undefined);
@@ -528,6 +533,10 @@ export async function handleWebhook(
     event = JSON.parse(input.rawBody) as StripeEvent;
   } catch {
     return { status: 400, body: { error: 'bad body' } };
+  }
+  if (input.other) {
+    const handled = await input.other(event);
+    if (handled) return handled;
   }
   const id = event.id ?? '?';
   const action = webhookAction(event);
