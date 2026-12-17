@@ -322,3 +322,18 @@ describe('phone menu in the app', () => {
     }
   });
 });
+
+describe('navActive', () => {
+  const { navActive } = require('@/public/PublicHeader');
+  it('marks «On som» on the home page when its section is the hash', () => {
+    expect(navActive({ key: 'location', label: 'On som', anchor: 'on-som' }, '/', '#on-som')).toBe(true);
+  });
+  it('leaves «On som» unmarked elsewhere or without the hash', () => {
+    expect(navActive({ key: 'location', label: 'On som', anchor: 'on-som' }, '/', '')).toBe(false);
+    expect(navActive({ key: 'location', label: 'On som', anchor: 'on-som' }, '/sortides', '#on-som')).toBe(false);
+  });
+  it('marks a page link by its path', () => {
+    expect(navActive({ key: 'outings', label: 'Sortides', href: '/sortides' }, '/sortides/abc', '')).toBe(true);
+    expect(navActive({ key: 'outings', label: 'Sortides', href: '/sortides' }, '/', '#on-som')).toBe(false);
+  });
+});
