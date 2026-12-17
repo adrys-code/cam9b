@@ -4,18 +4,14 @@ import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useAuth } from '@/auth/AuthProvider';
 import { toLang } from '@/ui/dateFormat';
-import { useWide } from '@/public/useWide';
-import { colors, fonts, radius, space } from '@/theme/tokens';
+import { colors, fonts, radius, space, tracking } from '@/theme/tokens';
 import { formatCents } from '@/treasury/money';
 import { Button } from '@/ui/Button';
 import { SegmentedChoice } from '@/ui/Choice';
 import { Headline } from '@/ui/Headline';
 import { MonoLabel } from '@/ui/MonoLabel';
 import { PhotoLightbox } from '@/ui/PhotoLightbox';
-import { Page } from '@/ui/Screen';
-import { SectionContainer } from '@/ui/Section';
 import { Body, Notice } from '@/ui/Text';
-import { TextLink } from '@/ui/TextLink';
 
 import {
   colorName,
@@ -31,6 +27,7 @@ import { shopPhotoUrl, type ShopSettings } from './api';
 import { useCart } from './CartProvider';
 import { LoginGate } from './LoginGate';
 import { Price, ProductPhoto, Swatch } from './parts';
+import { BackLink, OrderPanel, ShopPage } from './ShopFrame';
 
 /** Quantity stepper (− n +), 44 px targets. */
 export function QuantityStepper({ value, onChange, max = MAX_QUANTITY, label }: { value: number; onChange: (n: number) => void; max?: number; label?: string }) {
@@ -51,17 +48,17 @@ export function QuantityStepper({ value, onChange, max = MAX_QUANTITY, label }: 
 }
 
 /**
- * The product page's body: the gallery (the chosen colour's photos, or a sample colour's with a
- * note) beside the name, description, price, Model / Color / Talla, quantity and «Afegir al
- * carret». Phones get the price and the button in a bar pinned to the bottom (`bottomBar`).
- * Visitors who press «Afegir» get the «Entra per comprar» box instead.
+ * The product page, laid out like the rest of the Botiga: «‹ Botiga», the gallery (the chosen
+ * colour's photos, or a sample colour's with a note; tap to enlarge) beside the category, name,
+ * price, description, Model / Color / Talla, quantity and «Afegir a la comanda», then the specs.
+ * «La teva comanda» sits on the right on wide screens and is updated in place (no drawer); narrower
+ * screens get its bar at the bottom. Visitors who press «Afegir» get the «Entra per comprar» box.
  */
-export function ProductDetail({ product, settings }: { product: ShopProduct; settings: ShopSettings }) {
+export function ProductDetail({ product, settings, category }: { product: ShopProduct; settings: ShopSettings; category?: string }) {
   const { t, i18n } = useTranslation();
   const lang = toLang(i18n.language);
   const { role } = useAuth();
   const cart = useCart();
-  const wide = useWide();
   const [choice, setChoice] = useState(() => defaultChoice(product));
   const [photo, setPhoto] = useState(0);
   // The main photo shown big over the page (its URL), or null.
@@ -70,6 +67,7 @@ export function ProductDetail({ product, settings }: { product: ShopProduct; set
   const [gate, setGate] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
+  const [added, setAdded] = useState<string | null>(null);
 
   const models = modelsOf(product);
   const colors_ = colorsFor(product, choice.model);
@@ -77,19 +75,17 @@ export function ProductDetail({ product, settings }: { product: ShopProduct; set
   const { photos, sample } = photosFor(product, choice.color);
   const shown = photos[Math.min(photo, photos.length - 1)];
   const needsSize = sizes.length > 0 && !choice.size;
-  const total = formatCents(product.priceCents * quantity);
-  const addLabel = needsSize ? t('shop.product.chooseSize') : t('shop.product.add', { price: total });
 
   const add = async () => {
     if (role === 'anon') return setGate(true);
     setBusy(true);
     setError(false);
+    setAdded(null);
     try {
-      await cart.add(
-        { productId: product.id, model: choice.model, color: choice.color, size: choice.size, quantity },
-        t('shop.product.added', { name: product.name }),
-      );
+      const note = t('shop.product.added', { name: product.name });
+      await cart.add({ productId: product.id, model: choice.model, color: choice.color, size: choice.size, quantity }, note, { drawer: false });
       setQuantity(1);
+      setAdded(note);
     } catch {
       setError(true);
     } finally {
@@ -97,15 +93,11 @@ export function ProductDetail({ product, settings }: { product: ShopProduct; set
     }
   };
 
-  const addButton = <Button label={addLabel} variant="accent" disabled={needsSize} loading={busy} onPress={add} style={{ flexGrow: 1, flexBasis: wide ? 220 : 160 }} />;
   return (
-    <View style={{ flex: 1 }}>
-      <Page>
-        <SectionContainer innerStyle={{ paddingTop: 24, paddingBottom: 72, gap: 18 }}>
-          <View style={styles.crumbs}>
-            <TextLink href="/botiga" label={t('shop.product.back')} />
-            <MonoLabel tone="muted">{` / ${product.name}`}</MonoLabel>
-          </View>
+    <>
+      <ShopPage aside={<OrderPanel />} bar>
+        <View style={styles.page}>
+          <BackLink href="/botiga" label={t('shop.product.backLink')} />
           <View style={styles.pd}>
             <View style={styles.gallery}>
               <Pressable
@@ -145,9 +137,10 @@ export function ProductDetail({ product, settings }: { product: ShopProduct; set
             </View>
 
             <View style={styles.info}>
+              {category ? <Text style={styles.category}>{category}</Text> : null}
               <Headline line1={product.name} size="small" level={1} />
-              {product.description ? <Body style={styles.desc}>{product.description}</Body> : null}
               <Price size={26}>{formatCents(product.priceCents)}</Price>
+              {product.description ? <Body style={styles.desc}>{product.description}</Body> : null}
 
               {models.length > 0 ? (
                 <SegmentedChoice
@@ -199,8 +192,16 @@ export function ProductDetail({ product, settings }: { product: ShopProduct; set
                 <MonoLabel>{t('shop.product.quantity')}</MonoLabel>
                 <View style={styles.addRow}>
                   <QuantityStepper value={quantity} onChange={setQuantity} label={t('shop.product.quantity')} />
-                  {wide ? addButton : null}
+                  <Button
+                    label={needsSize ? t('shop.product.chooseSize') : t('shop.product.addToOrder')}
+                    variant="accent"
+                    disabled={needsSize}
+                    loading={busy}
+                    onPress={add}
+                    style={{ flexGrow: 1, flexBasis: 180 }}
+                  />
                 </View>
+                {added ? <Notice tone="success">{added}</Notice> : null}
                 {error ? <Notice tone="error">{t('shop.product.addError')}</Notice> : null}
               </View>
 
@@ -216,32 +217,26 @@ export function ProductDetail({ product, settings }: { product: ShopProduct; set
               ) : null}
             </View>
           </View>
-        </SectionContainer>
-        <PhotoLightbox uri={enlarged} onClose={() => setEnlarged(null)} />
-      </Page>
-      {/* Phones: the price and the button stay at the bottom of the screen. */}
-      {wide ? null : (
-        <View testID="product-bar" style={styles.bar}>
-          <Price size={22}>{formatCents(product.priceCents)}</Price>
-          {addButton}
         </View>
-      )}
+      </ShopPage>
+      <PhotoLightbox uri={enlarged} onClose={() => setEnlarged(null)} />
       <LoginGate visible={gate} next={`/botiga/${product.slug}`} onClose={() => setGate(false)} />
-    </View>
+    </>
   );
 }
 
 const styles = StyleSheet.create({
-  crumbs: { flexDirection: 'row', alignItems: 'flex-end', flexWrap: 'wrap' },
-  pd: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 56, rowGap: 24, alignItems: 'flex-start' },
+  page: { gap: space.md },
+  pd: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 36, rowGap: 24, alignItems: 'flex-start' },
+  category: { fontFamily: fonts.mono, fontSize: 11, lineHeight: 16, letterSpacing: tracking(11, 0.1), textTransform: 'uppercase', color: colors.muted },
   zoomable: Platform.OS === 'web' ? ({ cursor: 'zoom-in' } as object) : {},
-  gallery: { flexGrow: 1, flexShrink: 1, flexBasis: 440, minWidth: 0, gap: 10 },
+  gallery: { flexGrow: 1, flexShrink: 1, flexBasis: 380, minWidth: 0, gap: 10 },
   mainPhoto: { aspectRatio: 1, width: '100%', borderRadius: radius.media, borderWidth: 1, borderColor: colors.hairline },
   thumbs: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   thumb: { width: 76, height: 76, borderRadius: radius.control, overflow: 'hidden', borderWidth: 1.5, borderColor: colors.hairline },
   thumbOn: { width: 76, height: 76, borderRadius: radius.control, overflow: 'hidden', borderWidth: 2, borderColor: colors.ink },
   note: { fontSize: 13, lineHeight: 19, color: colors.sub },
-  info: { flexGrow: 1, flexShrink: 1, flexBasis: 440, minWidth: 0, gap: 14 },
+  info: { flexGrow: 1, flexShrink: 1, flexBasis: 340, minWidth: 0, gap: 14 },
   desc: { color: colors.sub, maxWidth: 560 },
   opt: { gap: 10, marginTop: 8 },
   swatches: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
@@ -257,5 +252,4 @@ const styles = StyleSheet.create({
   spec: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 12, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: colors.hairline },
   specKey: { width: 140, fontFamily: fonts.body, fontSize: 15, color: colors.sub },
   specValue: { flex: 1, minWidth: 160, fontFamily: fonts.body, fontSize: 15, color: colors.ink },
-  bar: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: 16, paddingVertical: 12, borderTopWidth: 1, borderTopColor: colors.ink, backgroundColor: colors.paper },
 });
