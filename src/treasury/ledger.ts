@@ -5,8 +5,10 @@ import { signedCents } from './money';
 /**
  * The club's yearly treasury, computed from two sources:
  *  - manual movements (income and expenses an admin records), and
- *  - member fee payments, derived from the fee records (`membership_fees`): one line per payment
- *    day and fee year. Fees are never typed in as movements, so they cannot be counted twice.
+ *  - member fee payments, derived from the fee records (`membership_fees`): one line per payment.
+ *    A fee counts in the fiscal year it is for: on the day it was paid when that falls in its year,
+ *    else on 1 January (paid in advance) or 31 December (paid late). Fees are never typed in as
+ *    movements, so they cannot be counted twice.
  *  - Botiga sales: one line per paid order (`shop_orders`), category «Botiga».
  * A fiscal year is a calendar year. Dates are 'YYYY-MM-DD' strings and are compared as text.
  */
@@ -85,6 +87,17 @@ export type YearSummary = {
 
 const yearOf = (date: string) => Number(date.slice(0, 4));
 
+/** The day a fee is booked on: its payment day, moved into the fiscal year the fee is for. */
+export function feeBookingDate(paidOn: string, feeYear: number): string {
+  const paidYear = yearOf(paidOn);
+  if (paidYear < feeYear) return `${feeYear}-01-01`;
+  if (paidYear > feeYear) return `${feeYear}-12-31`;
+  return paidOn;
+}
+
+/** The day to show for an entry: a fee shows the day it was really paid. */
+export const entryShownDate = (e: Entry): string => (e.source === 'fees' ? e.fee.date : e.date);
+
 /** Every movement, fee payment and Botiga sale as one list, oldest first. */
 export function buildEntries(movements: Movement[], fees: FeePayment[], sales: ShopSale[] = []): Entry[] {
   const entries: Entry[] = [];
@@ -98,7 +111,7 @@ export function buildEntries(movements: Movement[], fees: FeePayment[], sales: S
   for (const f of fees) {
     entries.push({
       key: `f:${f.date}:${f.feeYear}:${f.member.id}`,
-      date: f.date,
+      date: feeBookingDate(f.date, f.feeYear),
       kind: 'income',
       amountCents: f.amountCents ?? 0,
       category: 'fees',

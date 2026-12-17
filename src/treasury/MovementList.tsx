@@ -9,7 +9,7 @@ import { MonoLabel } from '@/ui/MonoLabel';
 import { Body } from '@/ui/Text';
 
 import { entryConcept, formatDay } from './labels';
-import type { Entry, Movement } from './ledger';
+import { entryShownDate, type Entry, type Movement } from './ledger';
 import { formatCents, signedCents } from './money';
 
 type Props = {
@@ -40,7 +40,7 @@ export function MovementList({ entries, editingId, renderEditor, onEdit, onDelet
           <View key={e.key} style={styles.row} testID={`entry-${e.key}`}>
             <View style={styles.top}>
               <MonoLabel tone="muted" size={11} style={styles.meta}>
-                {`${formatDay(e.date)} · ${t(`treasury.categories.${e.category}`)}`}
+                {`${formatDay(entryShownDate(e))} · ${t(`treasury.categories.${e.category}`)}`}
               </MonoLabel>
               <Text style={styles.amount}>{formatCents(signedCents(e), { sign: true })}</Text>
             </View>
