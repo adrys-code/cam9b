@@ -55,19 +55,27 @@ update public.shop_products p
      ('buf-rocobloc', 'accessoris'),
      ('tassa', 'casa'), ('bandera', 'casa'), ('agenda-2027', 'casa'));
 
+-- The catalogue grouped by category («Tot» as in the approved design), leaving any sort an admin
+-- has already changed alone.
+update public.shop_products p
+   set sort = v.new_sort
+  from (values ('samarreta-rocobloc', 20, 30), ('mosqueto', 60, 70), ('ronyonera', 70, 80), ('buf-rocobloc', 30, 90),
+               ('tassa', 50, 130), ('bandera', 40, 140), ('agenda-2027', 80, 150)) as v (slug, seed_sort, new_sort)
+ where p.slug = v.slug and p.sort = v.seed_sort;
+
 -- New products, hidden until admins set their price, sizes and colours and put them on sale.
 insert into public.shop_products (slug, name, description, price_cents, active, sort, options, photos, specs, category_id)
 select v.slug, v.name, v.description, v.price_cents, false, v.sort, '{}'::jsonb,
        jsonb_build_array(jsonb_build_object('path', '/productes/producte_' || v.slug || '.jpg', 'color', null)),
        '[]'::jsonb, c.id
   from (values
-    ('dessuadora', 'Dessuadora CAM 9B', 'Dessuadora negra amb caputxa i el logo CAM 9B en vermell.', 3000, 90, 'roba'),
-    ('gorro', 'Gorro CAM 9B', 'Gorro negre de punt amb el logo CAM 9B brodat en vermell.', 1500, 100, 'roba'),
-    ('magnesera', 'Magnesera CAM 9B', 'Bossa de magnesi negra amb el logo CAM 9B en vermell, cinturó i portaraspall.', 1800, 110, 'muntanya'),
-    ('cantimplora', 'Cantimplora CAM 9B', 'Ampolla negra amb nansa i el logo CAM 9B en vermell.', 2000, 120, 'muntanya'),
-    ('clauer', 'Clauer CAM 9B', 'Clauer de cinta negra amb «CAM 9B» brodat en vermell i mosquetó.', 600, 130, 'accessoris'),
-    ('pegats', 'Pegats CAM 9B', 'Pegats brodats amb el logo CAM 9B i el de Rocobloc, per cosir a la motxilla o la jaqueta.', 800, 140, 'accessoris'),
-    ('adhesius', 'Adhesius CAM 9B', 'Adhesius amb el logo CAM 9B i el de Rocobloc, de diverses mides.', 400, 150, 'accessoris'),
+    ('dessuadora', 'Dessuadora CAM 9B', 'Dessuadora negra amb caputxa i el logo CAM 9B en vermell.', 3000, 20, 'roba'),
+    ('gorro', 'Gorro CAM 9B', 'Gorro negre de punt amb el logo CAM 9B brodat en vermell.', 1500, 40, 'roba'),
+    ('magnesera', 'Magnesera CAM 9B', 'Bossa de magnesi negra amb el logo CAM 9B en vermell, cinturó i portaraspall.', 1800, 50, 'muntanya'),
+    ('cantimplora', 'Cantimplora CAM 9B', 'Ampolla negra amb nansa i el logo CAM 9B en vermell.', 2000, 60, 'muntanya'),
+    ('clauer', 'Clauer CAM 9B', 'Clauer de cinta negra amb «CAM 9B» brodat en vermell i mosquetó.', 600, 100, 'accessoris'),
+    ('pegats', 'Pegats CAM 9B', 'Pegats brodats amb el logo CAM 9B i el de Rocobloc, per cosir a la motxilla o la jaqueta.', 800, 110, 'accessoris'),
+    ('adhesius', 'Adhesius CAM 9B', 'Adhesius amb el logo CAM 9B i el de Rocobloc, de diverses mides.', 400, 120, 'accessoris'),
     ('portallapis', 'Portallapis CAM 9B', 'Portallapis de ceràmica negra amb el logo CAM 9B en vermell.', 900, 160, 'casa')
   ) as v (slug, name, description, price_cents, sort, category)
   join public.shop_categories c on c.slug = v.category

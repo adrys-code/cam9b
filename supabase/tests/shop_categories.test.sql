@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(24);
+select plan(25);
 
 -- Fixtures (fake users): an admin (seeded email) and a plain registered user.
 insert into auth.users (id, email, raw_user_meta_data, email_confirmed_at) values
@@ -47,6 +47,12 @@ select results_eq(
 select is((select count(*)::int from public.shop_products where slug in ('dessuadora', 'gorro', 'portallapis') and options = '{}'::jsonb), 3,
   'the new products have no options yet');
 select is((select count(*)::int from public.shop_products where active), 8, 'still eight products on sale');
+-- «Tot» lists them grouped by category, as in the approved design.
+select is(
+  (select array_agg(slug order by sort) from public.shop_products),
+  array['polar', 'dessuadora', 'samarreta-rocobloc', 'gorro', 'magnesera', 'cantimplora', 'mosqueto', 'ronyonera',
+        'buf-rocobloc', 'clauer', 'pegats', 'adhesius', 'tassa', 'bandera', 'agenda-2027', 'portallapis'],
+  'the catalogue is ordered by category');
 
 -- Visitors and users read the categories; only admins write them.
 set local role anon;
