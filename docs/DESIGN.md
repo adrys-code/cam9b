@@ -276,7 +276,7 @@ Type scale:
   the choice in a search param (`router.setParams`) so reload and back keep it, and renders only the
   chosen section. Used by `/admin/material`. `variant="page"` is a page's main switch right under
   its title (member `/material`): a full-width bar on a 1 px ink rule, mono 13 px labels, 52 px
-  tall targets with 18 px side padding, a 3 px mustard underline when active, and the badge as a
+  tall targets with 14 px side padding (both labels fit one row on a 360 px phone), a 3 px mustard underline when active, and the badge as a
   mustard count pill (a plain count, not an alert).
 - `Toggle` — boolean switch.
 - `MemberFormFields` / `MemberFormEditor` / `MemberFormSection` (`src/membership/`) — the club's

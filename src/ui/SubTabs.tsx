@@ -84,11 +84,11 @@ const text = {
   color: colors.muted,
 } as const;
 
-const pageTab = { ...tab, minHeight: 52, paddingHorizontal: 18, borderBottomWidth: 3, marginBottom: -1 } as const;
+const pageTab = { ...tab, minHeight: 52, paddingHorizontal: 14, borderBottomWidth: 3, marginBottom: -1 } as const;
 const pageText = { ...text, fontSize: 13, lineHeight: 18, letterSpacing: tracking(13, 0.1) } as const;
 
 const styles = StyleSheet.create({
-  pageRow: { flexDirection: 'row', flexWrap: 'wrap', alignSelf: 'stretch', columnGap: space.sm, borderBottomWidth: 1, borderBottomColor: colors.ink },
+  pageRow: { flexDirection: 'row', flexWrap: 'wrap', alignSelf: 'stretch', columnGap: space.xs, borderBottomWidth: 1, borderBottomColor: colors.ink },
   pageTab,
   pageTabActive: { ...pageTab, borderBottomColor: colors.mustard },
   pageText,
