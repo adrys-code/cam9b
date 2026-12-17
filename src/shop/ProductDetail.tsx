@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useAuth } from '@/auth/AuthProvider';
 import { toLang } from '@/ui/dateFormat';
@@ -11,6 +11,7 @@ import { Button } from '@/ui/Button';
 import { SegmentedChoice } from '@/ui/Choice';
 import { Headline } from '@/ui/Headline';
 import { MonoLabel } from '@/ui/MonoLabel';
+import { PhotoLightbox } from '@/ui/PhotoLightbox';
 import { Page } from '@/ui/Screen';
 import { SectionContainer } from '@/ui/Section';
 import { Body, Notice } from '@/ui/Text';
@@ -26,7 +27,7 @@ import {
   sizesOf,
   type ShopProduct,
 } from '../../supabase/functions/_shared/shopCatalogue';
-import type { ShopSettings } from './api';
+import { shopPhotoUrl, type ShopSettings } from './api';
 import { useCart } from './CartProvider';
 import { LoginGate } from './LoginGate';
 import { Price, ProductPhoto, Swatch } from './parts';
@@ -63,6 +64,8 @@ export function ProductDetail({ product, settings }: { product: ShopProduct; set
   const wide = useWide();
   const [choice, setChoice] = useState(() => defaultChoice(product));
   const [photo, setPhoto] = useState(0);
+  // The main photo shown big over the page (its URL), or null.
+  const [enlarged, setEnlarged] = useState<string | null>(null);
   const [quantity, setQuantity] = useState(1);
   const [gate, setGate] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -105,11 +108,19 @@ export function ProductDetail({ product, settings }: { product: ShopProduct; set
           </View>
           <View style={styles.pd}>
             <View style={styles.gallery}>
-              <ProductPhoto
-                path={shown?.path}
-                alt={[product.name, choice.color ? colorName(product, choice.color) : ''].filter(Boolean).join(' · ')}
-                style={styles.mainPhoto}
-              />
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t('shop.product.enlarge')}
+                disabled={!shown}
+                onPress={() => shown && setEnlarged(shopPhotoUrl(shown.path))}
+                style={styles.zoomable}
+              >
+                <ProductPhoto
+                  path={shown?.path}
+                  alt={[product.name, choice.color ? colorName(product, choice.color) : ''].filter(Boolean).join(' · ')}
+                  style={styles.mainPhoto}
+                />
+              </Pressable>
               {photos.length > 1 ? (
                 <View style={styles.thumbs}>
                   {photos.map((ph, i) => (
@@ -206,6 +217,7 @@ export function ProductDetail({ product, settings }: { product: ShopProduct; set
             </View>
           </View>
         </SectionContainer>
+        <PhotoLightbox uri={enlarged} onClose={() => setEnlarged(null)} />
       </Page>
       {/* Phones: the price and the button stay at the bottom of the screen. */}
       {wide ? null : (
@@ -222,6 +234,7 @@ export function ProductDetail({ product, settings }: { product: ShopProduct; set
 const styles = StyleSheet.create({
   crumbs: { flexDirection: 'row', alignItems: 'flex-end', flexWrap: 'wrap' },
   pd: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 56, rowGap: 24, alignItems: 'flex-start' },
+  zoomable: Platform.OS === 'web' ? ({ cursor: 'zoom-in' } as object) : {},
   gallery: { flexGrow: 1, flexShrink: 1, flexBasis: 440, minWidth: 0, gap: 10 },
   mainPhoto: { aspectRatio: 1, width: '100%', borderRadius: radius.media, borderWidth: 1, borderColor: colors.hairline },
   thumbs: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
