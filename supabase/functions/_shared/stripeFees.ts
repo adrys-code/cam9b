@@ -180,7 +180,7 @@ export function checkoutForm(input: {
   f.set('cancel_url', input.cancelUrl);
   f.set('locale', 'auto');
   f.set('submit_type', 'pay');
-  input.paymentMethods.forEach((m, i) => f.set(`payment_method_types[${i}]`, m));
+  input.paymentMethods.forEach((m, i) => f.set(`allowed_payment_method_types[${i}]`, m));
   input.lines.forEach((l, i) => {
     f.set(`line_items[${i}][quantity]`, '1');
     f.set(`line_items[${i}][price_data][currency]`, 'eur');
@@ -225,7 +225,7 @@ export type PendingSession = { sessionId: string; status: 'open' | 'processing' 
 /** Stripe refusing a payment method that is not enabled on the account (e.g. SEPA not activated). */
 export function isPaymentMethodError(status: number, error: StripeError | undefined): boolean {
   if (status !== 400 || !error) return false;
-  if (typeof error.param === 'string' && error.param.startsWith('payment_method_types')) return true;
+  if (typeof error.param === 'string' && /^(allowed_)?payment_method_types/.test(error.param)) return true;
   return /payment method/i.test(error.message ?? '');
 }
 

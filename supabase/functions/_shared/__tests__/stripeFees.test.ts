@@ -138,7 +138,7 @@ describe('checkoutForm', () => {
     expect(f.get('mode')).toBe('payment');
     expect(f.get('client_reference_id')).toBe(USER);
     expect(f.get('customer_email')).toBe('anna@test.cat');
-    expect(f.get('payment_method_types[0]')).toBe('card');
+    expect(f.get('allowed_payment_method_types[0]')).toBe('card');
     expect(f.get('line_items[0][price_data][currency]')).toBe('eur');
     expect(f.get('line_items[0][price_data][unit_amount]')).toBe('3000');
     expect(f.get('line_items[1][price_data][product_data][name]')).toBe('Despeses de gestió');
@@ -371,8 +371,8 @@ describe('refundForm', () => {
 
 describe('isPaymentMethodError', () => {
   it('spots Stripe refusing a payment method that is not enabled', () => {
-    expect(isPaymentMethodError(400, { param: 'payment_method_types', message: 'The payment method type "sepa_debit" is invalid.' })).toBe(true);
-    expect(isPaymentMethodError(400, { param: 'payment_method_types[1]' })).toBe(true);
+    expect(isPaymentMethodError(400, { param: 'allowed_payment_method_types', message: 'The payment method type "sepa_debit" is invalid.' })).toBe(true);
+    expect(isPaymentMethodError(400, { param: 'allowed_payment_method_types[1]' })).toBe(true);
     expect(isPaymentMethodError(400, { message: 'The payment method type provided: sepa_debit is invalid. Please ensure the provided type is activated in your dashboard' })).toBe(true);
     expect(isPaymentMethodError(400, { param: 'line_items[0]', message: 'Invalid amount' })).toBe(false);
     expect(isPaymentMethodError(401, { message: 'Invalid API key' })).toBe(false);
@@ -429,8 +429,8 @@ describe('startCheckout', () => {
     const { stripe, savePending, go } = setup();
     expect(await go(payable, null)).toEqual({ status: 200, body: { url: 'https://checkout.stripe.com/c/pay/cs_new' } });
     const form = stripe.create.mock.calls[0][0];
-    expect(form.get('payment_method_types[0]')).toBe('card');
-    expect(form.get('payment_method_types[1]')).toBe('sepa_debit');
+    expect(form.get('allowed_payment_method_types[0]')).toBe('card');
+    expect(form.get('allowed_payment_method_types[1]')).toBe('sepa_debit');
     expect(form.get('metadata[licence]')).toBe('feec:A');
     expect(savePending).toHaveBeenCalledWith({ sessionId: 'cs_new', status: 'open' });
   });
@@ -491,13 +491,13 @@ describe('startCheckout', () => {
   it('retries once with card only when Stripe refuses SEPA (not enabled on the account)', async () => {
     const create = jest
       .fn<ReturnType<StripeApi['create']>, Parameters<StripeApi['create']>>()
-      .mockResolvedValueOnce({ ok: false, status: 400, error: { param: 'payment_method_types', message: 'sepa_debit is not activated' } })
+      .mockResolvedValueOnce({ ok: false, status: 400, error: { param: 'allowed_payment_method_types', message: 'sepa_debit is not activated' } })
       .mockResolvedValueOnce({ ok: true, session: sessionFor('cs_card') });
     const { savePending, go } = setup({ create });
     expect(await go(payable, null)).toEqual({ status: 200, body: { url: 'https://checkout.stripe.com/c/pay/cs_card' } });
     expect(create).toHaveBeenCalledTimes(2);
-    expect(create.mock.calls[1][0].get('payment_method_types[0]')).toBe('card');
-    expect(create.mock.calls[1][0].get('payment_method_types[1]')).toBeNull();
+    expect(create.mock.calls[1][0].get('allowed_payment_method_types[0]')).toBe('card');
+    expect(create.mock.calls[1][0].get('allowed_payment_method_types[1]')).toBeNull();
     expect(savePending).toHaveBeenCalledWith({ sessionId: 'cs_card', status: 'open' });
   });
 
@@ -505,7 +505,7 @@ describe('startCheckout', () => {
     const other = setup({ create: jest.fn(async () => ({ ok: false as const, status: 401, error: { message: 'bad key' } })) });
     expect((await other.go(payable, null)).status).toBe(502);
     expect(other.stripe.create).toHaveBeenCalledTimes(1);
-    const cardOnly = setup({ create: jest.fn(async () => ({ ok: false as const, status: 400, error: { param: 'payment_method_types' } })) });
+    const cardOnly = setup({ create: jest.fn(async () => ({ ok: false as const, status: 400, error: { param: 'allowed_payment_method_types' } })) });
     expect((await cardOnly.go(payable, null, ['card'])).status).toBe(502);
     expect(cardOnly.stripe.create).toHaveBeenCalledTimes(1);
     expect(cardOnly.savePending).not.toHaveBeenCalled();
@@ -521,5 +521,12 @@ describe('sameCheckout', () => {
     expect(sameCheckout({ id: 'cs', amount_total: 3000, metadata: { ...meta, licence: 'feec:A' } }, q)).toBe(false);
     expect(sameCheckout({ id: 'cs', amount_total: 3100, metadata: meta }, q)).toBe(false);
     expect(sameCheckout({ id: 'cs', amount_total: 3000, metadata: { kind: FEE_KIND } }, q)).toBe(false);
+  });
+});
+
+describe('Stripe API 2026-09-30 (endive)', () => {
+  it('never sends the removed payment_method_types parameter', () => {
+    const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'stripeFees.ts'), 'utf8');
+    expect(src).not.toMatch(/[`'"]payment_method_types\[/);
   });
 });
