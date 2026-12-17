@@ -129,14 +129,12 @@ function ProfileBody({
           <MonoLabel>{t('profile.noticesTitle')}</MonoLabel>
           <PushToggle userId={profile.id} enabled={profile.push_enabled} onSaved={refreshProfile} />
           {role === 'admin' ? (
-            <View style={styles.adminNotices}>
-              <AdminNoticeSettings
-                userId={profile.id}
-                push={profile.admin_push_enabled}
-                email={profile.admin_email_enabled}
-                onSaved={refreshProfile}
-              />
-            </View>
+            <AdminNoticeSettings
+              userId={profile.id}
+              push={profile.admin_push_enabled}
+              email={profile.admin_email_enabled}
+              onSaved={refreshProfile}
+            />
           ) : null}
         </Card>
       ) : null}
@@ -180,7 +178,6 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 const styles = StyleSheet.create({
   pane: { gap: space.md },
   card: { backgroundColor: colors.paper },
-  adminNotices: { borderTopWidth: 1, borderTopColor: colors.hairline, paddingTop: space.md },
   rows: { gap: 0 },
   row: {
     flexDirection: 'row',

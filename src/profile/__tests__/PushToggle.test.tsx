@@ -95,9 +95,10 @@ describe('web (installed web app)', () => {
     expect(await screen.findByText('Alguna cosa ha fallat. Torna-ho a provar.')).toBeTruthy();
   });
 
-  it('shows nothing where the browser has no push', async () => {
+  it('says so where the browser has no push (the Avisos tab is never empty)', async () => {
     await render(<PushToggle userId="u1" enabled onSaved={jest.fn()} os="web" webEnv={webEnv({ userAgent: 'Firefox', maxTouchPoints: 0, pushSupported: false })} />);
-    await waitFor(() => expect(screen.toJSON()).toBeNull());
+    await waitFor(() => expect(screen.getByText('Aquest navegador no pot rebre notificacions. Els correus del club t\'arriben igualment.')).toBeTruthy());
+    expect(screen.queryByRole('switch')).toBeNull();
   });
 });
 

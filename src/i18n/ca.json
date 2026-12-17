@@ -117,7 +117,8 @@
       "install": "Per rebre notificacions a l'iPhone o l'iPad, instal·la l'app: a Safari toca Compartir i després «Afegeix a la pantalla d'inici». Obre-la des d'allà i activa-les aquí.",
       "enable": "Activa les notificacions",
       "denied": "Has bloquejat les notificacions d'aquest lloc. Pots tornar-les a permetre a la configuració del navegador.",
-      "toggle": "Notificacions"
+      "toggle": "Notificacions",
+      "unsupported": "Aquest navegador no pot rebre notificacions. Els correus del club t'arriben igualment."
     },
     "role": "Rol",
     "adminNotices": {

@@ -105,6 +105,7 @@ function WebPush({
   if (state === 'on') return <PushEnabledSwitch userId={userId} enabled={enabled} onSaved={onSaved} label="profile.webPush.toggle" />;
   if (state === 'install') return <Notice>{t('profile.webPush.install')}</Notice>;
   if (state === 'denied') return <Notice>{t('profile.webPush.denied')}</Notice>;
+  if (state === 'unsupported') return <Notice>{t('profile.webPush.unsupported')}</Notice>;
   if (state !== 'off') return null;
   return (
     <View style={{ gap: 8 }}>
