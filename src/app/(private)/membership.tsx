@@ -86,7 +86,8 @@ export default function MembershipScreen() {
           await saveMemberForm(profile.id, v);
           if (!pending) {
             await submitMembershipRequest({
-              fullName: `${v.firstName.trim()} ${v.lastName.trim()}`,
+              // The request keeps the account's display name; NOM and COGNOMS stay apart in the form.
+              fullName: profile.full_name.trim() || v.firstName.trim(),
               phone: v.phone.trim(),
               motivation: motivation.trim(),
             });

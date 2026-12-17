@@ -87,7 +87,10 @@ export function formChoice(v: Pick<MemberFormInput, 'federate' | 'federation' | 
   return v.federate ? choiceOf(v.federation, v.code) : null;
 }
 
-/** "Anna Maria Prova" → first "Anna", last "Maria Prova": a first guess from the profile name. */
+/**
+ * "Anna Maria Prova" → NOM "Anna", COGNOMS "Maria Prova": only a first guess from the profile name
+ * for an empty form (the person corrects it). The two are stored apart and never joined again.
+ */
 export function splitFullName(full: string): { firstName: string; lastName: string } {
   const parts = full.trim().split(/\s+/).filter(Boolean);
   return { firstName: parts[0] ?? '', lastName: parts.slice(1).join(' ') };

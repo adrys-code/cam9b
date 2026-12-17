@@ -65,7 +65,7 @@ type Props = {
   /** For a first fill (name split in two, phone). */
   profile: { full_name: string; phone: string | null };
   email?: string | null;
-  /** After a save (the name and phone in profiles changed too). */
+  /** After a save (the phone in profiles changed too). */
   onSaved?: () => void | Promise<void>;
   /** The admin's view of someone else's form: no nudging, just the data and "Editar". */
   admin?: boolean;

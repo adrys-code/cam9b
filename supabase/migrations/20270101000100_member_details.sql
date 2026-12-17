@@ -8,8 +8,9 @@
 --    licence (federation and code null: club fee only) or a federation (FEEC/FEDME) and a code
 --    (A–E). Prices live in the app (src/membership/licences.ts), never here.
 --
--- The phone stays in profiles.phone (already own-or-admin) and the name is also written to
--- profiles.full_name as "first last", so the name everyone sees follows the form.
+-- NOM and COGNOMS are two separate columns and are never joined into one. profiles.full_name stays
+-- the account's display name (shown in the app) and the form does not touch it. The phone stays in
+-- profiles.phone (already own-or-admin), which the form updates.
 -- Writes go through save_member_form (validated, one transaction); clients only read.
 
 create table public.member_details (
@@ -111,10 +112,7 @@ begin
   on conflict (user_id, year) do update
     set federation = excluded.federation, code = excluded.code, updated_at = now();
 
-  update public.profiles
-     set full_name = left(v_first || ' ' || v_last, 200),
-         phone = v_phone
-   where id = p_user;
+  update public.profiles set phone = v_phone where id = p_user;
 end;
 $$;
 

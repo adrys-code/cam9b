@@ -34,7 +34,7 @@ select results_eq(
 select results_eq($$select year, federation, code from public.member_licences$$,
   $$values (2027, 'feec'::text, 'B'::text)$$, 'with the licence for the year');
 select results_eq($$select full_name, phone from public.profiles where id = auth.uid()$$,
-  $$values ('Anna Prova Exemple'::text, '600 111 222'::text)$$, 'name and phone go to the profile');
+  $$values ('Soci MD'::text, '600 111 222'::text)$$, 'the phone goes to the profile; name and surnames are never joined into full_name');
 select throws_ok($$select public.save_member_form('00000000-0000-0000-0000-000000000061', 'Anna', 'Prova', 'X1', '1990-05-04',
   '600111222', 'Carrer', 2027, 'feec', 'B', true, false)$$, 'P0001', 'invalid member form: consent', 'consent is required');
 select throws_ok($$select public.save_member_form('00000000-0000-0000-0000-000000000061', 'Anna', 'Prova', ' ', '1990-05-04',
@@ -54,7 +54,7 @@ select is((select count(*) from public.member_details)::int, 0, 'another member 
 select is((select count(*) from public.member_licences)::int, 0, 'another member reads no licences');
 select throws_ok($$select public.save_member_form('00000000-0000-0000-0000-000000000061', 'X', 'Y', 'Z1', '1990-01-01',
   '600111222', 'Carrer', 2027, null, null, false, true)$$, '42501', null, 'another member cannot write it');
-select is((select count(*) from public.member_directory where id = '00000000-0000-0000-0000-000000000061' and full_name = 'Anna Prova Exemple')::int, 1,
+select is((select count(*) from public.member_directory where id = '00000000-0000-0000-0000-000000000061' and full_name = 'Soci MD')::int, 1,
   'the member directory still shows only the name');
 select is((select count(*) from public.profiles where id = '00000000-0000-0000-0000-000000000061')::int, 0,
   'and other members cannot read the profile (phone)');
