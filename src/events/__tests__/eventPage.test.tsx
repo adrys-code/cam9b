@@ -63,16 +63,9 @@ jest.mock('@/events/api', () => {
   return {
     EventError,
     getEvent: jest.fn(),
-    getMyStatus: jest.fn(),
-    getCounts: jest.fn(),
     getWhatsappLink: jest.fn(),
-    listParticipants: jest.fn(),
     getOrganizer: jest.fn(),
-    joinOuting: jest.fn(),
-    rsvp: jest.fn(),
-    leaveEvent: jest.fn(),
     listUpcoming: jest.fn().mockResolvedValue([]),
-    decideParticipant: jest.fn(),
     saveMinutes: jest.fn(),
     coverUrl: () => null,
   };
@@ -130,21 +123,17 @@ beforeEach(() => {
   jest.clearAllMocks();
   mockReportRow = null;
   mocked.getEvent.mockResolvedValue(outing);
-  mocked.getMyStatus.mockResolvedValue(null);
-  mocked.getCounts.mockResolvedValue({ accepted: 3, pending: 1, going: 0 });
   mocked.getWhatsappLink.mockResolvedValue(null);
-  mocked.listParticipants.mockResolvedValue([]);
   mocked.getOrganizer.mockResolvedValue({ full_name: 'Anna Organitzadora', avatar_path: null });
 });
 
-it('shows a public outing to anon with a login button', async () => {
+it('shows a public outing to anon, with nothing to sign up to (attendance is in WhatsApp)', async () => {
   auth('anon');
   await render(<EventPage />);
   expect(await screen.findByText('Pica d’Estats')).toBeTruthy();
-  expect(screen.getByRole('button', { name: "Entra per apuntar-t'hi" })).toBeTruthy();
-  expect(screen.getByText('3/10 places')).toBeTruthy();
+  expect(screen.queryByText(/apuntar-t'hi/)).toBeNull();
+  expect(screen.queryByText(/places/)).toBeNull();
   expect(screen.getByRole('button', { name: 'WhatsApp' })).toBeTruthy();
-  expect(mocked.listParticipants).not.toHaveBeenCalled();
 });
 
 it('shares the event like a crònica: WhatsApp on a desktop browser', async () => {
@@ -159,36 +148,6 @@ it('shares the event like a crònica: WhatsApp on a desktop browser', async () =
   os.restore();
 });
 
-it('lets a user join and shows the pending status', async () => {
-  auth('user', 'u1');
-  mocked.joinOuting.mockResolvedValue('pending');
-  await render(<EventPage />);
-  await fireEvent.press(await screen.findByRole('button', { name: "M'hi apunto" }));
-  expect(mocked.joinOuting).toHaveBeenCalledWith('e1');
-  expect(await screen.findByText('Pendent')).toBeTruthy();
-});
-
-it('lets the organizer accept a participant', async () => {
-  auth('member', 'org');
-  mocked.listParticipants.mockResolvedValue([
-    {
-      user_id: 'u2',
-      full_name: 'Berta Serra',
-      avatar_path: '',
-      created_at: '2026-12-02T00:00:00Z',
-      is_member: false,
-      is_federated: true,
-      status: 'pending',
-    },
-  ]);
-  mocked.decideParticipant.mockResolvedValue();
-  await render(<EventPage />);
-  expect(await screen.findByText('Berta Serra')).toBeTruthy();
-  expect(screen.getByText('No soci')).toBeTruthy();
-  await fireEvent.press(screen.getByRole('button', { name: 'Acceptar' }));
-  await waitFor(() => expect(mocked.decideParticipant).toHaveBeenCalledWith('e1', 'u2', true));
-});
-
 it('shows the WhatsApp group link only when there is one', async () => {
   auth('member', 'u1');
   await render(<EventPage />);
@@ -196,13 +155,11 @@ it('shows the WhatsApp group link only when there is one', async () => {
   expect(screen.queryByText('Grup de WhatsApp de la sortida')).toBeNull();
 });
 
-it('renders the WhatsApp group box for an accepted participant', async () => {
-  auth('member', 'u1');
-  mocked.getMyStatus.mockResolvedValue('accepted');
+it('renders the WhatsApp group box when the link is readable', async () => {
+  auth('member', 'org');
   mocked.getWhatsappLink.mockResolvedValue('https://chat.whatsapp.com/AbC');
   await render(<EventPage />);
   expect(await screen.findByText('Grup de WhatsApp de la sortida')).toBeTruthy();
-  expect(screen.getByText('Acceptat')).toBeTruthy();
 });
 
 it('shows not found when the event does not exist', async () => {
@@ -228,39 +185,22 @@ it('tells a non-member the event may be members only', async () => {
 
 it('shows the error and a retry button when loading fails', async () => {
   auth('member', 'u1');
-  mocked.getCounts.mockRejectedValueOnce(new api.EventError('events.errors.notAllowed'));
+  mocked.getWhatsappLink.mockRejectedValueOnce(new api.EventError('events.errors.notAllowed'));
   await render(<EventPage />);
-  expect(await screen.findByText('No pots apuntar-te a aquest esdeveniment.')).toBeTruthy();
+  expect(await screen.findByText('No tens permís per fer això.')).toBeTruthy();
   await fireEvent.press(screen.getByRole('button', { name: 'Torna-ho a provar' }));
   expect(await screen.findByText('Pica d’Estats')).toBeTruthy();
 });
 
-it('shows members (not organizers) who is going, read-only', async () => {
-  auth('member', 'u1');
-  mocked.listParticipants.mockResolvedValue([
-    {
-      user_id: 'u2',
-      full_name: 'Berta Serra',
-      avatar_path: '',
-      created_at: '2026-12-02T00:00:00Z',
-      is_member: true,
-      is_federated: true,
-      status: 'accepted',
-    },
-  ]);
-  await render(<EventPage />);
-  expect(await screen.findByText('Berta Serra')).toBeTruthy();
-  expect(mocked.listParticipants).toHaveBeenCalledWith('e1');
-  expect(screen.getByText('Qui hi va')).toBeTruthy();
-  expect(screen.queryByRole('button', { name: 'Acceptar' })).toBeNull();
-  expect(screen.queryByRole('button', { name: 'Rebutjar' })).toBeNull();
-});
-
-it('does not list participants to signed-in non-members', async () => {
-  auth('user', 'u1');
+it.each([
+  ['a member', 'member', 'u1'],
+  ['the organizer', 'member', 'org'],
+  ['an admin', 'admin', 'adm'],
+] as const)('never shows %s who is going, nor accept / reject buttons', async (_who, role, id) => {
+  auth(role, id);
   await render(<EventPage />);
   await screen.findByText('Pica d’Estats');
-  expect(mocked.listParticipants).not.toHaveBeenCalled();
+  for (const text of ['Qui hi va', 'Participants', 'Acceptar', 'Rebutjar']) expect(screen.queryByText(text)).toBeNull();
 });
 
 it('never shows "not found" to a member while the session loads', async () => {
@@ -286,21 +226,11 @@ it('never shows "not found" to a member while the session loads', async () => {
   expect(await screen.findByText('Cim secret')).toBeTruthy();
 });
 
-it('shows a rejected participant their status, with no join or leave', async () => {
-  auth('user', 'u1');
-  mocked.getMyStatus.mockResolvedValue('rejected');
-  await render(<EventPage />);
-  expect(await screen.findByText('Rebutjat')).toBeTruthy();
-  expect(screen.queryByRole('button', { name: "M'hi apunto" })).toBeNull();
-  expect(screen.queryByRole('button', { name: 'Em dono de baixa' })).toBeNull();
-});
-
-it('shows only the outing stats we have, the free places and the gear checklist', async () => {
+it('shows only the outing stats we have and the gear checklist', async () => {
   auth('anon');
   mocked.getEvent.mockResolvedValue({ ...outing, gear: 'Crampons, piolet', difficulty: 'hard' });
   await render(<EventPage />);
-  expect(await screen.findByText('7 places lliures')).toBeTruthy();
-  expect(screen.getByText('Crampons')).toBeTruthy();
+  expect(await screen.findByText('Crampons')).toBeTruthy();
   expect(screen.getByText('piolet')).toBeTruthy();
   expect(screen.getByText('Difícil')).toBeTruthy();
   expect(screen.queryByText('—')).toBeNull();
@@ -451,29 +381,23 @@ describe('club lending on the gear checklist', () => {
   });
 });
 
-it('says when the outing is full (waiting list)', async () => {
-  auth('anon');
-  mocked.getCounts.mockResolvedValue({ accepted: 10, pending: 2, going: 0 });
-  await render(<EventPage />);
-  expect((await screen.findAllByText('Plaça en espera')).length).toBeGreaterThan(0);
-});
-
-it('a public meeting says it is open to all, and a non-member can answer it', async () => {
+it('a public meeting says it is open to all', async () => {
   auth('user', 'u9');
   mocked.getEvent.mockResolvedValue({ ...outing, type: 'meeting', is_public: true, title: 'Assemblea oberta', max_places: null });
   await render(<EventPage />);
   expect(await screen.findByText('Assemblea oberta')).toBeTruthy();
   expect(screen.getByText('Obert a tothom')).toBeTruthy();
-  expect(screen.getByRole('button', { name: 'Hi aniré' })).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Hi aniré' })).toBeNull();
 });
 
-it('lays out a members-only meeting, with our RSVP buttons', async () => {
+it('lays out a members-only meeting, with no going / not going buttons', async () => {
   auth('member', 'u1');
   mocked.getEvent.mockResolvedValue({ ...outing, type: 'meeting', is_public: false, title: 'Assemblea', max_places: null, location: 'Masia de la Guineueta' });
   await render(<EventPage />);
   expect(await screen.findByText('Assemblea')).toBeTruthy();
   expect(screen.getByText('Per a socis')).toBeTruthy();
-  expect(screen.getByRole('button', { name: 'Hi aniré' })).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Hi aniré' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'No hi aniré' })).toBeNull();
   expect(screen.getByRole('link', { name: 'Com arribar →' })).toBeTruthy();
 });
 
@@ -865,27 +789,28 @@ describe('one aside for every kind of event (same order everywhere)', () => {
   const meetingRow = { ...outing, type: 'meeting' as const, title: 'Assemblea', is_public: false, max_places: null, location: 'Masia' };
 
   it.each([
-    ['an outing', outing, "M'hi apunto"],
-    ['a club event', { ...outing, type: 'event' as const, title: 'Sopar de Nadal', max_places: null }, 'Hi aniré'],
-    ['a meeting', meetingRow, 'Hi aniré'],
-  ] as const)('%s: organizer, date, time, actions, and «Comparteix» last', async (_kind, row, action) => {
+    ['an outing', outing],
+    ['a club event', { ...outing, type: 'event' as const, title: 'Sopar de Nadal', max_places: null }],
+    ['a meeting', meetingRow],
+  ] as const)('%s: organizer, date, time, actions, and «Comparteix» last; nothing to sign up to', async (_kind, row) => {
     auth('member', 'u1');
     mocked.getEvent.mockResolvedValue(row);
     await render(<EventPage />);
     expect(await screen.findByText('Anna Organitzadora')).toBeTruthy();
     expect(screen.getByText('Hora')).toBeTruthy();
     expect(at('Anna Organitzadora')).toBeLessThan(at('Hora'));
-    expect(at('Hora')).toBeLessThan(at(action));
-    expect(at(action)).toBeLessThan(at('Comparteix'));
+    expect(at('Hora')).toBeLessThan(at('Afegir al calendari'));
     // «Comparteix» closes the aside: nothing of the panel after it.
     expect(at('Comparteix')).toBeGreaterThan(at('Afegir al calendari'));
+    for (const name of ["M'hi apunto", 'Em dono de baixa', 'Hi aniré', 'No hi aniré']) expect(screen.queryByRole('button', { name })).toBeNull();
+    for (const text of ['Inscrits', 'Inscripcions obertes', 'Plaça en espera', 'El teu estat']) expect(screen.queryByText(text)).toBeNull();
   });
 
   it.each([
     ['an outing', { ...outing, starts_at: '2020-06-13T07:00:00Z' }],
     ['a club event', { ...outing, type: 'event' as const, starts_at: '2020-06-13T14:00:00Z', max_places: null }],
     ['a meeting', { ...meetingRow, starts_at: '2020-06-13T14:00:00Z' }],
-  ] as const)('%s that already happened says so instead of the sign-up buttons', async (_kind, row) => {
+  ] as const)('%s that already happened says so', async (_kind, row) => {
     auth('member', 'u1');
     mocked.getEvent.mockResolvedValue(row);
     await render(<EventPage />);
@@ -896,20 +821,16 @@ describe('one aside for every kind of event (same order everywhere)', () => {
   });
 
   it.each([
-    ['an outing', outing, '3/10 places'],
-    ['a club event with places', { ...outing, type: 'event' as const, max_places: 3 }, '2/3 places'],
-    ['a club event', { ...outing, type: 'event' as const, max_places: null }, '2 apuntats'],
-    ['a meeting', meetingRow, '2 apuntats'],
-    ['a past outing', { ...outing, starts_at: '2020-06-13T07:00:00Z' }, '3/10 places'],
-  ] as const)('%s shows «Inscrits» with its count, and the free places when it has a limit', async (_kind, row, count) => {
+    ['an outing with a place limit', outing],
+    ['a club event with a place limit', { ...outing, type: 'event' as const, max_places: 3 }],
+    ['a past outing', { ...outing, starts_at: '2020-06-13T07:00:00Z' }],
+  ] as const)('%s shows no «Inscrits», places or waiting list', async (_kind, row) => {
     auth('anon');
-    mocked.getCounts.mockResolvedValue({ accepted: 3, pending: 1, going: 2 });
     mocked.getEvent.mockResolvedValue(row);
     await render(<EventPage />);
-    expect(await screen.findByText('Inscrits')).toBeTruthy();
-    expect(screen.getByText(count)).toBeTruthy();
-    if (row.max_places && !row.starts_at.startsWith('2020')) expect(screen.getByText(/lliures?$/)).toBeTruthy();
-    expect(at('Inscrits')).toBeGreaterThan(at('Hora'));
+    await screen.findByText('Hora');
+    expect(screen.queryByText('Inscrits')).toBeNull();
+    expect(screen.queryByText(/places|apuntats|lliures?$|espera/)).toBeNull();
   });
 
   it('an outing without a photo shows the club logo and the big date in the header, like a club event', async () => {

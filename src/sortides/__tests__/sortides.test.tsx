@@ -8,7 +8,7 @@ import { router } from 'expo-router';
 import { useAuth } from '@/auth/AuthProvider';
 import { initI18n } from '@/i18n';
 import { env } from '@/lib/env';
-import { getCounts, getEvent, getOrganizer, listPastOutings, listUpcoming } from '@/events/api';
+import { getEvent, getOrganizer, listPastOutings, listUpcoming } from '@/events/api';
 import { NO_OUTING_DETAILS, NO_PLACES } from '@/test/events';
 import type { EventRow } from '@/events/types';
 import { getReport, listAttendees, listReports } from '@/sortides/api';
@@ -25,7 +25,7 @@ jest.mock('@/sortides/api', () => ({
   listAttendees: jest.fn(),
   saveReport: jest.fn(),
 }));
-jest.mock('@/events/api', () => ({ ...jest.requireActual('@/events/api'), listPastOutings: jest.fn(), listUpcoming: jest.fn(), getEvent: jest.fn(), getOrganizer: jest.fn(), getCounts: jest.fn() }));
+jest.mock('@/events/api', () => ({ ...jest.requireActual('@/events/api'), listPastOutings: jest.fn(), listUpcoming: jest.fn(), getEvent: jest.fn(), getOrganizer: jest.fn() }));
 jest.mock('@/sortides/photos', () => ({
   ...jest.requireActual('@/sortides/photos'),
   pickPhotos: jest.fn().mockResolvedValue([]),
@@ -236,14 +236,14 @@ describe('/sortides/<id>', () => {
     (listReports as jest.Mock).mockResolvedValue([]);
     (listAttendees as jest.Mock).mockResolvedValue([{ user_id: 'u2', full_name: 'Marta Puig', avatar_path: null }]);
     (getOrganizer as jest.Mock).mockResolvedValue({ full_name: 'Anna Organitzadora', avatar_path: null });
-    (getCounts as jest.Mock).mockResolvedValue({ accepted: 4, pending: 0, going: 0 });
   });
 
-  it('shows «Inscrits» like the event page, to anyone', async () => {
+  it('shows no «Inscrits» (attendance is handled in WhatsApp)', async () => {
     mockedUseAuth.mockReturnValue({ role: 'anon', session: null, profile: null, loading: false });
     await render(<ReportScreen />);
-    expect(await screen.findByText('Inscrits')).toBeTruthy();
-    expect(screen.getByText('4 apuntats')).toBeTruthy();
+    await screen.findByText("Aquest esdeveniment ja s'ha fet.");
+    expect(screen.queryByText('Inscrits')).toBeNull();
+    expect(screen.queryByText(/apuntats/)).toBeNull();
   });
 
   it('shows members who organized it, at the top of the aside', async () => {

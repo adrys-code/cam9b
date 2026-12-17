@@ -81,7 +81,7 @@ export async function shareLink({ title, text }: ShareContent): Promise<ShareOut
   if (typeof navigator === 'undefined' || typeof navigator.share !== 'function') return 'menu';
   try {
     // The whole message, link included, and no `url` field: Android share targets (WhatsApp…) put
-    // `url` at the top, leaving the message ending in "Més informació i inscripcions:". The link at
+    // `url` at the top, leaving the message ending in "Més informació:". The link at
     // the end of the text still builds the preview.
     await navigator.share({ title, text });
     return 'shared';

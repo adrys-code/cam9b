@@ -16,7 +16,6 @@ const base: EventFormValues = {
   meetingPoint: '',
   gear: '',
   difficulty: '',
-  maxPlaces: undefined,
   discipline: '',
   isPublic: true,
   whatsappUrl: '',
@@ -49,10 +48,6 @@ describe('eventSchema', () => {
   });
   it('accepts an end time on the same day without end date', () => {
     expect(ok({ endTime: '14:00' })).toBe(true);
-  });
-  it('rejects zero places', () => {
-    expect(ok({ maxPlaces: 0 })).toBe(false);
-    expect(ok({ maxPlaces: 12 })).toBe(true);
   });
   it('only accepts WhatsApp group links', () => {
     expect(ok({ whatsappUrl: 'https://example.com' })).toBe(false);
@@ -161,7 +156,7 @@ describe('toEventFormValues', () => {
       'https://chat.whatsapp.com/AbC',
     );
     expect(v).toMatchObject({
-      date: '2026-07-01', time: '08:00', meetingPoint: 'Gósol', maxPlaces: 10, discipline: 'hiking',
+      date: '2026-07-01', time: '08:00', meetingPoint: 'Gósol', discipline: 'hiking',
       whatsappUrl: 'https://chat.whatsapp.com/AbC', distanceKm: '12,5', elevationGainM: '1100', durationText: '6 h',
       itinerary: [{ time: '07:00', text: 'Sortida' }], guide: 'Anna', priceMember: '', transport: '',
     });
@@ -190,7 +185,6 @@ describe('toEventInsert', () => {
       meeting_point: '',
       gear: '',
       difficulty: '',
-      max_places: null,
       discipline: null,
       is_public: true,
       whatsapp_url: null,
@@ -239,15 +233,16 @@ describe('toEventInsert', () => {
       title: '  Pedraforca ',
       endDate: '2026-07-02',
       endTime: '18:00',
-      maxPlaces: 8,
       discipline: 'hiking',
       whatsappUrl: 'https://chat.whatsapp.com/AbC',
     });
     expect(v.title).toBe('Pedraforca');
     expect(v.ends_at).toBe('2026-07-02T16:00:00.000Z');
-    expect(v.max_places).toBe(8);
     expect(v.discipline).toBe('hiking');
     expect(v.whatsapp_url).toBe('https://chat.whatsapp.com/AbC');
+  });
+  it('never writes max_places (attendance is handled in WhatsApp; stored values stay as they are)', () => {
+    expect(toEventInsert(base)).not.toHaveProperty('max_places');
   });
   it('keeps the chosen visibility for every type but a private outing', () => {
     expect(toEventInsert({ ...base, type: 'official_outing', isPublic: false }).is_public).toBe(false);

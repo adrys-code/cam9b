@@ -122,7 +122,7 @@
     "role": "Rol",
     "adminNotices": {
       "title": "Avisos de administración",
-      "help": "Los que recibes por ser admin: solicitudes de socio, reservas e incidencias de material e inscripciones a eventos sin organizador. Tus avisos personales llegan siempre.",
+      "help": "Los que recibes por ser admin: solicitudes de socio y reservas e incidencias de material. Tus avisos personales llegan siempre.",
       "push": "Notificaciones de administración",
       "email": "Correos de administración"
     }
@@ -394,14 +394,12 @@
       "reset": "Volver al centro"
     },
     "errors": {
-      "notAllowed": "No puedes apuntarte a este evento.",
-      "closed": "Las inscripciones están cerradas.",
+      "notAllowed": "No tienes permiso para hacer esto.",
       "titleRequired": "Hace falta un título.",
       "date": "Fecha no válida.",
       "time": "Hora no válida.",
       "endTime": "Indica la hora de finalización.",
       "endBeforeStart": "El final no puede ser antes del inicio.",
-      "maxPlaces": "Las plazas deben ser un número mayor que 0.",
       "whatsappUrl": "Debe ser un enlace de grupo de WhatsApp (https://chat.whatsapp.com/…).",
       "distance": "Debe ser un número de kilómetros, 0 o más.",
       "elevation": "Debe ser un número entero de metros, 0 o más.",
@@ -414,7 +412,7 @@
     "share": {
       "destination": "Destino",
       "meetingPoint": "Punto de encuentro",
-      "more": "Más información e inscripciones"
+      "more": "Más información"
     },
     "calendar": {
       "subscribeTitle": "Suscríbete",
@@ -478,22 +476,9 @@
       "event": "Evento"
     },
     "notFound": "No hemos encontrado este evento.",
-    "status": {
-      "label": "Tu estado",
-      "pending": "Pendiente",
-      "accepted": "Aceptado",
-      "rejected": "Rechazado",
-      "going": "Vas",
-      "not_going": "No vas"
-    },
     "page": {
-      "login": "Entra para apuntarte",
       "loginShort": "Entrar",
-      "becomeMember": "Hazte socio para apuntarte",
-      "join": "Me apunto",
-      "leave": "Me doy de baja",
-      "going": "Iré",
-      "notGoing": "No iré",
+      "becomeMember": "Hazte socio",
       "edit": "Editar",
       "writeReport": "Escribir la crónica",
       "readReport": "Leer la crónica",
@@ -501,10 +486,6 @@
       "share": "Compartir",
       "whatsappGroup": "Grupo de WhatsApp de la salida",
       "whatsappOpen": "Abrir el grupo de WhatsApp",
-      "places": "{{accepted}}/{{max}} plazas",
-      "signedUp": "{{count}} apuntados",
-      "goingCount": "{{count}} van",
-      "waitlist": "Plaza en espera",
       "location": "Dónde",
       "destination": "Destino",
       "meetingPoint": "Encuentro",
@@ -520,18 +501,6 @@
       },
       "privateHint": "Si es un evento solo para socios, entra para verlo.",
       "membersOnly": "Solo para socios.",
-      "participants": "Participantes",
-      "noParticipants": "Todavía no se ha apuntado nadie.",
-      "member": "Socio",
-      "nonMember": "No socio",
-      "federated": "Federado/a",
-      "accept": "Aceptar",
-      "reject": "Rechazar",
-      "whoGoes": "Quién va",
-      "open": "Inscripciones abiertas",
-      "signedUpLabel": "Inscritos",
-      "freePlaces_one": "{{count}} plaza libre",
-      "freePlaces_other": "{{count}} plazas libres",
       "aboutOuting": "La salida",
       "gearTitle": "Qué hay que llevar",
       "aboutEvent": "De qué va",
@@ -539,7 +508,6 @@
       "pastNotice": "Este evento ya se ha hecho.",
       "forMembers": "Para socios",
       "openToAll": "Abierto a todo el mundo",
-      "goingLabel": "Asistencia",
       "directions": "Cómo llegar",
       "addToCalendar": "Añadir al calendario",
       "calendarGoogle": "Google Calendar",
@@ -604,8 +572,6 @@
       "meetingPoint": "Punto de encuentro",
       "gear": "Qué hay que llevar",
       "difficulty": "Dificultad",
-      "maxPlaces": "Plazas máximas",
-      "maxPlacesHint": "Déjalo vacío si no hay límite.",
       "discipline": "Disciplina",
       "disciplines": {
         "hiking": "Senderismo",

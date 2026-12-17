@@ -68,7 +68,7 @@ En local: `GOOGLE_MAPS_ANDROID_KEY=... npx expo run:android`. Comprobar el cable
 - **Web + BD:** automático en cada merge a `main` (`.github/workflows/deploy.yml`): tests → `supabase db push` + deploy de funciones → export web → Cloudflare Pages.
 - **Páginas con id (`/events/<id>`, `/sortides/<id>`, y sus `/edit`; `/admin/members/<id>`):** el export estático genera una sola página por ruta (`events/[id].html`); `public/_redirects` le dice a Cloudflare que sirva esa página para cualquier id (reescritura 200). `pnpm export:web` falla si se añade una ruta dinámica nueva sin su regla. Las rutas estáticas del mismo nivel (`/events/new`) van **antes** en `_redirects`, porque Cloudflare aplica las reglas aunque exista el fichero.
 - **Edge Functions:** todas usan los mismos secretos SMTP y `SITE_URL`.
-  - `notify-membership` (solicitudes de socio) y `notify-event` (avisos de eventos: inscripción, aceptación, cambios).
+  - `notify-membership` (solicitudes de socio). La asistencia a eventos se gestiona en WhatsApp: ya no hay inscripciones ni avisos de asistencia (la función `notify-event` se retiró; si sigue desplegada, borrarla con `supabase functions delete notify-event`).
   - `notify-gear` (fase 3, requiere JWT): la app la llama tras reservar (`kind: 'reserved'`) y tras devolver con incidencia (`kind: 'incident'`); email a todos los admins, en su idioma. Solo el dueño de la reserva puede llamarla (si no, 403) y cada aviso sale una sola vez (`notified_reserved_at` / `notified_incident_at`, marcados de forma atómica antes de enviar). Responde `{sent: n}` o `{skipped: true}`.
   - `notify-new-event` (requiere JWT): la app la llama tras crear un evento (`{eventId}`). Solo push, sin email: «Nova sortida/Nou esdeveniment/Nova reunió: <títol>» con la fecha (hora de Madrid), en el idioma de cada destinatario, y abre `/events/<id>`. Solo el creador o un admin (si no, 403); solo eventos futuros; cada evento se anuncia una sola vez (`events.announced_at`, marcado de forma atómica; solo el servidor lo escribe). Destinatarios: nunca el creador; reuniones y eventos no públicos solo a socios (`member`/`admin`); sortidas y eventos públicos a todos los perfiles con push activado. Editar un evento no avisa.
   - `gear-overdue` (fase 3, **pública**, desplegada con `--no-verify-jwt`): recuerda al socio que devuelva el material con la fecha de devolución pasada (fecha de Madrid) y aún en `reserved`/`picked_up`. La llama a diario (07:00 UTC) el job `gear-overdue` de `keepalive.yml`, con la URL y la anon key que ya usa el ping. Es pública a propósito, sin secreto nuevo: aunque cualquiera la llame, solo envía a cada socio sobre **sus propias** reservas realmente vencidas y como mucho una vez cada 20 h por reserva (`last_reminded_at`, marcado de forma atómica antes de enviar), así que llamarla más veces no manda más correos. Responde `{sent: n}`.
@@ -82,7 +82,7 @@ En local: `GOOGLE_MAPS_ANDROID_KEY=... npx expo run:android`. Comprobar el cable
 
 ## Notificaciones push (Android)
 
-La app Android recibe como notificación push lo mismo que ya llega por email (mismo texto que el asunto, en el idioma del destinatario): inscripciones, aceptaciones, rechazos y bajas de eventos (`notify-event`), solicitudes de socio y su resolución (`notify-membership`), reservas e incidencias de material para los admins (`notify-gear`) y el recordatorio de material vencido (`gear-overdue`). Al tocarla se abre la página correspondiente (`/events/<id>`, `/admin/material`, `/material`, `/admin/requests`...). El email no cambia.
+La app Android recibe como notificación push lo mismo que ya llega por email (mismo texto que el asunto, en el idioma del destinatario): solicitudes de socio y su resolución (`notify-membership`), reservas e incidencias de material para los admins (`notify-gear`) y el recordatorio de material vencido (`gear-overdue`). Al tocarla se abre la página correspondiente (`/events/<id>`, `/admin/material`, `/material`, `/admin/requests`...). El email no cambia.
 
 Cómo funciona, sin EAS ni cuenta de Expo y gratis:
 
@@ -113,7 +113,7 @@ Cómo funciona, sin EAS ni cuenta de Expo y gratis:
 
 ### Probar
 
-En el móvil con el APK nuevo: iniciar sesión → aceptar el permiso → desde otra cuenta, inscribirse a un evento que organiza esa persona: le llega el email y la notificación; al tocarla abre el evento. Para ver los tokens: `select user_id, platform, last_seen_at from push_tokens` (SQL editor, como `postgres`). En local, sin `FCM_SERVICE_ACCOUNT`, las funciones no envían push; para probar contra FCM real, añade `FCM_SERVICE_ACCOUNT` a `supabase/functions/.env` y usa `--env-file`.
+En el móvil con el APK nuevo: iniciar sesión → aceptar el permiso → desde otra cuenta, crear un evento (`notify-new-event`) o, como admin, recibir una solicitud de socio: llega la notificación; al tocarla abre la página. Para ver los tokens: `select user_id, platform, last_seen_at from push_tokens` (SQL editor, como `postgres`). En local, sin `FCM_SERVICE_ACCOUNT`, las funciones no envían push; para probar contra FCM real, añade `FCM_SERVICE_ACCOUNT` a `supabase/functions/.env` y usa `--env-file`.
 
 ## Rotación y recuperación
 

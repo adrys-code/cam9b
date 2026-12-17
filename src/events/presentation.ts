@@ -62,13 +62,6 @@ export function itineraryItems(json: unknown): { time: string; text: string }[] 
   });
 }
 
-/** Places left, for outings with a limit; null without one. */
-export function placesInfo(max: number | null | undefined, accepted: number): { max: number; taken: number; free: number; full: boolean; pct: number } | null {
-  if (max == null || max <= 0) return null;
-  const free = Math.max(0, max - accepted);
-  return { max, taken: accepted, free, full: free === 0, pct: Math.min(100, Math.round((accepted / max) * 100)) };
-}
-
 /**
  * "Què cal portar": the gear text as a checklist, one item per non-empty line. An older
  * single-line list ("Crampons, piolet; casc") is still split on commas and semicolons.

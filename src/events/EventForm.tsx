@@ -39,7 +39,6 @@ const EMPTY: Omit<EventFormValues, 'type'> = {
   meetingPoint: '',
   gear: '',
   difficulty: '',
-  maxPlaces: undefined,
   discipline: '',
   isPublic: false,
   whatsappUrl: '',
@@ -98,7 +97,6 @@ export function EventForm({
     // Outing-only fields are hidden for meetings/events: never let a hidden value block the submit.
     if (!isOuting(next)) {
       setValue('whatsappUrl', '');
-      setValue('maxPlaces', undefined);
       setValue('trackUrls', []);
       setValue('tracks', []);
       setValue('distanceKm', '');
@@ -121,7 +119,7 @@ export function EventForm({
   const preview = coverUri ?? initialCoverUrl;
   const outing = type ? isOuting(type) : false;
 
-  type TextKey = Exclude<keyof EventFormValues, 'type' | 'maxPlaces' | 'discipline' | 'isPublic' | 'itinerary' | `${string}Lat` | `${string}Lng` | `track${string}`>;
+  type TextKey = Exclude<keyof EventFormValues, 'type' | 'discipline' | 'isPublic' | 'itinerary' | `${string}Lat` | `${string}Lng` | `track${string}`>;
   const text = (name: TextKey, labelKey: string, extra?: object) => (
     <Controller
       control={control}
@@ -232,23 +230,6 @@ export function EventForm({
                     value={field.value}
                     onChange={(v) => field.onChange(v === field.value ? '' : v)}
                     options={DIFFICULTIES.map((d) => ({ value: d, label: t(`events.difficulty.${d}`) }))}
-                  />
-                )}
-              />
-              <Controller
-                control={control}
-                name="maxPlaces"
-                render={({ field, fieldState }) => (
-                  <TextField
-                    label={t('events.form.maxPlaces')}
-                    placeholder={t('events.form.maxPlacesHint')}
-                    keyboardType="number-pad"
-                    value={field.value === undefined ? '' : String(field.value)}
-                    onChangeText={(s) => {
-                      const digits = s.replace(/\D/g, '');
-                      field.onChange(digits ? Number(digits) : undefined);
-                    }}
-                    error={err(fieldState.error?.message)}
                   />
                 )}
               />

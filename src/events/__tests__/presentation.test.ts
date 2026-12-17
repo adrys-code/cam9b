@@ -2,7 +2,7 @@ import type { TFunction } from 'i18next';
 import { NO_OUTING_DETAILS, NO_PLACES } from '@/test/events';
 
 import { dayParts, durationHours } from '../dates';
-import { chipKindFor, formatPrice, gearItems, itineraryItems, outingMeta, outingStats, placesInfo } from '../presentation';
+import { chipKindFor, formatPrice, gearItems, itineraryItems, outingMeta, outingStats } from '../presentation';
 import type { EventRow } from '../types';
 
 const t = ((k: string, o?: Record<string, unknown>) => (o ? `${k}:${JSON.stringify(o)}` : k)) as unknown as TFunction;
@@ -96,16 +96,6 @@ describe('itineraryItems', () => {
     ]);
     expect(itineraryItems({ time: '1', text: 'a' })).toEqual([]);
     expect(itineraryItems(undefined)).toEqual([]);
-  });
-});
-
-describe('placesInfo', () => {
-  it('counts free places from max_places and the accepted participants', () => {
-    expect(placesInfo(10, 3)).toEqual({ max: 10, taken: 3, free: 7, full: false, pct: 30 });
-    expect(placesInfo(4, 4)).toEqual({ max: 4, taken: 4, free: 0, full: true, pct: 100 });
-  });
-  it('is null when there is no limit', () => {
-    expect(placesInfo(null, 3)).toBeNull();
   });
 });
 

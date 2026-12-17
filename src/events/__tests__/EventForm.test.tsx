@@ -242,6 +242,12 @@ describe('EventForm', () => {
     expect(screen.getByRole('radio', { name: 'Privada' })).toBeTruthy();
   });
 
+  it('has no places field (attendance is handled in WhatsApp)', async () => {
+    await render(<EventForm initialKind="sortida" onSubmit={jest.fn()} />);
+    await fireEvent.press(screen.getByRole('radio', { name: 'Oficial' }));
+    expect(screen.queryByText('Places màximes')).toBeNull();
+  });
+
   it('submits a valid outing with title, date and time', async () => {
     const onSubmit = jest.fn().mockResolvedValue(undefined);
     await render(<EventForm initialKind="sortida" onSubmit={onSubmit} />);
@@ -249,11 +255,10 @@ describe('EventForm', () => {
     await fireEvent.changeText(label('Títol'), 'Pedraforca');
     await pickDate('Data', 'diumenge, 20 de desembre del 2026');
     await pickTime('Hora', '08', '00');
-    await fireEvent.changeText(label('Places màximes'), '12');
     await fireEvent.press(screen.getByRole('button', { name: 'Publicar' }));
     await waitFor(() =>
       expect(onSubmit).toHaveBeenCalledWith(
-        expect.objectContaining({ type: 'official_outing', title: 'Pedraforca', date: '2026-12-20', time: '08:00', maxPlaces: 12 }),
+        expect.objectContaining({ type: 'official_outing', title: 'Pedraforca', date: '2026-12-20', time: '08:00' }),
         null,
         null,
       ),

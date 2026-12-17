@@ -27,21 +27,20 @@ import type { Lending } from './gearLending';
 import { PlaceFact } from './PlaceFact';
 import type { ShareContent } from './share';
 import { pinOf, placeOfRow } from './places';
-import { formatPrice, itineraryItems, outingStats, placeOf, placesInfo, splitTitle } from './presentation';
+import { formatPrice, itineraryItems, outingStats, placeOf, splitTitle } from './presentation';
 import { hasRouteSection, RouteSection } from './RouteSection';
 import type { EventTrack } from './trackApi';
 import { hasTrackSection, TrackSection, trackUrlsOf } from './TrackSection';
 import { useNowYear } from './useNowYear';
-import { isOuting, type EventCounts, type EventRow } from './types';
+import type { EventRow } from './types';
 
 type Common = {
   event: EventRow;
   past: boolean;
-  counts: EventCounts;
   lang: 'ca' | 'es';
-  /** ParticipationPanel: our real actions (sign up, RSVP, share…). */
+  /** EventActions: WhatsApp group, calendar, crònica and edit links. */
   actions: ReactNode;
-  /** Error notice, participants, minutes: under the main text. */
+  /** Error notice, minutes: under the main text. */
   extras: ReactNode;
   /** The "Organitza" card, at the top of the aside (members only). */
   organizer?: ReactNode;
@@ -80,34 +79,6 @@ export function TimeFact({ event }: { event: Pick<EventRow, 'starts_at' | 'ends_
   return <Fact label={t('events.stats.time')} value={timeRange(event.starts_at, event.ends_at)} />;
 }
 
-/**
- * «Inscrits»: who signed up (accepted on an outing, "Hi aniré" on a meeting or club event), with
- * the places bar and the free places when the event has a limit. On every event page and crònica.
- */
-export function SignedUpSection({ event, counts, past }: { event: Pick<EventRow, 'type' | 'max_places'>; counts: EventCounts; past: boolean }) {
-  const { t } = useTranslation();
-  const signedUp = isOuting(event.type) ? counts.accepted : counts.going;
-  const places = placesInfo(event.max_places, signedUp);
-  return (
-    <AsideSection>
-      <View style={styles.placesHead}>
-        <MonoLabel size={11}>{t('events.page.signedUpLabel')}</MonoLabel>
-        <Text style={styles.placesCount}>{places ? t('events.page.places', { accepted: signedUp, max: places.max }) : t('events.page.signedUp', { count: signedUp })}</Text>
-      </View>
-      {places ? (
-        <View style={styles.track}>
-          <View style={[styles.bar, { width: `${places.pct}%` }]} />
-        </View>
-      ) : null}
-      {places && !past ? (
-        <MonoLabel size={11} tone="mustard">
-          {places.full ? t('events.page.waitlist') : t('events.page.freePlaces', { count: places.free })}
-        </MonoLabel>
-      ) : null}
-    </AsideSection>
-  );
-}
-
 /** «Comparteix», the last section of every aside (event pages and crònicas). */
 export function ShareSection({ content }: { content: ShareContent }) {
   return (
@@ -137,7 +108,6 @@ function NoPhotoDate({ event, lang }: { event: EventRow; lang: 'ca' | 'es' }) {
 export function OutingDetail({
   event,
   past,
-  counts,
   lang,
   actions,
   extras,
@@ -159,7 +129,6 @@ export function OutingDetail({
   const nowYear = useNowYear();
   const [titleA, titleB] = splitTitle(event.title);
   const place = placeOf(event);
-  const places = placesInfo(event.max_places, counts.accepted);
   const gear = groupGear(parseGear(event.gear), t, lang);
   const itinerary = itineraryItems(event.itinerary);
   const lendingFor = (token: string) => {
@@ -176,7 +145,6 @@ export function OutingDetail({
     { label: t('events.page.priceGuest'), value: event.price_guest && formatPrice(event.price_guest, t) },
   ].filter((f): f is { label: string; value: string } => !!f.value?.trim());
   const activity = event.discipline ? t(`events.page.disciplines.${event.discipline}`, { defaultValue: event.discipline }) : t(`events.types.${event.type}`);
-  const status = past ? t('sortides.done') : places?.full ? t('events.page.waitlist') : t('events.page.open');
   const meetingPin = pinOf(placeOfRow(event, 'meetingPoint'));
   const destinationPin = pinOf(placeOfRow(event, 'destination'));
   let block = 0;
@@ -198,7 +166,7 @@ export function OutingDetail({
         eyebrow={
           <View style={styles.chips}>
             <Chip label={activity} kind="mustard" size="md" />
-            <Chip label={status} kind="outlineLight" size="md" />
+            {past ? <Chip label={t('sortides.done')} kind="outlineLight" size="md" /> : null}
           </View>
         }
       />
@@ -261,7 +229,6 @@ export function OutingDetail({
             {organizer}
             <DateBox event={event} lang={lang} />
             <TimeFact event={event} />
-            <SignedUpSection event={event} counts={counts} past={past} />
             <PlaceFact label={t('events.page.meeting')} place={placeOfRow(event, 'meetingPoint')} value={meeting} />
             {facts.map((f) => (
               <Fact key={f.label} label={f.label} value={f.value.trim()} />
@@ -301,7 +268,7 @@ export function OutingDetail({
 }
 
 /** Meeting or event: ink hero (photo with date tab, or a big outlined date), body and aside. */
-export function GatheringDetail({ event, past, lang, actions, extras, organizer, share, more, counts }: Common) {
+export function GatheringDetail({ event, past, lang, actions, extras, organizer, share, more }: Common) {
   const { t } = useTranslation();
   const width = useViewportWidth();
   const nowYear = useNowYear();
@@ -361,7 +328,6 @@ export function GatheringDetail({ event, past, lang, actions, extras, organizer,
             {organizer}
             <DateBox event={event} lang={lang} />
             <TimeFact event={event} />
-            <SignedUpSection event={event} counts={counts} past={past} />
             <PlaceFact label={t('events.page.location')} place={placeOfRow(event, 'location')} />
             <AsideSection>{actions}</AsideSection>
             <ShareSection content={share} />
@@ -399,10 +365,6 @@ const styles = StyleSheet.create({
   planRow: { flexDirection: 'row', alignItems: 'baseline', gap: 24, paddingVertical: 18, borderBottomWidth: 1, borderBottomColor: colors.ink },
   planTime: { width: 96, fontFamily: fonts.display, fontSize: 32, lineHeight: 34, color: colors.ink, textTransform: 'uppercase' },
   planText: { flex: 1, minWidth: 0, fontFamily: fonts.body, fontSize: 18, lineHeight: 25, color: colors.ink },
-  placesHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 12 },
-  placesCount: { fontFamily: fonts.display, fontSize: 30, lineHeight: 32, color: colors.ink },
-  track: { height: 8, backgroundColor: colors.placeholder },
-  bar: { height: 8, backgroundColor: colors.ink },
   moreHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: 24 },
   coverBox: { backgroundColor: colors.ink2, borderRadius: radius.media, overflow: 'hidden' },
   dateTab: { position: 'absolute', top: 0, right: 0, borderBottomLeftRadius: radius.card, backgroundColor: colors.mustard, paddingVertical: 14, paddingHorizontal: 18, alignItems: 'center' },
