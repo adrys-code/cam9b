@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { StyleSheet } from 'react-native';
 
@@ -335,5 +335,119 @@ describe('navActive', () => {
   it('marks a page link by its path', () => {
     expect(navActive({ key: 'outings', label: 'Sortides', href: '/sortides' }, '/sortides/abc', '')).toBe(true);
     expect(navActive({ key: 'outings', label: 'Sortides', href: '/sortides' }, '/', '#on-som')).toBe(false);
+  });
+});
+
+/**
+ * «On som» on the web: a plain `href="/#on-som"` made the browser load the whole page again from
+ * another page (and jump without scrolling on the home page). It now stays in the app.
+ */
+describe('«On som» on the web', () => {
+  const { Platform } = require('react-native');
+  const os = Platform.OS;
+  const g = globalThis as unknown as { window: Record<string, unknown>; document?: unknown };
+  const saved: Record<string, unknown> = {};
+  let url: { pathname: string; search: string; hash: string };
+  let scrollIntoView: jest.Mock;
+  let hiddenScroll: jest.Mock;
+  let pushState: jest.Mock;
+  let assign: jest.Mock;
+
+  beforeEach(() => {
+    Object.defineProperty(Platform, 'OS', { value: 'web', configurable: true });
+    url = { pathname: '/', search: '', hash: '' };
+    scrollIntoView = jest.fn();
+    hiddenScroll = jest.fn();
+    assign = jest.fn();
+    pushState = jest.fn((_state: unknown, _title: string, to: string) => {
+      url.hash = to.slice(to.indexOf('#'));
+    });
+    for (const k of ['location', 'history', 'addEventListener', 'removeEventListener', 'dispatchEvent']) saved[k] = g.window[k];
+    saved.document = g.document;
+    // The window as an event target: hash listeners, and the event the app fires after pushState.
+    const events = new EventTarget();
+    g.window.addEventListener = events.addEventListener.bind(events);
+    g.window.removeEventListener = events.removeEventListener.bind(events);
+    g.window.dispatchEvent = events.dispatchEvent.bind(events);
+    g.window.location = { get pathname() { return url.pathname; }, get search() { return url.search; }, get hash() { return url.hash; }, assign };
+    g.window.history = { state: { id: 'router-entry' }, pushState };
+    // The web stack keeps an earlier home page in the DOM, hidden: only the one on screen scrolls.
+    const hidden = { scrollIntoView: hiddenScroll, getClientRects: () => [] };
+    const shown = { scrollIntoView, getClientRects: () => [{}] };
+    g.document = { querySelectorAll: (sel: string) => (sel === '[id="on-som"]' ? [hidden, shown] : []) };
+    (router.push as jest.Mock).mockClear();
+  });
+  afterEach(async () => {
+    // Unmount while the fake window is still there: the header unsubscribes from it.
+    await cleanup();
+    Object.defineProperty(Platform, 'OS', { value: os, configurable: true });
+    for (const k of ['location', 'history', 'addEventListener', 'removeEventListener', 'dispatchEvent']) g.window[k] = saved[k];
+    g.document = saved.document;
+  });
+
+  const onSom = () => screen.getByRole('link', { name: 'On som' });
+
+  it('keeps a real link to /#on-som (a new tab still works)', async () => {
+    await render(<PublicHeader />);
+    expect(onSom().props.href).toBe('/#on-som');
+  });
+
+  it('on the home page scrolls smoothly to the section and sets the hash, without loading the page', async () => {
+    mockPathname = '/';
+    await render(<PublicHeader />);
+    const preventDefault = jest.fn();
+    await fireEvent.press(onSom(), { button: 0, preventDefault });
+    expect(preventDefault).toHaveBeenCalled();
+    expect(pushState).toHaveBeenCalledWith({ id: 'router-entry' }, '', '/#on-som');
+    expect(scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' });
+    expect(hiddenScroll).not.toHaveBeenCalled();
+    expect(router.push).not.toHaveBeenCalled();
+    expect(assign).not.toHaveBeenCalled();
+    // The underline follows the new hash (pushState fires no hashchange).
+    expect(onSom().props.style.borderBottomColor).toBe('#E0B23A');
+  });
+
+  it('from another page goes home inside the app, at the section', async () => {
+    mockPathname = '/material';
+    url.pathname = '/material';
+    await render(<PublicHeader />);
+    const preventDefault = jest.fn();
+    await fireEvent.press(onSom(), { button: 0, preventDefault });
+    expect(preventDefault).toHaveBeenCalled();
+    expect(router.push).toHaveBeenCalledWith('/#on-som');
+    expect(assign).not.toHaveBeenCalled();
+    expect(pushState).not.toHaveBeenCalled();
+  });
+
+  it('leaves Ctrl/Cmd-click to the browser (opens a new tab)', async () => {
+    mockPathname = '/';
+    await render(<PublicHeader />);
+    const preventDefault = jest.fn();
+    await fireEvent.press(onSom(), { button: 0, metaKey: true, preventDefault });
+    await fireEvent.press(onSom(), { button: 0, ctrlKey: true, preventDefault });
+    expect(preventDefault).not.toHaveBeenCalled();
+    expect(pushState).not.toHaveBeenCalled();
+    expect(router.push).not.toHaveBeenCalled();
+  });
+
+  it('in the phone menu closes the panel and goes to the section in the app', async () => {
+    mockWidth = 360;
+    mockPathname = '/';
+    await render(<PublicHeader />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Obrir el menú' }));
+    await fireEvent.press(screen.getByRole('menuitem', { name: 'On som' }));
+    expect(screen.queryByTestId('header-menu-panel')).toBeNull();
+    expect(assign).not.toHaveBeenCalled();
+    expect(scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' });
+
+    mockPathname = '/material';
+    url.pathname = '/material';
+    url.hash = '';
+    await render(<PublicHeader />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Obrir el menú' }));
+    await fireEvent.press(screen.getByRole('menuitem', { name: 'On som' }));
+    expect(screen.queryByTestId('header-menu-panel')).toBeNull();
+    expect(router.push).toHaveBeenCalledWith('/#on-som');
+    expect(assign).not.toHaveBeenCalled();
   });
 });

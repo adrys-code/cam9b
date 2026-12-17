@@ -14,6 +14,7 @@ import { StatusBarInset } from '@/ui/StatusBarInset';
 import { Logo } from './Logo';
 import { measureTop, type ViewNode } from './measureTop';
 import { headerLayout } from './headerLayout';
+import { goToSection, HASH_EVENT, isPlainClick } from './sectionLink';
 import { useViewportWidth } from './useWide';
 
 export { HEADER_ONE_ROW } from './headerLayout';
@@ -39,17 +40,27 @@ function subscribeHash(onChange: () => void): () => void {
   if (Platform.OS !== 'web' || typeof window === 'undefined') return () => undefined;
   window.addEventListener('hashchange', onChange);
   window.addEventListener('popstate', onChange);
+  window.addEventListener(HASH_EVENT, onChange);
   return () => {
     window.removeEventListener('hashchange', onChange);
     window.removeEventListener('popstate', onChange);
+    window.removeEventListener(HASH_EVENT, onChange);
   };
 }
 const useLocationHash = () => useSyncExternalStore(subscribeHash, readHash, () => '');
 
-function Anchor({ to, label, active }: { to: string; label: string; active: boolean }) {
-  // Home page sections; from another page they go back to the home page at that section.
+type Click = { button?: number; metaKey?: boolean; ctrlKey?: boolean; shiftKey?: boolean; altKey?: boolean; preventDefault?: () => void };
+
+function Anchor({ to, label, active, pathname }: { to: string; label: string; active: boolean; pathname: string }) {
+  // Home page sections; from another page they go back to the home page at that section. A real
+  // href for Ctrl/Cmd-click and middle-click (new tab); a plain click stays in the app (no reload).
+  const onPress = (e?: Click) => {
+    if (!isPlainClick(e)) return;
+    e?.preventDefault?.();
+    goToSection(to, pathname);
+  };
   return (
-    <Text style={navStyle(active)} {...({ href: `/#${to}` } as object)} accessibilityRole="link">
+    <Text style={navStyle(active)} {...({ href: `/#${to}`, onPress } as object)} accessibilityRole="link">
       {label}
     </Text>
   );
@@ -222,7 +233,7 @@ export function PublicHeader() {
     <View testID="site-nav" style={styles.nav}>
       {navItems(role, t, Platform.OS === 'web').map((item) =>
         item.anchor ? (
-          <Anchor key={item.key} to={item.anchor} label={item.label} active={navActive(item, pathname, hash)} />
+          <Anchor key={item.key} to={item.anchor} label={item.label} active={navActive(item, pathname, hash)} pathname={pathname} />
         ) : (
           <Link key={item.key} href={item.href as Href} style={navStyle(navActive(item, pathname, hash))}>
             {item.label}
@@ -309,15 +320,15 @@ export function PublicHeader() {
                     {navItems(role, t, Platform.OS === 'web').map((item) => {
                       const active = navActive(item, pathname, hash);
                       if (item.anchor) {
-                        // A home section (web only): a real navigation, so the home page reads the hash and lands on it.
-                        const to = `/#${item.anchor}`;
+                        // A home section (web only): scrolls there on the home page, or goes home in the app and lands on it.
+                        const to = item.anchor;
                         return (
                           <Pressable
                             key={item.key}
                             accessibilityRole="menuitem"
                             onPress={() => {
                               close();
-                              window.location.assign(to);
+                              goToSection(to, pathname);
                             }}
                             style={StyleSheet.flatten([styles.panelItem, active && styles.panelItemOn])}
                           >
