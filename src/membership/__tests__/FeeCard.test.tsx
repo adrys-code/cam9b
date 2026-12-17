@@ -130,3 +130,12 @@ it('never names the payment provider to the member', () => {
   const memberFacing = JSON.stringify([ca.membership ?? {}, es.membership ?? {}, ca.profile ?? {}, es.profile ?? {}]);
   expect(memberFacing).not.toMatch(/Stripe/);
 });
+
+it('shows the fee state straight away, without waiting for the online-payment check', async () => {
+  fee(null);
+  (getOnlinePayment as jest.Mock).mockReturnValue(new Promise(() => undefined));
+  await render(<FeeCard userId="u1" />);
+  await waitFor(() => expect(screen.getByText('Quota 2027')).toBeTruthy());
+  expect(screen.getByText('Pendent de pagament')).toBeTruthy();
+  expect(payButton()).toBeNull();
+});
