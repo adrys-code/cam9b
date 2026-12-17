@@ -754,7 +754,7 @@ isOneToOne: false
                            }
 "treasury_shop_income":
 { Args: Record<PropertyKey, never>; Returns: {
-              "amount_cents": number,"buyer_name": string,"order_id": string,"order_number": number,"paid_on": string
+              "amount_cents": number,"buyer_avatar_path": string | null,"buyer_name": string,"order_id": string,"order_number": number,"paid_on": string
             }[]
                            }
 "treasury_fee_income":
