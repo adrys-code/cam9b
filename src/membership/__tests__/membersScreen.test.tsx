@@ -33,6 +33,8 @@ jest.mock('@/membership/api', () => ({
 jest.mock('@/membership/fees', () => ({
   ...jest.requireActual('@/membership/fees'),
   listMembersWithFees: jest.fn(),
+  // Tresoreria has opened 2028: the export lists each soci's licence for that year.
+  getOpenFeeYear: jest.fn().mockResolvedValue(2028),
 }));
 jest.mock('@/membership/adminMember', () => ({ ...jest.requireActual('@/membership/adminMember'), setRole: jest.fn() }));
 jest.mock('@/membership/importUsers', () => ({ previewImport: jest.fn(), runImport: jest.fn() }));
@@ -214,6 +216,7 @@ describe('Exporta (CSV / PDF)', () => {
     expect(check(/^Admins/).props.accessibilityState.checked).toBe(true);
     await fireEvent.press(screen.getByRole('button', { name: 'CSV (Excel)' }));
     await waitFor(() => expect(saveCsv).toHaveBeenCalled());
+    expect(listMembersForExport).toHaveBeenCalledWith(2028);
     const [csv, fileName] = (saveCsv as jest.Mock).mock.calls[0];
     expect(csv).toContain('Anna Sòcia;anna@test.cat;soci');
     expect(csv).toContain('Bernat Soci;bernat@test.cat;soci');

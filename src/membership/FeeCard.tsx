@@ -10,8 +10,7 @@ import { Card } from '@/ui/Card';
 import { MonoLabel } from '@/ui/MonoLabel';
 import { Body, Notice } from '@/ui/Text';
 
-import { getMyFee } from './fees';
-import { LICENCE_YEAR } from './licences';
+import { getMyFee, getOpenFeeYear } from './fees';
 import { createCheckout, getOnlinePayment, openCheckout, type FeeQuote } from './onlinePayment';
 
 /** 'YYYY-MM-DD' → 'DD/MM/YYYY'. */
@@ -21,7 +20,7 @@ const dmy = (iso: string) => iso.split('-').reverse().join('/');
 const RECHECKS = 3;
 const RECHECK_MS = 4000;
 
-type Loaded = { paidOn: string | null; online: FeeQuote | null };
+type Loaded = { year: number; paidOn: string | null; online: FeeQuote | null };
 
 type Props = {
   userId: string;
@@ -30,27 +29,29 @@ type Props = {
 };
 
 /**
- * «Quota <year>» on a soci's profile: paid (with the date) or pending. When online payment is on
- * (fee-checkout answers; Stripe configured) and there is something to pay, it lists what Stripe
- * will charge and offers «Pagar online». Without Stripe it just shows the state, as before.
+ * «Quota <year>» on a soci's profile, for the newest year opened in Tresoreria: paid (with the
+ * date) or pending. When online payment is on (fee-checkout answers; Stripe configured) and there
+ * is something to pay for that same year, it lists what Stripe will charge and offers «Pagar
+ * online». Without Stripe it just shows the state. No year opened yet: no card.
  */
 export function FeeCard({ userId, paymentResult }: Props) {
   const { t } = useTranslation();
-  const year = LICENCE_YEAR;
-  // Two loads: the fee state (a quick query) shows at once; the online quote (an Edge Function,
-  // slow on a cold start) fills in the lines and the button when it lands.
-  const fetchFee = useCallback(() => getMyFee(userId, year), [userId, year]);
-  const fetchOnline = useCallback(async () => {
-    const online = await getOnlinePayment();
-    return online && online.year === year ? online : null;
-  }, [year]);
+  // Two loads: the fee state (quick queries) shows at once; the online quote (an Edge Function,
+  // slow on a cold start) fills in the lines and the button when it lands. The server picks the
+  // year itself; its quote only counts when it is for the year shown here.
+  const fetchFee = useCallback(async () => {
+    const year = await getOpenFeeYear();
+    return year === null ? null : getMyFee(userId, year);
+  }, [userId]);
   const { data: fee, reload: reloadFee } = useLoader(fetchFee);
-  const { data: online, reload: reloadOnline } = useLoader(fetchOnline);
+  const { data: online, reload: reloadOnline } = useLoader(getOnlinePayment);
   const reload = useCallback(() => {
     reloadFee();
     reloadOnline();
   }, [reloadFee, reloadOnline]);
-  const data: Loaded | undefined = fee ? { paidOn: fee.paidOn, online: online ?? null } : undefined;
+  const data: Loaded | undefined = fee
+    ? { year: fee.year, paidOn: fee.paidOn, online: online && online.year === fee.year ? online : null }
+    : undefined;
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const [rechecks, setRechecks] = useState(0);
@@ -67,6 +68,7 @@ export function FeeCard({ userId, paymentResult }: Props) {
   }, [waiting, rechecks, reload]);
 
   if (!data) return null;
+  const { year } = data;
   const quote = data.online;
   // Just back from a successful Checkout: no second «Pagar online» while the webhook is on its way.
   const payable = !data.paidOn && paymentResult !== 'ok' && quote?.status === 'payable' ? quote : null;

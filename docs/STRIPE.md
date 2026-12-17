@@ -15,8 +15,17 @@ de la sesión y del pago de Stripe, y el desglose del importe. En Tresoreria eso
   ficha de soci: quota CAM 9B + parte de la federación de la llicència elegida para el año (catálogo
   en `supabase/functions/_shared/licenceCatalogue.ts`), y, si es mayor que 0, una línea aparte
   «Despeses de gestió» con el importe que fijan los admins en Tresoreria → Quotes (por defecto 0).
-- **Año**: el del catálogo más nuevo (el de la ficha de soci, ahora 2027). El 2026 no se puede pagar
-  online.
+- **Año**: el más nuevo que los admins han abierto en Tresoreria (una fila en
+  `membership_fee_years`: «Inicialitzar l'exercici» o el importe de la quota del año). Abrir el 2027
+  → los socios ven y pagan «Quota 2027»; abrir el 2028 → «Quota 2028». `fee-checkout` lo lee en el
+  servidor (la app nunca manda el año) y la tarjeta del perfil y la «Fitxa de soci» siguen el mismo
+  año (la llicència se elige para ese año; sin fila en `member_licences` para él, la tarjeta pide
+  primero rellenar la ficha). Sin ningún año abierto no hay tarjeta de quota ni botón (la ficha usa
+  el año del catálogo más nuevo). Los años anteriores sin pagar **no** se pagan online (el 2026
+  tampoco: no tiene catálogo, así que sale el estado sin botón); los marca un admin en Quotes.
+- **Precios de un año sin catálogo propio**: si Tresoreria abre un año que aún no está en
+  `licenceCatalogue.ts`, se usan los precios (quota CAM 9B y llicències) del catálogo más nuevo
+  anterior, con las etiquetas del año abierto. Antes del primer catálogo (2026) no hay pago online.
 - **La llicència es de paso**: quien se federa paga quota + llicència en un solo pago, pero el club
   solo se queda la quota (y las «Despeses de gestió»); la parte de la llicència (con la habilitació
   FEDME si toca) la cobra para la federación y luego la paga a la FEEC o a la FEDME. El desglose
@@ -51,6 +60,16 @@ de la sesión y del pago de Stripe, y el desglose del importe. En Tresoreria eso
   - Si un admin desmarca en Quotes una quota pagada online, se pierden el id de Stripe y el desglose
     guardados (el pago sigue en el dashboard de Stripe).
 - **Métodos de pago**: tarjeta y SEPA (domiciliación) por defecto. Ver abajo.
+
+## Pendiente (propietario)
+
+- **Precios FEEC/FEDME cada año**: al abrir un año nuevo en Tresoreria hay que añadir su catálogo
+  (quota CAM 9B y llicències) en `supabase/functions/_shared/licenceCatalogue.ts`. Mientras no
+  esté, se cobra con los precios del año anterior (ver «Precios de un año sin catálogo propio»).
+- **Quota CAM 9B: catálogo o Tresoreria**: el pago online cobra la quota del catálogo
+  (`clubFeeCents`), no el importe de la quota que se pone en Tresoreria al abrir el año
+  (`membership_fee_years.amount_cents`, que es lo que cuentan las marcas manuales). Hoy deben
+  coincidir a mano.
 
 ## Nada de claves en el repo
 

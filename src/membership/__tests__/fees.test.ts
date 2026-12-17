@@ -1,5 +1,5 @@
 import { MembershipError } from '../api';
-import { eurosToCents, formatEuros, madridDate, getMyFee, listFeeYears, listMembersWithFees, setFee, setFeeYear } from '../fees';
+import { eurosToCents, formatEuros, madridDate, getMyFee, getOpenFeeYear, listFeeYears, listMembersWithFees, setFee, setFeeYear } from '../fees';
 import { supabase } from '@/lib/supabase';
 
 jest.mock('@/lib/supabase', () => ({ supabase: { from: jest.fn(), rpc: jest.fn() } }));
@@ -10,7 +10,7 @@ const from = supabase.from as jest.Mock;
 /** A chainable query builder that resolves to `result` at the end of the chain. */
 function query(result: { data: unknown; error: unknown }) {
   const q: Record<string, jest.Mock> = {};
-  for (const m of ['select', 'eq', 'order']) q[m] = jest.fn(() => q);
+  for (const m of ['select', 'eq', 'order', 'limit']) q[m] = jest.fn(() => q);
   q.maybeSingle = jest.fn().mockResolvedValue(result);
   (q as unknown as { then: unknown }).then = (resolve: (v: unknown) => unknown) => Promise.resolve(result).then(resolve);
   return q;
@@ -85,4 +85,20 @@ it('formats euros and Madrid dates', () => {
   expect(formatEuros(4000)).toBe('40 €');
   expect(formatEuros(3550)).toBe('35,50 €');
   expect(madridDate(Date.parse('2026-12-31T23:30:00Z'))).toBe('2027-01-01');
+});
+
+describe('getOpenFeeYear (the year Tresoreria has opened)', () => {
+  it('is the newest year with a fee amount', async () => {
+    const q = query({ data: [{ year: 2028 }], error: null });
+    from.mockReturnValue(q);
+    await expect(getOpenFeeYear()).resolves.toBe(2028);
+    expect(from).toHaveBeenCalledWith('membership_fee_years');
+    expect(q.order).toHaveBeenCalledWith('year', { ascending: false });
+    expect(q.limit).toHaveBeenCalledWith(1);
+  });
+
+  it('is null when no year has been opened', async () => {
+    from.mockReturnValue(query({ data: [], error: null }));
+    await expect(getOpenFeeYear()).resolves.toBeNull();
+  });
 });

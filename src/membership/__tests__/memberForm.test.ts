@@ -84,9 +84,9 @@ it('tells what is missing, without blocking anyone', () => {
   expect(formStatus({ details: {} as never, licence: { year: 2027, federation: null, code: null } }, '600111222')).toBe('complete');
 });
 
-it('saves through the RPC for the catalogue year, with the licence by code', async () => {
+it('saves through the RPC for the given year, with the licence by code', async () => {
   (supabase.rpc as jest.Mock).mockResolvedValue({ error: null });
-  await saveMemberForm('u1', filled);
+  await saveMemberForm('u1', filled, 2027);
   expect(supabase.rpc).toHaveBeenCalledWith('save_member_form', {
     p_user: 'u1',
     p_first_name: 'Ada',

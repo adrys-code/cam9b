@@ -8,6 +8,7 @@ import { ImportUsers } from '@/admin/ImportUsers';
 import { exportFileName, listMembersForExport, membersCsv, membersReportHtml, saveCsv } from '@/admin/memberExport';
 import type { AppRole } from '@/membership/adminMember';
 import { listMembersWithFees, type MemberWithFee } from '@/membership/fees';
+import { getFormYear } from '@/membership/memberForm';
 import { useLoader } from '@/lib/useLoader';
 import { MemberCard } from '@/membership/MemberCard';
 import { useViewportWidth } from '@/public/useWide';
@@ -53,7 +54,7 @@ export default function MembersScreen() {
   const needle = normalize(query.trim());
   const shown = members?.filter((m) => ROLES_OF[tab].includes(m.role) && (!needle || normalize(`${m.full_name ?? ''} ${m.email}`).includes(needle)));
   /** Everyone with a ticked role, with every field the export needs (the search does not apply). */
-  const exportRows = async () => (await listMembersForExport()).filter((m) => exportRoles.includes(m.role));
+  const exportRows = async () => (await listMembersForExport(await getFormYear())).filter((m) => exportRoles.includes(m.role));
   const roleCount = (r: AppRole) => members?.filter((m) => m.role === r).length ?? 0;
   /** "Socis", "Socis i admins", "Usuaris, socis i admins": the PDF's title and the file name. */
   const listTitle = EXPORT_ROLES.filter((r) => exportRoles.includes(r))
