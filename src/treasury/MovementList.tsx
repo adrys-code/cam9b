@@ -67,7 +67,7 @@ export function MovementList({ entries, editingId, renderEditor, onEdit, onDelet
                 })}
               </Text>
             ) : null}
-            {e.source === 'fees' ? null : (
+            {e.source !== 'manual' ? null : (
               <>
                 {e.movement.eventTitle ? <Text style={styles.sub}>{t('treasury.movements.event', { title: e.movement.eventTitle })}</Text> : null}
                 {e.movement.notes ? <Text style={styles.sub}>{e.movement.notes}</Text> : null}

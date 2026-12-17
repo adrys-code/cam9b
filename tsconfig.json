@@ -28,6 +28,7 @@
     "functions",
     "supabase/functions/*/index.ts",
     "supabase/functions/_shared/mailer.ts",
-    "supabase/functions/_shared/pushSender.ts"
+    "supabase/functions/_shared/pushSender.ts",
+    "supabase/functions/_shared/shopNotices.ts"
   ]
 }

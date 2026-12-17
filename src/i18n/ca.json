@@ -53,7 +53,9 @@
     "calendar": "Calendari",
     "material": "Material",
     "menuOpen": "Obrir el menú",
-    "menuClose": "Tancar el menú"
+    "menuClose": "Tancar el menú",
+    "shop": "Botiga",
+    "myOrders": "Les meves comandes"
   },
   "auth": {
     "email": "Correu electrònic",
@@ -364,7 +366,8 @@
       "requests": "Sol·licituds",
       "material": "Material",
       "meetings": "Reunions",
-      "treasury": "Tresoreria"
+      "treasury": "Tresoreria",
+      "botiga": "Botiga"
     },
     "meetings": {
       "title": "Reunions",
@@ -1314,7 +1317,8 @@
       "material": "Material",
       "outings": "Sortides",
       "insurance": "Assegurances i federació",
-      "other": "Altres"
+      "other": "Altres",
+      "shop": "Botiga"
     },
     "byCategory": {
       "title": "Per categoria",
@@ -1462,6 +1466,9 @@
           "fedme": "A pagar a la FEDME"
         }
       }
+    },
+    "shop": {
+      "concept": "Botiga · comanda {{ref}} · {{name}}"
     }
   },
   "sections": {
@@ -1557,7 +1564,224 @@
         "mapa": "On hem estat",
         "properes": "Sortides que farem",
         "fetes": "Sortides que hem fet"
+      },
+      "botiga": {
+        "capcalera": "Capçalera"
       }
+    }
+  },
+  "shop": {
+    "title": "Botiga",
+    "titleAccent": "roba i coses del club",
+    "catalogue": {
+      "oneSize": "mida única",
+      "and": "i",
+      "empty": "Encara no hi ha productes a la botiga.",
+      "loading": "Carregant la botiga…"
+    },
+    "pickup": {
+      "title": "Només recollida a La Masia",
+      "text": "Tot es fa per encàrrec: pagues online, ho demanem al proveïdor i t'avisem per correu quan arribi a La Masia. Sense enviaments."
+    },
+    "product": {
+      "back": "Botiga",
+      "model": "Model",
+      "color": "Color · {{name}}",
+      "size": "Talla",
+      "quantity": "Quantitat",
+      "less": "Menys",
+      "more": "Més",
+      "add": "Afegir al carret · {{price}}",
+      "chooseSize": "Tria una talla",
+      "madeToOrder": "Es fa per encàrrec: la tindràs en {{lead}}.",
+      "samplePhoto": "Foto de mostra en {{shown}}: el {{color}} és igual.",
+      "photo": "Foto {{n}}",
+      "notFound": "Aquest producte no existeix o ja no es ven.",
+      "added": "✓ {{name}} afegit al carret",
+      "addError": "No s'ha pogut afegir al carret. Torna-ho a provar."
+    },
+    "gate": {
+      "title": "Entra per comprar",
+      "accent": "és gratis i obert a tothom",
+      "text": "Per fer una comanda necessites un compte del CAM 9B. No cal ser soci: qualsevol persona registrada pot comprar i recollir a La Masia.",
+      "login": "Entrar",
+      "register": "Crear compte",
+      "close": "Tancar"
+    },
+    "cart": {
+      "title": "Carret",
+      "accent": "revisa i paga",
+      "count": "Carret · {{count}}",
+      "button": "Carret",
+      "buttonWithCount": "Carret, {{count}} productes",
+      "empty": "El carret és buit.",
+      "goShop": "Anar a la botiga",
+      "remove": "Treure",
+      "summary": "Resum",
+      "products": "Productes",
+      "pickup": "Recollida a La Masia",
+      "total": "Total",
+      "delivery": "Lliurament",
+      "pickupDetail": "Gratis · per encàrrec ({{lead}}) · t'avisem per correu quan arribi",
+      "pay": "Pagar {{total}}",
+      "payPlain": "Pagar",
+      "keepShopping": "Seguir comprant",
+      "viewCart": "Veure el carret",
+      "buyingAs": "Compres com a {{name}} · {{email}}",
+      "unavailable": "Ja no es ven: treu-lo del carret.",
+      "close": "Tancar el carret",
+      "cancelled": "Has cancel·lat el pagament. No s'ha cobrat res.",
+      "pickupFree": "Recollida a La Masia · gratis",
+      "oneSize": "Mida única"
+    },
+    "checkout": {
+      "errors": {
+        "empty": "El carret és buit.",
+        "unavailable": "Algun producte ja no es ven. Treu-lo del carret.",
+        "invalid": "Alguna talla o color ja no existeix. Torna'l a triar.",
+        "paid": "Fa un moment ja has pagat una comanda. La trobaràs a «Les meves comandes».",
+        "processing": "Tens un pagament en tràmit. La comanda sortirà a «Les meves comandes».",
+        "error": "No s'ha pogut obrir el pagament. Torna-ho a provar."
+      }
+    },
+    "order": {
+      "pill": "Comanda {{ref}}",
+      "thanks": "Gràcies!",
+      "paidAccent": "comanda pagada",
+      "confirming": "Estem confirmant el pagament. En uns moments sortirà com a pagada.",
+      "processingTitle": "Gràcies!",
+      "processingAccent": "pagament en tràmit",
+      "processingText": "Aquest pagament tarda uns dies a confirmar-se. T'enviarem un correu quan estigui pagada.",
+      "sent": "T'hem enviat un correu amb el resum. Ho encarreguem al proveïdor i t'avisarem quan arribi per recollir-ho a La Masia.",
+      "notFound": "No trobem aquesta comanda.",
+      "unpaid": "Aquesta comanda no s'ha pagat. No s'ha cobrat res.",
+      "seeAll": "Veure les meves comandes",
+      "backToShop": "Tornar a la botiga",
+      "paidOn": "{{date}} · pagada",
+      "orderedText": "La junta la demana al proveïdor juntament amb les altres comandes. Sol trigar {{lead}}.",
+      "readyText": "Rebràs un correu. {{place}}, {{hours}}.",
+      "pickedText": "Ensenya el número de comanda.",
+      "profileNote": "Al perfil, a «Les meves comandes», hi tens aquest mateix seguiment."
+    },
+    "status": {
+      "processing": "Pagament en tràmit",
+      "paid": "Pagada",
+      "ordered": "Encarregada",
+      "ready": "Llesta per recollir",
+      "picked_up": "Recollida",
+      "readyShort": "Llesta"
+    },
+    "myOrders": {
+      "title": "Les meves comandes",
+      "accent": "dins del teu perfil",
+      "empty": "Encara no has fet cap comanda.",
+      "paidOn": "Pagada el {{date}}",
+      "pickedOn": "Recollida el {{date}}",
+      "where": "📍 {{place}} · {{hours}}",
+      "progress": "{{done}} de 4 passos"
+    },
+    "admin": {
+      "title": "Botiga",
+      "sections": {
+        "label": "Seccions de la botiga",
+        "orders": "Comandes",
+        "products": "Productes",
+        "settings": "Recollida"
+      },
+      "kpis": {
+        "toOrder": "Per encarregar",
+        "ordered": "Encarregades",
+        "ready": "Llestes, sense recollir",
+        "sold": "Venut aquest any"
+      },
+      "filters": {
+        "label": "Estat",
+        "paid": "Per encarregar",
+        "ordered": "Encarregades",
+        "ready": "Llestes",
+        "picked_up": "Recollides",
+        "all": "Totes"
+      },
+      "table": {
+        "order": "Comanda",
+        "who": "Qui",
+        "products": "Productes",
+        "total": "Total",
+        "status": "Estat"
+      },
+      "member": "soci",
+      "nonMember": "no soci",
+      "empty": "No hi ha comandes.",
+      "actions": {
+        "ordered": "Marcar encarregada",
+        "ready": "Ha arribat · llesta",
+        "picked_up": "Marcar recollida"
+      },
+      "toOrder": {
+        "title": "Per encarregar",
+        "text": "No hi ha estoc: tot es fa per encàrrec. Aquesta llista suma les comandes pagades que encara no s'han demanat al proveïdor, per fer una sola comanda. Quan la fas, marques «Encarregat» i les comandes passen a «Encarregada».",
+        "empty": "No hi ha res per encarregar.",
+        "product": "Producte",
+        "variant": "Variant",
+        "quantity": "Quantitat",
+        "orders": "Comandes",
+        "oneSize": "Mida única",
+        "markAll": "Marcar tot com a encarregat",
+        "csv": "Descarregar CSV per al proveïdor",
+        "confirmAll": "Marcar {{count}} comandes com a encarregades?",
+        "fileTitle": "Botiga per encarregar"
+      },
+      "products": {
+        "new": "+ Nou producte",
+        "edit": "Editar",
+        "hidden": "Amagat",
+        "save": "Desar",
+        "cancel": "Cancel·lar",
+        "saved": "Desat.",
+        "name": "Nom",
+        "slug": "Adreça (botiga/…)",
+        "description": "Descripció",
+        "price": "Preu (€)",
+        "active": "A la venda",
+        "sort": "Ordre al catàleg",
+        "models": "Models (separats per comes, p. ex. Home, Dona). Buit = sense models",
+        "sizes": "Talles (separades per comes). Buit = mida única",
+        "colors": "Colors",
+        "colorName": "Nom del color",
+        "colorHex": "Color (#RRGGBB)",
+        "colorModels": "Models amb aquest color",
+        "addColor": "+ Afegir color",
+        "removeColor": "Treure el color",
+        "specs": "Fitxa (una línia per dada: «Etiqueta: valor»)",
+        "photos": "Fotos",
+        "addPhotos": "Afegir fotos",
+        "photoColor": "Color de la foto",
+        "anyColor": "Tots",
+        "removePhoto": "Treure",
+        "first": "Primera",
+        "photoAlt": "Foto {{n}} de {{name}}"
+      },
+      "settings": {
+        "help": "Aquests textos surten a la botiga, al carret i als correus.",
+        "place": "Lloc de recollida",
+        "hoursCa": "Horari de recollida (català)",
+        "hoursEs": "Horari de recollida (castellà)",
+        "leadCa": "Termini d'encàrrec (català)",
+        "leadEs": "Termini d'encàrrec (castellà)",
+        "save": "Desar",
+        "saved": "Desat."
+      },
+      "errors": {
+        "name": "Posa-hi un nom.",
+        "slug": "Només minúscules, números i guions.",
+        "price": "Preu no vàlid.",
+        "slugTaken": "Ja hi ha un producte amb aquesta adreça.",
+        "upload": "No s'ha pogut pujar la foto.",
+        "color": "Cada color necessita un nom i un color #RRGGBB."
+      }
+    },
+    "errors": {
+      "notAllowed": "No tens permís per fer això."
     }
   }
 }
