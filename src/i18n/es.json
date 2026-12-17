@@ -255,6 +255,7 @@
       "federate": "Responde si te quieres federar.",
       "licence": "Elige la federación y el tipo de licencia.",
       "licenceLocked": "La cuota ya está pagada: para cambiar la licencia, habla con la junta.",
+      "adminPaidLicence": "La cuota ya está pagada: como junta puedes cambiar la licencia igualmente (el importe cobrado no cambia).",
       "whatsapp": "Responde si quieres entrar en el grupo de WhatsApp.",
       "consent": "Hay que aceptar el tratamiento de los datos para hacerte socio.",
       "tooLong": "Es demasiado largo.",

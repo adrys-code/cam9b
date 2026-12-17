@@ -255,6 +255,7 @@
       "federate": "Respon si et vols federar.",
       "licence": "Tria la federació i el tipus de llicència.",
       "licenceLocked": "La quota ja està pagada: per canviar la llicència, parla amb la junta.",
+      "adminPaidLicence": "La quota ja està pagada: com a junta pots canviar la llicència igualment (l'import cobrat no canvia).",
       "whatsapp": "Respon si vols entrar al grup de WhatsApp.",
       "consent": "Cal acceptar el tractament de les dades per fer-te soci.",
       "tooLong": "És massa llarg.",
