@@ -17,9 +17,11 @@ import { TimeField } from '@/ui/TimeField';
 
 import { EventError } from './api';
 import type { FocusPoint } from './coverFocus';
+import { EventPhoto } from './EventPhoto';
 import { GearPicker } from './GearPicker';
 import { KindChooser, type EventKind } from './KindChooser';
 import { PlaceFormField } from './PlaceFormField';
+import { KEEP_PHOTO, pickEventPhoto, type PhotoChange } from './photo';
 import { placeFieldsFor } from './places';
 import { DIFFICULTIES, DISCIPLINES, eventSchema, type EventFormValues } from './schema';
 import { TrackField } from './TrackField';
@@ -66,6 +68,7 @@ export function EventForm({
   initialKind = null,
   initialCoverUrl = null,
   initialFocus = null,
+  initialPhotoUrl = null,
   onSubmit,
 }: {
   /** Present when editing: skips the kind cards. */
@@ -75,14 +78,20 @@ export function EventForm({
   initialCoverUrl?: string | null;
   /** The saved cover's important point, if it was set on that cover. */
   initialFocus?: FocusPoint | null;
-  /** `focus`: the cover's important point (null = the centre), for the new cover if one was picked. */
-  onSubmit: (values: EventFormValues, coverUri: string | null, focus: FocusPoint | null) => Promise<void>;
+  /** The saved body photo (a signed URL), if the event has one. */
+  initialPhotoUrl?: string | null;
+  /**
+   * `focus`: the cover's important point (null = the centre), for the new cover if one was picked.
+   * `photo`: keep the saved body photo, put a newly picked one, or remove it.
+   */
+  onSubmit: (values: EventFormValues, coverUri: string | null, focus: FocusPoint | null, photo: PhotoChange) => Promise<void>;
 }) {
   const { t } = useTranslation();
   const editing = !!initial;
   const [type, setType] = useState<EventType | null>(initial?.type ?? null);
   const [coverUri, setCoverUri] = useState<string | null>(null);
   const [focus, setFocus] = useState<FocusPoint | null>(initialFocus);
+  const [photo, setPhoto] = useState<PhotoChange>(KEEP_PHOTO);
   const [errorKey, setErrorKey] = useState<string | null>(null);
   const { control, handleSubmit, setValue, getValues, formState } = useForm<EventFormValues>({
     resolver: zodResolver(eventSchema),
@@ -108,7 +117,7 @@ export function EventForm({
   const submit = handleSubmit(async (v) => {
     setErrorKey(null);
     try {
-      await onSubmit(v, coverUri, focus);
+      await onSubmit(v, coverUri, focus, photo);
     } catch (e) {
       setErrorKey(e instanceof EventError ? e.key : 'common.error');
     }
@@ -117,6 +126,7 @@ export function EventForm({
   const err = (m?: string) => (m ? t(m) : undefined);
   const startDate = useWatch({ control, name: 'date' });
   const preview = coverUri ?? initialCoverUrl;
+  const photoPreview = photo.kind === 'set' ? photo.uri : photo.kind === 'remove' ? null : initialPhotoUrl;
   const outing = type ? isOuting(type) : false;
 
   type TextKey = Exclude<keyof EventFormValues, 'type' | 'discipline' | 'isPublic' | 'itinerary' | `${string}Lat` | `${string}Lng` | `track${string}`>;
@@ -206,6 +216,32 @@ export function EventForm({
             />
           </View>
           {text('description', 'events.form.description', { multiline: true, numberOfLines: 5, style: styles.multiline })}
+          {/* The body photo: on the page, right under the description. */}
+          <View style={styles.photo}>
+            <MonoLabel size={11}>{t('events.form.photo')}</MonoLabel>
+            <Body style={styles.help}>{t('events.form.photoHint')}</Body>
+            {photoPreview ? <EventPhoto uri={photoPreview} alt={t('events.form.photoPreview')} testID="event-photo-preview" /> : null}
+            <View style={styles.photoButtons}>
+              <Button
+                label={t(photoPreview ? 'events.form.changePhoto' : 'events.form.pickPhoto')}
+                variant="outline"
+                compact
+                onPress={async () => {
+                  const uri = await pickEventPhoto();
+                  if (uri) setPhoto({ kind: 'set', uri });
+                }}
+              />
+              {photoPreview ? (
+                <Button
+                  label={t('events.form.removePhoto')}
+                  variant="outline"
+                  compact
+                  // Removing a photo picked in this visit (nothing saved) just goes back to none.
+                  onPress={() => setPhoto(initialPhotoUrl ? { kind: 'remove' } : KEEP_PHOTO)}
+                />
+              ) : null}
+            </View>
+          </View>
           {picker('date', 'events.form.date')}
           {picker('time', 'events.form.time')}
           {picker('endDate', 'events.form.endDate')}
@@ -321,6 +357,8 @@ export function EventForm({
 const styles = StyleSheet.create({
   form: { gap: 16 },
   cover: { gap: 8 },
+  photo: { gap: 8 },
+  photoButtons: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   multiline: { minHeight: 120, paddingTop: 12, textAlignVertical: 'top' },
   help: { fontSize: 14, color: colors.sub },
   visibility: { gap: 8 },

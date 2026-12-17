@@ -22,6 +22,7 @@ import { coverUrl } from './api';
 import { focusFor } from './coverFocus';
 import { dayParts, formatEventDate, shortDate, timeRange } from './dates';
 import { EventCard } from './EventCard';
+import { EventPhoto } from './EventPhoto';
 import { catalogKeyOf, gearLabel, groupGear, parseGear } from './gearCatalog';
 import type { Lending } from './gearLending';
 import { PlaceFact } from './PlaceFact';
@@ -48,6 +49,8 @@ type Common = {
   share: ShareContent;
   /** Next items of the calendar, without this one. */
   more: EventRow[];
+  /** The event's body photo (signed URL): right under the description. null/absent = nothing at all. */
+  photoUrl?: string | null;
 };
 
 const n = (i: number) => `(0${i})`;
@@ -114,6 +117,7 @@ export function OutingDetail({
   organizer,
   share,
   more,
+  photoUrl,
   wikilocUrl,
   tracks,
   lending = {},
@@ -127,6 +131,8 @@ export function OutingDetail({
   const { t } = useTranslation();
   const width = useViewportWidth();
   const nowYear = useNowYear();
+  // Right under the description (inside its block), or alone when there is none; no photo, nothing.
+  const photo = photoUrl ? <EventPhoto uri={photoUrl} alt={t('events.page.photoAlt', { title: event.title.trim() })} /> : null;
   const [titleA, titleB] = splitTitle(event.title);
   const place = placeOf(event);
   const gear = groupGear(parseGear(event.gear), t, lang);
@@ -177,8 +183,11 @@ export function OutingDetail({
             {event.description.trim() ? (
               <Block label={`${n(++block)} ${t('events.page.aboutOuting')}`}>
                 <Lead size={clamp(26, 2.6, 38, width)}>{event.description}</Lead>
+                {photo}
               </Block>
-            ) : null}
+            ) : (
+              photo
+            )}
             {itinerary.length ? (
               <Block label={`${n(++block)} ${t('events.page.itineraryTitle')}`}>
                 <View style={styles.planList}>
@@ -268,10 +277,12 @@ export function OutingDetail({
 }
 
 /** Meeting or event: ink hero (photo with date tab, or a big outlined date), body and aside. */
-export function GatheringDetail({ event, past, lang, actions, extras, organizer, share, more }: Common) {
+export function GatheringDetail({ event, past, lang, actions, extras, organizer, share, more, photoUrl }: Common) {
   const { t } = useTranslation();
   const width = useViewportWidth();
   const nowYear = useNowYear();
+  // Right under the description (inside its block), or alone when there is none; no photo, nothing.
+  const photo = photoUrl ? <EventPhoto uri={photoUrl} alt={t('events.page.photoAlt', { title: event.title.trim() })} /> : null;
   const meeting = event.type === 'meeting';
   const cover = coverUrl(event.cover_path);
   const d = dayParts(event.starts_at, lang);
@@ -318,8 +329,11 @@ export function GatheringDetail({ event, past, lang, actions, extras, organizer,
             {event.description.trim() ? (
               <Block label={`${n(1)} ${t('events.page.aboutEvent')}`}>
                 <Lead size={clamp(26, 2.6, 38, width)}>{event.description}</Lead>
+                {photo}
               </Block>
-            ) : null}
+            ) : (
+              photo
+            )}
             {extras}
           </>
         }

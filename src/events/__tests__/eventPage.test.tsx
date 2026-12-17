@@ -5,6 +5,7 @@ import { NO_OUTING_DETAILS, NO_PLACES } from '@/test/events';
 import { useAuth } from '@/auth/AuthProvider';
 import * as api from '@/events/api';
 import * as minutes from '@/events/minutes';
+import * as photo from '@/events/photo';
 import { trackColorAt } from '@/events/track';
 import { initI18n } from '@/i18n';
 import { env } from '@/lib/env';
@@ -72,6 +73,10 @@ jest.mock('@/events/api', () => {
 });
 
 jest.mock('@/material/api', () => ({ listItems: jest.fn(), getAvailability: jest.fn() }));
+// The body photo: a signed URL for a saved path, null without one.
+jest.mock('@/events/photo', () => ({
+  eventPhotoUrl: jest.fn((path: string | null) => Promise.resolve(path ? `https://signed.test/${path}` : null)),
+}));
 jest.mock('@/events/minutes', () => ({
   pickMinutesFile: jest.fn(),
   pickMinutesPhoto: jest.fn(),
@@ -83,6 +88,7 @@ jest.mock('@/events/minutes', () => ({
 const mocked = api as jest.Mocked<typeof api>;
 const gear = material as jest.Mocked<typeof material>;
 const mockedMinutes = minutes as jest.Mocked<typeof minutes>;
+const mockedPhoto = photo as jest.Mocked<typeof photo>;
 const useAuthMock = useAuth as jest.Mock;
 
 const outing = {
@@ -836,5 +842,86 @@ describe('one aside for every kind of event (same order everywhere)', () => {
     mocked.getEvent.mockResolvedValue({ ...outing, cover_path: null });
     await render(<EventPage />);
     expect(await screen.findByTestId('hero-no-photo')).toBeTruthy();
+  });
+});
+
+describe('the event photo, under the description', () => {
+  const PHOTO = 'e1/1700000000000.jpg';
+  const club = { ...outing, type: 'event' as const, title: 'Sopar de Nadal', description: 'Sopar de germanor a la Masia', photo_path: PHOTO };
+  const ALT = 'Foto de l’esdeveniment «Sopar de Nadal»'.replace('’', "'");
+  const at = (text: string) => {
+    const json = JSON.stringify(screen.toJSON());
+    const i = json.indexOf(text);
+    expect(i).toBeGreaterThan(-1);
+    return i;
+  };
+
+  it('a club event shows its photo full width, with alt text, right under the description', async () => {
+    auth('anon');
+    mocked.getEvent.mockResolvedValue(club);
+    await render(<EventPage />);
+    const img = await screen.findByLabelText(ALT);
+    expect(mockedPhoto.eventPhotoUrl).toHaveBeenCalledWith(PHOTO);
+    expect(img.props.source).toEqual({ uri: `https://signed.test/${PHOTO}` });
+    expect(img.props.alt).toBe(ALT);
+    const box = screen.getByTestId('event-photo');
+    expect(StyleSheet.flatten(box.props.style)).toMatchObject({ width: '100%' });
+    // Inside the description's block, after its text and before anything else of the page.
+    expect(at('Sopar de germanor a la Masia')).toBeLessThan(at('event-photo'));
+    expect(at('event-photo')).toBeLessThan(at('Comparteix'));
+    expect(screen.getAllByTestId('event-photo')).toHaveLength(1);
+  });
+
+  it('takes the photo\'s own proportions once loaded, within 4:5 and 2:1', async () => {
+    auth('anon');
+    mocked.getEvent.mockResolvedValue(club);
+    await render(<EventPage />);
+    const img = await screen.findByLabelText(ALT);
+    const aspect = () => StyleSheet.flatten(screen.getByTestId('event-photo').props.style).aspectRatio;
+    expect(aspect()).toBe(3 / 2);
+    await act(async () => img.props.onLoad({ nativeEvent: { source: { width: 1600, height: 1200 } } }));
+    expect(aspect()).toBe(4 / 3);
+    await act(async () => img.props.onLoad({ nativeEvent: { source: { width: 900, height: 1600 } } }));
+    expect(aspect()).toBe(4 / 5);
+  });
+
+  it('an outing shows it under «La sortida», before the next numbered block', async () => {
+    auth('anon');
+    mocked.getEvent.mockResolvedValue({ ...outing, photo_path: PHOTO, itinerary: [{ time: '07:00', text: 'Sortida' }] });
+    await render(<EventPage />);
+    await screen.findByLabelText("Foto de l'esdeveniment «Pica d’Estats»");
+    expect(at('Ascensió clàssica')).toBeLessThan(at('event-photo'));
+    expect(at('event-photo')).toBeLessThan(at('(02)'));
+  });
+
+  it('a photo that fails to load leaves no empty box', async () => {
+    auth('anon');
+    mocked.getEvent.mockResolvedValue(club);
+    await render(<EventPage />);
+    const img = await screen.findByLabelText(ALT);
+    await act(async () => img.props.onError({ nativeEvent: { error: 'gone' } }));
+    expect(screen.queryByTestId('event-photo')).toBeNull();
+  });
+
+  it('still shows the photo when the event has no description', async () => {
+    auth('anon');
+    mocked.getEvent.mockResolvedValue({ ...club, description: '' });
+    await render(<EventPage />);
+    expect(await screen.findByLabelText(ALT)).toBeTruthy();
+    expect(screen.queryByText('(01) De què va')).toBeNull();
+  });
+
+  it.each([
+    ['no photo', null],
+    ['a photo the caller cannot read (no signed URL)', 'e1/private.jpg'],
+  ] as const)('%s renders nothing: no image, no empty box', async (_case, path) => {
+    auth('anon');
+    if (path) mockedPhoto.eventPhotoUrl.mockResolvedValueOnce(null);
+    mocked.getEvent.mockResolvedValue({ ...club, photo_path: path });
+    await render(<EventPage />);
+    expect(await screen.findByText('Sopar de germanor a la Masia')).toBeTruthy();
+    expect(screen.queryByTestId('event-photo')).toBeNull();
+    expect(screen.queryByRole('image', { name: /Foto de l'esdeveniment/ })).toBeNull();
+    expect(JSON.stringify(screen.toJSON())).not.toContain('event-photo');
   });
 });

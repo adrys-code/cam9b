@@ -14,6 +14,7 @@ import { buildIcs, downloadIcs, icsFileName } from '@/events/ics';
 import { minutesUrl } from '@/events/minutes';
 import { MinutesSection } from '@/events/MinutesSection';
 import { OrganizerCard } from '@/events/OrganizerCard';
+import { eventPhotoUrl } from '@/events/photo';
 import { buildShareMessage, eventUrl } from '@/events/share';
 import { listTracks, type EventTrack } from '@/events/trackApi';
 import { canHaveReport, isOuting, type EventRow, type Organizer } from '@/events/types';
@@ -38,6 +39,8 @@ type Loaded =
       /** Members only: the "Organitza" card. */
       organizer: Organizer | null;
       minutesFileUrl: string | null;
+      /** The body photo (signed URL), under the description; null without one. */
+      photoUrl: string | null;
     };
 
 /** The crònica of an outing or club event, if any (outing_reports is readable by whoever sees the event): its Wikiloc link for "Track". */
@@ -50,7 +53,7 @@ async function loadPage(id: string | undefined, userId: string | null, role: Rol
   const event = id ? await getEvent(id) : null;
   if (!event) return { event: null };
   const isMember = role === 'member' || role === 'admin';
-  const [whatsappUrl, report, minutesFileUrl, tracks, organizer] = await Promise.all([
+  const [whatsappUrl, report, minutesFileUrl, tracks, organizer, photoUrl] = await Promise.all([
     getWhatsappLink(event.id),
     canHaveReport(event.type) ? findReport(event.id) : Promise.resolve(null),
     event.minutes_path && isMember ? minutesUrl(event.minutes_path) : Promise.resolve(null),
@@ -59,8 +62,10 @@ async function loadPage(id: string | undefined, userId: string | null, role: Rol
     // Not executable by anon, and empty for non-members: only ask with a member's session. Not
     // knowing who organizes never blocks the page.
     !!userId && isMember ? getOrganizer(event.id).catch(() => null) : Promise.resolve(null),
+    // A photo that can't be signed is left out, like a missing one.
+    eventPhotoUrl(event.photo_path),
   ]);
-  return { event, past: isPast(event.starts_at), whatsappUrl, hasReport: !!report, wikilocUrl: report?.wikiloc_url ?? null, tracks, organizer, minutesFileUrl };
+  return { event, past: isPast(event.starts_at), whatsappUrl, hasReport: !!report, wikilocUrl: report?.wikiloc_url ?? null, tracks, organizer, minutesFileUrl, photoUrl };
 }
 
 // The footer: the next ones of the same kind (one more, in case the page's own event is among them).
@@ -131,7 +136,7 @@ export default function EventPage() {
     );
   }
 
-  const { event, past, whatsappUrl, hasReport, wikilocUrl, tracks, organizer, minutesFileUrl } = data;
+  const { event, past, whatsappUrl, hasReport, wikilocUrl, tracks, organizer, minutesFileUrl, photoUrl } = data;
   const actions = availableActions({ type: event.type, role, isOrganizer: !!userId && event.created_by === userId, past });
 
   const showMinutes = event.type === 'meeting' && isMember && (past || !!event.minutes_text || !!minutesFileUrl);
@@ -163,7 +168,7 @@ export default function EventPage() {
 
   const more = (upcoming ?? []).filter((e) => e.id !== event.id).slice(0, MORE_LIMIT);
   const organizerCard = organizer ? <OrganizerCard name={organizer.full_name} avatarPath={organizer.avatar_path} /> : null;
-  const common = { event, past, lang, actions: panel, extras, organizer: organizerCard, share, more } as const;
+  const common = { event, past, lang, actions: panel, extras, organizer: organizerCard, share, more, photoUrl } as const;
   return (
     <Page>
       {isOuting(event.type) ? <OutingDetail {...common} wikilocUrl={wikilocUrl} tracks={tracks} lending={lending} /> : <GatheringDetail {...common} />}

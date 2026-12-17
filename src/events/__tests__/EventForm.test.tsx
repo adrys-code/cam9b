@@ -5,8 +5,10 @@ import { NO_OUTING_DETAILS, NO_PLACES } from '@/test/events';
 
 import { initI18n } from '@/i18n';
 import EditEventScreen from '@/app/events/[id]/edit';
-import { deleteEvent, getEvent, getWhatsappLink, updateEvent } from '../api';
+import NewEventScreen from '@/app/events/new';
+import { createEvent, deleteEvent, getEvent, getWhatsappLink, updateEvent } from '../api';
 import { EventForm } from '../EventForm';
+import { eventPhotoUrl, pickEventPhoto, saveEventPhoto } from '../photo';
 import { listTracks, saveTracks } from '../trackApi';
 import type { EventRow } from '../types';
 
@@ -14,6 +16,13 @@ jest.mock('@/lib/supabase', () => ({ supabase: {} }));
 jest.mock('@/profile/avatar', () => ({ pickImage: jest.fn() }));
 jest.mock('../trackApi', () => ({ saveTracks: jest.fn().mockResolvedValue(undefined), listTracks: jest.fn().mockResolvedValue([]) }));
 jest.mock('expo-document-picker', () => ({ getDocumentAsync: jest.fn() }));
+// The body photo: the real KEEP_PHOTO, a fake picker, upload and signed URL.
+jest.mock('../photo', () => ({
+  ...jest.requireActual('../photo'),
+  pickEventPhoto: jest.fn(),
+  saveEventPhoto: jest.fn().mockResolvedValue(undefined),
+  eventPhotoUrl: jest.fn((path: string | null) => Promise.resolve(path ? `https://signed.test/${path}` : null)),
+}));
 // Leaflet stays behind the adapter: a fake map that "taps" at a fixed point.
 jest.mock('@/ui/map/MapView', () => {
   const { Pressable, Text } = jest.requireActual('react-native');
@@ -32,6 +41,7 @@ jest.mock('../api', () => ({
   },
   getEvent: jest.fn(),
   getWhatsappLink: jest.fn(),
+  createEvent: jest.fn(),
   updateEvent: jest.fn(),
   deleteEvent: jest.fn(),
   uploadEventCover: jest.fn(),
@@ -168,6 +178,7 @@ describe('EventForm', () => {
         expect.objectContaining({ meetingPoint: 'Metro Llucmajor', meetingLat: 41.437, meetingLng: 2.166, destinationLat: null }),
         null,
         null,
+        { kind: 'keep' },
       ),
     );
   });
@@ -233,7 +244,7 @@ describe('EventForm', () => {
     await pickDate('Data', 'diumenge, 20 de desembre del 2026');
     await pickTime('Hora', '19', '00');
     await fireEvent.press(screen.getByRole('button', { name: 'Publicar' }));
-    await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ type: 'meeting', trackUrls: [], tracks: [] }), null, null));
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ type: 'meeting', trackUrls: [], tracks: [] }), null, null, { kind: 'keep' }));
   });
 
   it('?kind=sortida preselects the first step', async () => {
@@ -261,6 +272,7 @@ describe('EventForm', () => {
         expect.objectContaining({ type: 'official_outing', title: 'Pedraforca', date: '2026-12-20', time: '08:00' }),
         null,
         null,
+        { kind: 'keep' },
       ),
     );
   });
@@ -276,7 +288,7 @@ describe('EventForm', () => {
     expect(screen.getByRole('radio', { name: 'Difícil' })).toBeTruthy();
     await fireEvent.press(screen.getByRole('radio', { name: 'Moderada' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Publicar' }));
-    await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ difficulty: 'moderate' }), null, null));
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ difficulty: 'moderate' }), null, null, { kind: 'keep' }));
   });
 
   it('end date cannot be before the start, and a later start clears it', async () => {
@@ -341,6 +353,7 @@ describe('EventForm', () => {
         }),
         null,
         null,
+        { kind: 'keep' },
       ),
     );
   });
@@ -366,7 +379,7 @@ describe('EventForm', () => {
     expect(screen.queryByRole('button', { name: 'Treu Corda pròpia' })).toBeNull();
     await fireEvent.press(screen.getByRole('checkbox', { name: 'Crampons' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Publicar' }));
-    await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ gear: '@helmet\nMapa\n@crampons' }), null, null));
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ gear: '@helmet\nMapa\n@crampons' }), null, null, { kind: 'keep' }));
   });
 
   it('shows errors for a negative distance and an itinerary time without text', async () => {
@@ -602,5 +615,100 @@ describe('edit event screen', () => {
     } finally {
       mockAuth.role = 'admin';
     }
+  });
+});
+
+describe('the event photo (under the description)', () => {
+  const pick = pickEventPhoto as jest.Mock;
+  const save = saveEventPhoto as jest.Mock;
+  const PREVIEW = "Foto de l'esdeveniment";
+
+  beforeEach(() => {
+    (getEvent as jest.Mock).mockResolvedValue({ ...seeded, type: 'event', photo_path: 'e1/old.jpg' });
+    (getWhatsappLink as jest.Mock).mockResolvedValue(null);
+  });
+
+  it('a new event uploads the picked photo once it exists', async () => {
+    pick.mockResolvedValue('file:///foto.jpg');
+    (createEvent as jest.Mock).mockResolvedValue('e9');
+    await render(<NewEventScreen />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Esdeveniment' }));
+    await fireEvent.press(screen.getByRole('radio', { name: 'Altres' }));
+    await fireEvent.changeText(label('Títol'), 'Sopar de Nadal');
+    await pickDate('Data', 'diumenge, 20 de desembre del 2026');
+    await pickTime('Hora', '20', '30');
+    expect(screen.queryByTestId('event-photo-preview')).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Afegeix una foto' }));
+    expect(await screen.findByTestId('event-photo-preview')).toBeTruthy();
+    expect(screen.getByLabelText(PREVIEW).props.source).toEqual({ uri: 'file:///foto.jpg' });
+    await fireEvent.press(screen.getByRole('button', { name: 'Publicar' }));
+    await waitFor(() => expect(save).toHaveBeenCalledWith('e9', { kind: 'set', uri: 'file:///foto.jpg' }, null));
+    expect((createEvent as jest.Mock).mock.invocationCallOrder[0]).toBeLessThan(save.mock.invocationCallOrder[0]);
+    expect(router.replace).toHaveBeenCalledWith('/events/e9');
+  });
+
+  it('a cancelled picker changes nothing', async () => {
+    pick.mockResolvedValue(null);
+    await render(<EventForm initialKind="esdeveniment" onSubmit={jest.fn()} />);
+    await fireEvent.press(screen.getByRole('radio', { name: 'Altres' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Afegeix una foto' }));
+    await waitFor(() => expect(pick).toHaveBeenCalled());
+    expect(screen.queryByTestId('event-photo-preview')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Treu la foto' })).toBeNull();
+  });
+
+  it('editing shows the saved photo and keeps it when untouched', async () => {
+    await render(<EditEventScreen />);
+    await screen.findByDisplayValue('Vallibierna');
+    expect(eventPhotoUrl).toHaveBeenCalledWith('e1/old.jpg');
+    expect(screen.getByLabelText(PREVIEW).props.source).toEqual({ uri: 'https://signed.test/e1/old.jpg' });
+    await fireEvent.press(screen.getByRole('button', { name: 'Desar' }));
+    await waitFor(() => expect(save).toHaveBeenCalledWith('e1', { kind: 'keep' }, 'e1/old.jpg'));
+    expect(updateEvent).toHaveBeenCalledWith('e1', expect.not.objectContaining({ photo_path: expect.anything() }));
+  });
+
+  it('replaces the saved photo with a new one', async () => {
+    pick.mockResolvedValue('file:///nova.jpg');
+    await render(<EditEventScreen />);
+    await screen.findByDisplayValue('Vallibierna');
+    await fireEvent.press(screen.getByRole('button', { name: 'Canvia la foto' }));
+    await waitFor(() => expect(screen.getByLabelText(PREVIEW).props.source).toEqual({ uri: 'file:///nova.jpg' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Desar' }));
+    await waitFor(() => expect(save).toHaveBeenCalledWith('e1', { kind: 'set', uri: 'file:///nova.jpg' }, 'e1/old.jpg'));
+  });
+
+  it('removes the saved photo: no preview, and the save clears it', async () => {
+    await render(<EditEventScreen />);
+    await screen.findByDisplayValue('Vallibierna');
+    await fireEvent.press(screen.getByRole('button', { name: 'Treu la foto' }));
+    expect(screen.queryByTestId('event-photo-preview')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Treu la foto' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Afegeix una foto' })).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Desar' }));
+    await waitFor(() => expect(save).toHaveBeenCalledWith('e1', { kind: 'remove' }, 'e1/old.jpg'));
+    expect(router.replace).toHaveBeenCalledWith('/events/e1');
+  });
+
+  it('an event without a photo offers to add one, with no empty preview', async () => {
+    (getEvent as jest.Mock).mockResolvedValue({ ...seeded, type: 'event', photo_path: null });
+    await render(<EditEventScreen />);
+    await screen.findByDisplayValue('Vallibierna');
+    expect(screen.queryByTestId('event-photo-preview')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Afegeix una foto' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Treu la foto' })).toBeNull();
+  });
+
+  it('shows the error and stays on the form when the upload fails', async () => {
+    pick.mockResolvedValue('file:///nova.jpg');
+    const { EventError } = jest.requireMock('../api');
+    const err = new EventError('events.form.photoUploadError');
+    err.key = 'events.form.photoUploadError';
+    save.mockRejectedValueOnce(err);
+    await render(<EditEventScreen />);
+    await screen.findByDisplayValue('Vallibierna');
+    await fireEvent.press(screen.getByRole('button', { name: 'Canvia la foto' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Desar' }));
+    expect(await screen.findByText("No s'ha pogut pujar la foto. Torna-ho a provar.")).toBeTruthy();
+    expect(router.replace).not.toHaveBeenCalled();
   });
 });

@@ -213,6 +213,12 @@ Type scale:
 - `SubscribeCalendar` (`src/events/SubscribeCalendar.tsx`) — `/calendari` band "Subscriu-te / al calendari
   del club": Google Calendar add-by-URL (`cid`), `webcal://` for Apple and others, and the feed URL in an
   input-look box with "Copiar l'enllaç" (web). The feed is the public `calendar-feed` Edge Function; members and admins get their personal `/calendari-socis.ics?k=<token>` instead (every event), with a note that the link is personal.
+- `EventPhoto` (`src/events/EventPhoto.tsx`) — the event's optional body photo (`events.photo_path`,
+  private `event-photos` bucket, signed URL), inside the description block right under its text (alone
+  in that place when there is no description), on every event page. Full column width, `radius.media`,
+  at the photo's own proportions clamped to 4:5–2:1 (3:2 until it loads), alt "Foto de l'esdeveniment
+  «títol»". No photo → nothing at all (no placeholder box). The event form shows it as a preview with
+  "Canvia la foto" / "Treu la foto".
 - `RouteSection` (`src/events/RouteSection.tsx`) — "(0n) Com arribar" block: the driving route
   from the meeting point pin to the destination pin on Google's keyless embed (on the crònica, the
   crònica's own place when it has a pin, else the outing's destination), and "Obre a Google Maps →"
