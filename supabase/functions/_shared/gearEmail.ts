@@ -1,6 +1,7 @@
 // Pure module (no Deno/Node APIs) so it runs in the Edge Functions and in Jest.
 // `.ts` extension: Deno needs it; tsconfig allows it (allowImportingTsExtensions).
 // renderEmail escapes title, paragraphs and links: pass raw strings, never pre-escaped ones.
+import { actorFirstName } from './actorName.ts';
 import { renderEmail, type EmailLink } from './emailLayout.ts';
 
 export type GearEmailKind = 'reserved' | 'incident' | 'overdue' | 'returned';
@@ -11,6 +12,8 @@ export type GearEmailParams = {
   siteUrl: string;
   itemName: string;
   personName: string;
+  /** The member's email: names them in the admins' subject when they have no name. */
+  personEmail?: string | null;
   qty: number;
   /** YYYY-MM-DD */
   pickupDate: string;
@@ -100,6 +103,20 @@ const copy: Record<GearEmailLang, Record<GearEmailKind, (p: P) => Copy>> = {
   },
 };
 
+/** The admins' subject naming the member: «CAM 9B · Adrian ha reservat «X»». */
+const ACTOR_SUBJECT: Record<GearEmailLang, Partial<Record<GearEmailKind, (who: string, item: string) => string>>> = {
+  ca: {
+    reserved: (who, item) => `CAM 9B · ${who} ha reservat «${item}»`,
+    incident: (who, item) => `CAM 9B · ${who} ha retornat «${item}» amb una incidència`,
+    returned: (who, item) => `CAM 9B · ${who} ha retornat «${item}»`,
+  },
+  es: {
+    reserved: (who, item) => `CAM 9B · ${who} ha reservado «${item}»`,
+    incident: (who, item) => `CAM 9B · ${who} ha devuelto «${item}» con una incidencia`,
+    returned: (who, item) => `CAM 9B · ${who} ha devuelto «${item}»`,
+  },
+};
+
 export function buildGearEmail(kind: GearEmailKind, lang: GearEmailLang, data: GearEmailParams): Mail {
   const l: GearEmailLang = lang === 'es' ? 'es' : 'ca';
   const site = data.siteUrl.replace(/\/$/, '');
@@ -111,5 +128,7 @@ export function buildGearEmail(kind: GearEmailKind, lang: GearEmailLang, data: G
     memberUrl: `${site}/material`,
   });
   const html = renderEmail({ lang: l, title: c.title, paragraphs: c.paragraphs, button: c.button });
-  return { subject: c.subject, text: c.text, html };
+  const who = actorFirstName(data.personName, data.personEmail);
+  const named = ACTOR_SUBJECT[l][kind];
+  return { subject: who && named ? named(who, data.itemName) : c.subject, text: c.text, html };
 }

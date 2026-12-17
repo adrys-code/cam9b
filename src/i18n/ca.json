@@ -1670,7 +1670,7 @@
       "sent": "T'hem enviat un correu amb el resum. Ho encarreguem al proveïdor i t'avisarem quan arribi per recollir-ho a La Masia.",
       "notFound": "No trobem aquesta comanda.",
       "unpaid": "Aquesta comanda no s'ha pagat. No s'ha cobrat res.",
-      "seeAll": "Veure les meves comandes",
+      "seeAll": "Veure les comandes",
       "backToShop": "Tornar a la botiga",
       "paidOn": "{{date}} · pagada",
       "orderedText": "La junta la demana al proveïdor juntament amb les altres comandes. Sol trigar {{lead}}.",

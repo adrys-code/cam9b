@@ -62,6 +62,8 @@ Deno.serve(async (req) => {
       siteUrl: SITE_URL,
       itemName: (Array.isArray(item) ? item[0]?.name : item?.name) ?? '',
       personName: person?.full_name || (caller.user.email ?? ''),
+      // The caller is the reservation's owner (gearNoticeDecision).
+      personEmail: caller.user.email ?? null,
       qty: res.qty,
       pickupDate: res.pickup_date,
       returnDate: res.return_date,

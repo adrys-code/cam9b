@@ -14,10 +14,29 @@ const kinds: GearEmailKind[] = ['reserved', 'incident', 'overdue', 'returned'];
 describe('buildGearEmail', () => {
   it('tells the admins who returned what', () => {
     const ca = buildGearEmail('returned', 'ca', base);
-    expect(ca.subject).toBe('CAM 9B · «Corda 60 m» retornat');
+    expect(ca.subject).toBe('CAM 9B · Ada ha retornat «Corda 60 m»');
     expect(ca.text).toContain('Ada Lovelace ha retornat 2 × «Corda 60 m»');
     expect(ca.text).toContain('https://cam9b.pages.dev/admin/material');
     expect(buildGearEmail('returned', 'es', base).text).toContain('Ada Lovelace ha devuelto 2 × «Corda 60 m»');
+  });
+
+  it('names the member in the admins\' subject (and so in the push), by first name', () => {
+    const subject = (k: GearEmailKind, lang: 'ca' | 'es', over = {}) => buildGearEmail(k, lang, { ...base, ...over }).subject;
+    expect(subject('reserved', 'ca')).toBe('CAM 9B · Ada ha reservat «Corda 60 m»');
+    expect(subject('reserved', 'es')).toBe('CAM 9B · Ada ha reservado «Corda 60 m»');
+    expect(subject('incident', 'ca')).toBe('CAM 9B · Ada ha retornat «Corda 60 m» amb una incidència');
+    expect(subject('incident', 'es')).toBe('CAM 9B · Ada ha devuelto «Corda 60 m» con una incidencia');
+    expect(subject('returned', 'ca')).toBe('CAM 9B · Ada ha retornat «Corda 60 m»');
+    expect(subject('returned', 'es')).toBe('CAM 9B · Ada ha devuelto «Corda 60 m»');
+    // No name: the part of the email before the @; nothing at all: today's subjects.
+    expect(subject('reserved', 'ca', { personName: '', personEmail: 'ada.l@example.com' })).toBe('CAM 9B · ada.l ha reservat «Corda 60 m»');
+    expect(subject('reserved', 'ca', { personName: '', personEmail: null })).toBe('CAM 9B · Nova reserva de «Corda 60 m»');
+    expect(subject('incident', 'es', { personName: '' })).toBe('CAM 9B · Incidencia con «Corda 60 m»');
+    expect(subject('returned', 'ca', { personName: '' })).toBe('CAM 9B · «Corda 60 m» retornat');
+  });
+
+  it('does not name the member in their own overdue reminder subject', () => {
+    expect(buildGearEmail('overdue', 'ca', base).subject).toBe('CAM 9B · Cal retornar «Corda 60 m»');
   });
 
   it('tells the admins who reserved what, how many and for which dates', () => {

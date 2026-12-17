@@ -1,5 +1,6 @@
 // Pure module (no Deno/Node APIs) so it runs in the Edge Function and in Jest.
 // `.ts` extension: Deno needs it; tsconfig allows it (allowImportingTsExtensions).
+import { actorFirstName } from './actorName.ts';
 import { renderEmail, type EmailLink } from './emailLayout.ts';
 
 export type MembershipEmailKind = 'new_request' | 'approved' | 'rejected';
@@ -56,9 +57,17 @@ const copy: Record<EmailLang, Record<MembershipEmailKind, (name: string, site: s
   },
 };
 
-export function buildMembershipEmail(kind: MembershipEmailKind, lang: EmailLang, name: string, siteUrl: string) {
+/** The admins' subject naming who asked to join: «CAM 9B · Adrian vol fer-se soci/a». */
+const REQUEST_SUBJECT: Record<EmailLang, (who: string) => string> = {
+  ca: (who) => `CAM 9B · ${who} vol fer-se soci/a`,
+  es: (who) => `CAM 9B · ${who} quiere hacerse socio/a`,
+};
+
+/** `email` (the requester's) names them in a new_request subject when `name` is empty. */
+export function buildMembershipEmail(kind: MembershipEmailKind, lang: EmailLang, name: string, siteUrl: string, email?: string | null) {
   const l: EmailLang = lang === 'es' ? 'es' : 'ca';
   const c = copy[l][kind](name, siteUrl.replace(/\/$/, ''));
   const html = renderEmail({ lang: l, title: c.title, paragraphs: c.paragraphs, button: c.button });
-  return { subject: c.subject, text: c.text, html };
+  const who = kind === 'new_request' ? actorFirstName(name, email) : '';
+  return { subject: who ? REQUEST_SUBJECT[l](who) : c.subject, text: c.text, html };
 }

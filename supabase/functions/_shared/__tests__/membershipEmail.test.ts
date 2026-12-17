@@ -22,6 +22,18 @@ describe('buildMembershipEmail', () => {
     expect(m.text).toContain('Pere Usuari');
     expect(m.text).toContain('https://cam9b.pages.dev/admin/requests');
   });
+  it('names who asked to join in the admins\' subject (and so in the push), by first name', () => {
+    const site = 'https://cam9b.pages.dev';
+    expect(buildMembershipEmail('new_request', 'ca', 'Pere Usuari', site, 'pere@x.cat').subject).toBe('CAM 9B · Pere vol fer-se soci/a');
+    expect(buildMembershipEmail('new_request', 'es', 'Pere Usuari', site).subject).toBe('CAM 9B · Pere quiere hacerse socio/a');
+    expect(buildMembershipEmail('new_request', 'ca', ' ', site, 'pere.u@x.cat').subject).toBe('CAM 9B · pere.u vol fer-se soci/a');
+    expect(buildMembershipEmail('new_request', 'ca', '', site, null).subject).toBe('CAM 9B · Nova sol·licitud de soci');
+    expect(buildMembershipEmail('new_request', 'es', '', site).subject).toBe('CAM 9B · Nueva solicitud de socio');
+  });
+  it('does not change the subjects sent to the requester', () => {
+    expect(buildMembershipEmail('approved', 'ca', 'Ada', 'https://x', 'ada@x.cat').subject).toBe('CAM 9B · Benvingut/da al club!');
+    expect(buildMembershipEmail('rejected', 'es', 'Ada', 'https://x', 'ada@x.cat').subject).toBe('CAM 9B · Sobre tu solicitud');
+  });
   it('falls back to Catalan for an unknown language', () => {
     const m = buildMembershipEmail('approved', 'en' as never, 'Ada', 'https://x');
     expect(m.text).toContain('Ja ets soci');

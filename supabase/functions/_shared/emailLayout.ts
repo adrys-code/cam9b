@@ -19,11 +19,16 @@ const C = {
 
 export type EmailLink = { label: string; url: string };
 
+/** One row of an item list: an optional thumbnail, the name, a muted detail line and a right-hand note (price, quantity). */
+export type EmailItem = { name: string; detail?: string; aside?: string; imageUrl?: string | null };
+/** A list of items (e.g. the lines of an order), shown as rows between the paragraphs. */
+export type EmailItemList = { items: EmailItem[]; total?: { label: string; value: string } };
+
 export type RenderEmailParams = {
   lang: 'ca' | 'es';
   title: string;
-  /** Plain text: escaped here. */
-  paragraphs: string[];
+  /** Plain text (escaped here), or an item list rendered as rows. */
+  paragraphs: (string | EmailItemList)[];
   button?: EmailLink;
   /** Optional plain link under the button (e.g. the WhatsApp group). */
   secondaryLink?: EmailLink;
@@ -42,6 +47,29 @@ export function escapeHtml(s: string): string {
 export function renderEmail({ lang, title, paragraphs, button, secondaryLink, footerNote }: RenderEmailParams): string {
   const p = (text: string) =>
     `<p style="margin:0 0 16px;font-family:${FONT};font-size:16px;line-height:1.55;color:${C.text};">${escapeHtml(text).replace(/\n/g, '<br>')}</p>`;
+
+  const THUMB = 64;
+  const item = (it: EmailItem) => {
+    const img = it.imageUrl
+      ? `<td width="${THUMB + 12}" valign="top" style="width:${THUMB + 12}px;padding:8px 12px 8px 0;line-height:0;"><img src="${escapeHtml(it.imageUrl)}" width="${THUMB}" height="${THUMB}" alt="${escapeHtml(it.name)}" style="display:block;width:${THUMB}px;height:${THUMB}px;border:0;border-radius:8px;object-fit:cover;background:${C.body};"></td>`
+      : '';
+    const detail = it.detail
+      ? `<br><span style="font-size:14px;color:${C.muted};">${escapeHtml(it.detail)}</span>`
+      : '';
+    return `<tr>${img}<td valign="middle"${it.imageUrl ? '' : ' colspan="2"'} style="padding:8px 0;font-family:${FONT};font-size:15px;line-height:1.4;color:${C.text};"><strong>${escapeHtml(it.name)}</strong>${detail}</td>
+<td valign="middle" align="right" style="padding:8px 0 8px 12px;font-family:${FONT};font-size:15px;line-height:1.4;color:${C.text};white-space:nowrap;">${escapeHtml(it.aside ?? '')}</td></tr>`;
+  };
+  const list = (l: EmailItemList) => {
+    const total = l.total
+      ? `<tr><td colspan="2" style="padding:10px 0 0;border-top:1px solid ${C.body};font-family:${FONT};font-size:15px;font-weight:700;color:${C.text};">${escapeHtml(l.total.label)}</td>
+<td align="right" style="padding:10px 0 0 12px;border-top:1px solid ${C.body};font-family:${FONT};font-size:15px;font-weight:700;color:${C.text};white-space:nowrap;">${escapeHtml(l.total.value)}</td></tr>`
+      : '';
+    return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 16px;border-collapse:collapse;">
+${l.items.map(item).join('\n')}
+${total}
+</table>`;
+  };
+  const block = (b: string | EmailItemList) => (typeof b === 'string' ? p(b) : list(b));
 
   const buttonHtml = button
     ? `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 16px;"><tr>
@@ -80,7 +108,7 @@ export function renderEmail({ lang, title, paragraphs, button, secondaryLink, fo
 </td></tr>
 <tr><td bgcolor="${C.card}" style="background:${C.card};border-radius:0 0 16px 16px;padding:28px 28px 20px;">
 <h1 style="margin:0 0 16px;font-family:${FONT};font-size:22px;line-height:1.3;font-weight:700;color:${C.text};">${escapeHtml(title)}</h1>
-${paragraphs.map(p).join('\n')}
+${paragraphs.map(block).join('\n')}
 ${buttonHtml}
 ${secondaryHtml}
 ${noteHtml}
