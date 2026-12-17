@@ -1618,6 +1618,7 @@
       "madeToOrder": "Es fa per encàrrec: la tindràs en {{lead}}.",
       "samplePhoto": "Foto de mostra en {{shown}}: el {{color}} és igual.",
       "photo": "Foto {{n}}",
+      "enlarge": "Amplia la foto",
       "notFound": "Aquest producte no existeix o ja no es ven.",
       "added": "✓ {{name}} afegit al carret",
       "addError": "No s'ha pogut afegir al carret. Torna-ho a provar."

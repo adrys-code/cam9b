@@ -1618,6 +1618,7 @@
       "madeToOrder": "Se hace por encargo: lo tendrás en {{lead}}.",
       "samplePhoto": "Foto de muestra en {{shown}}: el {{color}} es igual.",
       "photo": "Foto {{n}}",
+      "enlarge": "Ampliar la foto",
       "notFound": "Este producto no existe o ya no se vende.",
       "added": "✓ {{name}} añadido al carrito",
       "addError": "No se ha podido añadir al carrito. Vuelve a probarlo."
