@@ -4,14 +4,23 @@ import {
   FEE_KIND,
   feeQuote,
   handleWebhook,
+  isPaymentMethodError,
   parseSignatureHeader,
+  refundForm,
   returnUrls,
+  sameCheckout,
   signPayload,
+  startCheckout,
   stripeConfig,
   verifyStripeSignature,
   webhookAction,
   type FeePaymentRecord,
+  type FeeQuote,
+  type PendingSession,
   type RecordResult,
+  type StripeApi,
+  type StripeSession,
+  type WebhookDeps,
 } from '../stripeFees';
 
 const subtle = globalThis.crypto.subtle;
@@ -19,6 +28,8 @@ const subtle = globalThis.crypto.subtle;
 const SECRET = 'whsec_fake';
 const NOW = 1_800_000_000;
 const USER = '00000000-0000-4000-8000-0000000000a1';
+
+const META = { kind: FEE_KIND, user_id: USER, year: '2027' };
 
 const env = (vars: Record<string, string>) => (k: string) => vars[k];
 
@@ -31,7 +42,7 @@ describe('stripeConfig', () => {
     expect(stripeConfig(env({ STRIPE_SECRET_KEY: 'x', STRIPE_WEBHOOK_SECRET: 'y' }))).toEqual({
       secretKey: 'x',
       webhookSecret: 'y',
-      paymentMethods: ['card'],
+      paymentMethods: ['card', 'sepa_debit'],
     });
   });
 
@@ -50,6 +61,7 @@ describe('feeQuote', () => {
       year: 2027,
       lines: [{ key: 'club', label: 'Quota CAM 9B 2027', cents: cat.clubFeeCents }],
       totalCents: cat.clubFeeCents,
+      breakdown: { clubCents: cat.clubFeeCents, licenceCents: 0, handlingCents: 0, federation: null, code: null },
     });
   });
 
@@ -64,6 +76,7 @@ describe('feeQuote', () => {
         { key: 'handling', label: 'Despeses de gestió', cents: 150 },
       ],
       totalCents: 3000 + 8090 + 150,
+      breakdown: { clubCents: 3000, licenceCents: 8090, handlingCents: 150, federation: 'feec', code: 'B' },
     });
   });
 
@@ -71,6 +84,17 @@ describe('feeQuote', () => {
     expect(feeQuote({ year: 2027, paid: true, licence: { federation: null, code: null }, handlingFeeCents: 0 }).status).toBe('paid');
     expect(feeQuote({ year: 1999, paid: false, licence: { federation: null, code: null }, handlingFeeCents: 0 }).status).toBe('no_catalogue');
     expect(feeQuote({ year: 2027, paid: false, licence: undefined, handlingFeeCents: 0 }).status).toBe('no_form');
+  });
+
+  it('is «processing» while a SEPA payment is on its way, unless the fee is already paid', () => {
+    const licence = { federation: null, code: null };
+    expect(feeQuote({ year: 2027, paid: false, processing: true, licence, handlingFeeCents: 0 })).toEqual({ status: 'processing', year: 2027 });
+    expect(feeQuote({ year: 2027, paid: true, processing: true, licence, handlingFeeCents: 0 }).status).toBe('paid');
+  });
+
+  it('keeps the FEDME licence (habilitació included) as one federation amount', () => {
+    const q = feeQuote({ year: 2027, paid: false, licence: { federation: 'fedme', code: 'C' }, handlingFeeCents: 0 });
+    expect(q.status === 'payable' && q.breakdown).toEqual({ clubCents: 3000, licenceCents: 15070, handlingCents: 0, federation: 'fedme', code: 'C' });
   });
 
   it('ignores a negative or broken handling fee', () => {
@@ -109,6 +133,7 @@ describe('checkoutForm', () => {
       successUrl: 'https://cam9b.pages.dev/profile?pagament=ok',
       cancelUrl: 'https://cam9b.pages.dev/profile?pagament=cancel',
       paymentMethods: ['card'],
+      breakdown: { clubCents: 3000, licenceCents: 0, handlingCents: 100, federation: null, code: null },
     });
     expect(f.get('mode')).toBe('payment');
     expect(f.get('client_reference_id')).toBe(USER);
@@ -122,6 +147,12 @@ describe('checkoutForm', () => {
     expect(f.get('metadata[user_id]')).toBe(USER);
     expect(f.get('metadata[year]')).toBe('2027');
     expect(f.get('payment_intent_data[metadata][user_id]')).toBe(USER);
+    // The split is frozen in the session: the webhook never recomputes it (SEPA confirms days later).
+    expect(f.get('metadata[club_cents]')).toBe('3000');
+    expect(f.get('metadata[licence_cents]')).toBe('0');
+    expect(f.get('metadata[handling_cents]')).toBe('100');
+    expect(f.get('metadata[licence]')).toBe('');
+    expect(f.get('payment_intent_data[metadata][club_cents]')).toBe('3000');
     // Never a Price/Product id: those belong to one Stripe account.
     expect([...f.keys()].some((k) => k.includes('[price]'))).toBe(false);
   });
@@ -179,17 +210,33 @@ describe('webhookAction', () => {
   it('records a paid card session as the member\'s fee for that year', () => {
     expect(webhookAction(sessionEvent())).toEqual({
       kind: 'record',
-      payment: { userId: USER, year: 2027, sessionId: 'cs_test_1', paymentIntent: 'pi_1', amountCents: 3100, paidOn: '2027-01-15' },
+      payment: { userId: USER, year: 2027, sessionId: 'cs_test_1', paymentIntent: 'pi_1', amountCents: 3100, paidOn: '2027-01-15', breakdown: null },
     });
   });
 
-  it('waits for delayed methods (SEPA) and records them when they succeed', () => {
-    expect(webhookAction(sessionEvent({ payment_status: 'unpaid' })).kind).toBe('ignore');
+  it('reads the frozen split (club, licence, handling) from the session', () => {
+    const a = webhookAction(
+      sessionEvent({
+        amount_total: 3000 + 8155 + 100,
+        metadata: { ...META, club_cents: '3000', licence_cents: '8155', handling_cents: '100', licence: 'fedme:A' },
+      }),
+    );
+    expect(a.kind === 'record' && a.payment.breakdown).toEqual({ clubCents: 3000, licenceCents: 8155, handlingCents: 100, federation: 'fedme', code: 'A' });
+  });
+
+  it('drops a split that does not add up to what Stripe charged (stores the total only)', () => {
+    const a = webhookAction(sessionEvent({ amount_total: 9999, metadata: { ...META, club_cents: '3000', licence_cents: '0', handling_cents: '0', licence: '' } }));
+    expect(a.kind === 'record' && a.payment.breakdown).toBeNull();
+    const b = webhookAction(sessionEvent({ amount_total: 3000, metadata: { ...META, club_cents: '3000', licence_cents: 'x', handling_cents: '0', licence: '' } }));
+    expect(b.kind === 'record' && b.payment.breakdown).toBeNull();
+  });
+
+  it('marks a delayed method (SEPA) as processing, records it when it succeeds, releases it when it fails or expires', () => {
+    const session = { userId: USER, year: 2027, sessionId: 'cs_test_1' };
+    expect(webhookAction(sessionEvent({ payment_status: 'unpaid' }))).toEqual({ kind: 'processing', session });
     expect(webhookAction(sessionEvent({}, 'checkout.session.async_payment_succeeded')).kind).toBe('record');
-    expect(webhookAction(sessionEvent({ payment_status: 'unpaid' }, 'checkout.session.async_payment_failed'))).toEqual({
-      kind: 'ignore',
-      reason: 'payment failed',
-    });
+    expect(webhookAction(sessionEvent({ payment_status: 'unpaid' }, 'checkout.session.async_payment_failed'))).toEqual({ kind: 'release', session, reason: 'payment failed' });
+    expect(webhookAction(sessionEvent({ payment_status: 'unpaid', status: 'expired' }, 'checkout.session.expired'))).toEqual({ kind: 'release', session, reason: 'expired' });
   });
 
   it('ignores other events, other payments and broken metadata', () => {
@@ -197,6 +244,7 @@ describe('webhookAction', () => {
     expect(webhookAction(sessionEvent({ metadata: { kind: 'other', user_id: USER, year: '2027' } })).kind).toBe('ignore');
     expect(webhookAction(sessionEvent({ metadata: { kind: FEE_KIND, user_id: 'x', year: '2027' } })).kind).toBe('ignore');
     expect(webhookAction(sessionEvent({ metadata: { kind: FEE_KIND, user_id: USER, year: 'nope' } })).kind).toBe('ignore');
+    expect(webhookAction(sessionEvent({ metadata: { kind: 'other' } }, 'checkout.session.expired')).kind).toBe('ignore');
   });
 
   it('reads an expanded payment intent too', () => {
@@ -206,52 +254,272 @@ describe('webhookAction', () => {
 });
 
 describe('handleWebhook', () => {
-  const run = async (body: string, signature: string | null, record: (p: FeePaymentRecord) => Promise<RecordResult>, secret: string | null = SECRET) =>
-    handleWebhook({ rawBody: body, signature, webhookSecret: secret, nowSeconds: NOW, subtle, record });
+  const deps = (over: Partial<Pick<WebhookDeps, 'record' | 'session' | 'refund'>> = {}) => ({
+    record: jest.fn(async (): Promise<RecordResult> => 'recorded'),
+    session: jest.fn(async () => undefined),
+    refund: jest.fn(async () => 're_1'),
+    ...over,
+  });
+  const run = async (body: string, signature: string | null, d: ReturnType<typeof deps>, secret: string | null = SECRET) =>
+    handleWebhook({ rawBody: body, signature, webhookSecret: secret, nowSeconds: NOW, subtle, ...d });
 
   it('is 503 while unconfigured', async () => {
-    const record = jest.fn();
+    const d = deps();
     const body = JSON.stringify(sessionEvent());
-    expect((await run(body, await signed(body), record, null)).status).toBe(503);
-    expect(record).not.toHaveBeenCalled();
+    expect((await run(body, await signed(body), d, null)).status).toBe(503);
+    expect(d.record).not.toHaveBeenCalled();
   });
 
   it('is 400 on a bad or missing signature, and records nothing', async () => {
-    const record = jest.fn();
+    const d = deps();
     const body = JSON.stringify(sessionEvent());
-    expect((await run(body, await signed(body, NOW, 'whsec_other'), record)).status).toBe(400);
-    expect((await run(body, null, record)).status).toBe(400);
-    expect(record).not.toHaveBeenCalled();
+    expect((await run(body, await signed(body, NOW, 'whsec_other'), d)).status).toBe(400);
+    expect((await run(body, null, d)).status).toBe(400);
+    expect(d.record).not.toHaveBeenCalled();
   });
 
   it('marks the right fee once, and answers 200 to retries', async () => {
     const recorded = new Map<string, FeePaymentRecord>();
-    const record = jest.fn(async (p: FeePaymentRecord): Promise<RecordResult> => {
-      if (recorded.has(p.sessionId)) return 'duplicate';
-      recorded.set(p.sessionId, p);
-      return 'recorded';
+    const d = deps({
+      record: jest.fn(async (p: FeePaymentRecord): Promise<RecordResult> => {
+        if (recorded.has(p.sessionId)) return 'duplicate';
+        recorded.set(p.sessionId, p);
+        return 'recorded';
+      }),
     });
     const body = JSON.stringify(sessionEvent());
     const sig = await signed(body);
-    const first = await run(body, sig, record);
-    const retry = await run(body, sig, record);
+    const first = await run(body, sig, d);
+    const retry = await run(body, sig, d);
     expect(first).toEqual({ status: 200, body: { received: true, result: 'recorded' } });
     expect(retry).toEqual({ status: 200, body: { received: true, result: 'duplicate' } });
     expect(recorded.size).toBe(1);
     expect(recorded.get('cs_test_1')).toMatchObject({ userId: USER, year: 2027, amountCents: 3100 });
+    expect(d.refund).not.toHaveBeenCalled();
+  });
+
+  it('refunds by itself a payment for a fee that was already paid, once per session', async () => {
+    const log = jest.fn();
+    const d = deps({ record: jest.fn(async (): Promise<RecordResult> => 'already_paid') });
+    const body = JSON.stringify(sessionEvent());
+    const res = await handleWebhook({ rawBody: body, signature: await signed(body), webhookSecret: SECRET, nowSeconds: NOW, subtle, log, ...d });
+    expect(res).toEqual({ status: 200, body: { received: true, result: 'already_paid', refund: 're_1' } });
+    expect(d.refund).toHaveBeenCalledWith({ paymentIntent: 'pi_1', sessionId: 'cs_test_1', userId: USER, year: 2027 });
+    expect(log).toHaveBeenCalledWith(expect.stringContaining('refunded'));
+  });
+
+  it('is 500 when the automatic refund fails, so Stripe retries (the refund is idempotent per session)', async () => {
+    const d = deps({ record: jest.fn(async (): Promise<RecordResult> => 'already_paid'), refund: jest.fn(() => Promise.reject(new Error('stripe down'))) });
+    const body = JSON.stringify(sessionEvent());
+    expect((await run(body, await signed(body), d)).status).toBe(500);
+  });
+
+  it('does not refund a member who left (logged for a manual look) nor a payment without a payment intent', async () => {
+    const left = deps({ record: jest.fn(async (): Promise<RecordResult> => 'not_member') });
+    const body = JSON.stringify(sessionEvent());
+    expect((await run(body, await signed(body), left)).status).toBe(200);
+    expect(left.refund).not.toHaveBeenCalled();
+    const noPi = deps({ record: jest.fn(async (): Promise<RecordResult> => 'already_paid') });
+    const body2 = JSON.stringify(sessionEvent({ payment_intent: null }));
+    expect((await run(body2, await signed(body2), noPi)).status).toBe(200);
+    expect(noPi.refund).not.toHaveBeenCalled();
+  });
+
+  it('tracks a SEPA payment in flight: processing on completion, released on failure', async () => {
+    const d = deps();
+    const unpaid = JSON.stringify(sessionEvent({ payment_status: 'unpaid' }));
+    expect((await run(unpaid, await signed(unpaid), d)).status).toBe(200);
+    expect(d.session).toHaveBeenCalledWith({ userId: USER, year: 2027, sessionId: 'cs_test_1' }, 'processing');
+    const failed = JSON.stringify(sessionEvent({ payment_status: 'unpaid' }, 'checkout.session.async_payment_failed'));
+    expect((await run(failed, await signed(failed), d)).status).toBe(200);
+    expect(d.session).toHaveBeenLastCalledWith({ userId: USER, year: 2027, sessionId: 'cs_test_1' }, 'release');
+    expect(d.record).not.toHaveBeenCalled();
+  });
+
+  it('is 500 when the session state cannot be saved', async () => {
+    const d = deps({ session: jest.fn(() => Promise.reject(new Error('db down'))) });
+    const unpaid = JSON.stringify(sessionEvent({ payment_status: 'unpaid' }));
+    expect((await run(unpaid, await signed(unpaid), d)).status).toBe(500);
   });
 
   it('answers 200 to events it ignores, without recording', async () => {
-    const record = jest.fn();
-    const body = JSON.stringify(sessionEvent({ payment_status: 'unpaid' }));
-    const res = await run(body, await signed(body), record);
+    const d = deps();
+    const body = JSON.stringify({ id: 'evt_2', type: 'charge.succeeded', data: { object: {} } });
+    const res = await run(body, await signed(body), d);
     expect(res.status).toBe(200);
-    expect(record).not.toHaveBeenCalled();
+    expect(d.record).not.toHaveBeenCalled();
+    expect(d.session).not.toHaveBeenCalled();
   });
 
   it('is 500 when recording fails, so Stripe retries', async () => {
     const body = JSON.stringify(sessionEvent());
-    const res = await run(body, await signed(body), () => Promise.reject(new Error('db down')));
+    const res = await run(body, await signed(body), deps({ record: () => Promise.reject(new Error('db down')) }));
     expect(res.status).toBe(500);
+  });
+});
+
+describe('refundForm', () => {
+  it('refunds the whole payment intent as a duplicate, tagged with the member and year', () => {
+    const f = refundForm({ paymentIntent: 'pi_1', sessionId: 'cs_test_1', userId: USER, year: 2027 });
+    expect(f.get('payment_intent')).toBe('pi_1');
+    expect(f.get('reason')).toBe('duplicate');
+    expect(f.get('metadata[kind]')).toBe(FEE_KIND);
+    expect(f.get('metadata[session_id]')).toBe('cs_test_1');
+    expect(f.get('amount')).toBeNull();
+  });
+});
+
+describe('isPaymentMethodError', () => {
+  it('spots Stripe refusing a payment method that is not enabled', () => {
+    expect(isPaymentMethodError(400, { param: 'payment_method_types', message: 'The payment method type "sepa_debit" is invalid.' })).toBe(true);
+    expect(isPaymentMethodError(400, { param: 'payment_method_types[1]' })).toBe(true);
+    expect(isPaymentMethodError(400, { message: 'The payment method type provided: sepa_debit is invalid. Please ensure the provided type is activated in your dashboard' })).toBe(true);
+    expect(isPaymentMethodError(400, { param: 'line_items[0]', message: 'Invalid amount' })).toBe(false);
+    expect(isPaymentMethodError(401, { message: 'Invalid API key' })).toBe(false);
+    expect(isPaymentMethodError(400, undefined)).toBe(false);
+  });
+});
+
+describe('startCheckout', () => {
+  const quote = feeQuote({ year: 2027, paid: false, licence: { federation: 'feec', code: 'A' }, handlingFeeCents: 0 });
+  const payable = quote.status === 'payable' ? quote : (null as never);
+  const sessionFor = (id: string, over: Partial<StripeSession> = {}): StripeSession => ({
+    id,
+    url: `https://checkout.stripe.com/c/pay/${id}`,
+    status: 'open',
+    payment_status: 'unpaid',
+    amount_total: payable.totalCents,
+    metadata: { kind: FEE_KIND, user_id: USER, year: '2027', club_cents: '3000', licence_cents: '6605', handling_cents: '0', licence: 'feec:A' },
+    ...over,
+  });
+
+  function setup(over: Partial<StripeApi> = {}) {
+    const stripe: jest.Mocked<StripeApi> = {
+      create: jest.fn(async () => ({ ok: true as const, session: sessionFor('cs_new') })),
+      retrieve: jest.fn(async (id: string) => sessionFor(id)),
+      expire: jest.fn(async (id: string) => sessionFor(id, { status: 'expired', url: null })),
+      ...over,
+    } as jest.Mocked<StripeApi>;
+    const savePending = jest.fn(async () => undefined);
+    const go = (q: FeeQuote, pending: PendingSession | null, methods = ['card', 'sepa_debit']) =>
+      startCheckout({
+        quote: q,
+        pending,
+        userId: USER,
+        email: 'anna@test.cat',
+        successUrl: 'https://cam9b.pages.dev/profile?pagament=ok',
+        cancelUrl: 'https://cam9b.pages.dev/profile?pagament=cancel',
+        paymentMethods: methods,
+        stripe,
+        savePending,
+      });
+    return { stripe, savePending, go };
+  }
+
+  it('refuses with 409 when the fee is paid or a SEPA payment is processing', async () => {
+    const { stripe, go } = setup();
+    expect(await go({ status: 'paid', year: 2027 }, null)).toEqual({ status: 409, body: { error: 'paid' } });
+    expect(await go({ status: 'processing', year: 2027 }, { sessionId: 'cs_a', status: 'processing' })).toEqual({ status: 409, body: { error: 'processing' } });
+    expect(await go({ status: 'no_form', year: 2027 }, null)).toEqual({ status: 409, body: { error: 'no_form' } });
+    expect(await go(payable, { sessionId: 'cs_a', status: 'processing' })).toEqual({ status: 409, body: { error: 'processing' } });
+    expect(stripe.create).not.toHaveBeenCalled();
+  });
+
+  it('creates a session (card + SEPA) and remembers it as the open one', async () => {
+    const { stripe, savePending, go } = setup();
+    expect(await go(payable, null)).toEqual({ status: 200, body: { url: 'https://checkout.stripe.com/c/pay/cs_new' } });
+    const form = stripe.create.mock.calls[0][0];
+    expect(form.get('payment_method_types[0]')).toBe('card');
+    expect(form.get('payment_method_types[1]')).toBe('sepa_debit');
+    expect(form.get('metadata[licence]')).toBe('feec:A');
+    expect(savePending).toHaveBeenCalledWith({ sessionId: 'cs_new', status: 'open' });
+  });
+
+  it('reuses the open session when it is still for the same amount', async () => {
+    const { stripe, savePending, go } = setup();
+    expect(await go(payable, { sessionId: 'cs_old', status: 'open' })).toEqual({ status: 200, body: { url: 'https://checkout.stripe.com/c/pay/cs_old' } });
+    expect(stripe.create).not.toHaveBeenCalled();
+    expect(stripe.expire).not.toHaveBeenCalled();
+    expect(savePending).not.toHaveBeenCalled();
+  });
+
+  it('expires the open session before creating a new one when the amount changed', async () => {
+    const { stripe, savePending, go } = setup({ retrieve: jest.fn(async (id: string) => sessionFor(id, { amount_total: 1 })) });
+    expect((await go(payable, { sessionId: 'cs_old', status: 'open' })).status).toBe(200);
+    expect(stripe.expire).toHaveBeenCalledWith('cs_old');
+    expect(stripe.expire.mock.invocationCallOrder[0]).toBeLessThan(stripe.create.mock.invocationCallOrder[0]);
+    expect(savePending).toHaveBeenCalledWith({ sessionId: 'cs_new', status: 'open' });
+  });
+
+  it('starts afresh when the remembered session already expired or is gone', async () => {
+    const expired = setup({ retrieve: jest.fn(async (id: string) => sessionFor(id, { status: 'expired', url: null })) });
+    expect((await expired.go(payable, { sessionId: 'cs_old', status: 'open' })).status).toBe(200);
+    expect(expired.stripe.expire).not.toHaveBeenCalled();
+    expect(expired.stripe.create).toHaveBeenCalledTimes(1);
+    const gone = setup({ retrieve: jest.fn(async () => null) });
+    expect((await gone.go(payable, { sessionId: 'cs_old', status: 'open' })).status).toBe(200);
+    expect(gone.stripe.create).toHaveBeenCalledTimes(1);
+  });
+
+  it('is 502 without creating anything when the remembered session cannot be read (Stripe error, not 404)', async () => {
+    const { stripe, savePending, go } = setup({ retrieve: jest.fn(() => Promise.reject(new Error('stripe 500'))) });
+    expect(await go(payable, { sessionId: 'cs_old', status: 'open' })).toEqual({ status: 502, body: { error: 'stripe' } });
+    expect(stripe.create).not.toHaveBeenCalled();
+    expect(savePending).not.toHaveBeenCalled();
+  });
+
+  it('refuses when the remembered session was completed (paid, or SEPA in flight)', async () => {
+    const paid = setup({ retrieve: jest.fn(async (id: string) => sessionFor(id, { status: 'complete', payment_status: 'paid' })) });
+    expect(await paid.go(payable, { sessionId: 'cs_old', status: 'open' })).toEqual({ status: 409, body: { error: 'paid' } });
+    expect(paid.stripe.create).not.toHaveBeenCalled();
+    const sepa = setup({ retrieve: jest.fn(async (id: string) => sessionFor(id, { status: 'complete', payment_status: 'unpaid' })) });
+    expect(await sepa.go(payable, { sessionId: 'cs_old', status: 'open' })).toEqual({ status: 409, body: { error: 'processing' } });
+    expect(sepa.savePending).toHaveBeenCalledWith({ sessionId: 'cs_old', status: 'processing' });
+    expect(sepa.stripe.create).not.toHaveBeenCalled();
+  });
+
+  it('does not create a second session when the old one cannot be expired (completed meanwhile)', async () => {
+    const retrieve = jest
+      .fn<Promise<StripeSession | null>, [string]>()
+      .mockResolvedValueOnce(sessionFor('cs_old', { amount_total: 1 }))
+      .mockResolvedValueOnce(sessionFor('cs_old', { status: 'complete', payment_status: 'paid' }));
+    const { stripe, go } = setup({ retrieve, expire: jest.fn(async () => null) });
+    expect(await go(payable, { sessionId: 'cs_old', status: 'open' })).toEqual({ status: 409, body: { error: 'paid' } });
+    expect(stripe.create).not.toHaveBeenCalled();
+  });
+
+  it('retries once with card only when Stripe refuses SEPA (not enabled on the account)', async () => {
+    const create = jest
+      .fn<ReturnType<StripeApi['create']>, Parameters<StripeApi['create']>>()
+      .mockResolvedValueOnce({ ok: false, status: 400, error: { param: 'payment_method_types', message: 'sepa_debit is not activated' } })
+      .mockResolvedValueOnce({ ok: true, session: sessionFor('cs_card') });
+    const { savePending, go } = setup({ create });
+    expect(await go(payable, null)).toEqual({ status: 200, body: { url: 'https://checkout.stripe.com/c/pay/cs_card' } });
+    expect(create).toHaveBeenCalledTimes(2);
+    expect(create.mock.calls[1][0].get('payment_method_types[0]')).toBe('card');
+    expect(create.mock.calls[1][0].get('payment_method_types[1]')).toBeNull();
+    expect(savePending).toHaveBeenCalledWith({ sessionId: 'cs_card', status: 'open' });
+  });
+
+  it('is 502 when Stripe fails for another reason (no retry), or already card only', async () => {
+    const other = setup({ create: jest.fn(async () => ({ ok: false as const, status: 401, error: { message: 'bad key' } })) });
+    expect((await other.go(payable, null)).status).toBe(502);
+    expect(other.stripe.create).toHaveBeenCalledTimes(1);
+    const cardOnly = setup({ create: jest.fn(async () => ({ ok: false as const, status: 400, error: { param: 'payment_method_types' } })) });
+    expect((await cardOnly.go(payable, null, ['card'])).status).toBe(502);
+    expect(cardOnly.stripe.create).toHaveBeenCalledTimes(1);
+    expect(cardOnly.savePending).not.toHaveBeenCalled();
+  });
+});
+
+describe('sameCheckout', () => {
+  it('matches a session to the quote by amount and split', () => {
+    const q = feeQuote({ year: 2027, paid: false, licence: { federation: null, code: null }, handlingFeeCents: 0 });
+    if (q.status !== 'payable') throw new Error('payable');
+    const meta = { kind: FEE_KIND, user_id: USER, year: '2027', club_cents: '3000', licence_cents: '0', handling_cents: '0', licence: '' };
+    expect(sameCheckout({ id: 'cs', amount_total: 3000, metadata: meta }, q)).toBe(true);
+    expect(sameCheckout({ id: 'cs', amount_total: 3000, metadata: { ...meta, licence: 'feec:A' } }, q)).toBe(false);
+    expect(sameCheckout({ id: 'cs', amount_total: 3100, metadata: meta }, q)).toBe(false);
+    expect(sameCheckout({ id: 'cs', amount_total: 3000, metadata: { kind: FEE_KIND } }, q)).toBe(false);
   });
 });

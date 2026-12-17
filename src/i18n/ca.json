@@ -175,7 +175,8 @@
       "needsForm": "Omple la fitxa de soci {{year}} (amb la llicència) per poder pagar la quota online.",
       "total": "Total",
       "pay": "Pagar online",
-      "error": "No s'ha pogut obrir el pagament. Torna-ho a provar."
+      "error": "No s'ha pogut obrir el pagament. Torna-ho a provar.",
+      "sepaProcessing": "Pagament en tràmit (SEPA)"
     }
   },
   "memberForm": {
@@ -1319,7 +1320,8 @@
         "save": "Desa les despeses",
         "saved": "Despeses de gestió desades.",
         "error": "Escriu un import vàlid (de 0 a 100 €)."
-      }
+      },
+      "licencePassThrough": "Llicència {{licence}} cobrada per a la federació: {{amount}} (no és ingrés del club)"
     },
     "movements": {
       "title": "Moviments {{year}}",
@@ -1429,7 +1431,16 @@
         "Quota CAM9B",
         "Total",
         "Pagat"
-      ]
+      ],
+      "online": {
+        "title": "Llicències cobrades online {{year}}",
+        "intro": "La part de la llicència pagada online amb la quota no és ingrés del club: el club la cobra per a la federació i l'ha de pagar a la FEEC o a la FEDME. La transferència a la federació no s'apunta com a despesa a Moviments.",
+        "none": "Encara no s'ha cobrat cap llicència online.",
+        "owed": {
+          "feec": "A pagar a la FEEC",
+          "fedme": "A pagar a la FEDME"
+        }
+      }
     }
   },
   "sections": {

@@ -1,3 +1,5 @@
+import type { Federation, LicenceCode } from '@/membership/licences';
+
 import { signedCents } from './money';
 
 /**
@@ -32,7 +34,12 @@ export type Movement = {
   updatedBy: string | null;
 };
 
-/** One member's fee payment: that year's fee (null while the year has no amount), on the day it was paid. */
+/**
+ * One member's fee payment, on the day it was paid. `amountCents` is the club's income: that year's
+ * fee for a manual tick (null while the year has no amount), or for a Stripe payment the club quota
+ * + handling fee actually charged. The licence part of a Stripe payment is not club income: it is
+ * collected for the federation (FEEC/FEDME) and paid on to it (`licence`, see licenceCollections).
+ */
 export type FeePayment = {
   date: string;
   feeYear: number;
@@ -40,6 +47,10 @@ export type FeePayment = {
   member: { id: string; name: string; avatarPath: string | null };
   /** Paid online (Stripe Checkout) rather than ticked by an admin. */
   viaStripe?: boolean;
+  /** The handling fee charged online (included in amountCents), when known. */
+  handlingCents?: number | null;
+  /** The federation licence collected online with the fee (not in amountCents). */
+  licence?: { federation: Federation; code: LicenceCode; cents: number } | null;
 };
 
 /** Where the treasury starts: its first year and the cash on hand at 1 January of that year. */

@@ -3,7 +3,8 @@
 Un socio paga la quota anual desde su perfil (tarjeta «Quota <año>» → «Pagar online») con Stripe
 Checkout. Cuando Stripe confirma el pago, la función `stripe-webhook` marca la quota como pagada en
 `membership_fees`, exactamente donde la marca un admin a mano en Tresoreria → Quotes, y guarda el id
-de la sesión y del pago de Stripe. En Tresoreria esos pagos salen como «Pagada online (Stripe)».
+de la sesión y del pago de Stripe, y el desglose del importe. En Tresoreria esos pagos salen como
+«Pagada online (Stripe)».
 
 ## Cómo funciona
 
@@ -14,16 +15,42 @@ de la sesión y del pago de Stripe. En Tresoreria esos pagos salen como «Pagada
   ficha de soci: quota CAM 9B + parte de la federación de la llicència elegida para el año (catálogo
   en `supabase/functions/_shared/licenceCatalogue.ts`), y, si es mayor que 0, una línea aparte
   «Despeses de gestió» con el importe que fijan los admins en Tresoreria → Quotes (por defecto 0).
-- **Año**: el del catálogo más nuevo (el de la ficha de soci, ahora 2027).
+- **Año**: el del catálogo más nuevo (el de la ficha de soci, ahora 2027). El 2026 no se puede pagar
+  online.
+- **La llicència es de paso**: quien se federa paga quota + llicència en un solo pago, pero el club
+  solo se queda la quota (y las «Despeses de gestió»); la parte de la llicència (con la habilitació
+  FEDME si toca) la cobra para la federación y luego la paga a la FEEC o a la FEDME. El desglose
+  (quota, llicència con federación y código, despeses) se fija en la sesión de Checkout al crearla
+  (metadata) y se guarda con el pago (`membership_fees.stripe_club_cents`, `stripe_licence_cents`,
+  `stripe_handling_cents`, `stripe_licence_federation`, `stripe_licence_code`). Así un pago SEPA que
+  se confirma días después guarda lo que se cobró, aunque entretanto cambien precios o despeses.
+- **Tresoreria**: como ingreso del club cuenta solo quota + despeses reales del pago online (las
+  marcas manuales siguen contando el importe de la quota del año, como antes). En Moviments, la
+  línea de un pago online con llicència dice «Llicència … cobrada per a la federació: … (no és
+  ingrés del club)». En Llicències, la tarjeta «Llicències cobrades online <any>» suma lo cobrado
+  por llicència (federación y código) y lo que hay que pagar a la FEEC y a la FEDME.
+  Ojo: la transferencia del club a la FEEC/FEDME **no** se apunta como despesa en Moviments (la
+  parte de la llicència nunca contó como ingreso); salda lo que dice esa tarjeta.
 - **Sin secretos no hay nada**: si falta `STRIPE_SECRET_KEY` o `STRIPE_WEBHOOK_SECRET`, las dos
   funciones responden 503 y el perfil no muestra el botón. Se puede mergear sin claves.
 - **Idempotente**: cada sesión se registra una sola vez (los reintentos de Stripe no cambian nada).
-  Nunca se sobrescribe una quota ya marcada: si alguien paga online una quota que un admin ya había
-  marcado, el webhook lo deja en el log (`already_paid`) y hay que devolver el pago desde Stripe.
-  Igual si quien paga ya no es socio cuando llega el webhook (`not_member`): no se marca nada y hay
-  que devolver el pago. Si un admin desmarca en Quotes una quota pagada online, se pierde el id de
-  Stripe guardado (el pago sigue en el dashboard de Stripe).
-- **Métodos de pago**: tarjeta. SEPA (domiciliación) es opcional: ver abajo.
+- **Nadie paga dos veces**:
+  - Con la quota pagada no hay botón, y `fee-checkout` responde 409 (`paid`); con un SEPA en
+    trámite, 409 (`processing`).
+  - Como mucho una sesión de Checkout abierta por socio y año (tabla `stripe_fee_sessions`, solo
+    service role). Si el socio vuelve a pulsar «Pagar online», se reutiliza la sesión abierta si el
+    importe es el mismo; si no, se caduca (`POST /v1/checkout/sessions/{id}/expire`) antes de crear
+    otra. Si ya no se puede caducar porque se acaba de completar, no se crea otra.
+  - Última defensa: si aun así llega un pago para una quota ya marcada (por un admin o por otra
+    sesión), el webhook lo **devuelve solo** (`POST /v1/refunds` con el `payment_intent`, motivo
+    `duplicate`, `Idempotency-Key` por sesión para no devolver dos veces) y lo deja en el log
+    (`already_paid, refunded …`). No hace falta devolver nada a mano. Si la devolución falla, el
+    webhook responde 500 y Stripe lo reintenta.
+  - Si quien paga ya no es socio cuando llega el webhook (`not_member`), no se marca nada y queda en
+    el log: hay que mirarlo (y devolverlo) en Stripe.
+  - Si un admin desmarca en Quotes una quota pagada online, se pierden el id de Stripe y el desglose
+    guardados (el pago sigue en el dashboard de Stripe).
+- **Métodos de pago**: tarjeta y SEPA (domiciliación) por defecto. Ver abajo.
 
 ## Nada de claves en el repo
 
@@ -35,7 +62,7 @@ Supabase. Nunca en el repo, ni en `.env` subidos, ni claves de test. Los precios
 | --- | --- |
 | `STRIPE_SECRET_KEY` | Clave secreta o restringida de la cuenta (`sk_…` / `rk_…`, de test o live). |
 | `STRIPE_WEBHOOK_SECRET` | Secreto de firma del endpoint del webhook (`whsec_…`). |
-| `STRIPE_PAYMENT_METHODS` | Opcional. Por defecto `card`. Ej.: `card,sepa_debit`. |
+| `STRIPE_PAYMENT_METHODS` | Opcional. Por defecto `card,sepa_debit`. Ej.: `card` para solo tarjeta. |
 
 `SITE_URL` (ya existente) sirve de vuelta por defecto; los previews `pr-N.cam9b.pages.dev` y
 `localhost` vuelven a su propio sitio.
@@ -47,7 +74,8 @@ Se hace igual con la cuenta personal del propietario ahora y con la del club má
 1. **Clave de API** (Dashboard de Stripe → Developers → API keys, con el interruptor «Test mode»):
    - Para la primera prueba en modo test, usa la «Secret key» estándar.
    - Más adelante (sobre todo en live) puedes cambiarla por una «Create restricted key» con
-     permisos **Checkout Sessions: Write** (el resto «None»).
+     permisos **Checkout Sessions: Write** (leer, crear y caducar sesiones) y **Refunds: Write**
+     (devoluciones automáticas de pagos duplicados); el resto «None».
    - Si al pagar el log de `fee-checkout` dice que a la clave le falta un permiso, añádelo a la
      clave restringida (o usa la secret key estándar).
    - Cópiala: es el valor de `STRIPE_SECRET_KEY`.
@@ -58,6 +86,7 @@ Se hace igual con la cuenta personal del propietario ahora y con la del club má
      - `checkout.session.completed`
      - `checkout.session.async_payment_succeeded`
      - `checkout.session.async_payment_failed`
+     - `checkout.session.expired`
    - Guarda y copia el «Signing secret»: es `STRIPE_WEBHOOK_SECRET`.
 3. **Secretos en Supabase** (necesita `supabase login`; solo el propietario):
 
@@ -65,8 +94,8 @@ Se hace igual con la cuenta personal del propietario ahora y con la del club má
    npx supabase secrets set --project-ref <project-ref> \
      STRIPE_SECRET_KEY=<clave-secreta-o-restringida> \
      STRIPE_WEBHOOK_SECRET=<signing-secret-del-endpoint>
-   # Opcional, solo si SEPA está activado en la cuenta:
-   npx supabase secrets set --project-ref <project-ref> STRIPE_PAYMENT_METHODS=card,sepa_debit
+   # Opcional: solo tarjeta (por defecto se ofrecen tarjeta y SEPA):
+   npx supabase secrets set --project-ref <project-ref> STRIPE_PAYMENT_METHODS=card
    ```
 
    No hace falta redesplegar: las funciones leen los secretos en cada petición.
@@ -89,11 +118,24 @@ Los pagos ya registrados no cambian (guardan su id de sesión de la cuenta antig
 abiertas con la cuenta antigua que se paguen después del cambio llegarían al endpoint antiguo: si
 quedara alguna, márcala a mano en Quotes.
 
-## SEPA (opcional)
+## SEPA (domiciliación)
 
-Activa «SEPA Direct Debit» en Settings → Payment methods y pon `STRIPE_PAYMENT_METHODS=card,sepa_debit`.
-SEPA tarda días: Checkout termina con el pago pendiente y la quota se marca cuando llega
-`checkout.session.async_payment_succeeded`. Si falla (`async_payment_failed`), no se marca nada.
+Se ofrece por defecto junto con la tarjeta, pero **hay que activarlo en la cuenta**: Dashboard de
+Stripe → Settings → Payment methods → «SEPA Direct Debit» (en test y en live). Mientras no esté
+activado, Stripe rechaza crear la sesión con `sepa_debit`: `fee-checkout` lo detecta y reintenta una
+vez solo con tarjeta, así el pago nunca se rompe (queda en el log de `fee-checkout`).
+
+SEPA tarda unos días hábiles en confirmarse:
+
+1. Checkout termina con el pago pendiente (`checkout.session.completed` con `payment_status`
+   `unpaid`): la sesión queda «en trámite». El perfil muestra «Pagament en tràmit (SEPA)», sin
+   botón, y `fee-checkout` no crea otra sesión (409 `processing`).
+2. Cuando llega `checkout.session.async_payment_succeeded`, la quota se marca como pagada.
+3. Si falla (`checkout.session.async_payment_failed`) o la sesión caduca (`checkout.session.expired`),
+   no se marca nada y el socio puede volver a pagar.
+
+Para probarlo en modo test, usa el IBAN de prueba `DE89370400440532013000` (se confirma a los pocos
+minutos).
 
 ## Probar en local
 

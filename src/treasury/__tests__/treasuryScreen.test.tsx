@@ -67,6 +67,10 @@ jest.mock('@/membership/fees', () => ({
   getHandlingFee: jest.fn(),
   setHandlingFee: jest.fn(),
 }));
+jest.mock('@/membership/memberForm', () => ({
+  ...jest.requireActual('@/membership/memberForm'),
+  listLicences: jest.fn(() => Promise.resolve([])),
+}));
 jest.mock('../api', () => ({
   ...jest.requireActual('../api'),
   listMovements: jest.fn(),
@@ -453,5 +457,44 @@ describe('fees paid online', () => {
     await screen.findByText('Quota soci 2026 · Adrian Rebollo');
     expect(within(screen.getByTestId('entry-f:2026-01-20:2026:u1')).getByText('Pagada online (Stripe)')).toBeTruthy();
     expect(within(screen.getByTestId('entry-f:2026-01-20:2026:u2')).queryByText('Pagada online (Stripe)')).toBeNull();
+  });
+
+  it('counts only the club quota (+ handling fee) as income; the licence part is shown as collected for the federation', async () => {
+    mockParams = { s: 'moviments' };
+    (listFeeIncome as jest.Mock).mockResolvedValue([
+      {
+        date: '2026-01-20',
+        feeYear: 2026,
+        amountCents: 4150,
+        member: { id: 'u1', name: 'Adrian Rebollo', avatarPath: null },
+        viaStripe: true,
+        handlingCents: 150,
+        licence: { federation: 'fedme', code: 'A', cents: 8155 },
+      },
+    ]);
+    await render(<TreasuryScreen />);
+    const line = await screen.findByTestId('entry-f:2026-01-20:2026:u1');
+    expect(within(line).getByText('+41,50 €')).toBeTruthy();
+    expect(within(line).getByText('Llicència FEDME A cobrada per a la federació: 81,55 € (no és ingrés del club)')).toBeTruthy();
+  });
+
+  it('Llicències: what was collected online per licence, and what is owed to FEEC and FEDME', async () => {
+    mockParams = { s: 'llicencies' };
+    (listFeeIncome as jest.Mock).mockResolvedValue([
+      { date: '2026-01-20', feeYear: 2026, amountCents: 4000, member: { id: 'u1', name: 'A', avatarPath: null }, viaStripe: true, licence: { federation: 'feec', code: 'B', cents: 8090 } },
+      { date: '2026-01-21', feeYear: 2026, amountCents: 4000, member: { id: 'u2', name: 'B', avatarPath: null }, viaStripe: true, licence: { federation: 'feec', code: 'B', cents: 8090 } },
+      { date: '2026-01-22', feeYear: 2026, amountCents: 4000, member: { id: 'u4', name: 'C', avatarPath: null }, viaStripe: true, licence: { federation: 'fedme', code: 'A', cents: 8155 } },
+      { date: '2026-01-22', feeYear: 2026, amountCents: 4000, member: { id: 'u5', name: 'D', avatarPath: null }, viaStripe: false },
+    ]);
+    await render(<TreasuryScreen />);
+    const card = await screen.findByTestId('licence-collections');
+    expect(within(card).getByText('Llicències cobrades online 2026')).toBeTruthy();
+    expect(within(card).getByText('FEEC B · 2')).toBeTruthy();
+    expect(within(card).getByText('FEDME A · 1')).toBeTruthy();
+    // One line per licence, then the totals owed: FEEC 161,80 € (2 × B), FEDME 81,55 €.
+    expect(within(card).getAllByText('161,80 €')).toHaveLength(2);
+    expect(within(card).getByText('A pagar a la FEEC')).toBeTruthy();
+    expect(within(card).getByText('A pagar a la FEDME')).toBeTruthy();
+    expect(within(card).getAllByText('81,55 €')).toHaveLength(2);
   });
 });

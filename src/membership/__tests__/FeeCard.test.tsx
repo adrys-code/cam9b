@@ -19,6 +19,7 @@ const payable: FeeQuote = {
     { key: 'handling', label: 'Despeses de gestió', cents: 150 },
   ],
   totalCents: 11240,
+  breakdown: { clubCents: 3000, licenceCents: 8090, handlingCents: 150, federation: 'feec', code: 'B' },
 };
 
 const fee = (paidOn: string | null) => (getMyFee as jest.Mock).mockResolvedValue({ year: 2027, paidOn, amountCents: null });
@@ -112,4 +113,13 @@ it('back from a cancelled payment', async () => {
   await render(<FeeCard userId="u1" paymentResult="cancel" />);
   await waitFor(() => expect(screen.getByText("Has cancel·lat el pagament. No s'ha cobrat res.")).toBeTruthy());
   expect(payButton()).toBeTruthy();
+});
+
+it('a SEPA payment in flight: «Pagament en tràmit (SEPA)» and no pay button', async () => {
+  fee(null);
+  online({ status: 'processing', year: 2027 });
+  await render(<FeeCard userId="u1" />);
+  await waitFor(() => expect(screen.getByText('Pagament en tràmit (SEPA)')).toBeTruthy());
+  expect(payButton()).toBeNull();
+  expect(screen.queryByText('Pendent de pagament')).toBeNull();
 });

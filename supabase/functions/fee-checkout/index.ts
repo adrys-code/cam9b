@@ -1,13 +1,55 @@
 // Online payment of the yearly membership fee (Stripe Checkout) for the signed-in member.
 // POST { action: 'status' }   → { enabled: true, quote } (what they owe for the year, or why not)
-// POST { action: 'checkout' } → { url } of a new Checkout Session (409 when there is nothing to pay)
+// POST { action: 'checkout' } → { url } of the member's Checkout Session: the open one when it is
+//                               still valid, else a new one (the old one expired first). 409 when
+//                               there is nothing to pay: paid, SEPA processing, no form...
 // 503 { enabled: false } while STRIPE_SECRET_KEY / STRIPE_WEBHOOK_SECRET are not set: the profile
 // then shows no pay button. The amount is computed here (catalogue + handling fee), never sent by
 // the app. The payment is recorded by stripe-webhook. See docs/STRIPE.md.
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 
 import { LICENCE_YEAR } from '../_shared/licenceCatalogue.ts';
-import { checkoutForm, feeQuote, returnUrls, stripeConfig } from '../_shared/stripeFees.ts';
+import {
+  feeQuote,
+  returnUrls,
+  startCheckout,
+  stripeConfig,
+  type PendingSession,
+  type StripeApi,
+  type StripeError,
+  type StripeSession,
+} from '../_shared/stripeFees.ts';
+
+const STRIPE = 'https://api.stripe.com/v1/checkout/sessions';
+
+/** The Checkout Sessions API with the account's key (create, retrieve, expire). */
+function stripeApi(secretKey: string): StripeApi {
+  const call = async (url: string, method: 'GET' | 'POST', body?: URLSearchParams) => {
+    const res = await fetch(url, {
+      method,
+      headers: { Authorization: `Bearer ${secretKey}`, 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: body?.toString(),
+    });
+    return { res, json: (await res.json().catch(() => ({}))) as StripeSession & { error?: StripeError } };
+  };
+  return {
+    async create(form) {
+      const { res, json } = await call(STRIPE, 'POST', form);
+      return res.ok ? { ok: true, session: json } : { ok: false, status: res.status, error: json.error };
+    },
+    async retrieve(id) {
+      const { res, json } = await call(`${STRIPE}/${encodeURIComponent(id)}`, 'GET');
+      if (res.ok) return json;
+      if (res.status === 404) return null;
+      throw new Error(`retrieve ${id}: ${res.status} ${json.error?.message ?? ''}`);
+    },
+    async expire(id) {
+      const { res, json } = await call(`${STRIPE}/${encodeURIComponent(id)}/expire`, 'POST');
+      if (!res.ok) console.error('[fee-checkout] expire', id, res.status, json.error?.message);
+      return res.ok ? json : null;
+    },
+  };
+}
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -36,43 +78,45 @@ Deno.serve(async (req) => {
     if (profile?.role !== 'member' && profile?.role !== 'admin') return json({ error: 'forbidden' }, 403);
 
     const year = LICENCE_YEAR;
-    const [fee, licence, settings] = await Promise.all([
+    const [fee, licence, settings, open] = await Promise.all([
       admin.from('membership_fees').select('paid_on').eq('user_id', user.id).eq('year', year).maybeSingle(),
       admin.from('member_licences').select('federation, code').eq('user_id', user.id).eq('year', year).maybeSingle(),
       admin.from('payment_settings').select('handling_fee_cents').maybeSingle(),
+      admin.from('stripe_fee_sessions').select('session_id, status').eq('user_id', user.id).eq('year', year).maybeSingle(),
     ]);
-    if (fee.error || licence.error || settings.error) throw fee.error ?? licence.error ?? settings.error;
+    if (fee.error || licence.error || settings.error || open.error) throw fee.error ?? licence.error ?? settings.error ?? open.error;
+    const pending: PendingSession | null = open.data
+      ? { sessionId: open.data.session_id, status: open.data.status === 'processing' ? 'processing' : 'open' }
+      : null;
     const quote = feeQuote({
       year,
       paid: !!fee.data,
+      processing: pending?.status === 'processing',
       licence: licence.data ?? undefined,
       handlingFeeCents: settings.data?.handling_fee_cents ?? 0,
     });
 
     if (action === 'status') return json({ enabled: true, quote });
-    if (quote.status !== 'payable') return json({ error: quote.status }, 409);
 
     const { successUrl, cancelUrl } = returnUrls(req.headers.get('Origin'), Deno.env.get('SITE_URL'));
-    const form = checkoutForm({
+    const res = await startCheckout({
+      quote,
+      pending,
       userId: user.id,
       email: user.email,
-      year,
-      lines: quote.lines,
       successUrl,
       cancelUrl,
       paymentMethods: config.paymentMethods,
+      stripe: stripeApi(config.secretKey),
+      savePending: async (p) => {
+        const { error } = await admin
+          .from('stripe_fee_sessions')
+          .upsert({ user_id: user.id, year, session_id: p.sessionId, status: p.status, updated_at: new Date().toISOString() });
+        if (error) throw error;
+      },
+      log: (m) => console.error('[fee-checkout]', m),
     });
-    const res = await fetch('https://api.stripe.com/v1/checkout/sessions', {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${config.secretKey}`, 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: form.toString(),
-    });
-    const session = (await res.json()) as { url?: string; error?: { message?: string } };
-    if (!res.ok || !session.url) {
-      console.error('[fee-checkout] stripe', res.status, session.error?.message);
-      return json({ error: 'stripe' }, 502);
-    }
-    return json({ url: session.url });
+    return json(res.body, res.status);
   } catch (e) {
     console.error('[fee-checkout]', e);
     return json({ error: 'internal' }, 500);

@@ -58,6 +58,15 @@ export function MovementList({ entries, editingId, renderEditor, onEdit, onDelet
                 {t('treasury.fees.viaStripe')}
               </MonoLabel>
             ) : null}
+            {e.source === 'fees' && e.fee.licence ? (
+              // Pass-through: collected with the fee for the federation, paid on to it by the club.
+              <Text style={styles.sub}>
+                {t('treasury.fees.licencePassThrough', {
+                  licence: `${e.fee.licence.federation.toUpperCase()} ${e.fee.licence.code}`,
+                  amount: formatCents(e.fee.licence.cents),
+                })}
+              </Text>
+            ) : null}
             {e.source === 'fees' ? null : (
               <>
                 {e.movement.eventTitle ? <Text style={styles.sub}>{t('treasury.movements.event', { title: e.movement.eventTitle })}</Text> : null}

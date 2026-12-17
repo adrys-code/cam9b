@@ -223,14 +223,14 @@ isOneToOne: false
                   ]
                 },"membership_fees": {
                   Row: {
-                    "created_at": string,"note": string,"paid_on": string,"recorded_by": string | null,"stripe_amount_cents": number | null,"stripe_payment_intent": string | null,"stripe_session_id": string | null,"user_id": string,"year": number
+                    "created_at": string,"note": string,"paid_on": string,"recorded_by": string | null,"stripe_amount_cents": number | null,"stripe_club_cents": number | null,"stripe_handling_cents": number | null,"stripe_licence_cents": number | null,"stripe_licence_code": string | null,"stripe_licence_federation": string | null,"stripe_payment_intent": string | null,"stripe_session_id": string | null,"user_id": string,"year": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"note"?: string,"paid_on": string,"recorded_by"?: string | null,"stripe_amount_cents"?: number | null,"stripe_payment_intent"?: string | null,"stripe_session_id"?: string | null,"user_id": string,"year": number
+                    "created_at"?: string,"note"?: string,"paid_on": string,"recorded_by"?: string | null,"stripe_amount_cents"?: number | null,"stripe_club_cents"?: number | null,"stripe_handling_cents"?: number | null,"stripe_licence_cents"?: number | null,"stripe_licence_code"?: string | null,"stripe_licence_federation"?: string | null,"stripe_payment_intent"?: string | null,"stripe_session_id"?: string | null,"user_id": string,"year": number
                   }
                   Update: {
-                    "created_at"?: string,"note"?: string,"paid_on"?: string,"recorded_by"?: string | null,"stripe_amount_cents"?: number | null,"stripe_payment_intent"?: string | null,"stripe_session_id"?: string | null,"user_id"?: string,"year"?: number
+                    "created_at"?: string,"note"?: string,"paid_on"?: string,"recorded_by"?: string | null,"stripe_amount_cents"?: number | null,"stripe_club_cents"?: number | null,"stripe_handling_cents"?: number | null,"stripe_licence_cents"?: number | null,"stripe_licence_code"?: string | null,"stripe_licence_federation"?: string | null,"stripe_payment_intent"?: string | null,"stripe_session_id"?: string | null,"user_id"?: string,"year"?: number
                   }
                   Relationships: [
                     {
@@ -307,6 +307,19 @@ isOneToOne: false
                   }
                   Update: {
                     "handling_fee_cents"?: number,"id"?: boolean,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                  ]
+                },"stripe_fee_sessions": {
+                  Row: {
+                    "session_id": string,"status": string,"updated_at": string,"user_id": string,"year": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "session_id": string,"status"?: string,"updated_at"?: string,"user_id": string,"year": number
+                  }
+                  Update: {
+                    "session_id"?: string,"status"?: string,"updated_at"?: string,"user_id"?: string,"year"?: number
                   }
                   Relationships: [
                   ]
@@ -614,7 +627,7 @@ isOneToOne: false
 { Args: { "p_token": string }; Returns: undefined
                            },
 "record_stripe_fee":
-{ Args: { "p_amount_cents": number,"p_paid_on": string,"p_payment_intent": string,"p_session_id": string,"p_user": string,"p_year": number }; Returns: string
+{ Args: { "p_amount_cents": number,"p_club_cents"?: number,"p_handling_cents"?: number,"p_licence_code"?: string,"p_licence_cents"?: number,"p_licence_federation"?: string,"p_paid_on": string,"p_payment_intent": string,"p_session_id": string,"p_user": string,"p_year": number }; Returns: string
                            },
 "reject_membership":
 { Args: { "request_id": string }; Returns: undefined
@@ -656,6 +669,9 @@ isOneToOne: false
 "set_handling_fee":
 { Args: { "p_cents": number }; Returns: undefined
                            },
+"stripe_fee_session_event":
+{ Args: { "p_event": string,"p_session_id": string,"p_user": string,"p_year": number }; Returns: string
+                           },
 "set_minutes_path":
 { Args: { "p_event": string,"p_path": string }; Returns: string
                            },
@@ -667,7 +683,7 @@ isOneToOne: false
                            },
 "treasury_fee_income":
 { Args: Record<PropertyKey, never>; Returns: {
-              "amount_cents": number | null,"avatar_path": string | null,"fee_year": number,"member_name": string,"paid_on": string,"user_id": string,"via_stripe": boolean
+              "amount_cents": number | null,"avatar_path": string | null,"fee_year": number,"handling_cents": number | null,"licence_code": string | null,"licence_cents": number | null,"licence_federation": string | null,"member_name": string,"paid_on": string,"user_id": string,"via_stripe": boolean
             }[]
                            }
           }

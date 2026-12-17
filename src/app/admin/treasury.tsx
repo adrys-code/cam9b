@@ -33,7 +33,7 @@ import {
 import { buildEntries, treasuryStartYear, treasuryYears, yearSummary, type Movement, type TreasuryStart } from '@/treasury/ledger';
 import { FeesChecklist } from '@/treasury/FeesChecklist';
 import { InitFiscalYear } from '@/treasury/InitFiscalYear';
-import { licenceLedger } from '@/treasury/licenceLedger';
+import { licenceCollections, licenceLedger } from '@/treasury/licenceLedger';
 import { LicencesLedger } from '@/treasury/LicencesLedger';
 import { formatCents } from '@/treasury/money';
 import { MovementForm } from '@/treasury/MovementForm';
@@ -100,6 +100,8 @@ export default function TreasuryScreen() {
     [section, year],
   );
   const { data: ledger } = useLoader(fetchLedger);
+  // …and the licence parts paid online with the fee: collected for FEEC/FEDME, not club income.
+  const collections = useMemo(() => (fees && year !== null ? licenceCollections(year, fees) : undefined), [fees, year]);
   const summary = useMemo(() => (loaded && year !== null ? yearSummary(year, start, entries) : null), [loaded, year, start, entries]);
 
   const setYear = (y: number) => {
@@ -260,7 +262,7 @@ export default function TreasuryScreen() {
               {section === 'resum' ? (
                 <TreasurySummary summary={summary} startYear={startYear ?? year} start={start ?? null} currentYear={nowYear ?? year} onSaveStart={onSaveStart} />
               ) : section === 'llicencies' ? (
-                <LicencesLedger ledger={ledger} />
+                <LicencesLedger ledger={ledger} collections={collections} />
               ) : section === 'quotes' ? (
                 <View style={styles.quotes}>
                   <FeesChecklist year={year} members={feeMembers} feeYears={feeYears ?? []} onToggle={onToggleFee} onSaveAmount={onSaveFeeAmount} />
