@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(13);
+select plan(11);
 
 -- Owner decision: every new event starts private; an official outing is only public when its
 -- creator turns the toggle on. A private outing is always members-only.
@@ -53,18 +53,14 @@ select is((select count(*)::int from public.outing_reports where event_id = '000
   0, 'anon does not see the report of a private official outing');
 reset role;
 
--- 3. A plain user can neither see nor join it; a member can.
+-- 3. A plain user cannot see it; a member can.
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-000000000053","role":"authenticated"}';
 select is((select count(*)::int from public.events where id = '00000000-0000-0000-0000-0000000000b1'),
   0, 'a non-member does not see a private official outing');
-select throws_ok($$select public.join_outing('00000000-0000-0000-0000-0000000000b1')$$,
-  'not allowed', 'a non-member cannot join a private official outing');
-select is(public.join_outing('00000000-0000-0000-0000-0000000000b2')::text, 'pending',
-  'a non-member can still join a public official outing');
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-000000000052","role":"authenticated"}';
-select is(public.join_outing('00000000-0000-0000-0000-0000000000b1')::text, 'pending',
-  'a member can join a private official outing');
+select is((select count(*)::int from public.events where id = '00000000-0000-0000-0000-0000000000b1'),
+  1, 'a member sees a private official outing');
 reset role;
 
 select * from finish();

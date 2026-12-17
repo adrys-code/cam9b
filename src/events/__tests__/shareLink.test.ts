@@ -33,7 +33,7 @@ describe('shareLink', () => {
     await expect(shareLink(content)).resolves.toBe('shared');
     expect(share).toHaveBeenCalledTimes(1);
     // No `url` field: Android share targets (WhatsApp…) would put it at the top and leave the
-    // message ending in "Més informació i inscripcions:". The link in the text builds the preview.
+    // message ending in "Més informació:". The link in the text builds the preview.
     expect(share).toHaveBeenCalledWith({ title: 'Pedraforca', text: content.text });
     const arg = share.mock.calls[0][0];
     expect(arg).not.toHaveProperty('url');

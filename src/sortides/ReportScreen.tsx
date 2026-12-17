@@ -4,10 +4,10 @@ import { useTranslation } from 'react-i18next';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { hasRole, useAuth } from '@/auth/AuthProvider';
-import { getCounts, getEvent, getOrganizer } from '@/events/api';
-import { DateBox, ShareSection, SignedUpSection, TimeFact } from '@/events/EventLayouts';
+import { getEvent, getOrganizer } from '@/events/api';
+import { PastNotice } from '@/events/EventActions';
+import { DateBox, ShareSection, TimeFact } from '@/events/EventLayouts';
 import { OrganizerCard } from '@/events/OrganizerCard';
-import { PastNotice } from '@/events/ParticipationPanel';
 import { PlaceFact } from '@/events/PlaceFact';
 import { buildReportShareMessage, reportUrl } from '@/events/share';
 import { outingStats, splitTitle } from '@/events/presentation';
@@ -87,9 +87,6 @@ export function ReportScreen({ section }: { section: ReportSection }) {
   const signedIn = !!session;
   const fetchOrganizer = useCallback(() => (member && signedIn ? getOrganizer(id).catch(() => null) : Promise.resolve(null)), [id, member, signedIn]);
   const { data: organizedBy } = useLoader(fetchOrganizer);
-  // «Inscrits», as on the event page: event_counts answers whoever can see the event.
-  const fetchCounts = useCallback(() => getCounts(id).catch(() => null), [id]);
-  const { data: counts } = useLoader(fetchCounts);
   const outing = report ? isOuting(report.event.type) : true;
   const fetchMore = useCallback(() => listReports({ kind: outing ? 'outings' : 'events', limit: 4 }), [outing]);
   const { data: more } = useLoader(fetchMore);
@@ -216,7 +213,6 @@ export function ReportScreen({ section }: { section: ReportSection }) {
             {organizedBy ? <OrganizerCard name={organizedBy.full_name} avatarPath={organizedBy.avatar_path} /> : null}
             <DateBox event={event} lang={lang} />
             <TimeFact event={event} />
-            {counts ? <SignedUpSection event={event} counts={counts} past /> : null}
             <PlaceFact label={t(outing ? 'events.page.destination' : 'events.page.location')} place={place} missingPinHint={organizer ? t('place.noPinHint') : undefined} />
             {event.guide?.trim() ? <Fact label={t('events.page.guide')} value={event.guide.trim()} /> : null}
             <AsideSection>

@@ -68,7 +68,7 @@ Type scale:
   the Instagram grid, event covers, every Google and Leaflet map), `radius.panel` (12 px) for every
   bordered box: the detail-page `Aside` (with `overflow: 'hidden'`, so its rows and maps clip to the
   corners; on phones too, where it stacks under the main column), `Card`, the login box
-  (`Screen card`), the participation groups inside the aside, organizer/admin/reservation/form
+  (`Screen card`), the WhatsApp group box inside the aside, organizer/admin/reservation/form
   cards, option tiles (the "Què vols crear?" `KindChooser` cards), tables (the `/calendari` month
   grid: the grid draws the frame and clips, cells draw only the inner rules), popovers
   (`PickerPopover`), dialogs and panels (`PlacePicker` on wide screens), menus (the header account
@@ -529,7 +529,7 @@ the section's photos); **background** `paper` / `ink` / `mustard` / `photo` (onl
   ink band linking related archives.
 - **Detail page** (`/events/[id]`, `/sortides/[id]`): `PageHero` (photo or ink band) with chips
   → `StatsStrip` of known facts → `DetailBody` with `Block`s and an
-  `Aside` (places, facts, actions) → "more" row of `PhotoCard`s or compact `EventCard`s.
+  `Aside` (date, time, places, facts, actions; no sign-ups: attendance is handled in WhatsApp) → "more" row of `PhotoCard`s or compact `EventCard`s.
 - **Form / account page** (auth, profile, membership, admin, editors): `Screen` (use `card`
   for single-purpose auth forms) → `MonoLabel` + `Headline size="small"` or `Title` →
   `TextField`s, `SegmentedChoice`, `Button`s → `TextLink`s for secondary routes.

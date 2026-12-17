@@ -122,7 +122,7 @@
     "role": "Rol",
     "adminNotices": {
       "title": "Avisos d'administració",
-      "help": "Els que reps per ser admin: sol·licituds de soci, reserves i incidències de material i inscripcions a esdeveniments sense organitzador. Els teus avisos personals arriben sempre.",
+      "help": "Els que reps per ser admin: sol·licituds de soci i reserves i incidències de material. Els teus avisos personals arriben sempre.",
       "push": "Notificacions d'administració",
       "email": "Correus d'administració"
     }
@@ -434,7 +434,7 @@
       },
       {
         "h": "Per a què les fem servir",
-        "p": "Només per al funcionament del club: identificar-te, gestionar la teva sol·licitud de soci, les inscripcions i el material. No les venem ni les cedim a tercers, ni fem publicitat."
+        "p": "Només per al funcionament del club: identificar-te, gestionar la teva sol·licitud de soci i el material. No les venem ni les cedim a tercers, ni fem publicitat."
       },
       {
         "h": "On es guarden",
@@ -460,14 +460,12 @@
       "reset": "Torna al centre"
     },
     "errors": {
-      "notAllowed": "No pots apuntar-te a aquest esdeveniment.",
-      "closed": "Les inscripcions estan tancades.",
+      "notAllowed": "No tens permís per fer això.",
       "titleRequired": "Cal un títol.",
       "date": "Data no vàlida.",
       "time": "Hora no vàlida.",
       "endTime": "Indica l'hora de finalització.",
       "endBeforeStart": "El final no pot ser abans de l'inici.",
-      "maxPlaces": "Les places han de ser un nombre més gran que 0.",
       "whatsappUrl": "Ha de ser un enllaç de grup de WhatsApp (https://chat.whatsapp.com/…).",
       "distance": "Ha de ser un nombre de quilòmetres, 0 o més.",
       "elevation": "Ha de ser un nombre enter de metres, 0 o més.",
@@ -480,7 +478,7 @@
     "share": {
       "destination": "Destinació",
       "meetingPoint": "Punt de trobada",
-      "more": "Més informació i inscripcions"
+      "more": "Més informació"
     },
     "calendar": {
       "subscribeTitle": "Subscriu-te",
@@ -544,22 +542,9 @@
       "event": "Esdeveniment"
     },
     "notFound": "No hem trobat aquest esdeveniment.",
-    "status": {
-      "label": "El teu estat",
-      "pending": "Pendent",
-      "accepted": "Acceptat",
-      "rejected": "Rebutjat",
-      "going": "Hi vas",
-      "not_going": "No hi vas"
-    },
     "page": {
-      "login": "Entra per apuntar-t'hi",
       "loginShort": "Entra",
-      "becomeMember": "Fes-te soci per apuntar-t'hi",
-      "join": "M'hi apunto",
-      "leave": "Em dono de baixa",
-      "going": "Hi aniré",
-      "notGoing": "No hi aniré",
+      "becomeMember": "Fes-te soci",
       "edit": "Edita",
       "writeReport": "Escriure la crònica",
       "readReport": "Llegeix la crònica",
@@ -567,10 +552,6 @@
       "share": "Comparteix",
       "whatsappGroup": "Grup de WhatsApp de la sortida",
       "whatsappOpen": "Obre el grup de WhatsApp",
-      "places": "{{accepted}}/{{max}} places",
-      "signedUp": "{{count}} apuntats",
-      "goingCount": "{{count}} hi van",
-      "waitlist": "Plaça en espera",
       "location": "On",
       "destination": "Destinació",
       "meetingPoint": "Trobada",
@@ -586,18 +567,6 @@
       },
       "privateHint": "Si és un esdeveniment només per a socis, entra per veure'l.",
       "membersOnly": "Només per a socis.",
-      "participants": "Participants",
-      "noParticipants": "Encara no s'hi ha apuntat ningú.",
-      "member": "Soci",
-      "nonMember": "No soci",
-      "federated": "Federat/da",
-      "accept": "Acceptar",
-      "reject": "Rebutjar",
-      "whoGoes": "Qui hi va",
-      "open": "Inscripcions obertes",
-      "signedUpLabel": "Inscrits",
-      "freePlaces_one": "{{count}} plaça lliure",
-      "freePlaces_other": "{{count}} places lliures",
       "aboutOuting": "La sortida",
       "gearTitle": "Què cal portar",
       "aboutEvent": "De què va",
@@ -605,7 +574,6 @@
       "pastNotice": "Aquest esdeveniment ja s'ha fet.",
       "forMembers": "Per a socis",
       "openToAll": "Obert a tothom",
-      "goingLabel": "Assistència",
       "directions": "Com arribar",
       "addToCalendar": "Afegir al calendari",
       "calendarGoogle": "Google Calendar",
@@ -670,8 +638,6 @@
       "meetingPoint": "Punt de trobada",
       "gear": "Què cal portar",
       "difficulty": "Dificultat",
-      "maxPlaces": "Places màximes",
-      "maxPlacesHint": "Deixa-ho buit si no hi ha límit.",
       "discipline": "Disciplina",
       "disciplines": {
         "hiking": "Senderisme",
@@ -836,8 +802,8 @@
     "addPhotos": "Afegeix fotos",
     "removePhoto": "Treu la foto {{n}}",
     "maxPhotos": "Màxim 6 fotos.",
-    "attendeesHint": "Marca qui hi va anar (per defecte, els inscrits acceptats).",
-    "noCandidates": "No hi ha participants per marcar.",
+    "attendeesHint": "Marca els socis que hi van anar.",
+    "noCandidates": "No hi ha socis per marcar.",
     "guestsLabel": "Convidats (no socis)",
     "place": "Lloc",
     "placeHint": "El de la sortida. Canvia'l si vau acabar en un altre lloc.",

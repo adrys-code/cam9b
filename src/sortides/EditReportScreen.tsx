@@ -3,14 +3,14 @@ import { useCallback, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useAuth } from '@/auth/AuthProvider';
-import { getEvent, listParticipants } from '@/events/api';
+import { getEvent } from '@/events/api';
 import { cleanTrackUrls, trackDrafts, type EventTrack } from '@/events/track';
 import { listTracks, saveTracks } from '@/events/trackApi';
 import { trackUrlsOf } from '@/events/TrackSection';
 import type { EventRow } from '@/events/types';
 import { useLoader } from '@/lib/useLoader';
 import { focusFor, sameFocus } from '@/events/coverFocus';
-import { getReport, listAttendees, renameEvent, saveReport, setEventCoverFocus, setEventTrackUrls, type ReportInput } from '@/sortides/api';
+import { getReport, listAttendees, listMembers, renameEvent, saveReport, setEventCoverFocus, setEventTrackUrls, type ReportInput } from '@/sortides/api';
 import { effectivePlaceValue, eventPlaceValue, samePlace, type PlaceText } from '@/sortides/places';
 import { ReportForm, type AttendeeCandidate } from '@/sortides/ReportForm';
 import { canHaveReport, reportEditHref, reportHref, reportSection, type ReportSection } from '@/sortides/routes';
@@ -26,16 +26,15 @@ async function load(id: string, userId: string, isAdmin: boolean): Promise<Loade
   const event = await getEvent(id);
   if (!event) return { kind: 'notFound' };
   if (!isAdmin && event.created_by !== userId) return { kind: 'notAllowed' };
-  const [report, participants, attendees, tracks] = await Promise.all([
+  const [report, members, attendees, tracks] = await Promise.all([
     getReport(id),
-    listParticipants(id).catch(() => []),
+    listMembers().catch(() => []),
     listAttendees(id).catch(() => []),
     listTracks(id),
   ]);
-  // Default "who went": the accepted sign-ups (or "going" for events/meetings).
-  const accepted = participants.filter((p) => p.status === 'accepted' || p.status === 'going');
-  const candidates: AttendeeCandidate[] = accepted.map((p) => ({ user_id: p.user_id, full_name: p.full_name }));
-  // Keep people already in the report even if they are no longer accepted participants.
+  // "Who went": the organizer ticks them among the club's members (attendance is handled in WhatsApp).
+  const candidates: AttendeeCandidate[] = [...members];
+  // Keep people already in the report even if they are no longer members.
   for (const a of attendees) {
     if (!candidates.some((c) => c.user_id === a.user_id)) candidates.push({ user_id: a.user_id, full_name: a.full_name });
   }
@@ -54,7 +53,7 @@ async function load(id: string, userId: string, isAdmin: boolean): Promise<Loade
       tracks: trackDrafts(tracks),
       albumUrl: report?.album_url ?? null,
       photos: report?.photos ?? [],
-      attendeeIds: saved.length ? saved : accepted.map((p) => p.user_id),
+      attendeeIds: saved,
       guests: report?.guests ?? '',
       coverFocus: focusFor(event.cover_focus, report?.photos?.[0]),
       // The crònica's own place, else the outing's.

@@ -63,70 +63,6 @@ isOneToOne: true
       referencedColumns: ["id"]
     }
                   ]
-                },"event_notices": {
-                  Row: {
-                    "created_at": string,"event_id": string,"kind": string,"sent_at": string | null,"user_id": string
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "created_at"?: string,"event_id": string,"kind": string,"sent_at"?: string | null,"user_id": string
-                  }
-                  Update: {
-                    "created_at"?: string,"event_id"?: string,"kind"?: string,"sent_at"?: string | null,"user_id"?: string
-                  }
-                  Relationships: [
-                    {
-      foreignKeyName: "event_notices_event_id_fkey"
-      columns: ["event_id"]
-isOneToOne: false
-      referencedRelation: "events"
-      referencedColumns: ["id"]
-    },{
-      foreignKeyName: "event_notices_user_id_fkey"
-      columns: ["user_id"]
-isOneToOne: false
-      referencedRelation: "member_directory"
-      referencedColumns: ["id"]
-    },{
-      foreignKeyName: "event_notices_user_id_fkey"
-      columns: ["user_id"]
-isOneToOne: false
-      referencedRelation: "profiles"
-      referencedColumns: ["id"]
-    }
-                  ]
-                },"event_participants": {
-                  Row: {
-                    "created_at": string,"decided_at": string | null,"event_id": string,"status": Database["public"]['Enums']["participant_status"],"user_id": string
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "created_at"?: string,"decided_at"?: string | null,"event_id": string,"status": Database["public"]['Enums']["participant_status"],"user_id": string
-                  }
-                  Update: {
-                    "created_at"?: string,"decided_at"?: string | null,"event_id"?: string,"status"?: Database["public"]['Enums']["participant_status"],"user_id"?: string
-                  }
-                  Relationships: [
-                    {
-      foreignKeyName: "event_participants_event_id_fkey"
-      columns: ["event_id"]
-isOneToOne: false
-      referencedRelation: "events"
-      referencedColumns: ["id"]
-    },{
-      foreignKeyName: "event_participants_user_id_fkey"
-      columns: ["user_id"]
-isOneToOne: false
-      referencedRelation: "member_directory"
-      referencedColumns: ["id"]
-    },{
-      foreignKeyName: "event_participants_user_id_fkey"
-      columns: ["user_id"]
-isOneToOne: false
-      referencedRelation: "profiles"
-      referencedColumns: ["id"]
-    }
-                  ]
                 },"event_tracks": {
                   Row: {
                     "created_at": string,"event_id": string,"id": string,"name": string,"path": string,"position": number
@@ -149,14 +85,14 @@ isOneToOne: false
                   ]
                 },"events": {
                   Row: {
-                    "announced_at": string | null,"cover_focus": Json | null,"cover_path": string | null,"created_at": string,"created_by": string | null,"description": string,"destination": string,"destination_lat": number | null,"destination_lng": number | null,"difficulty": string,"discipline": string | null,"distance_km": number | null,"duration_text": string | null,"elevation_gain_m": number | null,"ends_at": string | null,"gear": string,"guide": string | null,"id": string,"is_public": boolean,"itinerary": NonNullable<Json>,"level_notes": string | null,"location": string,"location_lat": number | null,"location_lng": number | null,"max_places": number | null,"meeting_lat": number | null,"meeting_lng": number | null,"meeting_point": string,"minutes_path": string | null,"minutes_text": string | null,"minutes_updated_at": string | null,"price_guest": string | null,"price_member": string | null,"starts_at": string,"title": string,"track_path": string | null,"track_url": string | null,"track_urls": string[],"transport": string | null,"type": Database["public"]['Enums']["event_type"],"updated_at": string
+                    "announced_at": string | null,"cover_focus": Json | null,"cover_path": string | null,"created_at": string,"created_by": string | null,"description": string,"destination": string,"destination_lat": number | null,"destination_lng": number | null,"difficulty": string,"discipline": string | null,"distance_km": number | null,"duration_text": string | null,"elevation_gain_m": number | null,"ends_at": string | null,"gear": string,"guide": string | null,"id": string,"is_public": boolean,"itinerary": NonNullable<Json>,"level_notes": string | null,"location": string,"location_lat": number | null,"location_lng": number | null,"meeting_lat": number | null,"meeting_lng": number | null,"meeting_point": string,"minutes_path": string | null,"minutes_text": string | null,"minutes_updated_at": string | null,"price_guest": string | null,"price_member": string | null,"starts_at": string,"title": string,"track_path": string | null,"track_url": string | null,"track_urls": string[],"transport": string | null,"type": Database["public"]['Enums']["event_type"],"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "announced_at"?: string | null,"cover_focus"?: Json | null,"cover_path"?: string | null,"created_at"?: string,"created_by"?: string | null,"description"?: string,"destination"?: string,"destination_lat"?: number | null,"destination_lng"?: number | null,"difficulty"?: string,"discipline"?: string | null,"distance_km"?: number | null,"duration_text"?: string | null,"elevation_gain_m"?: number | null,"ends_at"?: string | null,"gear"?: string,"guide"?: string | null,"id"?: string,"is_public"?: boolean,"itinerary"?: NonNullable<Json>,"level_notes"?: string | null,"location"?: string,"location_lat"?: number | null,"location_lng"?: number | null,"max_places"?: number | null,"meeting_lat"?: number | null,"meeting_lng"?: number | null,"meeting_point"?: string,"minutes_path"?: string | null,"minutes_text"?: string | null,"minutes_updated_at"?: string | null,"price_guest"?: string | null,"price_member"?: string | null,"starts_at": string,"title": string,"track_path"?: string | null,"track_url"?: string | null,"track_urls"?: string[],"transport"?: string | null,"type": Database["public"]['Enums']["event_type"],"updated_at"?: string
+                    "announced_at"?: string | null,"cover_focus"?: Json | null,"cover_path"?: string | null,"created_at"?: string,"created_by"?: string | null,"description"?: string,"destination"?: string,"destination_lat"?: number | null,"destination_lng"?: number | null,"difficulty"?: string,"discipline"?: string | null,"distance_km"?: number | null,"duration_text"?: string | null,"elevation_gain_m"?: number | null,"ends_at"?: string | null,"gear"?: string,"guide"?: string | null,"id"?: string,"is_public"?: boolean,"itinerary"?: NonNullable<Json>,"level_notes"?: string | null,"location"?: string,"location_lat"?: number | null,"location_lng"?: number | null,"meeting_lat"?: number | null,"meeting_lng"?: number | null,"meeting_point"?: string,"minutes_path"?: string | null,"minutes_text"?: string | null,"minutes_updated_at"?: string | null,"price_guest"?: string | null,"price_member"?: string | null,"starts_at": string,"title": string,"track_path"?: string | null,"track_url"?: string | null,"track_urls"?: string[],"transport"?: string | null,"type": Database["public"]['Enums']["event_type"],"updated_at"?: string
                   }
                   Update: {
-                    "announced_at"?: string | null,"cover_focus"?: Json | null,"cover_path"?: string | null,"created_at"?: string,"created_by"?: string | null,"description"?: string,"destination"?: string,"destination_lat"?: number | null,"destination_lng"?: number | null,"difficulty"?: string,"discipline"?: string | null,"distance_km"?: number | null,"duration_text"?: string | null,"elevation_gain_m"?: number | null,"ends_at"?: string | null,"gear"?: string,"guide"?: string | null,"id"?: string,"is_public"?: boolean,"itinerary"?: NonNullable<Json>,"level_notes"?: string | null,"location"?: string,"location_lat"?: number | null,"location_lng"?: number | null,"max_places"?: number | null,"meeting_lat"?: number | null,"meeting_lng"?: number | null,"meeting_point"?: string,"minutes_path"?: string | null,"minutes_text"?: string | null,"minutes_updated_at"?: string | null,"price_guest"?: string | null,"price_member"?: string | null,"starts_at"?: string,"title"?: string,"track_path"?: string | null,"track_url"?: string | null,"track_urls"?: string[],"transport"?: string | null,"type"?: Database["public"]['Enums']["event_type"],"updated_at"?: string
+                    "announced_at"?: string | null,"cover_focus"?: Json | null,"cover_path"?: string | null,"created_at"?: string,"created_by"?: string | null,"description"?: string,"destination"?: string,"destination_lat"?: number | null,"destination_lng"?: number | null,"difficulty"?: string,"discipline"?: string | null,"distance_km"?: number | null,"duration_text"?: string | null,"elevation_gain_m"?: number | null,"ends_at"?: string | null,"gear"?: string,"guide"?: string | null,"id"?: string,"is_public"?: boolean,"itinerary"?: NonNullable<Json>,"level_notes"?: string | null,"location"?: string,"location_lat"?: number | null,"location_lng"?: number | null,"meeting_lat"?: number | null,"meeting_lng"?: number | null,"meeting_point"?: string,"minutes_path"?: string | null,"minutes_text"?: string | null,"minutes_updated_at"?: string | null,"price_guest"?: string | null,"price_member"?: string | null,"starts_at"?: string,"title"?: string,"track_path"?: string | null,"track_url"?: string | null,"track_urls"?: string[],"transport"?: string | null,"type"?: Database["public"]['Enums']["event_type"],"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -532,6 +468,9 @@ isOneToOne: false
 "can_manage_minutes":
 { Args: { "p_name": string }; Returns: boolean
                            },
+"can_read_event_link":
+{ Args: { "p_event": string }; Returns: boolean
+                           },
 "can_see_event":
 { Args: { "p_event": string }; Returns: boolean
                            },
@@ -544,14 +483,6 @@ isOneToOne: false
 "current_role_of":
 { Args: { "uid": string }; Returns: Database["public"]['Enums']["app_role"]
                            },
-"decide_participant":
-{ Args: { "p_accept": boolean,"p_event": string,"p_user": string }; Returns: undefined
-                           },
-"event_counts":
-{ Args: { "p_event": string }; Returns: {
-              "accepted": number,"going": number,"pending": number
-            }[]
-                           },
 "event_organizer":
 { Args: { "p_event": string }; Returns: {
               "avatar_path": string,"full_name": string
@@ -560,11 +491,6 @@ isOneToOne: false
 "event_minutes":
 { Args: { "p_event": string }; Returns: {
               "minutes_path": string,"minutes_text": string,"minutes_updated_at": string
-            }[]
-                           },
-"event_participant_list":
-{ Args: { "p_event": string }; Returns: {
-              "avatar_path": string,"created_at": string,"full_name": string,"is_federated": boolean,"is_member": boolean,"status": Database["public"]['Enums']["participant_status"],"user_id": string
             }[]
                            },
 "gear_availability":
@@ -598,9 +524,6 @@ isOneToOne: false
 "gear_used":
 { Args: { "p_from": string,"p_item": string,"p_to": string }; Returns: number
                            },
-"is_accepted_participant":
-{ Args: { "p_event": string }; Returns: boolean
-                           },
 "is_admin":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
@@ -609,12 +532,6 @@ isOneToOne: false
                            },
 "is_member":
 { Args: Record<PropertyKey, never>; Returns: boolean
-                           },
-"join_outing":
-{ Args: { "p_event": string }; Returns: Database["public"]['Enums']["participant_status"]
-                           },
-"leave_event":
-{ Args: { "p_event": string }; Returns: Database["public"]['Enums']["participant_status"]
                            },
 "my_calendar_token":
 { Args: Record<PropertyKey, never>; Returns: string
@@ -653,9 +570,6 @@ isOneToOne: false
 "return_gear":
 { Args: { "p_incident": string,"p_res": string }; Returns: undefined
                            },
-"rsvp":
-{ Args: { "p_event": string,"p_going": boolean }; Returns: Database["public"]['Enums']["participant_status"]
-                           },
 "save_report":
 { Args: { "p_album_url": string,"p_attendee_ids": (string)[],"p_body": string,"p_event": string,"p_guests": string,"p_photos": (string)[],"p_place"?: string | null,"p_place_lat"?: number | null,"p_place_lng"?: number | null,"p_wikiloc_url": string }; Returns: undefined
                            },
@@ -684,7 +598,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "app_role": "user"|"member"|"admin","event_type": "meeting"|"official_outing"|"private_outing"|"event","gear_category": "rope"|"hardware"|"protection"|"climbing"|"hiking"|"snow"|"camping"|"tshirts"|"bolting"|"other","gear_status": "reserved"|"picked_up"|"returned"|"cancelled","participant_status": "pending"|"accepted"|"rejected"|"going"|"not_going","request_status": "pending"|"approved"|"rejected"
+            "app_role": "user"|"member"|"admin","event_type": "meeting"|"official_outing"|"private_outing"|"event","gear_category": "rope"|"hardware"|"protection"|"climbing"|"hiking"|"snow"|"camping"|"tshirts"|"bolting"|"other","gear_status": "reserved"|"picked_up"|"returned"|"cancelled","request_status": "pending"|"approved"|"rejected"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -804,7 +718,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "app_role": ["user", "member", "admin"],"event_type": ["meeting", "official_outing", "private_outing", "event"],"gear_category": ["rope", "hardware", "protection", "climbing", "hiking", "snow", "camping", "tshirts", "bolting", "other"],"gear_status": ["reserved", "picked_up", "returned", "cancelled"],"participant_status": ["pending", "accepted", "rejected", "going", "not_going"],"request_status": ["pending", "approved", "rejected"]
+            "app_role": ["user", "member", "admin"],"event_type": ["meeting", "official_outing", "private_outing", "event"],"gear_category": ["rope", "hardware", "protection", "climbing", "hiking", "snow", "camping", "tshirts", "bolting", "other"],"gear_status": ["reserved", "picked_up", "returned", "cancelled"],"request_status": ["pending", "approved", "rejected"]
           }
         }
 } as const

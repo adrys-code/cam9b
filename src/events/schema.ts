@@ -36,7 +36,7 @@ const itineraryRow = z
 export type ItineraryRow = z.infer<typeof itineraryRow>;
 
 // Input and output types are identical on purpose (no coerce/transform) so the form's
-// zodResolver works with EventFormValues directly. maxPlaces is a number: the form converts the text field.
+// zodResolver works with EventFormValues directly.
 export const eventSchema = z
   .object({
     type: z.enum(['meeting', 'official_outing', 'private_outing', 'event']),
@@ -57,7 +57,6 @@ export const eventSchema = z
     meetingPoint: z.string(),
     gear: z.string(),
     difficulty: z.string(),
-    maxPlaces: z.number().int({ message: 'events.errors.maxPlaces' }).positive({ message: 'events.errors.maxPlaces' }).optional(),
     discipline: z.enum([...DISCIPLINES, '']).optional(),
     isPublic: z.boolean(),
     whatsappUrl: z
@@ -167,7 +166,6 @@ export function toEventInsert(v: EventFormValues): EventInput {
     meeting_point: v.meetingPoint.trim(),
     gear: v.gear.trim(),
     difficulty: v.difficulty.trim(),
-    max_places: v.maxPlaces ?? null,
     discipline: orNull(v.discipline),
     // Same rule as the events_before_write trigger: a private outing is always members-only;
     // every other type keeps the creator's toggle (new events start private).
@@ -204,7 +202,6 @@ export function toEventFormValues(e: EventRow, whatsappUrl: string | null, track
     meetingPoint: e.meeting_point,
     gear: e.gear,
     difficulty: e.difficulty,
-    maxPlaces: e.max_places ?? undefined,
     discipline,
     isPublic: e.is_public,
     whatsappUrl: whatsappUrl ?? '',

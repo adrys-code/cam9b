@@ -35,7 +35,6 @@ function event(startsAt: string): EventRow {
     discipline: null,
     gear: '',
     is_public: true,
-    max_places: null,
     cover_path: null,
     minutes_path: null,
     minutes_text: null, minutes_updated_at: null,
@@ -46,7 +45,6 @@ function event(startsAt: string): EventRow {
   };
 }
 
-const counts = { accepted: 0, pending: 0, going: 0 };
 
 beforeAll(() => initI18n('ca'));
 
@@ -58,7 +56,7 @@ describe('event dates show the year only outside the current year', () => {
     expect(screen.queryByText(new RegExp(`${thisYear}`))).toBeNull();
   });
   it('the event page date line (formatEventDate, under the title)', async () => {
-    const page = (e: EventRow) => <GatheringDetail event={e} past={false} counts={counts} lang="ca" actions={null} extras={null} share={{ title: "", text: "", url: "" }} more={[]} />;
+    const page = (e: EventRow) => <GatheringDetail event={e} past={false} lang="ca" actions={null} extras={null} share={{ title: "", text: "", url: "" }} more={[]} />;
     const dateLines = () => screen.getAllByText(/\d{2}:\d{2}$/).map((n) => String(n.props.children));
     await render(page(event(inYear(thisYear - 1))));
     expect(dateLines().some((l) => l.includes(String(thisYear - 1)))).toBe(true);

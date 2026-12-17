@@ -5,24 +5,12 @@ import { supabase } from '@/lib/supabase';
 
 import type { AdminMeeting } from './meetings';
 import type { EventInput } from './schema';
-import { OUTING_TYPES, type EventCounts, type EventRow, type Organizer, type Participant, type ParticipantStatus } from './types';
+import { OUTING_TYPES, type EventRow, type Organizer } from './types';
 
 export class EventError extends Error {
   constructor(public readonly key: string) {
     super(key);
     this.name = 'EventError';
-  }
-}
-
-type NotifyKind = 'signup' | 'accepted' | 'rejected' | 'left' | 'going' | 'not_going';
-
-// Notices (email + push) are best-effort and go out in the background: the database state is
-// the source of truth, so the screen doesn't wait for the Edge Function (several seconds).
-async function notify(eventId: string, userId: string, kind: NotifyKind): Promise<void> {
-  try {
-    void supabase.functions.invoke('notify-event', { body: { eventId, userId, kind } }).catch(() => undefined);
-  } catch {
-    // ignore
   }
 }
 
@@ -39,7 +27,6 @@ async function announceNewEvent(eventId: string): Promise<void> {
 function raise(error: { code?: string; message?: string } | null): void {
   if (!error) return;
   if (error.message?.includes('not allowed')) throw new EventError('events.errors.notAllowed');
-  if (error.message?.includes('event closed')) throw new EventError('events.errors.closed');
   throw new EventError('common.error');
 }
 
@@ -58,7 +45,7 @@ async function requireUserId(): Promise<string> {
 
 /** Every readable column: the minutes are members-only and come from event_minutes(). */
 // prettier-ignore
-export const EVENT_COLUMNS = 'id, type, title, description, cover_path, cover_focus, starts_at, ends_at, location, destination, meeting_point, gear, difficulty, max_places, discipline, is_public, created_by, created_at, updated_at, distance_km, elevation_gain_m, duration_text, level_notes, itinerary, price_member, price_guest, transport, guide, location_lat, location_lng, meeting_lat, meeting_lng, destination_lat, destination_lng, track_url, track_urls, track_path';
+export const EVENT_COLUMNS = 'id, type, title, description, cover_path, cover_focus, starts_at, ends_at, location, destination, meeting_point, gear, difficulty, discipline, is_public, created_by, created_at, updated_at, distance_km, elevation_gain_m, duration_text, level_notes, itinerary, price_member, price_guest, transport, guide, location_lat, location_lng, meeting_lat, meeting_lng, destination_lat, destination_lng, track_url, track_urls, track_path';
 const NO_MINUTES = { minutes_text: null, minutes_path: null, minutes_updated_at: null } as const;
 
 export async function listEvents(from: Date, to: Date): Promise<EventRow[]> {
@@ -168,87 +155,19 @@ export async function deleteEvent(id: string): Promise<void> {
   raise(error);
 }
 
-/** Only the organizer, admins and accepted participants get a value (RLS); everyone else null. */
+/** Only those public.can_read_event_link allows (now the organizer and admins) get a value (RLS); everyone else null. */
 export async function getWhatsappLink(id: string): Promise<string | null> {
   const { data } = await supabase.from('event_links').select('whatsapp_url').eq('event_id', id).maybeSingle();
   return data?.whatsapp_url ?? null;
 }
 
-// ---- Participation ----
-
-/** null without a session (anon cannot read event_participants) or when not signed up. */
-export async function getMyStatus(id: string): Promise<ParticipantStatus | null> {
-  const userId = await currentUserId();
-  if (!userId) return null;
-  const { data } = await supabase
-    .from('event_participants')
-    .select('status')
-    .eq('event_id', id)
-    .eq('user_id', userId)
-    .maybeSingle();
-  return data?.status ?? null;
-}
-
-export async function getCounts(id: string): Promise<EventCounts> {
-  const { data, error } = await supabase.rpc('event_counts', { p_event: id });
-  raise(error);
-  return data?.[0] ?? { accepted: 0, pending: 0, going: 0 };
-}
-
-/**
- * Requires a session: event_participant_list is not executable by anon, so callers must
- * check the role before calling. Organizer/admin see everyone; members see accepted/going.
- */
-export async function listParticipants(id: string): Promise<Participant[]> {
-  const { data, error } = await supabase.rpc('event_participant_list', { p_event: id });
-  raise(error);
-  return data ?? [];
-}
+// ---- People ----
 
 /** Who created the event: name and photo. Members only (null for anyone else, or a seeded event). */
 export async function getOrganizer(id: string): Promise<Organizer | null> {
   const { data, error } = await supabase.rpc('event_organizer', { p_event: id });
   raise(error);
   return data?.[0] ?? null;
-}
-
-export async function joinOuting(id: string): Promise<ParticipantStatus> {
-  const { data, error } = await supabase.rpc('join_outing', { p_event: id });
-  raise(error);
-  if (!data) throw new EventError('common.error');
-  // join_outing returns the existing status on a repeat join: only a pending row is a new sign-up.
-  if (data === 'pending') {
-    const userId = await currentUserId();
-    if (userId) await notify(id, userId, 'signup');
-  }
-  return data;
-}
-
-export async function rsvp(id: string, going: boolean): Promise<ParticipantStatus> {
-  const { data, error } = await supabase.rpc('rsvp', { p_event: id, p_going: going });
-  raise(error);
-  if (!data) throw new EventError('common.error');
-  // Tells the organizer; the server sends it only when rsvp recorded a real change of answer.
-  if (data === 'going' || data === 'not_going') {
-    const userId = await currentUserId();
-    if (userId) await notify(id, userId, data);
-  }
-  return data;
-}
-
-export async function leaveEvent(id: string): Promise<void> {
-  const { data, error } = await supabase.rpc('leave_event', { p_event: id });
-  raise(error);
-  if (data === 'accepted') {
-    const userId = await currentUserId();
-    if (userId) await notify(id, userId, 'left');
-  }
-}
-
-export async function decideParticipant(id: string, userId: string, accept: boolean): Promise<void> {
-  const { error } = await supabase.rpc('decide_participant', { p_event: id, p_user: userId, p_accept: accept });
-  raise(error);
-  await notify(id, userId, accept ? 'accepted' : 'rejected');
 }
 
 // ---- Storage ----
