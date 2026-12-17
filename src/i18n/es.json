@@ -272,6 +272,8 @@
     "licencePrompt": "Confirma si te quieres federar en {{year}} y qué licencia quieres.",
     "licenceLocked": "Ya está pagada, así que la licencia no se puede cambiar. Si te has equivocado o quieres ampliarla, habla con la junta.",
     "adminMissing": "Esta persona aún no ha rellenado la ficha.",
+    "phoneMissing": "A tu ficha le falta el teléfono. Añádelo en «Editar la ficha».",
+    "adminPhoneMissing": "A la ficha le falta el teléfono.",
     "adminLicenceMissing": "Aún no ha elegido la licencia de {{year}}.",
     "summary": {
       "none": "Ficha pendiente: aún no la ha rellenado.",

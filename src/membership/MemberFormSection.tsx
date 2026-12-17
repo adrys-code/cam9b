@@ -155,7 +155,10 @@ export function MemberFormSection({ userId, profile, email, onSaved, admin = fal
   );
   const body = (
     <>
-      {status === 'missing' ? <Notice>{t(admin ? 'memberForm.adminMissing' : 'memberForm.prompt')}</Notice> : null}
+      {status === 'missing' ? (
+        // Filled in but without the phone (a field of the form): say just that.
+        <Notice>{t(form.details ? (admin ? 'memberForm.adminPhoneMissing' : 'memberForm.phoneMissing') : admin ? 'memberForm.adminMissing' : 'memberForm.prompt')}</Notice>
+      ) : null}
       {status === 'licence' ? <Notice>{t(admin ? 'memberForm.adminLicenceMissing' : 'memberForm.licencePrompt', { year })}</Notice> : null}
       {editing ? (
         <>
