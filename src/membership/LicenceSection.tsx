@@ -25,6 +25,8 @@ type Props = {
   paid: boolean;
   /** After a saved choice: the fee's amount changes with it. */
   onChanged?: () => void;
+  /** The junta's view (admin member page): editable even once paid. */
+  admin?: boolean;
 };
 
 /**
@@ -32,7 +34,7 @@ type Props = {
  * saved as soon as the choice is complete, so the fee card below shows what to pay. Once the fee
  * is paid it only shows what was chosen, with a note to talk to the junta.
  */
-export function LicenceSection({ userId, year, paid, onChanged }: Props) {
+export function LicenceSection({ userId, year, paid, onChanged, admin = false }: Props) {
   const { t } = useTranslation();
   const load = useCallback(async () => {
     const [form, catalogue] = await Promise.all([getMemberForm(userId, year), getCatalogue(year)]);
@@ -73,13 +75,14 @@ export function LicenceSection({ userId, year, paid, onChanged }: Props) {
   return (
     <Card style={styles.card}>
       <MonoLabel>{t('memberForm.summary.licence', { year })}</MonoLabel>
-      {paid ? (
+      {paid && !admin ? (
         <>
           <Body style={styles.value}>{licenceText(t, data.licence, data.catalogue)}</Body>
           <Notice>{t('memberForm.licenceLocked')}</Notice>
         </>
       ) : (
         <View style={styles.picker}>
+          {paid ? <Notice>{t('memberForm.adminPaidLicence')}</Notice> : null}
           <LicencePicker value={value} onChange={(patch) => void change(patch)} catalogue={data.catalogue} />
           {error ? <Notice tone="error">{t(error)}</Notice> : null}
         </View>
