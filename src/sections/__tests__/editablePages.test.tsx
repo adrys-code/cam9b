@@ -51,16 +51,17 @@ describe('Qui som', () => {
     expect(within(screen.getByTestId('section:qui-som/fotos')).getByTestId('section-footer-gap')).toHaveStyle({ backgroundColor: colors.paper });
   });
 
-  it('separates paper sections with the content-width rule, but not under a coloured header', async () => {
+  it('separates paper sections with the content-width rule, but not under the photo header', async () => {
     const rule = (address: string) => within(screen.getByTestId(`section:${address}`)).queryByTestId('section-rule');
     await render(<QuiSomScreen />);
-    expect(rule('qui-som/club')).toBeTruthy();
+    expect(screen.getByTestId('page-header-band')).toBeTruthy();
+    expect(screen.queryByText(/CAM 9B · Nou Barris/i)).toBeNull();
+    expect(rule('qui-som/club')).toBeNull();
     expect(rule('qui-som/historia')).toBeTruthy();
     // «Com funcionem» is an ink band: the section under it needs no rule.
     expect(rule('qui-som/que-fem')).toBeNull();
-    await act(async () => replaceSections([row('qui-som/capcalera', { bg: 'ink' })]));
-    expect(rule('qui-som/club')).toBeNull();
-    expect(rule('qui-som/historia')).toBeTruthy();
+    await act(async () => replaceSections([row('qui-som/capcalera', { bg: 'paper' })]));
+    expect(rule('qui-som/club')).toBeTruthy();
   });
 
   it('hides the club photo with one column', async () => {

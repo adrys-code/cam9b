@@ -37,3 +37,11 @@ export const HISTORY_PHOTOS = ['/club/roca-5.jpg', '/club/roca-1.jpg', '/club/bu
 
 /** Qui som «Què fem»: the strip of rock-climbing photos under the list. */
 export const ROCK_PHOTOS = ['/club/roca-6.jpg', '/club/roca-4.jpg', '/club/roca-3.jpg', '/club/roca-2.jpg'] as const;
+
+/** The photo behind each inner page's header band (every page top looks the same). */
+export const PAGE_HEADER_PHOTOS = {
+  quiSom: '/club/roca-6.jpg',
+  esdeveniments: '/club/bulder-5.jpg',
+  calendari: '/fotos-club/neu.jpg',
+  sortides: '/fotos-club/raquetes.jpg',
+} as const;
