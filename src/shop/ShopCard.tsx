@@ -93,7 +93,7 @@ export function ShopCard({ product, category, line, onAdd, onQuantity, onRemove 
       </View>
       <View style={styles.foot}>
         {options ? (
-          <ButtonLink href={href} pill variant="outline" label={t('shop.card.choose')} accessibilityLabel={t('shop.card.chooseLabel', { name: product.name })} />
+          <ButtonLink href={href} pill block variant="outline" label={t('shop.card.choose')} accessibilityLabel={t('shop.card.chooseLabel', { name: product.name })} />
         ) : qty > 0 ? (
           <Button pill variant="primary" label={t('shop.card.remove')} accessibilityLabel={t('shop.card.removeLabel', { name: product.name })} disabled={busy} onPress={() => run(onRemove)} />
         ) : (

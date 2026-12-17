@@ -12,6 +12,7 @@ import { useCart } from '@/shop/CartProvider';
 import { catalogueView, categoryName } from '@/shop/categories';
 import { CategoryChips } from '@/shop/CategoryChips';
 import { LoginGate } from '@/shop/LoginGate';
+import { PickupNote } from '@/shop/PickupNote';
 import { ShopCard, ShopCardFiller } from '@/shop/ShopCard';
 import { OrderPanel, ShopPage, SHOP_GAP, SHOP_PANEL_W, SHOP_SIDEBAR_W, sticky, useShopLayout } from '@/shop/ShopFrame';
 import { colors, radius, space } from '@/theme/tokens';
@@ -130,6 +131,7 @@ export default function ShopScreen() {
           )}
         </StableHeight>
         <Pager page={pg.page} pageCount={pg.pageCount} onChange={(page) => setPaging({ key: pageKey, page })} />
+        <PickupNote />
       </View>
     );
 
