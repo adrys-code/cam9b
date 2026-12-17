@@ -16,6 +16,7 @@ import { EditablePageHeader } from '@/sections/EditablePageHeader';
 import { BackLink, ShopPage } from '@/shop/ShopFrame';
 import { colors, fonts, radius, space } from '@/theme/tokens';
 import { formatCents } from '@/treasury/money';
+import { RemoveLineButton } from '@/ui/RemoveLineButton';
 import { Button } from '@/ui/Button';
 import { ButtonLink } from '@/ui/ButtonLink';
 import { toLang } from '@/ui/dateFormat';
@@ -55,7 +56,7 @@ function CartRow({ line }: { line: CartLine }) {
         <Body style={styles.sub}>{p?.active ? variant || t('shop.cart.oneSize') : t('shop.cart.unavailable')}</Body>
         <View style={styles.lineActions}>
           {p?.active ? <QuantityStepper value={line.quantity} onChange={(n) => run(() => cart.setQuantity(line, n))} /> : null}
-          <Button label={t('shop.cart.remove')} variant="outline" compact pill disabled={busy} onPress={() => run(() => cart.remove(line))} />
+          <RemoveLineButton name={p?.name ?? '—'} disabled={busy} onPress={() => run(() => cart.remove(line))} />
         </View>
       </View>
       {p?.active ? (

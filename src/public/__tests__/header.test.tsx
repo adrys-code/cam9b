@@ -119,11 +119,12 @@ describe('PublicHeader', () => {
     expect(screen.getByRole('button', { name: 'Carret' })).toBeTruthy();
   });
 
-  it('puts «Comandes» in the avatar menu', async () => {
-    (useAuth as jest.Mock).mockReturnValue({ role: 'user', profile: { full_name: 'Pep', avatar_path: null }, session: { user: {} }, changeLanguage: mockChangeLanguage });
+  it('the avatar menu has only Perfil, Admin (admins) and Tancar sessió', async () => {
+    (useAuth as jest.Mock).mockReturnValue({ role: 'admin', profile: { full_name: 'Pep', avatar_path: null }, session: { user: {} }, changeLanguage: mockChangeLanguage });
     await render(<PublicHeader />);
     await fireEvent.press(screen.getByRole('button', { name: 'Perfil · Pep' }));
-    expect(screen.getByTestId('link:/profile?tab=comandes')).toContainElement(screen.getByRole('menuitem', { name: 'Comandes' }));
+    expect(screen.getAllByRole('menuitem').map((m) => within(m).getByText(/./).props.children)).toEqual(['Perfil', 'Admin', 'Tancar sessió']);
+    expect(screen.queryByTestId('link:/profile?tab=comandes')).toBeNull();
   });
 
   it('puts Admin in the avatar menu for admins only', async () => {

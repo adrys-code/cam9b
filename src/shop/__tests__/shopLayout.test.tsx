@@ -1,3 +1,4 @@
+import { Text } from 'react-native';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 
 import CartScreen from '@/app/botiga/carret';
@@ -8,7 +9,7 @@ import { initI18n } from '@/i18n';
 import { addToCart, getProduct, listCart, listCategories, listProducts, removeFromCart, setCartQuantity, type CartLine } from '@/shop/api';
 import type { ShopCategory } from '@/shop/categories';
 import { CartDrawerHost } from '@/shop/CartDrawer';
-import { CartProvider } from '@/shop/CartProvider';
+import { CartProvider, useCart } from '@/shop/CartProvider';
 
 import type { CartItem, ShopProduct } from '../../../supabase/functions/_shared/shopCatalogue';
 
@@ -295,6 +296,28 @@ describe('cart page', () => {
     expect(within(sum).getByText('Gratis')).toBeTruthy();
     expect(within(sum).getByText(/unes 3–4 setmanes/)).toBeTruthy();
     expect(screen.getByTestId('cart-pay').props.accessibilityLabel).toBe('Pagar · 78,00 €');
+  });
+
+  it('each line has a bin (not «Treure») that removes it', async () => {
+    cart = [{ productId: 'p-buf', model: '', color: '', size: '', quantity: 2, product: buf }];
+    await render(withCart(<CartScreen />));
+    const [row] = await screen.findAllByTestId('cart-line');
+    expect(within(row).queryByText('Treure')).toBeNull();
+    await fireEvent.press(within(row).getByRole('button', { name: 'Elimina Buf Rocobloc' }));
+    await waitFor(() => expect(removeFromCart).toHaveBeenCalledWith(expect.objectContaining({ productId: 'p-buf' })));
+  });
+
+  it('the header drawer has a bin on each line too', async () => {
+    cart = [{ productId: 'p-buf', model: '', color: '', size: '', quantity: 1, product: buf }];
+    function Opener() {
+      const { openDrawer } = useCart();
+      return <Text onPress={openDrawer}>open-drawer</Text>;
+    }
+    await render(withCart(<Opener />));
+    await fireEvent.press(screen.getByText('open-drawer'));
+    const drawer = await screen.findByTestId('cart-drawer');
+    await fireEvent.press(await within(drawer).findByRole('button', { name: 'Elimina Buf Rocobloc' }));
+    await waitFor(() => expect(removeFromCart).toHaveBeenCalledWith(expect.objectContaining({ productId: 'p-buf' })));
   });
 
   it('says when the cart is empty, with a way back to the shop', async () => {
