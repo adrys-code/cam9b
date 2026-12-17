@@ -37,9 +37,11 @@ function raise(error: { code?: string; message?: string } | null): void {
 
 // Notices (email + push) are best-effort and go out in the background: the database state is
 // the source of truth, so the screen doesn't wait for the Edge Function (several seconds).
-async function notify(reservationId: string, kind: 'reserved' | 'incident' | 'returned'): Promise<void> {
+// A booking of several items sends its ids together: the admins get one notice for all of them.
+async function notify(reservation: string | string[], kind: 'reserved' | 'incident' | 'returned'): Promise<void> {
+  const body = Array.isArray(reservation) ? { reservationIds: reservation, kind } : { reservationId: reservation, kind };
   try {
-    void supabase.functions.invoke('notify-gear', { body: { reservationId, kind } }).catch(() => undefined);
+    void supabase.functions.invoke('notify-gear', { body }).catch(() => undefined);
   } catch {
     // ignore
   }
@@ -140,6 +142,26 @@ export async function reserveGear(itemId: string, qty: number, from: string, to:
   const { data, error } = await supabase.rpc('reserve_gear', { p_item: itemId, p_qty: qty, p_from: from, p_to: to });
   raise(error);
   if (!data) throw new GearError('common.error');
+  await notify(data, 'reserved');
+  return data;
+}
+
+/** One line of a booking: how many units of an item. */
+export type BookingLine = { itemId: string; qty: number };
+
+/**
+ * Reserves every line for [from, to] (YYYY-MM-DD) in one go, all or nothing, and tells the admins
+ * once for the whole booking. Returns the reservation ids, in the order of `lines`.
+ */
+export async function reserveGearMany(lines: BookingLine[], from: string, to: string): Promise<string[]> {
+  if (lines.length === 0) throw new GearError('material.errors.invalidQuantity');
+  const { data, error } = await supabase.rpc('reserve_gear_many', {
+    p_items: lines.map((l) => ({ item: l.itemId, qty: l.qty })),
+    p_from: from,
+    p_to: to,
+  });
+  raise(error);
+  if (!data?.length) throw new GearError('common.error');
   await notify(data, 'reserved');
   return data;
 }
