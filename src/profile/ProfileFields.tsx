@@ -25,8 +25,6 @@ export function ProfileFields({
   roleLabel?: string;
 }) {
   const { t } = useTranslation();
-  const isFederated = useWatch({ control, name: 'isFederated' });
-  const err = (m?: string) => (m ? t(m) : undefined);
 
   return (
     <>
@@ -54,6 +52,18 @@ export function ProfileFields({
           <Body>{roleLabel}</Body>
         </View>
       ) : null}
+      <LicenceFields control={control} federatedLabel={federatedLabel} />
+    </>
+  );
+}
+
+/** Federated or not, and if so the licence number and its expiry date. */
+export function LicenceFields({ control, federatedLabel }: { control: Control<ProfileInput>; federatedLabel?: string }) {
+  const { t } = useTranslation();
+  const isFederated = useWatch({ control, name: 'isFederated' });
+  const err = (m?: string) => (m ? t(m) : undefined);
+  return (
+    <>
       <Controller
         control={control}
         name="isFederated"
