@@ -1,5 +1,5 @@
 // Deno-only (talks to the database, sends mail and pushes): excluded from the app's tsconfig, like
-// mailer.ts. The Botiga's notices: «Comanda rebuda» to the buyer and «Nova comanda» to the admins
+// mailer.ts. The Botiga's notices: «Comanda rebuda» to the buyer and «<buyer> · Nova comanda» to the admins
 // when an order is paid (stripe-webhook), «Ja pots recollir» / «Comanda recollida» to the buyer
 // when an admin marks it ready / picked up (notify-shop). Each notice is claimed once per order
 // (shop_orders.<kind>_notified_at), so retries never send it twice.
@@ -11,6 +11,8 @@ import { pushToUser } from './pushSender.ts';
 import { buildShopEmail, shopNoticeRoute, type ShopEmailData, type ShopEmailKind } from './shopEmail.ts';
 
 const SITE_URL = Deno.env.get('SITE_URL') ?? 'https://cam9b.pages.dev';
+// Admin-uploaded product photos are public in the shop-photos bucket.
+const PHOTO_STORAGE_URL = `${(Deno.env.get('SUPABASE_URL') ?? '').replace(/\/$/, '')}/storage/v1/object/public/shop-photos`;
 
 type Notice = 'paid' | 'ready' | 'picked_up';
 const CLAIM: Record<Notice, string> = { paid: 'paid_notified_at', ready: 'ready_notified_at', picked_up: 'picked_up_notified_at' };
@@ -32,7 +34,7 @@ async function claim(admin: SupabaseClient, orderId: string, notice: Notice): Pr
 async function load(admin: SupabaseClient, orderId: string) {
   const [{ data: order }, { data: lines }, { data: settings }] = await Promise.all([
     admin.from('shop_orders').select('id, number, user_id, buyer_name, total_cents').eq('id', orderId).single(),
-    admin.from('shop_order_lines').select('product_name, model, color_name, size, quantity, unit_price_cents').eq('order_id', orderId),
+    admin.from('shop_order_lines').select('product_name, model, color_name, size, photo, quantity, unit_price_cents').eq('order_id', orderId),
     admin.from('shop_settings').select('*').maybeSingle(),
   ]);
   if (!order) throw new Error(`order ${orderId} not found`);
@@ -43,6 +45,8 @@ async function load(admin: SupabaseClient, orderId: string) {
   const data = (lang: string | null | undefined): ShopEmailData => ({
     orderNumber: order.number,
     buyerName: buyer?.full_name?.trim() || order.buyer_name || '',
+    buyerEmail: email,
+    photoStorageUrl: Deno.env.get('SUPABASE_URL') ? PHOTO_STORAGE_URL : undefined,
     lines: (lines ?? []).map((l) => ({
       productName: l.product_name,
       model: l.model,
@@ -50,6 +54,7 @@ async function load(admin: SupabaseClient, orderId: string) {
       size: l.size,
       quantity: l.quantity,
       unitPriceCents: l.unit_price_cents,
+      photo: l.photo,
     })),
     totalCents: order.total_cents,
     pickupPlace: settings?.pickup_place ?? 'La Masia de la Guineueta',

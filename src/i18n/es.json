@@ -1656,7 +1656,7 @@
       "sent": "Te hemos enviado un correo con el resumen. Lo encargamos al proveedor y te avisaremos cuando llegue para recogerlo en La Masia.",
       "notFound": "No encontramos este pedido.",
       "unpaid": "Este pedido no se ha pagado. No se ha cobrado nada.",
-      "seeAll": "Ver mis pedidos",
+      "seeAll": "Ver los pedidos",
       "backToShop": "Volver a la tienda",
       "paidOn": "{{date}} · pagado",
       "orderedText": "La junta lo pide al proveedor junto con los demás pedidos. Suele tardar {{lead}}.",
