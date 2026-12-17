@@ -8,7 +8,21 @@ import ProductScreen from '@/app/botiga/[slug]';
 import { useAuth } from '@/auth/AuthProvider';
 import { initI18n } from '@/i18n';
 import { saveCsv } from '@/admin/memberExport';
-import { advanceOrders, addToCart, getProduct, listAllOrders, listCart, listMyOrders, listProducts, saveProduct } from '@/shop/api';
+import {
+  advanceOrders,
+  addToCart,
+  deleteCategory,
+  getProduct,
+  listAllOrders,
+  listCart,
+  listCategories,
+  listMyOrders,
+  listProducts,
+  saveCategory,
+  saveProduct,
+  setCategorySorts,
+} from '@/shop/api';
+import type { ShopCategory } from '@/shop/categories';
 import { CartDrawerHost } from '@/shop/CartDrawer';
 import { CartProvider } from '@/shop/CartProvider';
 import type { Order } from '@/shop/orders';
@@ -27,10 +41,11 @@ jest.mock('@/ui/confirm', () => ({ confirm: jest.fn() }));
 jest.mock('@/admin/memberExport', () => ({ ...jest.requireActual('@/admin/memberExport'), saveCsv: jest.fn() }));
 const mockParams: Record<string, string> = {};
 const mockPush = jest.fn();
+const mockSetParams = jest.fn();
 jest.mock('expo-router', () => {
   const { Text } = require('react-native');
   return {
-    router: { push: (...a: unknown[]) => mockPush(...a), replace: jest.fn(), setParams: jest.fn() },
+    router: { push: (...a: unknown[]) => mockPush(...a), replace: jest.fn(), setParams: (...a: unknown[]) => mockSetParams(...a) },
     useRouter: () => ({ push: mockPush, replace: jest.fn() }),
     usePathname: () => '/admin/botiga',
     useLocalSearchParams: () => mockParams,
@@ -56,6 +71,14 @@ const polar: ShopProduct = {
   specs: [],
 };
 const buf: ShopProduct = { ...polar, id: 'p-buf', slug: 'buf-rocobloc', name: 'Buf Rocobloc', priceCents: 800, options: {}, photos: [] };
+
+const roba: ShopCategory = { id: 'c-roba', slug: 'roba', name: 'Roba', nameEs: 'Ropa', sort: 10 };
+const muntanya: ShopCategory = { id: 'c-mun', slug: 'muntanya', name: 'Muntanya i escalada', nameEs: 'Montaña y escalada', sort: 20 };
+const casa: ShopCategory = { id: 'c-casa', slug: 'casa', name: 'Per a casa', nameEs: 'Para casa', sort: 40 };
+const samarreta: ShopProduct = { ...buf, id: 'p-sam', slug: 'samarreta-rocobloc', name: 'Samarreta Rocobloc', categoryId: 'c-roba' };
+const mosqueto: ShopProduct = { ...buf, id: 'p-mos', slug: 'mosqueto', name: 'Mosquetó CAM 9B', categoryId: 'c-mun' };
+const gorro: ShopProduct = { ...buf, id: 'p-gorro', slug: 'gorro', name: 'Gorro CAM 9B', active: false, categoryId: 'c-casa' };
+const catalogue = [{ ...polar, categoryId: 'c-roba' }, samarreta, mosqueto, { ...buf, categoryId: null }, gorro];
 
 function order(over: Partial<Order>): Order {
   return {
@@ -108,6 +131,79 @@ describe('catalogue', () => {
     expect(await screen.findByTestId('product-polar')).toBeTruthy();
     expect(screen.getByLabelText('Polar CAM 9B, 35,00 €')).toBeTruthy();
     expect(screen.queryByTestId('product-buf-rocobloc')).toBeNull();
+  });
+  describe('categories', () => {
+    beforeEach(() => {
+      (listProducts as jest.Mock).mockResolvedValue(catalogue);
+      (listCategories as jest.Mock).mockResolvedValue([casa, muntanya, roba]);
+    });
+
+    it('shows «Tot» and each category with products on sale, with its count', async () => {
+      await render(<ShopScreen />);
+      const all = await screen.findByRole('radio', { name: 'Tot, 4 productes' });
+      expect(all.props.accessibilityState).toEqual(expect.objectContaining({ checked: true }));
+      expect(screen.getByRole('radio', { name: 'Roba, 2 productes' })).toBeTruthy();
+      expect(screen.getByRole('radio', { name: 'Muntanya i escalada, 1 producte' })).toBeTruthy();
+      // «Per a casa» only has a hidden product.
+      expect(screen.queryByRole('radio', { name: /Per a casa/ })).toBeNull();
+      expect(screen.getByText('Catàleg')).toBeTruthy();
+      expect(screen.getByText('4 productes')).toBeTruthy();
+    });
+
+    it('under «Tot», each card says its category', async () => {
+      await render(<ShopScreen />);
+      const card = await screen.findByTestId('product-polar');
+      expect(within(card).getByText('Roba')).toBeTruthy();
+      expect(within(screen.getByTestId('product-mosqueto')).getByText('Muntanya i escalada')).toBeTruthy();
+      expect(screen.getByTestId('product-buf-rocobloc')).toBeTruthy();
+      expect(screen.queryByTestId('product-gorro')).toBeNull();
+    });
+
+    it('a chip puts its category in the address; «Tot» takes it out', async () => {
+      await render(<ShopScreen />);
+      await fireEvent.press(await screen.findByRole('radio', { name: 'Roba, 2 productes' }));
+      expect(mockSetParams).toHaveBeenLastCalledWith({ cat: 'roba' });
+      await fireEvent.press(screen.getByRole('radio', { name: 'Tot, 4 productes' }));
+      expect(mockSetParams).toHaveBeenLastCalledWith({ cat: undefined });
+    });
+
+    it('?cat= filters the grid and the cards drop the category', async () => {
+      mockParams.cat = 'roba';
+      await render(<ShopScreen />);
+      const card = await screen.findByTestId('product-polar');
+      expect(screen.getByTestId('product-samarreta-rocobloc')).toBeTruthy();
+      expect(screen.queryByTestId('product-mosqueto')).toBeNull();
+      expect(screen.queryByTestId('product-buf-rocobloc')).toBeNull();
+      expect(within(card).queryByText('Roba')).toBeNull();
+      expect(screen.getByRole('radio', { name: 'Roba, 2 productes' }).props.accessibilityState).toEqual(expect.objectContaining({ checked: true }));
+      expect(screen.getByText('2 productes')).toBeTruthy();
+    });
+
+    it('an unknown ?cat= shows everything', async () => {
+      mockParams.cat = 'casa';
+      await render(<ShopScreen />);
+      expect(await screen.findByTestId('product-mosqueto')).toBeTruthy();
+      expect(screen.getByText('4 productes')).toBeTruthy();
+    });
+
+    it('in Spanish the chips use the Spanish names', async () => {
+      initI18n('es');
+      try {
+        await render(<ShopScreen />);
+        expect(await screen.findByRole('radio', { name: 'Ropa, 2 productos' })).toBeTruthy();
+        expect(screen.getByRole('radio', { name: 'Todo, 4 productos' })).toBeTruthy();
+      } finally {
+        initI18n('ca');
+      }
+    });
+  });
+
+  it('without categories there are no chips', async () => {
+    (listProducts as jest.Mock).mockResolvedValue([polar]);
+    (listCategories as jest.Mock).mockResolvedValue([]);
+    await render(<ShopScreen />);
+    expect(await screen.findByTestId('product-polar')).toBeTruthy();
+    expect(screen.queryByRole('radio')).toBeNull();
   });
 });
 
@@ -231,5 +327,105 @@ describe('Admin › Botiga', () => {
     await fireEvent.changeText(screen.getByTestId('product-price'), '38');
     await fireEvent.press(screen.getByTestId('save-product'));
     expect(saveProduct).toHaveBeenCalledWith(expect.objectContaining({ id: 'p-polar', slug: 'polar', priceCents: 3800 }), 'u1');
+  });
+
+  describe('categories', () => {
+    beforeEach(() => {
+      mockParams.s = 'productes';
+      (listProducts as jest.Mock).mockResolvedValue(catalogue);
+      (listCategories as jest.Mock).mockResolvedValue([roba, muntanya, casa]);
+    });
+
+    it('lists the categories with their Spanish name and product count', async () => {
+      await render(<AdminShopScreen />);
+      const row = await screen.findByTestId('admin-category-roba');
+      expect(within(row).getByText('Roba')).toBeTruthy();
+      expect(within(row).getByText('Ropa · 2 productes')).toBeTruthy();
+      expect(within(screen.getByTestId('admin-category-casa')).getByText('Para casa · 1 producte')).toBeTruthy();
+    });
+
+    it('adds one', async () => {
+      await render(<AdminShopScreen />);
+      await fireEvent.press(await screen.findByTestId('new-category'));
+      await fireEvent.changeText(screen.getByTestId('category-name'), 'Llibres i mapes');
+      await fireEvent.changeText(screen.getByTestId('category-name-es'), 'Libros y mapas');
+      await fireEvent.press(screen.getByTestId('save-category'));
+      expect(saveCategory).toHaveBeenCalledWith({ slug: 'llibres-i-mapes', name: 'Llibres i mapes', nameEs: 'Libros y mapas', sort: 50 }, 'u1');
+      expect(listCategories).toHaveBeenCalledTimes(2);
+    });
+
+    it('needs a name', async () => {
+      await render(<AdminShopScreen />);
+      await fireEvent.press(await screen.findByTestId('new-category'));
+      await fireEvent.press(screen.getByTestId('save-category'));
+      expect(saveCategory).not.toHaveBeenCalled();
+      expect(screen.getByText('Posa-hi un nom.')).toBeTruthy();
+    });
+
+    it('renames one in both languages, keeping its address', async () => {
+      await render(<AdminShopScreen />);
+      await fireEvent.press(await screen.findByTestId('edit-category-roba'));
+      await fireEvent.changeText(screen.getByTestId('category-name'), 'Roba i gorros');
+      await fireEvent.changeText(screen.getByTestId('category-name-es'), 'Ropa y gorros');
+      await fireEvent.press(screen.getByTestId('save-category'));
+      expect(saveCategory).toHaveBeenCalledWith({ id: 'c-roba', slug: 'roba', name: 'Roba i gorros', nameEs: 'Ropa y gorros', sort: 10 }, 'u1');
+    });
+
+    it('moves one down', async () => {
+      await render(<AdminShopScreen />);
+      await fireEvent.press(await screen.findByTestId('category-down-roba'));
+      expect(setCategorySorts).toHaveBeenCalledWith(
+        [
+          { id: 'c-roba', sort: 20 },
+          { id: 'c-mun', sort: 10 },
+        ],
+        'u1',
+      );
+    });
+
+    it('deletes one after a confirm that says its products only lose the category', async () => {
+      (confirm as jest.Mock).mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+      await render(<AdminShopScreen />);
+      await fireEvent.press(await screen.findByTestId('delete-category-roba'));
+      expect(confirm).toHaveBeenCalledWith('Esborrar la categoria «Roba»? Els seus 2 productes es queden sense categoria.');
+      expect(deleteCategory).not.toHaveBeenCalled();
+      await fireEvent.press(screen.getByTestId('delete-category-roba'));
+      expect(deleteCategory).toHaveBeenCalledWith('c-roba');
+    });
+
+    it('a product\'s category is picked in its form, «Sense categoria» included', async () => {
+      await render(<AdminShopScreen />);
+      await fireEvent.press(await screen.findByTestId('edit-polar'));
+      expect(screen.getByRole('radio', { name: 'Roba' }).props.accessibilityState).toEqual(expect.objectContaining({ checked: true }));
+      await fireEvent.press(screen.getByRole('radio', { name: 'Muntanya i escalada' }));
+      await fireEvent.press(screen.getByTestId('save-product'));
+      expect(saveProduct).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'p-polar', categoryId: 'c-mun' }), 'u1');
+
+      await fireEvent.press(await screen.findByTestId('edit-polar'));
+      await fireEvent.press(screen.getByRole('radio', { name: 'Sense categoria' }));
+      await fireEvent.press(screen.getByTestId('save-product'));
+      expect(saveProduct).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'p-polar', categoryId: null }), 'u1');
+    });
+
+    it('hidden products say «Amagat» and are put on sale from their form', async () => {
+      await render(<AdminShopScreen />);
+      const row = await screen.findByTestId('admin-product-gorro');
+      expect(within(row).getByText('Amagat')).toBeTruthy();
+      expect(within(screen.getByTestId('admin-product-polar')).queryByText('Amagat')).toBeNull();
+      await fireEvent.press(screen.getByTestId('edit-gorro'));
+      await fireEvent(screen.getByLabelText('A la venda'), 'valueChange', true);
+      await fireEvent.press(screen.getByTestId('save-product'));
+      expect(saveProduct).toHaveBeenCalledWith(expect.objectContaining({ id: 'p-gorro', active: true, categoryId: 'c-casa' }), 'u1');
+    });
+
+    it('a product needs a price above 0 to be saved', async () => {
+      await render(<AdminShopScreen />);
+      await fireEvent.press(await screen.findByTestId('edit-gorro'));
+      await fireEvent(screen.getByLabelText('A la venda'), 'valueChange', true);
+      await fireEvent.changeText(screen.getByTestId('product-price'), '0');
+      await fireEvent.press(screen.getByTestId('save-product'));
+      expect(saveProduct).not.toHaveBeenCalled();
+      expect(screen.getByText('Preu no vàlid.')).toBeTruthy();
+    });
   });
 });

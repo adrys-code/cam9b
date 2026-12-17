@@ -10,7 +10,8 @@ insert into auth.users (id, email, raw_user_meta_data, email_confirmed_at) value
 update public.profiles set role = 'member' where id = '00000000-0000-0000-0000-0000000007f1';
 
 -- The seeded catalogue.
-select is((select count(*)::int from public.shop_products where active), 8, 'eight products are seeded');
+-- Eight seeded here, eight more by 20270109000001_shop_categories.
+select is((select count(*)::int from public.shop_products where active), 16, 'sixteen products are seeded');
 select is((select price_cents from public.shop_products where slug = 'polar'), 3500, 'the polar costs 35 €');
 select is(
   (select jsonb_array_length(options->'models'->1->'colors') from public.shop_products where slug = 'polar'), 3,
@@ -20,7 +21,7 @@ select is((select pickup_hours_ca from public.shop_settings), 'Dimecres de 19 a 
 -- Visitors browse the active catalogue and the pickup texts, nothing else.
 update public.shop_products set active = false where slug = 'agenda-2027';
 set local role anon;
-select is((select count(*)::int from public.shop_products), 7, 'anon sees only active products');
+select is((select count(*)::int from public.shop_products), 15, 'anon sees only active products');
 select is((select pickup_place from public.shop_settings), 'La Masia de la Guineueta', 'anon reads the pickup place');
 select throws_ok($$select * from public.shop_orders$$, '42501', null, 'anon cannot read orders');
 select throws_ok($$select * from public.shop_cart_items$$, '42501', null, 'anon has no cart');

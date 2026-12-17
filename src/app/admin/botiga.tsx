@@ -10,7 +10,7 @@ import { useNow } from '@/lib/useNow';
 import { AdminOrders } from '@/shop/admin/AdminOrders';
 import { AdminPickup } from '@/shop/admin/AdminPickup';
 import { AdminProducts } from '@/shop/admin/AdminProducts';
-import { getShopSettings, listAllOrders, listProducts } from '@/shop/api';
+import { getShopSettings, listAllOrders, listCategories, listProducts } from '@/shop/api';
 import { MonoLabel } from '@/ui/MonoLabel';
 import { Screen } from '@/ui/Screen';
 import { SubTabs } from '@/ui/SubTabs';
@@ -36,6 +36,7 @@ export default function AdminShopScreen() {
   const section = parseSection(firstParam(useLocalSearchParams<{ s?: string }>().s));
   const { data: orders, reload: reloadOrders } = useLoader(listAllOrders);
   const { data: products, reload: reloadProducts } = useLoader(listProducts);
+  const { data: categories, reload: reloadCategories } = useLoader(listCategories);
   const { data: settings, reload: reloadSettings } = useLoader(getShopSettings);
   const nowMs = useNow();
   const today = useMemo(() => (nowMs === null ? null : utcToMadridParts(new Date(nowMs).toISOString()).date), [nowMs]);
@@ -57,7 +58,21 @@ export default function AdminShopScreen() {
         )}
       />
       {section === 'comandes' ? (orders ? <AdminOrders orders={orders} today={today} onChanged={reloadOrders} /> : loading) : null}
-      {section === 'productes' ? (products ? <AdminProducts products={products} adminId={profile?.id ?? ''} onChanged={reloadProducts} /> : loading) : null}
+      {section === 'productes' ? (
+        products && categories ? (
+          <AdminProducts
+            products={products}
+            categories={categories}
+            adminId={profile?.id ?? ''}
+            onChanged={() => {
+              reloadProducts();
+              reloadCategories();
+            }}
+          />
+        ) : (
+          loading
+        )
+      ) : null}
       {section === 'recollida' ? (settings ? <AdminPickup settings={settings} adminId={profile?.id ?? ''} onSaved={reloadSettings} /> : loading) : null}
     </Screen>
   );

@@ -1592,7 +1592,14 @@
       "oneSize": "talla única",
       "and": "y",
       "empty": "Todavía no hay productos en la tienda.",
-      "loading": "Cargando la tienda…"
+      "loading": "Cargando la tienda…",
+      "label": "Catálogo",
+      "count_one": "{{count}} producto",
+      "count_other": "{{count}} productos",
+      "categories": "Categorías",
+      "all": "Todo",
+      "chip_one": "{{name}}, {{count}} producto",
+      "chip_other": "{{name}}, {{count}} productos"
     },
     "pickup": {
       "title": "Solo recogida en La Masia",
@@ -1778,7 +1785,9 @@
         "anyColor": "Todos",
         "removePhoto": "Quitar",
         "first": "Primera",
-        "photoAlt": "Foto {{n}} de {{name}}"
+        "photoAlt": "Foto {{n}} de {{name}}",
+        "category": "Categoría",
+        "noCategory": "Sin categoría"
       },
       "settings": {
         "help": "Estos textos salen en la tienda, en el carrito y en los correos.",
@@ -1797,6 +1806,28 @@
         "slugTaken": "Ya hay un producto con esta dirección.",
         "upload": "No se ha podido subir la foto.",
         "color": "Cada color necesita un nombre y un color #RRGGBB."
+      },
+      "categories": {
+        "title": "Categorías",
+        "help": "Salen en la tienda como filtros encima del catálogo. Una categoría sin ningún producto a la venta no sale.",
+        "new": "+ Nueva categoría",
+        "name": "Nombre (catalán)",
+        "nameEs": "Nombre (castellano). Vacío = el mismo que en catalán",
+        "save": "Guardar",
+        "cancel": "Cancelar",
+        "edit": "Editar",
+        "delete": "Borrar",
+        "up": "Subir {{name}}",
+        "down": "Bajar {{name}}",
+        "products_one": "{{count}} producto",
+        "products_other": "{{count}} productos",
+        "confirmDelete_one": "¿Borrar la categoría «{{name}}»? Su producto se queda sin categoría.",
+        "confirmDelete_other": "¿Borrar la categoría «{{name}}»? Sus {{count}} productos se quedan sin categoría.",
+        "empty": "Todavía no hay categorías.",
+        "errors": {
+          "name": "Ponle un nombre.",
+          "taken": "Ya hay una categoría con este nombre."
+        }
       }
     },
     "errors": {

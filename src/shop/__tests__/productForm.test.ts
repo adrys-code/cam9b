@@ -19,6 +19,7 @@ const polar: ShopProduct = {
   },
   photos: [{ path: '/productes/producte_polar_1.jpg', color: 'gris' }],
   specs: [['Base', 'Projob 2325/2326']],
+  categoryId: 'c-roba',
 };
 
 describe('splitList', () => {
@@ -48,9 +49,16 @@ describe('product drafts', () => {
     if (r.ok) expect(r.product).toEqual({ ...polar });
   });
 
+  it('keeps the category, or none («Sense categoria»)', () => {
+    expect(draftFromProduct(polar).categoryId).toBe('c-roba');
+    expect(draftFromProduct({ ...polar, categoryId: undefined }).categoryId).toBeNull();
+    const r = draftToProduct({ ...draftFromProduct(polar), categoryId: null });
+    expect(r.ok && r.product.categoryId).toBeNull();
+  });
+
   it('a new product starts hidden-free, one size, no colours', () => {
     const d = emptyDraft(90);
-    expect(d).toMatchObject({ name: '', slug: '', price: '', active: true, sort: '90', colors: [], photos: [] });
+    expect(d).toMatchObject({ name: '', slug: '', price: '', active: true, sort: '90', colors: [], photos: [], categoryId: null });
   });
 
   it('builds options: colours get keys from their names; no models/sizes/colours means none', () => {
