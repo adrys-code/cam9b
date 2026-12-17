@@ -21,15 +21,24 @@ export function SubTabs<T extends string>({
   tabs,
   value,
   onChange,
+  variant = 'default',
 }: {
   /** Accessible name of the tab list. */
   label: string;
   tabs: SubTab<T>[];
   value: T;
   onChange: (v: T) => void;
+  /**
+   * `page`: the page's main switch under its title (member /material): a full-width bar with
+   * bigger labels and tap targets, a 3 px mustard underline, and the badge as a mustard count.
+   */
+  variant?: 'default' | 'page';
 }) {
+  const page = variant === 'page';
+  const tabStyle = (active: boolean) => (page ? (active ? styles.pageTabActive : styles.pageTab) : active ? styles.tabActive : styles.tab);
+  const textStyle = (active: boolean) => (page ? (active ? styles.pageTextActive : styles.pageText) : active ? styles.textActive : styles.text);
   return (
-    <View style={styles.row} accessibilityRole="tablist" accessibilityLabel={label}>
+    <View style={page ? styles.pageRow : styles.row} accessibilityRole="tablist" accessibilityLabel={label}>
       {tabs.map((tab) => {
         const active = tab.value === value;
         const badge = tab.badge ?? 0;
@@ -43,10 +52,10 @@ export function SubTabs<T extends string>({
             aria-selected={active}
             testID={`subtab-${tab.value}`}
             onPress={() => onChange(tab.value)}
-            style={active ? styles.tabActive : styles.tab}
+            style={tabStyle(active)}
           >
-            <Text style={active ? styles.textActive : styles.text}>{tab.label}</Text>
-            {badge > 0 ? <Text style={styles.badge}>{badge}</Text> : null}
+            <Text style={textStyle(active)}>{tab.label}</Text>
+            {badge > 0 ? <Text style={page ? styles.count : styles.badge}>{badge}</Text> : null}
           </Pressable>
         );
       })}
@@ -75,7 +84,27 @@ const text = {
   color: colors.muted,
 } as const;
 
+const pageTab = { ...tab, minHeight: 52, paddingHorizontal: 18, borderBottomWidth: 3, marginBottom: -1 } as const;
+const pageText = { ...text, fontSize: 13, lineHeight: 18, letterSpacing: tracking(13, 0.1) } as const;
+
 const styles = StyleSheet.create({
+  pageRow: { flexDirection: 'row', flexWrap: 'wrap', alignSelf: 'stretch', columnGap: space.sm, borderBottomWidth: 1, borderBottomColor: colors.ink },
+  pageTab,
+  pageTabActive: { ...pageTab, borderBottomColor: colors.mustard },
+  pageText,
+  pageTextActive: { ...pageText, color: colors.ink, fontFamily: fonts.monoMedium },
+  count: {
+    fontFamily: fonts.monoMedium,
+    fontSize: 11,
+    lineHeight: 17,
+    minWidth: 20,
+    paddingHorizontal: 6,
+    textAlign: 'center',
+    borderRadius: radius.pill,
+    overflow: 'hidden',
+    backgroundColor: colors.mustard,
+    color: colors.ink,
+  },
   row: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space.lg, borderBottomWidth: 1, borderBottomColor: colors.hairline },
   tab,
   tabActive: { ...tab, borderBottomColor: colors.mustard },
