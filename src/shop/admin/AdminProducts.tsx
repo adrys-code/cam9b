@@ -6,20 +6,34 @@ import { colors, fonts, radius, space } from '@/theme/tokens';
 import { formatCents } from '@/treasury/money';
 import { Button } from '@/ui/Button';
 import { CheckChip } from '@/ui/CheckChip';
+import { SegmentedChoice } from '@/ui/Choice';
 import { TextField } from '@/ui/TextField';
 import { Toggle } from '@/ui/Toggle';
 import { Notice } from '@/ui/Text';
 
 import { saveProduct, ShopError, uploadProductPhotos, type ShopProduct } from '../api';
+import { sortCategories, type ShopCategory } from '../categories';
 import { MonoPill, ProductPhoto, Swatch } from '../parts';
 import { draftFromProduct, draftToProduct, emptyDraft, splitList, type ColorDraft, type ProductDraft } from '../productForm';
 import { sizesPill } from '../ProductCard';
+import { AdminCategories } from './AdminCategories';
 
 /**
- * Admin › Botiga › Productes: the catalogue (hidden products too) and a product's form: name,
- * description, price, photos (each for a colour or for all), variants and the spec sheet.
+ * Admin › Botiga › Productes: the catalogue (hidden products too, marked «Amagat»), its categories
+ * and a product's form: name, category, description, price, photos (each for a colour or for
+ * all), variants and the spec sheet.
  */
-export function AdminProducts({ products, adminId, onChanged }: { products: ShopProduct[]; adminId: string; onChanged: () => void }) {
+export function AdminProducts({
+  products,
+  categories,
+  adminId,
+  onChanged,
+}: {
+  products: ShopProduct[];
+  categories: ShopCategory[];
+  adminId: string;
+  onChanged: () => void;
+}) {
   const { t } = useTranslation();
   const [draft, setDraft] = useState<ProductDraft | null>(null);
   const [saved, setSaved] = useState(false);
@@ -28,6 +42,7 @@ export function AdminProducts({ products, adminId, onChanged }: { products: Shop
     return (
       <ProductForm
         initial={draft}
+        categories={categories}
         adminId={adminId}
         onCancel={() => setDraft(null)}
         onSaved={() => {
@@ -40,8 +55,11 @@ export function AdminProducts({ products, adminId, onChanged }: { products: Shop
   }
 
   const nextSort = products.reduce((m, p) => Math.max(m, p.sort), 0) + 10;
+  const categoryOf = new Map(categories.map((c) => [c.id, c.name]));
   return (
     <View style={styles.wrap}>
+      <AdminCategories categories={categories} products={products} adminId={adminId} onChanged={onChanged} />
+      <Text style={styles.label}>{t('shop.admin.sections.products')}</Text>
       {saved ? <Notice tone="success">{t('shop.admin.products.saved')}</Notice> : null}
       <View style={styles.actions}>
         <Button label={t('shop.admin.products.new')} onPress={() => setDraft(emptyDraft(nextSort))} testID="new-product" />
@@ -56,6 +74,7 @@ export function AdminProducts({ products, adminId, onChanged }: { products: Shop
                 <Text style={styles.price}>{formatCents(p.priceCents)}</Text>
                 <MonoPill label={sizesPill(p, t)} />
                 {p.active ? null : <MonoPill label={t('shop.admin.products.hidden')} />}
+                <Text style={styles.small}>{(p.categoryId && categoryOf.get(p.categoryId)) || t('shop.admin.products.noCategory')}</Text>
               </View>
             </View>
             <Button
@@ -75,7 +94,19 @@ export function AdminProducts({ products, adminId, onChanged }: { products: Shop
   );
 }
 
-function ProductForm({ initial, adminId, onCancel, onSaved }: { initial: ProductDraft; adminId: string; onCancel: () => void; onSaved: () => void }) {
+function ProductForm({
+  initial,
+  categories,
+  adminId,
+  onCancel,
+  onSaved,
+}: {
+  initial: ProductDraft;
+  categories: ShopCategory[];
+  adminId: string;
+  onCancel: () => void;
+  onSaved: () => void;
+}) {
   const { t } = useTranslation();
   const [d, setD] = useState(initial);
   const [error, setError] = useState<string | null>(null);
@@ -127,6 +158,15 @@ function ProductForm({ initial, adminId, onCancel, onSaved }: { initial: Product
   return (
     <View style={styles.form} testID="product-form">
       <TextField label={t('shop.admin.products.name')} value={d.name} onChangeText={(name) => set({ name })} testID="product-name" />
+      <SegmentedChoice
+        label={t('shop.admin.products.category')}
+        value={d.categoryId ?? ''}
+        onChange={(v) => set({ categoryId: v || null })}
+        options={[
+          { value: '', label: t('shop.admin.products.noCategory') },
+          ...sortCategories(categories).map((c) => ({ value: c.id, label: c.name })),
+        ]}
+      />
       <TextField label={t('shop.admin.products.slug')} value={d.slug} onChangeText={(slug) => set({ slug })} autoCapitalize="none" placeholder="polar" />
       <TextField label={t('shop.admin.products.description')} value={d.description} onChangeText={(description) => set({ description })} multiline style={styles.multi} />
       <View style={styles.pair}>

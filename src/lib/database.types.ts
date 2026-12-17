@@ -324,6 +324,19 @@ isOneToOne: false
                   }
                   Relationships: [
                   ]
+                },"shop_categories": {
+                  Row: {
+                    "created_at": string,"id": string,"name": string,"name_es": string | null,"slug": string,"sort": number,"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"name": string,"name_es"?: string | null,"slug": string,"sort"?: number,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"name"?: string,"name_es"?: string | null,"slug"?: string,"sort"?: number,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                  ]
                 },"shop_cart_items": {
                   Row: {
                     "added_at": string,"color": string,"model": string,"product_id": string,"quantity": number,"size": string,"user_id": string
@@ -365,14 +378,14 @@ isOneToOne: false
                   ]
                 },"shop_products": {
                   Row: {
-                    "active": boolean,"created_at": string,"description": string,"id": string,"name": string,"options": Json,"photos": Json,"price_cents": number,"slug": string,"sort": number,"specs": Json,"updated_at": string,"updated_by": string | null
+                    "active": boolean,"category_id": string | null,"created_at": string,"description": string,"id": string,"name": string,"options": Json,"photos": Json,"price_cents": number,"slug": string,"sort": number,"specs": Json,"updated_at": string,"updated_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "active"?: boolean,"created_at"?: string,"description"?: string,"id"?: string,"name": string,"options"?: Json,"photos"?: Json,"price_cents": number,"slug": string,"sort"?: number,"specs"?: Json,"updated_at"?: string,"updated_by"?: string | null
+                    "active"?: boolean,"category_id"?: string | null,"created_at"?: string,"description"?: string,"id"?: string,"name": string,"options"?: Json,"photos"?: Json,"price_cents": number,"slug": string,"sort"?: number,"specs"?: Json,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Update: {
-                    "active"?: boolean,"created_at"?: string,"description"?: string,"id"?: string,"name"?: string,"options"?: Json,"photos"?: Json,"price_cents"?: number,"slug"?: string,"sort"?: number,"specs"?: Json,"updated_at"?: string,"updated_by"?: string | null
+                    "active"?: boolean,"category_id"?: string | null,"created_at"?: string,"description"?: string,"id"?: string,"name"?: string,"options"?: Json,"photos"?: Json,"price_cents"?: number,"slug"?: string,"sort"?: number,"specs"?: Json,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Relationships: [
                   ]

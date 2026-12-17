@@ -1592,7 +1592,14 @@
       "oneSize": "mida única",
       "and": "i",
       "empty": "Encara no hi ha productes a la botiga.",
-      "loading": "Carregant la botiga…"
+      "loading": "Carregant la botiga…",
+      "label": "Catàleg",
+      "count_one": "{{count}} producte",
+      "count_other": "{{count}} productes",
+      "categories": "Categories",
+      "all": "Tot",
+      "chip_one": "{{name}}, {{count}} producte",
+      "chip_other": "{{name}}, {{count}} productes"
     },
     "pickup": {
       "title": "Només recollida a La Masia",
@@ -1777,7 +1784,9 @@
         "anyColor": "Tots",
         "removePhoto": "Treure",
         "first": "Primera",
-        "photoAlt": "Foto {{n}} de {{name}}"
+        "photoAlt": "Foto {{n}} de {{name}}",
+        "category": "Categoria",
+        "noCategory": "Sense categoria"
       },
       "settings": {
         "help": "Aquests textos surten a la botiga, al carret i als correus.",
@@ -1796,6 +1805,28 @@
         "slugTaken": "Ja hi ha un producte amb aquesta adreça.",
         "upload": "No s'ha pogut pujar la foto.",
         "color": "Cada color necessita un nom i un color #RRGGBB."
+      },
+      "categories": {
+        "title": "Categories",
+        "help": "Surten a la botiga com a filtres a sobre del catàleg. Una categoria sense cap producte a la venda no hi surt.",
+        "new": "+ Nova categoria",
+        "name": "Nom (català)",
+        "nameEs": "Nom (castellà). Buit = el mateix que en català",
+        "save": "Desar",
+        "cancel": "Cancel·lar",
+        "edit": "Editar",
+        "delete": "Esborrar",
+        "up": "Pujar {{name}}",
+        "down": "Baixar {{name}}",
+        "products_one": "{{count}} producte",
+        "products_other": "{{count}} productes",
+        "confirmDelete_one": "Esborrar la categoria «{{name}}»? El seu producte es queda sense categoria.",
+        "confirmDelete_other": "Esborrar la categoria «{{name}}»? Els seus {{count}} productes es queden sense categoria.",
+        "empty": "Encara no hi ha categories.",
+        "errors": {
+          "name": "Posa-hi un nom.",
+          "taken": "Ja hi ha una categoria amb aquest nom."
+        }
       }
     },
     "errors": {

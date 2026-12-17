@@ -3,6 +3,7 @@ import { supabase } from '@/lib/supabase';
 import { compressImage, pickPhotos } from '@/sortides/photos';
 
 import { productFromRow, type CartItem, type ShopProduct } from '../../supabase/functions/_shared/shopCatalogue';
+import type { ShopCategory } from './categories';
 import type { Order, OrderLine, OrderStatus } from './orders';
 
 export type { CartItem, ShopProduct } from '../../supabase/functions/_shared/shopCatalogue';
@@ -35,8 +36,21 @@ function raise(error: PgError): void {
   throw new ShopError('common.error');
 }
 
-const PRODUCT_COLUMNS = 'id, slug, name, description, price_cents, active, sort, options, photos, specs';
+const LEGACY_PRODUCT_COLUMNS = 'id, slug, name, description, price_cents, active, sort, options, photos, specs';
+const PRODUCT_COLUMNS = `${LEGACY_PRODUCT_COLUMNS}, category_id`;
 const BUCKET = 'shop-photos';
+
+/** shop_products.category_id is not there yet (a preview against a database without the categories migration). */
+const noCategoryColumn = (e: PgError) => !!e && (e.code === '42703' || /category_id/.test(e.message ?? ''));
+
+type ProductRow = Parameters<typeof productFromRow>[0];
+
+/** Selects products with their category, or without it on a database that has none yet. */
+async function selectProducts<T>(run: (columns: string) => PromiseLike<{ data: unknown; error: PgError }>): Promise<{ data: T | null; error: PgError }> {
+  let r = await run(PRODUCT_COLUMNS);
+  if (noCategoryColumn(r.error)) r = await run(LEGACY_PRODUCT_COLUMNS);
+  return { data: r.data as T | null, error: r.error };
+}
 
 /** A product photo: a site file (/productes/…, the seeded ones: not under /botiga, whose /botiga/:slug rewrite would catch them) or an admin upload in shop-photos. */
 export function shopPhotoUrl(path: string): string {
@@ -46,14 +60,14 @@ export function shopPhotoUrl(path: string): string {
 
 /** The catalogue in its order. Visitors get the active products; admins (RLS) get them all. */
 export async function listProducts(): Promise<ShopProduct[]> {
-  const { data, error } = await supabase.from('shop_products').select(PRODUCT_COLUMNS).order('sort').order('name');
+  const { data, error } = await selectProducts<ProductRow[]>((c) => supabase.from('shop_products').select(c).order('sort').order('name'));
   if (isMissing(error)) return [];
   raise(error);
   return (data ?? []).map(productFromRow);
 }
 
 export async function getProduct(slug: string): Promise<ShopProduct | null> {
-  const { data, error } = await supabase.from('shop_products').select(PRODUCT_COLUMNS).eq('slug', slug).maybeSingle();
+  const { data, error } = await selectProducts<ProductRow>((c) => supabase.from('shop_products').select(c).eq('slug', slug).maybeSingle());
   if (isMissing(error)) return null;
   raise(error);
   return data ? productFromRow(data) : null;
@@ -73,6 +87,7 @@ export async function saveProduct(p: ProductInput, adminId: string): Promise<str
     options: p.options,
     photos: p.photos,
     specs: p.specs,
+    ...(p.categoryId !== undefined ? { category_id: p.categoryId } : null),
     updated_by: adminId,
     updated_at: new Date().toISOString(),
   };
@@ -86,6 +101,47 @@ export async function saveProduct(p: ProductInput, adminId: string): Promise<str
   if (error?.code === '23505') throw new ShopError('shop.admin.errors.slugTaken');
   raise(error);
   return data!.id;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Categories (everyone reads; admins write)
+// ---------------------------------------------------------------------------------------------
+
+type CategoryRow = { id: string; slug: string; name: string; name_es: string | null; sort: number };
+const toCategory = (r: CategoryRow): ShopCategory => ({ id: r.id, slug: r.slug, name: r.name, nameEs: r.name_es, sort: r.sort });
+
+/** The categories in their order ([] on a database without them yet). */
+export async function listCategories(): Promise<ShopCategory[]> {
+  const { data, error } = await supabase.from('shop_categories').select('id, slug, name, name_es, sort').order('sort').order('name');
+  if (isMissing(error)) return [];
+  raise(error);
+  return ((data ?? []) as CategoryRow[]).map(toCategory);
+}
+
+export type CategoryInput = { id?: string; slug: string; name: string; nameEs: string; sort: number };
+
+/** Creates a category or renames one (a rename keeps its slug, so shared links keep working). Admins only. */
+export async function saveCategory(c: CategoryInput, adminId: string): Promise<void> {
+  const names = { name: c.name.trim(), name_es: c.nameEs.trim() || null, updated_by: adminId, updated_at: new Date().toISOString() };
+  const { error } = c.id
+    ? await supabase.from('shop_categories').update(names).eq('id', c.id)
+    : await supabase.from('shop_categories').insert({ ...names, slug: c.slug, sort: c.sort });
+  if (error?.code === '23505') throw new ShopError('shop.admin.categories.errors.taken');
+  raise(error);
+}
+
+/** Saves new sorts (moving a category up or down). Admins only. */
+export async function setCategorySorts(sorts: { id: string; sort: number }[], adminId: string): Promise<void> {
+  for (const s of sorts) {
+    const { error } = await supabase.from('shop_categories').update({ sort: s.sort, updated_by: adminId, updated_at: new Date().toISOString() }).eq('id', s.id);
+    raise(error);
+  }
+}
+
+/** Deletes a category; its products stay, with no category (on delete set null). Admins only. */
+export async function deleteCategory(id: string): Promise<void> {
+  const { error } = await supabase.from('shop_categories').delete().eq('id', id);
+  raise(error);
 }
 
 /** Lets an admin pick photos, compresses and uploads them; returns their paths in shop-photos. */
@@ -159,7 +215,7 @@ export async function listCart(): Promise<CartLine[]> {
   const items = (data ?? []).map((r) => ({ productId: r.product_id, model: r.model, color: r.color, size: r.size, quantity: r.quantity }));
   if (items.length === 0) return [];
   const ids = [...new Set(items.map((i) => i.productId))];
-  const { data: products, error: pError } = await supabase.from('shop_products').select(PRODUCT_COLUMNS).in('id', ids);
+  const { data: products, error: pError } = await selectProducts<ProductRow[]>((c) => supabase.from('shop_products').select(c).in('id', ids));
   raise(pError);
   const byId = new Map((products ?? []).map((p) => [p.id, productFromRow(p)]));
   return items.map((i) => ({ ...i, product: byId.get(i.productId) ?? null }));

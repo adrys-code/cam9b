@@ -476,6 +476,16 @@ Type scale:
 - `ProductPhoto` — a product photo, contained (never cropped) on `productBg`.
 - `ProductCard` — catalogue card (a `Link asChild` with one flat style object): square photo, sizes
   `MonoPill`, condensed uppercase name, `Price`, colour `Swatch`es. `compact` on phones (two per row).
+  `category` puts the category name above the name in `monoMedium` 10 px muted caps (the catalogue
+  passes it only under «Tot»).
+- `CategoryChips` — the catalogue's category filter above the grid: «Tot» plus one pill per category
+  with products on sale, each with its count («Roba 4»). One row that scrolls sideways on phones;
+  pills 44 px tall, 1.5 px ink border, `bodySemiBold` 15 (14 compact) label and a `monoMedium` 11
+  muted count; selected = ink fill, paper label, mustard count. A radio group; the choice lives in
+  `/botiga?cat=<slug>`. Above it, a toolbar: mono «Catàleg» left and the muted «15 productes» right.
+- Admin › Botiga › Productes starts with `AdminCategories` (rows: condensed name, muted «es name ·
+  N productes», compact outline ↑ / ↓ / Editar, ghost Esborrar with a confirm; «+ Nova categoria»).
+  The product form picks its category with a `SegmentedChoice` («Sense categoria» + the categories).
 - `Swatch` — colour dot; a bicolour product (`panel`) shows its second tone in the lower-right half.
 - `StatusChip` / `OrderProgress` — an order's status (Pagada mustard, Encarregada outline, Llesta ink,
   Recollida success) and its four-step bar.

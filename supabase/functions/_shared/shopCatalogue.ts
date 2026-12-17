@@ -22,6 +22,8 @@ export type ShopProduct = {
   options: ShopOptions;
   photos: ShopPhoto[];
   specs: ShopSpec[];
+  /** Its Botiga category (shop_categories.id); absent or null = none (shown under «Tot» only). */
+  categoryId?: string | null;
 };
 
 /** A product + variant + quantity, as the cart stores it ('' = no model / colour / size). */
@@ -75,6 +77,7 @@ export function productFromRow(r: {
   options: unknown;
   photos: unknown;
   specs: unknown;
+  category_id?: string | null;
 }): ShopProduct {
   return {
     id: r.id,
@@ -87,6 +90,7 @@ export function productFromRow(r: {
     options: parseOptions(r.options),
     photos: parsePhotos(r.photos),
     specs: parseSpecs(r.specs),
+    categoryId: r.category_id ?? null,
   };
 }
 

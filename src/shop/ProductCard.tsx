@@ -2,7 +2,7 @@ import { Link, type Href } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View, type ViewStyle } from 'react-native';
 
-import { colors, fonts, radius } from '@/theme/tokens';
+import { colors, fonts, radius, tracking } from '@/theme/tokens';
 import { formatCents } from '@/treasury/money';
 
 import { allColors, modelsOf, sizesOf, type ShopProduct } from '../../supabase/functions/_shared/shopCatalogue';
@@ -28,8 +28,11 @@ const cardStyle: ViewStyle = {
   overflow: 'hidden',
 };
 
-/** A catalogue card: square photo on white, sizes pill, name, price and the colour dots. */
-export function ProductCard({ product, compact = false }: { product: ShopProduct; compact?: boolean }) {
+/**
+ * A catalogue card: square photo on white, sizes pill, name, price and the colour dots.
+ * `category` (the catalogue under «Tot») goes above the name in small mono caps.
+ */
+export function ProductCard({ product, compact = false, category }: { product: ShopProduct; compact?: boolean; category?: string }) {
   const { t } = useTranslation();
   const dots = allColors(product);
   return (
@@ -38,6 +41,7 @@ export function ProductCard({ product, compact = false }: { product: ShopProduct
         <ProductPhoto path={product.photos[0]?.path} style={{ aspectRatio: 1, width: '100%' }} />
         <View style={compact ? styles.bodyCompact : styles.body}>
           {compact ? null : <MonoPill label={sizesPill(product, t)} />}
+          {category ? <Text style={styles.category}>{category}</Text> : null}
           <Text style={[styles.name, compact && styles.nameCompact]}>{product.name}</Text>
           <Price size={compact ? 17 : 22}>{formatCents(product.priceCents)}</Price>
           {dots.length > 0 && !compact ? (
@@ -58,5 +62,6 @@ const styles = StyleSheet.create({
   bodyCompact: { paddingHorizontal: 12, paddingTop: 10, paddingBottom: 14, gap: 4, flexGrow: 1 },
   name: { fontFamily: fonts.condensed, fontSize: 24, lineHeight: 26, textTransform: 'uppercase', color: colors.ink },
   nameCompact: { fontSize: 17, lineHeight: 19 },
+  category: { fontFamily: fonts.monoMedium, fontSize: 10, lineHeight: 14, letterSpacing: tracking(10, 0.12), textTransform: 'uppercase', color: colors.muted },
   dots: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 'auto', paddingTop: 8 },
 });

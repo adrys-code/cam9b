@@ -24,6 +24,8 @@ export type ProductDraft = {
   colors: ColorDraft[];
   photos: ShopPhoto[];
   specs: string;
+  /** shop_categories.id, or null for «Sense categoria». */
+  categoryId: string | null;
 };
 
 /** "XS, S ,,M" → ['XS', 'S', 'M'] (trimmed, no empties, no repeats). */
@@ -45,7 +47,7 @@ export const SLUG_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const HEX_RE = /^#[0-9a-fA-F]{6}$/;
 
 export function emptyDraft(sort: number): ProductDraft {
-  return { name: '', slug: '', description: '', price: '', active: true, sort: String(sort), models: '', sizes: '', colors: [], photos: [], specs: '' };
+  return { name: '', slug: '', description: '', price: '', active: true, sort: String(sort), models: '', sizes: '', colors: [], photos: [], specs: '', categoryId: null };
 }
 
 export function draftFromProduct(p: ShopProduct): ProductDraft {
@@ -67,6 +69,7 @@ export function draftFromProduct(p: ShopProduct): ProductDraft {
     })),
     photos: p.photos,
     specs: p.specs.map(([k, v]) => `${k}: ${v}`).join('\n'),
+    categoryId: p.categoryId ?? null,
   };
 }
 
@@ -126,6 +129,7 @@ export function draftToProduct(d: ProductDraft): DraftResult {
       options,
       photos,
       specs,
+      categoryId: d.categoryId,
     },
   };
 }
