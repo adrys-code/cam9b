@@ -15,8 +15,11 @@ type CartState = {
   added: string | null;
   openDrawer: () => void;
   closeDrawer: () => void;
-  /** Adds and opens the drawer with the «added» note. Throws on failure. */
-  add: (item: CartItem, addedNote: string) => Promise<void>;
+  /**
+   * Adds and opens the drawer with the «added» note; `{ drawer: false }` only adds (the Botiga's
+   * pages show «La teva comanda» themselves). Throws on failure.
+   */
+  add: (item: CartItem, addedNote: string, opts?: { drawer?: boolean }) => Promise<void>;
   setQuantity: (item: CartItem, quantity: number) => Promise<void>;
   remove: (item: CartItem) => Promise<void>;
   reload: () => Promise<void>;
@@ -85,9 +88,10 @@ export function CartProvider({ children }: { children: ReactNode }) {
         setDrawerOpen(true);
       },
       closeDrawer: () => setDrawerOpen(false),
-      add: async (item, note) => {
+      add: async (item, note, opts) => {
         await addToCart(item);
         await reload();
+        if (opts?.drawer === false) return;
         setAdded(note);
         setDrawerOpen(true);
       },
