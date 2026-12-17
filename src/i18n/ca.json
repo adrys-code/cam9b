@@ -1624,6 +1624,10 @@
     "title": "Botiga",
     "titleAccent": "roba i coses del club",
     "catalogue": {
+      "colors_one": "{{count}} color",
+      "colors_other": "{{count}} colors",
+      "models_one": "{{count}} model",
+      "models_other": "{{count}} models",
       "oneSize": "mida única",
       "and": "i",
       "empty": "Encara no hi ha productes a la botiga.",
@@ -1634,7 +1638,10 @@
       "categories": "Categories",
       "all": "Tot",
       "chip_one": "{{name}}, {{count}} producte",
-      "chip_other": "{{name}}, {{count}} productes"
+      "chip_other": "{{name}}, {{count}} productes",
+      "search": "Cerca",
+      "searchPlaceholder": "Cerca (polar, tassa…)",
+      "noMatch": "Cap producte coincideix amb la cerca."
     },
     "pickup": {
       "title": "Només recollida a La Masia",
@@ -1649,14 +1656,16 @@
       "less": "Menys",
       "more": "Més",
       "add": "Afegir al carret · {{price}}",
-      "chooseSize": "Tria una talla",
+      "chooseSize": "Tria la talla",
       "madeToOrder": "Es fa per encàrrec: la tindràs en {{lead}}.",
       "samplePhoto": "Foto de mostra en {{shown}}: el {{color}} és igual.",
       "photo": "Foto {{n}}",
       "enlarge": "Amplia la foto",
       "notFound": "Aquest producte no existeix o ja no es ven.",
-      "added": "✓ {{name}} afegit al carret",
-      "addError": "No s'ha pogut afegir al carret. Torna-ho a provar."
+      "added": "✓ {{name}} afegit a la comanda",
+      "addError": "No s'ha pogut afegir al carret. Torna-ho a provar.",
+      "addToOrder": "Afegir a la comanda",
+      "backLink": "‹ Botiga"
     },
     "gate": {
       "title": "Entra per comprar",
@@ -1681,7 +1690,7 @@
       "total": "Total",
       "delivery": "Lliurament",
       "pickupDetail": "Gratis · per encàrrec ({{lead}}) · t'avisem per correu quan arribi",
-      "pay": "Pagar {{total}}",
+      "pay": "Pagar · {{total}}",
       "payPlain": "Pagar",
       "keepShopping": "Seguir comprant",
       "viewCart": "Veure el carret",
@@ -1690,7 +1699,11 @@
       "close": "Tancar el carret",
       "cancelled": "Has cancel·lat el pagament. No s'ha cobrat res.",
       "pickupFree": "Recollida a La Masia · gratis",
-      "oneSize": "Mida única"
+      "oneSize": "Mida única",
+      "articles": "Articles",
+      "free": "Gratis",
+      "continue": "‹ Continuar comprant",
+      "payNote": "Pagament amb targeta en una pàgina segura. Quan la comanda arribi t'avisarem per recollir-la a la Masia (temps d'entrega habitual: {{lead}})."
     },
     "checkout": {
       "errors": {
@@ -1867,6 +1880,34 @@
     },
     "errors": {
       "notAllowed": "No tens permís per fer això."
+    },
+    "tabs": {
+      "label": "Botiga",
+      "products": "Productes",
+      "cart": "Carret",
+      "cartCount": "Carret {{count}}",
+      "orders": "Comandes"
+    },
+    "panel": {
+      "title": "La teva comanda",
+      "empty": "Encara no hi ha res.",
+      "buy": "Comprar · {{total}}",
+      "buyPlain": "Comprar",
+      "note": "Pagament amb targeta. Recull la comanda a la Masia quan t'avisem que ja és aquí.",
+      "line": "{{qty}} × {{price}}",
+      "lineVariant": "{{variant}} · {{qty}} × {{price}}",
+      "articles_one": "{{count}} article",
+      "articles_other": "{{count}} articles",
+      "bar": "{{articles}} · {{total}}",
+      "visitor": "Entra per fer una comanda."
+    },
+    "card": {
+      "add": "Afegir",
+      "addLabel": "Afegir {{name}}",
+      "remove": "Treure",
+      "removeLabel": "Treure {{name}}",
+      "choose": "Triar",
+      "chooseLabel": "Triar {{name}}"
     }
   }
 }
