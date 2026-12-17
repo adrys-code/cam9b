@@ -243,7 +243,9 @@ it('user: «Usuari», «Fer-me soci», no fee, and name/phone edited in Fitxa', 
   // Only name and phone here (language is in Compte).
   expect(screen.queryByRole('radio', { name: 'Castellano' })).toBeNull();
   await fireEvent.changeText(screen.getByDisplayValue('Ada Prova'), 'Ada Nova');
-  await fireEvent.press(screen.getByRole('button', { name: 'Desa' }));
+  // Two forms in Fitxa: name/phone first, then the licence.
+  expect(screen.getByText('Llicència federativa')).toBeTruthy();
+  await fireEvent.press(screen.getAllByRole('button', { name: 'Desa' })[0]);
   await waitFor(() => expect(update).toHaveBeenCalledWith({ full_name: 'Ada Nova', phone: '600111222' }));
   expect(refreshProfile).toHaveBeenCalled();
 });
@@ -282,4 +284,20 @@ it('no year open in Tresoreria: no fee at the top and no Quota tab', async () =>
   await waitFor(() => expect(getOpenFeeYear).toHaveBeenCalled());
   await waitFor(() => expect(tabNames()).toEqual(['Fitxa', 'Compte']));
   expect(screen.queryByTestId('fee-summary')).toBeNull();
+});
+
+it.each(['member', 'user'] as const)('%s: edits the licence number and its expiry in Fitxa', async (role) => {
+  signIn(role);
+  await render(<ProfileScreen />);
+  expect(await screen.findByText('Llicència federativa')).toBeTruthy();
+  await fireEvent(screen.getByLabelText('Estic federat/da'), 'valueChange', true);
+  await fireEvent.changeText(screen.getByLabelText('Número de llicència'), 'FEEC-77');
+  await fireEvent.press(screen.getByLabelText('Caducitat de la llicència'));
+  await fireEvent.press(screen.getByLabelText('dijous, 31 de desembre del 2026'));
+  const saves = screen.getAllByRole('button', { name: 'Desa' });
+  await fireEvent.press(saves[saves.length - 1]);
+  await waitFor(() =>
+    expect(update).toHaveBeenCalledWith({ is_federated: true, licence_number: 'FEEC-77', licence_expires_on: '2026-12-31' }),
+  );
+  expect(refreshProfile).toHaveBeenCalled();
 });

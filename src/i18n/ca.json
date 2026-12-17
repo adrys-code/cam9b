@@ -55,7 +55,7 @@
     "menuOpen": "Obrir el menú",
     "menuClose": "Tancar el menú",
     "shop": "Botiga",
-    "myOrders": "Les meves comandes"
+    "myOrders": "Comandes"
   },
   "auth": {
     "email": "Correu electrònic",
@@ -144,6 +144,7 @@
     "photo": "Foto de perfil",
     "session": "Sessió",
     "contactTitle": "Les teves dades",
+    "licenceTitle": "Llicència federativa",
     "noticesTitle": "Notificacions"
   },
   "membership": {
@@ -1639,8 +1640,8 @@
         "empty": "El carret és buit.",
         "unavailable": "Algun producte ja no es ven. Treu-lo del carret.",
         "invalid": "Alguna talla o color ja no existeix. Torna'l a triar.",
-        "paid": "Fa un moment ja has pagat una comanda. La trobaràs a «Les meves comandes».",
-        "processing": "Tens un pagament en tràmit. La comanda sortirà a «Les meves comandes».",
+        "paid": "Fa un moment ja has pagat una comanda. La trobaràs a «Comandes».",
+        "processing": "Tens un pagament en tràmit. La comanda sortirà a «Comandes».",
         "error": "No s'ha pogut obrir el pagament. Torna-ho a provar."
       }
     },
@@ -1661,7 +1662,7 @@
       "orderedText": "La junta la demana al proveïdor juntament amb les altres comandes. Sol trigar {{lead}}.",
       "readyText": "Rebràs un correu. {{place}}, {{hours}}.",
       "pickedText": "Ensenya el número de comanda.",
-      "profileNote": "Al perfil, a «Les meves comandes», hi tens aquest mateix seguiment."
+      "profileNote": "Al perfil, a «Comandes», hi tens aquest mateix seguiment."
     },
     "status": {
       "processing": "Pagament en tràmit",
@@ -1672,7 +1673,7 @@
       "readyShort": "Llesta"
     },
     "myOrders": {
-      "title": "Les meves comandes",
+      "title": "Comandes",
       "accent": "dins del teu perfil",
       "empty": "Encara no has fet cap comanda.",
       "paidOn": "Pagada el {{date}}",

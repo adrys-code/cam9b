@@ -119,11 +119,11 @@ describe('PublicHeader', () => {
     expect(screen.getByRole('button', { name: 'Carret' })).toBeTruthy();
   });
 
-  it('puts «Les meves comandes» in the avatar menu', async () => {
+  it('puts «Comandes» in the avatar menu', async () => {
     (useAuth as jest.Mock).mockReturnValue({ role: 'user', profile: { full_name: 'Pep', avatar_path: null }, session: { user: {} }, changeLanguage: mockChangeLanguage });
     await render(<PublicHeader />);
     await fireEvent.press(screen.getByRole('button', { name: 'Perfil · Pep' }));
-    expect(screen.getByTestId('link:/profile/comandes')).toContainElement(screen.getByRole('menuitem', { name: 'Les meves comandes' }));
+    expect(screen.getByTestId('link:/profile/comandes')).toContainElement(screen.getByRole('menuitem', { name: 'Comandes' }));
   });
 
   it('puts Admin in the avatar menu for admins only', async () => {

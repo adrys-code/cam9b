@@ -78,10 +78,10 @@ it('shows the role, read-only, right below the language', async () => {
   expect(tree.indexOf('Administrador/a')).toBeLessThan(tree.indexOf('Estic federat'));
 });
 
-it('contactOnly: just name and phone, and saves only those (no language change)', async () => {
+it('part=contact: just name and phone, and saves only those (no language change)', async () => {
   const setLanguage = jest.spyOn(i18nModule, 'setLanguage').mockResolvedValue();
   const onSaved = jest.fn();
-  await render(<ProfileForm profile={profile} onSaved={onSaved} contactOnly />);
+  await render(<ProfileForm profile={profile} onSaved={onSaved} part="contact" />);
   expect(screen.queryByRole('radiogroup')).toBeNull();
   expect(screen.queryByText('Estic federat/da')).toBeNull();
   await fireEvent.changeText(screen.getByDisplayValue('Ada'), 'Ada Lovelace');
@@ -92,10 +92,35 @@ it('contactOnly: just name and phone, and saves only those (no language change)'
   setLanguage.mockRestore();
 });
 
-it('contactOnly saves even when the stored licence data would not pass the full form', async () => {
+it('part=contact saves even when the stored licence data would not pass the full form', async () => {
   const onSaved = jest.fn();
-  await render(<ProfileForm profile={{ ...profile, is_federated: true, licence_expires_on: null }} onSaved={onSaved} contactOnly />);
+  await render(<ProfileForm profile={{ ...profile, is_federated: true, licence_expires_on: null }} onSaved={onSaved} part="contact" />);
   await fireEvent.press(screen.getByRole('button', { name: 'Desa' }));
   await waitFor(() => expect(onSaved).toHaveBeenCalled());
   expect(update).toHaveBeenCalledWith({ full_name: 'Ada', phone: null });
+});
+
+it('part=licence: just the federation fields, and saves only those (no name, no language)', async () => {
+  const setLanguage = jest.spyOn(i18nModule, 'setLanguage').mockResolvedValue();
+  const onSaved = jest.fn();
+  await render(<ProfileForm profile={profile} onSaved={onSaved} part="licence" />);
+  expect(screen.queryByDisplayValue('Ada')).toBeNull();
+  expect(screen.queryByRole('radiogroup')).toBeNull();
+  await fireEvent(screen.getByLabelText('Estic federat/da'), 'valueChange', true);
+  await fireEvent.changeText(screen.getByLabelText('Número de llicència'), 'FEEC-123');
+  await fireEvent.press(screen.getByLabelText('Caducitat de la llicència'));
+  await fireEvent.press(screen.getByLabelText('dijous, 31 de desembre del 2026'));
+  await fireEvent.press(screen.getByRole('button', { name: 'Desa' }));
+  await waitFor(() => expect(onSaved).toHaveBeenCalled());
+  expect(update).toHaveBeenCalledWith({ is_federated: true, licence_number: 'FEEC-123', licence_expires_on: '2026-12-31' });
+  expect(setLanguage).not.toHaveBeenCalled();
+  setLanguage.mockRestore();
+});
+
+it('part=licence: a federated profile still needs the expiry date', async () => {
+  const onSaved = jest.fn();
+  await render(<ProfileForm profile={{ ...profile, is_federated: true }} onSaved={onSaved} part="licence" />);
+  await fireEvent.press(screen.getByRole('button', { name: 'Desa' }));
+  expect(await screen.findByText('Tria una data vàlida.')).toBeTruthy();
+  expect(update).not.toHaveBeenCalled();
 });
