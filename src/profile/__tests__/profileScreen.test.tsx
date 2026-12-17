@@ -5,7 +5,7 @@ import ProfileScreen from '@/app/(private)/profile';
 import { useAuth } from '@/auth/AuthProvider';
 import { initI18n } from '@/i18n';
 import { supabase } from '@/lib/supabase';
-import { getMyFee } from '@/membership/fees';
+import { getMyFee, getOpenFeeYear } from '@/membership/fees';
 import { getMemberForm, saveMemberForm, type StoredMemberForm } from '@/membership/memberForm';
 import { createCheckout, getOnlinePayment, openCheckout, type FeeQuote } from '@/membership/onlinePayment';
 import { pickImage, uploadAvatar } from '@/profile/avatar';
@@ -28,12 +28,13 @@ jest.mock('expo-router', () => {
     ),
   };
 });
-jest.mock('@/membership/fees', () => ({ ...jest.requireActual('@/membership/fees'), getMyFee: jest.fn() }));
+jest.mock('@/membership/fees', () => ({ ...jest.requireActual('@/membership/fees'), getMyFee: jest.fn(), getOpenFeeYear: jest.fn() }));
 jest.mock('@/membership/onlinePayment', () => ({ getOnlinePayment: jest.fn(), createCheckout: jest.fn(), openCheckout: jest.fn() }));
 jest.mock('@/membership/memberForm', () => ({
   ...jest.requireActual('@/membership/memberForm'),
   getMemberForm: jest.fn(),
   saveMemberForm: jest.fn(),
+  getFormYear: jest.fn(() => Promise.resolve(2027)),
 }));
 jest.mock('@/profile/avatar', () => ({
   avatarUrl: (path: string | null, v?: string) => (path ? `https://cdn.test/${path}${v ? `?v=${v}` : ''}` : null),
@@ -108,6 +109,7 @@ beforeEach(() => {
   eq.mockResolvedValue({ error: null });
   update.mockReturnValue({ eq });
   (supabase.from as jest.Mock).mockReturnValue({ update });
+  (getOpenFeeYear as jest.Mock).mockResolvedValue(2027);
   (getMyFee as jest.Mock).mockResolvedValue({ year: 2027, paidOn: null, amountCents: null });
   (getOnlinePayment as jest.Mock).mockResolvedValue(payable);
   (getMemberForm as jest.Mock).mockResolvedValue(form);
@@ -271,4 +273,13 @@ it('soci without a form yet: the Fitxa tab asks to fill it and opens the editor'
   expect(screen.getByRole('button', { name: 'Desa la fitxa' })).toBeTruthy();
   // Name and phone come from the profile for a first fill.
   expect(screen.getByDisplayValue('600111222')).toBeTruthy();
+});
+
+it('no year open in Tresoreria: no fee at the top and no Quota tab', async () => {
+  signIn('member');
+  (getOpenFeeYear as jest.Mock).mockResolvedValue(null);
+  await render(<ProfileScreen />);
+  await waitFor(() => expect(getOpenFeeYear).toHaveBeenCalled());
+  await waitFor(() => expect(tabNames()).toEqual(['Fitxa', 'Compte']));
+  expect(screen.queryByTestId('fee-summary')).toBeNull();
 });

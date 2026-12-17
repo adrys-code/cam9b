@@ -4,6 +4,7 @@ import {
   FEE_KIND,
   feeQuote,
   handleWebhook,
+  openFeeYear,
   isPaymentMethodError,
   parseSignatureHeader,
   refundForm,
@@ -100,6 +101,36 @@ describe('feeQuote', () => {
   it('ignores a negative or broken handling fee', () => {
     const q = feeQuote({ year: 2027, paid: false, licence: { federation: null, code: null }, handlingFeeCents: -5 });
     expect(q.status === 'payable' && q.lines.map((l) => l.key)).toEqual(['club']);
+  });
+});
+
+describe('the year: the newest one Tresoreria has opened (membership_fee_years)', () => {
+  it('openFeeYear: the newest year with a fee amount, or null when none is open', () => {
+    expect(openFeeYear([{ year: 2026 }, { year: 2028 }, { year: 2027 }])).toBe(2028);
+    expect(openFeeYear([])).toBeNull();
+    expect(openFeeYear(null)).toBeNull();
+  });
+
+  it('nothing to pay while no year is open', () => {
+    expect(feeQuote({ year: null, paid: false, licence: { federation: 'feec', code: 'B' }, handlingFeeCents: 0 })).toEqual({ status: 'not_open', year: null });
+  });
+
+  it('a year with no prices of its own (2028) charges the newest earlier catalogue (2027), labelled 2028', () => {
+    const q = feeQuote({ year: 2028, paid: false, licence: { federation: 'feec', code: 'B' }, handlingFeeCents: 0 });
+    expect(q).toEqual({
+      status: 'payable',
+      year: 2028,
+      lines: [
+        { key: 'club', label: 'Quota CAM 9B 2028', cents: CATALOGUES[2027].clubFeeCents },
+        { key: 'licence', label: 'Llicència FEEC B 2028', cents: CATALOGUES[2027].licences.feec.B },
+      ],
+      totalCents: CATALOGUES[2027].clubFeeCents + CATALOGUES[2027].licences.feec.B,
+      breakdown: { clubCents: 3000, licenceCents: 8090, handlingCents: 0, federation: 'feec', code: 'B' },
+    });
+  });
+
+  it('a year before any catalogue (2026) cannot be paid online', () => {
+    expect(feeQuote({ year: 2026, paid: false, licence: { federation: null, code: null }, handlingFeeCents: 0 }).status).toBe('no_catalogue');
   });
 });
 
@@ -421,6 +452,7 @@ describe('startCheckout', () => {
     expect(await go({ status: 'paid', year: 2027 }, null)).toEqual({ status: 409, body: { error: 'paid' } });
     expect(await go({ status: 'processing', year: 2027 }, { sessionId: 'cs_a', status: 'processing' })).toEqual({ status: 409, body: { error: 'processing' } });
     expect(await go({ status: 'no_form', year: 2027 }, null)).toEqual({ status: 409, body: { error: 'no_form' } });
+    expect(await go({ status: 'not_open', year: null }, null)).toEqual({ status: 409, body: { error: 'not_open' } });
     expect(await go(payable, { sessionId: 'cs_a', status: 'processing' })).toEqual({ status: 409, body: { error: 'processing' } });
     expect(stripe.create).not.toHaveBeenCalled();
   });

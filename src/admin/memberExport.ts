@@ -6,7 +6,7 @@ import { shareAsync } from 'expo-sharing';
 import type { TFunction } from 'i18next';
 
 import { supabase } from '@/lib/supabase';
-import { catalogueFor, choiceOf, LICENCE_YEAR, priceOf } from '@/membership/licences';
+import { catalogueFor, choiceOf, priceOf } from '@/membership/licences';
 import { colors } from '@/theme/tokens';
 
 export type ExportMember = {
@@ -208,8 +208,8 @@ export function exportFileName(title: string, date: string, ext: 'csv' | 'pdf'):
   return `${slug}.${ext}`;
 }
 
-/** Everyone's data for the export, with the licence chosen for `year` (admins only: the RPC refuses anyone else). */
-export async function listMembersForExport(year: number = LICENCE_YEAR): Promise<ExportMember[]> {
+/** Everyone's data for the export, with the licence chosen for `year` (getFormYear; admins only: the RPC refuses anyone else). */
+export async function listMembersForExport(year: number): Promise<ExportMember[]> {
   const { data, error } = await supabase.rpc('admin_member_export', { p_year: year });
   if (error) throw error;
   return (data ?? []).map((r) => ({

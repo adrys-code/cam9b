@@ -59,7 +59,7 @@ function ProfileBody({
   const { t } = useTranslation();
   const { session, refreshProfile, signOut } = useAuth();
   const params = useLocalSearchParams<{ tab?: string }>();
-  const tabs = profileTabs(role, { push: Platform.OS === 'android' || Platform.OS === 'web' });
+  const tabs = profileTabs(role, { push: Platform.OS === 'android' || Platform.OS === 'web', fee: !fee?.noYear });
   const [chosen, setChosen] = useState<ProfileTab>(() => initialTab(tabs, params.tab, paymentResult));
   // A role change (e.g. accepted as soci) can take a tab away: fall back to the first one.
   const tab = tabs.includes(chosen) ? chosen : tabs[0];

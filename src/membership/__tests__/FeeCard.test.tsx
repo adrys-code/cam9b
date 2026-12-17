@@ -3,11 +3,11 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react-nativ
 import { initI18n } from '@/i18n';
 
 import { FeeCard, FeeCardView, FeeSummary, useFee } from '../FeeCard';
-import { getMyFee } from '../fees';
+import { getMyFee, getOpenFeeYear } from '../fees';
 import { createCheckout, getOnlinePayment, openCheckout, type FeeQuote } from '../onlinePayment';
 
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
-jest.mock('../fees', () => ({ ...jest.requireActual('../fees'), getMyFee: jest.fn() }));
+jest.mock('../fees', () => ({ ...jest.requireActual('../fees'), getMyFee: jest.fn(), getOpenFeeYear: jest.fn() }));
 jest.mock('../onlinePayment', () => ({ getOnlinePayment: jest.fn(), createCheckout: jest.fn(), openCheckout: jest.fn() }));
 
 const payable: FeeQuote = {
@@ -27,7 +27,11 @@ const online = (q: FeeQuote | null) => (getOnlinePayment as jest.Mock).mockResol
 const payButton = () => screen.queryByText('Pagar online');
 
 beforeAll(() => initI18n('ca'));
-beforeEach(() => jest.clearAllMocks());
+beforeEach(() => {
+  jest.clearAllMocks();
+  // Tresoreria has opened 2027 (membership_fee_years): that is the year members see and pay.
+  (getOpenFeeYear as jest.Mock).mockResolvedValue(2027);
+});
 
 it('unpaid and Stripe configured: lists the lines and offers to pay online', async () => {
   fee(null);
@@ -138,6 +142,48 @@ it('shows the fee state straight away, without waiting for the online-payment ch
   await waitFor(() => expect(screen.getByText('Quota 2027')).toBeTruthy());
   expect(screen.getByText('Pendent de pagament')).toBeTruthy();
   expect(payButton()).toBeNull();
+});
+
+describe('the year comes from Tresoreria (the newest year opened there)', () => {
+  it('shows and loads the open year: «Quota 2028» once 2028 is opened', async () => {
+    (getOpenFeeYear as jest.Mock).mockResolvedValue(2028);
+    (getMyFee as jest.Mock).mockResolvedValue({ year: 2028, paidOn: null, amountCents: 3500 });
+    online({ ...payable, year: 2028 });
+    await render(<FeeCard userId="u1" />);
+    await waitFor(() => expect(screen.getByText('Quota 2028')).toBeTruthy());
+    expect(getMyFee).toHaveBeenCalledWith('u1', 2028);
+    expect(payButton()).toBeTruthy();
+  });
+
+  it('no pay button when the server quotes another year than the open one', async () => {
+    (getOpenFeeYear as jest.Mock).mockResolvedValue(2028);
+    (getMyFee as jest.Mock).mockResolvedValue({ year: 2028, paidOn: null, amountCents: 3500 });
+    online(payable); // 2027
+    await render(<FeeCard userId="u1" />);
+    await waitFor(() => expect(screen.getByText('Quota 2028')).toBeTruthy());
+    expect(screen.getByText('Pendent de pagament')).toBeTruthy();
+    expect(payButton()).toBeNull();
+  });
+
+  it('a year without licence prices (e.g. 2026): the state, no pay button', async () => {
+    (getOpenFeeYear as jest.Mock).mockResolvedValue(2026);
+    (getMyFee as jest.Mock).mockResolvedValue({ year: 2026, paidOn: null, amountCents: 4000 });
+    online({ status: 'no_catalogue', year: 2026 });
+    await render(<FeeCard userId="u1" />);
+    await waitFor(() => expect(screen.getByText('Quota 2026')).toBeTruthy());
+    expect(screen.getByText('Pendent de pagament')).toBeTruthy();
+    expect(payButton()).toBeNull();
+  });
+
+  it('no year opened in Tresoreria: no fee card at all (nothing to pay)', async () => {
+    (getOpenFeeYear as jest.Mock).mockResolvedValue(null);
+    online({ status: 'not_open', year: null });
+    await render(<FeeCard userId="u1" />);
+    await waitFor(() => expect(getOpenFeeYear).toHaveBeenCalled());
+    expect(getMyFee).not.toHaveBeenCalled();
+    expect(screen.queryByText(/Quota/)).toBeNull();
+    expect(payButton()).toBeNull();
+  });
 });
 
 describe('FeeSummary (top of the profile) shares one state with FeeCardView', () => {

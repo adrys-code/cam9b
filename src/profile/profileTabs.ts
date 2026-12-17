@@ -9,12 +9,13 @@ export const PROFILE_TABS = ['fitxa', 'quota', 'avisos', 'compte'] as const;
 export type ProfileTab = (typeof PROFILE_TABS)[number];
 
 /**
- * The tabs that make sense for this person: «Quota» only for socis (admins are socis too);
+ * The tabs that make sense for this person: «Quota» only for socis (admins are socis too) while
+ * Tresoreria has a year open (`fee: false` hides it);
  * «Avisos» only when there is something to switch on this device (push on Android and the web;
  * admins always have their notice settings).
  */
-export function profileTabs(role: Role, { push }: { push: boolean }): ProfileTab[] {
-  const member = role === 'member' || role === 'admin';
+export function profileTabs(role: Role, { push, fee = true }: { push: boolean; fee?: boolean }): ProfileTab[] {
+  const member = (role === 'member' || role === 'admin') && fee;
   const notices = push || role === 'admin';
   return PROFILE_TABS.filter((tab) => (tab === 'quota' ? member : tab === 'avisos' ? notices : true));
 }
