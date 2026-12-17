@@ -14,7 +14,7 @@ import { Body, Notice } from '@/ui/Text';
 
 import { advanceOrders } from '../api';
 import { madridDay } from '../OrderSteps';
-import { adminOrders, lineText, orderLabel, shopCounts, toOrderCsv, toOrderList, type AdminFilter, type Order } from '../orders';
+import { adminOrders, lineText, orderLabel, shopCounts, toOrderByOrder, toOrderCsv, toOrderList, type AdminFilter, type Order } from '../orders';
 import { StatusChip } from '../parts';
 
 const FILTERS: AdminFilter[] = ['paid', 'ordered', 'ready', 'picked_up', 'all'];
@@ -29,6 +29,7 @@ export function AdminOrders({ orders, today, onChanged }: { orders: Order[]; tod
   const { t, i18n } = useTranslation();
   const lang = toLang(i18n.language);
   const [filter, setFilter] = useState<AdminFilter>('paid');
+  const [toOrderView, setToOrderView] = useState<'product' | 'order'>('product');
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const counts = shopCounts(orders, today ?? '');
@@ -147,6 +148,38 @@ export function AdminOrders({ orders, today, onChanged }: { orders: Order[]; tod
           <Body style={styles.muted}>{t('shop.admin.toOrder.empty')}</Body>
         ) : (
           <>
+            <SegmentedChoice
+              label={t('shop.admin.toOrder.view')}
+              hideLabel
+              value={toOrderView}
+              onChange={setToOrderView}
+              options={[
+                { value: 'product', label: t('shop.admin.toOrder.byProduct') },
+                { value: 'order', label: t('shop.admin.toOrder.byOrder') },
+              ]}
+            />
+            {toOrderView === 'order' ? (
+              <View style={styles.list} testID="to-order-by-order">
+                {toOrderByOrder(orders).map((o) => (
+                  <View key={o.id} style={styles.row} testID={`to-order-order-${o.number}`}>
+                    <View style={styles.colRef}>
+                      <Text style={styles.ref}>{orderLabel(o)}</Text>
+                      <Text style={styles.note}>{madridDay(o.paidAt ?? o.createdAt, lang)}</Text>
+                    </View>
+                    <View style={styles.colWho}>
+                      <Body>{o.buyerName}</Body>
+                    </View>
+                    <View style={styles.colLines}>
+                      {o.lines.map((l, i) => (
+                        <Body key={i} style={styles.line}>
+                          {lineText(l)}
+                        </Body>
+                      ))}
+                    </View>
+                  </View>
+                ))}
+              </View>
+            ) : (
             <View style={styles.list} testID="to-order">
               <View style={styles.headRow}>
                 <Text style={[styles.th, styles.cProduct]}>{t('shop.admin.toOrder.product')}</Text>
@@ -159,10 +192,15 @@ export function AdminOrders({ orders, today, onChanged }: { orders: Order[]; tod
                   <Body style={styles.cProduct}>{r.productName}</Body>
                   <Body style={styles.cVariant}>{r.variant || t('shop.admin.toOrder.oneSize')}</Body>
                   <Text style={[styles.qty, styles.cQty]}>{r.quantity}</Text>
-                  <Body style={styles.cOrders}>{r.orders.join(' ')}</Body>
+                  <View style={styles.cOrders}>
+                    {r.refs.map((x) => (
+                      <Body key={x.id}>{`${x.label} · ${x.buyerName}`}</Body>
+                    ))}
+                  </View>
                 </View>
               ))}
             </View>
+            )}
             <View style={styles.actions}>
               <Button
                 variant="ink"
