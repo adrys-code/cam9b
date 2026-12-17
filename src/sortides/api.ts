@@ -154,6 +154,16 @@ export async function listAttendees(eventId: string): Promise<Attendee[]> {
   return (data ?? []) as Attendee[];
 }
 
+/**
+ * The club's members (member_directory: members and admins, readable by members only), by name:
+ * the candidates for a crònica's "Hi van anar". Empty for anyone else.
+ */
+export async function listMembers(): Promise<{ user_id: string; full_name: string }[]> {
+  const { data, error } = await supabase.from('member_directory').select('id, full_name').order('full_name');
+  raise(error);
+  return (data ?? []).flatMap((m) => (m.id ? [{ user_id: m.id, full_name: m.full_name ?? '' }] : []));
+}
+
 /** The cover's important point, tied to the photo it was set on (organizer or admin only; RLS on events). */
 export async function setEventCoverFocus(eventId: string, focus: CoverFocus | null): Promise<void> {
   const { error } = await supabase.from('events').update({ cover_focus: focus }).eq('id', eventId);

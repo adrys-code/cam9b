@@ -5,7 +5,6 @@ type PublicSchema = Database['public'];
 export type EventType = PublicSchema['Enums']['event_type'];
 /** announced_at is server-only (no select grant): the app never reads it. */
 export type EventRow = Omit<PublicSchema['Tables']['events']['Row'], 'announced_at'>;
-export type Participant = PublicSchema['Functions']['event_participant_list']['Returns'][number];
 /** The "Organitza" card: event_organizer(). */
 export type Organizer = { full_name: string; avatar_path: string | null };
 

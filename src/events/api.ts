@@ -5,7 +5,7 @@ import { supabase } from '@/lib/supabase';
 
 import type { AdminMeeting } from './meetings';
 import type { EventInput } from './schema';
-import { OUTING_TYPES, type EventRow, type Organizer, type Participant } from './types';
+import { OUTING_TYPES, type EventRow, type Organizer } from './types';
 
 export class EventError extends Error {
   constructor(public readonly key: string) {
@@ -45,7 +45,7 @@ async function requireUserId(): Promise<string> {
 
 /** Every readable column: the minutes are members-only and come from event_minutes(). */
 // prettier-ignore
-export const EVENT_COLUMNS = 'id, type, title, description, cover_path, cover_focus, starts_at, ends_at, location, destination, meeting_point, gear, difficulty, max_places, discipline, is_public, created_by, created_at, updated_at, distance_km, elevation_gain_m, duration_text, level_notes, itinerary, price_member, price_guest, transport, guide, location_lat, location_lng, meeting_lat, meeting_lng, destination_lat, destination_lng, track_url, track_urls, track_path';
+export const EVENT_COLUMNS = 'id, type, title, description, cover_path, cover_focus, starts_at, ends_at, location, destination, meeting_point, gear, difficulty, discipline, is_public, created_by, created_at, updated_at, distance_km, elevation_gain_m, duration_text, level_notes, itinerary, price_member, price_guest, transport, guide, location_lat, location_lng, meeting_lat, meeting_lng, destination_lat, destination_lng, track_url, track_urls, track_path';
 const NO_MINUTES = { minutes_text: null, minutes_path: null, minutes_updated_at: null } as const;
 
 export async function listEvents(from: Date, to: Date): Promise<EventRow[]> {
@@ -155,24 +155,13 @@ export async function deleteEvent(id: string): Promise<void> {
   raise(error);
 }
 
-/** Only the organizer, admins and accepted participants get a value (RLS); everyone else null. */
+/** Only those public.can_read_event_link allows (now the organizer and admins) get a value (RLS); everyone else null. */
 export async function getWhatsappLink(id: string): Promise<string | null> {
   const { data } = await supabase.from('event_links').select('whatsapp_url').eq('event_id', id).maybeSingle();
   return data?.whatsapp_url ?? null;
 }
 
 // ---- People ----
-
-/**
- * Who signed up before attendance moved to WhatsApp: the crònica editor offers them as "Hi van
- * anar". Requires a session (not executable by anon). Organizer/admin see everyone; members see
- * accepted/going.
- */
-export async function listParticipants(id: string): Promise<Participant[]> {
-  const { data, error } = await supabase.rpc('event_participant_list', { p_event: id });
-  raise(error);
-  return data ?? [];
-}
 
 /** Who created the event: name and photo. Members only (null for anyone else, or a seeded event). */
 export async function getOrganizer(id: string): Promise<Organizer | null> {

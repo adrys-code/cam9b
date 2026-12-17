@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(43);
+select plan(39);
 
 -- Fixtures: admin, member A (organizer), member B, plain user C.
 insert into auth.users (id, email, raw_user_meta_data, email_confirmed_at) values
@@ -12,14 +12,14 @@ update public.profiles set role = 'member'
   where id in ('00000000-0000-0000-0000-000000000011', '00000000-0000-0000-0000-000000000012');
 
 -- Events created by A (as the test superuser; RLS is exercised below).
-insert into public.events (id, type, title, starts_at, max_places, is_public, created_by) values
-  ('00000000-0000-0000-0000-0000000000e1', 'official_outing', 'Oficial', now() + interval '7 days', 1, true,
+insert into public.events (id, type, title, starts_at, is_public, created_by) values
+  ('00000000-0000-0000-0000-0000000000e1', 'official_outing', 'Oficial', now() + interval '7 days', true,
    '00000000-0000-0000-0000-000000000011'),
-  ('00000000-0000-0000-0000-0000000000e2', 'private_outing', 'Privada', now() + interval '7 days', null, true,
+  ('00000000-0000-0000-0000-0000000000e2', 'private_outing', 'Privada', now() + interval '7 days', true,
    '00000000-0000-0000-0000-000000000011'),
-  ('00000000-0000-0000-0000-0000000000e3', 'meeting', 'Reunió', now() + interval '3 days', null, false,
+  ('00000000-0000-0000-0000-0000000000e3', 'meeting', 'Reunió', now() + interval '3 days', false,
    '00000000-0000-0000-0000-000000000011'),
-  ('00000000-0000-0000-0000-0000000000e4', 'official_outing', 'Passada', now() - interval '1 day', null, true,
+  ('00000000-0000-0000-0000-0000000000e4', 'official_outing', 'Passada', now() - interval '1 day', true,
    '00000000-0000-0000-0000-000000000011');
 -- A public meeting whose minutes are still members-only.
 insert into public.events (id, type, title, starts_at, is_public, minutes_text, created_by) values
@@ -80,40 +80,26 @@ reset role;
 select is((select title from public.events where id = '00000000-0000-0000-0000-0000000000e1'),
   'Oficial editada', 'a non-organizer cannot edit the event');
 
--- Participants from before attendance moved to WhatsApp (sign-ups are no longer possible, see
--- remove_attendance.test.sql): C accepted, B pending. The rows are still read below.
-insert into public.event_participants (event_id, user_id, status) values
-  ('00000000-0000-0000-0000-0000000000e1', '00000000-0000-0000-0000-000000000013', 'accepted'),
-  ('00000000-0000-0000-0000-0000000000e1', '00000000-0000-0000-0000-000000000012', 'pending');
+-- 10. WhatsApp link: only the organizer and admins (public.can_read_event_link).
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-000000000012","role":"authenticated"}';
-
--- 10. WhatsApp link.
 select is((select count(*)::int from public.event_links where event_id = '00000000-0000-0000-0000-0000000000e1'),
-  0, 'a pending participant does not see the WhatsApp link');
+  0, 'a member who is not the organizer does not see the WhatsApp link');
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-000000000013","role":"authenticated"}';
+select is((select count(*)::int from public.event_links where event_id = '00000000-0000-0000-0000-0000000000e1'),
+  0, 'a non-member does not see the WhatsApp link');
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-000000000011","role":"authenticated"}';
 select is((select whatsapp_url from public.event_links where event_id = '00000000-0000-0000-0000-0000000000e1'),
-  'https://chat.whatsapp.com/AbC', 'an accepted participant sees the WhatsApp link');
+  'https://chat.whatsapp.com/AbC', 'the organizer sees the WhatsApp link');
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-000000000010","role":"authenticated"}';
+select is((select whatsapp_url from public.event_links where event_id = '00000000-0000-0000-0000-0000000000e1'),
+  'https://chat.whatsapp.com/AbC', 'an admin sees the WhatsApp link');
 reset role;
 set local role anon;
 set local request.jwt.claims = '{"role":"anon"}';
 select is((select count(*)::int from public.event_links), 0, 'anon does not see WhatsApp links');
-
--- 11. Participant list.
 reset role;
 set local role authenticated;
-set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-000000000011","role":"authenticated"}';
-select is((select count(*)::int from public.event_participant_list('00000000-0000-0000-0000-0000000000e1')),
-  2, 'the organizer sees every participant');
-set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-000000000012","role":"authenticated"}';
-select is((select array_agg(status::text) from public.event_participant_list('00000000-0000-0000-0000-0000000000e1')),
-  array['accepted'], 'a member only sees accepted participants');
-set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-000000000013","role":"authenticated"}';
-select is((select count(*)::int from public.event_participant_list('00000000-0000-0000-0000-0000000000e1')),
-  0, 'a non-member sees no participants');
-
--- 12. The notice log stays private.
-select throws_ok($$select * from public.event_notices$$, '42501', null, 'users cannot read the notice log');
 
 -- 15. Outing reports.
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-000000000011","role":"authenticated"}';
@@ -165,12 +151,6 @@ select is((select body from public.outing_reports where event_id = '00000000-000
   'Gran dia', 'anon can read the report of a public outing');
 select is((select count(*)::int from public.report_attendees('00000000-0000-0000-0000-0000000000e4')),
   0, 'anon does not see who attended');
-
--- 17. Counts.
-select is((select pending from public.event_counts('00000000-0000-0000-0000-0000000000e1')),
-  1, 'anon can read the counts of a public outing');
-select is((select count(*)::int from public.event_counts('00000000-0000-0000-0000-0000000000e2')),
-  0, 'anon gets no counts for a private outing');
 
 -- Seeded past outings (Task 2): public, each with a report.
 select is((select count(*)::int from public.outing_reports r join public.events e on e.id = r.event_id

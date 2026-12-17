@@ -368,7 +368,7 @@
       },
       {
         "h": "Per a què les fem servir",
-        "p": "Només per al funcionament del club: identificar-te, gestionar la teva sol·licitud de soci, les inscripcions i el material. No les venem ni les cedim a tercers, ni fem publicitat."
+        "p": "Només per al funcionament del club: identificar-te, gestionar la teva sol·licitud de soci i el material. No les venem ni les cedim a tercers, ni fem publicitat."
       },
       {
         "h": "On es guarden",
@@ -736,8 +736,8 @@
     "addPhotos": "Afegeix fotos",
     "removePhoto": "Treu la foto {{n}}",
     "maxPhotos": "Màxim 6 fotos.",
-    "attendeesHint": "Marca qui hi va anar (per defecte, els inscrits acceptats).",
-    "noCandidates": "No hi ha participants per marcar.",
+    "attendeesHint": "Marca els socis que hi van anar.",
+    "noCandidates": "No hi ha socis per marcar.",
     "guestsLabel": "Convidats (no socis)",
     "place": "Lloc",
     "placeHint": "El de la sortida. Canvia'l si vau acabar en un altre lloc.",

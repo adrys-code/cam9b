@@ -98,7 +98,6 @@ const outing = {
   gear: '',
   difficulty: '',
   discipline: null,
-  max_places: 10,
   is_public: true,
   cover_path: null,
   created_by: 'org',
@@ -383,7 +382,7 @@ describe('club lending on the gear checklist', () => {
 
 it('a public meeting says it is open to all', async () => {
   auth('user', 'u9');
-  mocked.getEvent.mockResolvedValue({ ...outing, type: 'meeting', is_public: true, title: 'Assemblea oberta', max_places: null });
+  mocked.getEvent.mockResolvedValue({ ...outing, type: 'meeting', is_public: true, title: 'Assemblea oberta' });
   await render(<EventPage />);
   expect(await screen.findByText('Assemblea oberta')).toBeTruthy();
   expect(screen.getByText('Obert a tothom')).toBeTruthy();
@@ -392,7 +391,7 @@ it('a public meeting says it is open to all', async () => {
 
 it('lays out a members-only meeting, with no going / not going buttons', async () => {
   auth('member', 'u1');
-  mocked.getEvent.mockResolvedValue({ ...outing, type: 'meeting', is_public: false, title: 'Assemblea', max_places: null, location: 'Masia de la Guineueta' });
+  mocked.getEvent.mockResolvedValue({ ...outing, type: 'meeting', is_public: false, title: 'Assemblea', location: 'Masia de la Guineueta' });
   await render(<EventPage />);
   expect(await screen.findByText('Assemblea')).toBeTruthy();
   expect(screen.getByText('Per a socis')).toBeTruthy();
@@ -424,7 +423,7 @@ describe('places on the detail page', () => {
 
   it('meetings show "On" from the location, with directions by text and no map when there is no pin', async () => {
     auth('member', 'u1');
-    mocked.getEvent.mockResolvedValue({ ...outing, type: 'meeting', title: 'Assemblea', max_places: null, location: 'Masia de la Guineueta' });
+    mocked.getEvent.mockResolvedValue({ ...outing, type: 'meeting', title: 'Assemblea', location: 'Masia de la Guineueta' });
     await render(<EventPage />);
     expect(await screen.findByText('On')).toBeTruthy();
     expect(screen.getByText('Masia de la Guineueta')).toBeTruthy();
@@ -547,7 +546,6 @@ describe('meeting minutes file', () => {
     ...outing,
     type: 'meeting' as const,
     title: 'Assemblea',
-    max_places: null,
     is_public: true,
     starts_at: '2020-03-01T18:00:00.000Z',
   };
@@ -729,7 +727,7 @@ describe('the next ones, under the page', () => {
 
   it('a meeting or club event lists only the next club events and meetings, at most 3', async () => {
     auth('member', 'u1');
-    mocked.getEvent.mockResolvedValue({ ...outing, type: 'meeting', title: 'Assemblea', max_places: null });
+    mocked.getEvent.mockResolvedValue({ ...outing, type: 'meeting', title: 'Assemblea' });
     mocked.listUpcoming.mockResolvedValue([
       next('m2', 'Junta de gener', '2099-07-08T18:00:00.000Z', 'meeting'),
       next('v3', 'Sopar de Nadal', '2099-07-15T18:00:00.000Z', 'event'),
@@ -786,11 +784,11 @@ describe('one aside for every kind of event (same order everywhere)', () => {
     expect(i).toBeGreaterThan(-1);
     return i;
   };
-  const meetingRow = { ...outing, type: 'meeting' as const, title: 'Assemblea', is_public: false, max_places: null, location: 'Masia' };
+  const meetingRow = { ...outing, type: 'meeting' as const, title: 'Assemblea', is_public: false, location: 'Masia' };
 
   it.each([
     ['an outing', outing],
-    ['a club event', { ...outing, type: 'event' as const, title: 'Sopar de Nadal', max_places: null }],
+    ['a club event', { ...outing, type: 'event' as const, title: 'Sopar de Nadal' }],
     ['a meeting', meetingRow],
   ] as const)('%s: organizer, date, time, actions, and «Comparteix» last; nothing to sign up to', async (_kind, row) => {
     auth('member', 'u1');
@@ -808,7 +806,7 @@ describe('one aside for every kind of event (same order everywhere)', () => {
 
   it.each([
     ['an outing', { ...outing, starts_at: '2020-06-13T07:00:00Z' }],
-    ['a club event', { ...outing, type: 'event' as const, starts_at: '2020-06-13T14:00:00Z', max_places: null }],
+    ['a club event', { ...outing, type: 'event' as const, starts_at: '2020-06-13T14:00:00Z' }],
     ['a meeting', { ...meetingRow, starts_at: '2020-06-13T14:00:00Z' }],
   ] as const)('%s that already happened says so', async (_kind, row) => {
     auth('member', 'u1');
@@ -822,7 +820,7 @@ describe('one aside for every kind of event (same order everywhere)', () => {
 
   it.each([
     ['an outing with a place limit', outing],
-    ['a club event with a place limit', { ...outing, type: 'event' as const, max_places: 3 }],
+    ['a club event with a place limit', { ...outing, type: 'event' as const }],
     ['a past outing', { ...outing, starts_at: '2020-06-13T07:00:00Z' }],
   ] as const)('%s shows no «Inscrits», places or waiting list', async (_kind, row) => {
     auth('anon');

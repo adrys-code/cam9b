@@ -146,7 +146,7 @@ describe('toEventFormValues', () => {
   const row: EventRow = {
     id: 'e1', type: 'official_outing', title: 'Pedraforca', description: '', cover_path: null,
     starts_at: '2026-07-01T06:00:00Z', ends_at: null, location: '', destination: '', meeting_point: 'Gósol',
-    gear: 'Casc', difficulty: 'hard', max_places: 10, discipline: 'hiking', is_public: true, minutes_text: null, minutes_updated_at: null,
+    gear: 'Casc', difficulty: 'hard', discipline: 'hiking', is_public: true, minutes_text: null, minutes_updated_at: null,
     minutes_path: null, created_by: null, created_at: '2026-06-01T00:00:00Z', updated_at: '2026-06-01T00:00:00Z',
     ...NO_OUTING_DETAILS, ...NO_PLACES,
   };
@@ -240,9 +240,6 @@ describe('toEventInsert', () => {
     expect(v.ends_at).toBe('2026-07-02T16:00:00.000Z');
     expect(v.discipline).toBe('hiking');
     expect(v.whatsapp_url).toBe('https://chat.whatsapp.com/AbC');
-  });
-  it('never writes max_places (attendance is handled in WhatsApp; stored values stay as they are)', () => {
-    expect(toEventInsert(base)).not.toHaveProperty('max_places');
   });
   it('keeps the chosen visibility for every type but a private outing', () => {
     expect(toEventInsert({ ...base, type: 'official_outing', isPublic: false }).is_public).toBe(false);

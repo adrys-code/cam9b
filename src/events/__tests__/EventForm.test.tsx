@@ -414,7 +414,6 @@ const seeded: EventRow = {
   meeting_point: '',
   gear: '',
   difficulty: '',
-  max_places: null,
   discipline: 'hiking',
   is_public: true,
   cover_path: '/seed/20261212_vallibierna.jpg',

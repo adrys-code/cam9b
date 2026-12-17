@@ -368,7 +368,7 @@
       },
       {
         "h": "Para qué los usamos",
-        "p": "Solo para el funcionamiento del club: identificarte, gestionar tu solicitud de socio, las inscripciones y el material. No los vendemos ni los cedemos a terceros, ni hacemos publicidad."
+        "p": "Solo para el funcionamiento del club: identificarte, gestionar tu solicitud de socio y el material. No los vendemos ni los cedemos a terceros, ni hacemos publicidad."
       },
       {
         "h": "Dónde se guardan",
@@ -736,8 +736,8 @@
     "addPhotos": "Añadir fotos",
     "removePhoto": "Quitar la foto {{n}}",
     "maxPhotos": "Máximo 6 fotos.",
-    "attendeesHint": "Marca quién fue (por defecto, los inscritos aceptados).",
-    "noCandidates": "No hay participantes que marcar.",
+    "attendeesHint": "Marca los socios que fueron.",
+    "noCandidates": "No hay socios que marcar.",
     "guestsLabel": "Invitados (no socios)",
     "place": "Lugar",
     "placeHint": "El de la salida. Cámbialo si acabasteis en otro lugar.",

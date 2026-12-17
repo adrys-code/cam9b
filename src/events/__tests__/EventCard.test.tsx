@@ -35,7 +35,6 @@ function event(startsAt: string): EventRow {
     discipline: null,
     gear: '',
     is_public: true,
-    max_places: null,
     cover_path: null,
     minutes_path: null,
     minutes_text: null, minutes_updated_at: null,

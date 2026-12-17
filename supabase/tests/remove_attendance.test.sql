@@ -1,44 +1,43 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(10);
+select plan(17);
 
--- Owner decision: attendance is handled in WhatsApp. Nobody can sign up, answer, decide or leave
--- any more, so no attendance notice can be queued. The tables and their data stay.
-select ok(not has_function_privilege('authenticated', 'public.join_outing(uuid)', 'execute'),
-  'a signed-in user cannot sign up to an outing');
-select ok(not has_function_privilege('authenticated', 'public.rsvp(uuid, boolean)', 'execute'),
-  'a signed-in user cannot answer going / not going');
-select ok(not has_function_privilege('authenticated', 'public.leave_event(uuid)', 'execute'),
-  'a signed-in user cannot leave an event');
-select ok(not has_function_privilege('authenticated', 'public.decide_participant(uuid, uuid, boolean)', 'execute'),
-  'an organizer cannot accept or reject participants');
-select ok(not has_function_privilege('anon', 'public.rsvp(uuid, boolean)', 'execute'),
-  'anon cannot answer going / not going');
-select ok(not has_function_privilege('anon', 'public.join_outing(uuid)', 'execute'),
-  'anon cannot sign up to an outing');
+-- Owner decision: attendance is handled in WhatsApp. Its tables, data, functions and the places
+-- limit are gone (20261231000006_remove_attendance.sql).
+select hasnt_table('public', 'event_participants', 'event_participants is gone');
+select hasnt_table('public', 'event_notices', 'event_notices is gone');
+select hasnt_type('public', 'participant_status', 'participant_status is gone');
+select hasnt_column('public', 'events', 'max_places', 'events.max_places is gone');
+select hasnt_function('public', 'join_outing', 'join_outing is gone');
+select hasnt_function('public', 'rsvp', 'rsvp is gone');
+select hasnt_function('public', 'leave_event', 'leave_event is gone');
+select hasnt_function('public', 'decide_participant', 'decide_participant is gone');
+select hasnt_function('public', 'event_participant_list', 'event_participant_list is gone');
+select hasnt_function('public', 'event_counts', 'event_counts is gone');
+select hasnt_function('public', 'is_accepted_participant', 'is_accepted_participant is gone');
 
--- Calling it as a member is refused before anything is written.
+-- The WhatsApp link is read through one function (one line to change who may read it).
+select has_function('public', 'can_read_event_link', array['uuid'], 'can_read_event_link exists');
+select ok(not has_function_privilege('anon', 'public.can_read_event_link(uuid)', 'execute'),
+  'anon cannot call can_read_event_link');
+select policies_are('public', 'event_links',
+  array['links: who may read', 'links: organizer insert', 'links: organizer update', 'links: organizer delete'],
+  'event_links keeps its write policies and reads only through can_read_event_link');
+
+-- The crònica's "Hi van anar" candidates: member_directory, members only.
 insert into auth.users (id, email, raw_user_meta_data, email_confirmed_at) values
-  ('00000000-0000-0000-0000-000000000091', 'ra-x@test.cat', '{"full_name":"Anna Organitzadora"}', now()),
-  ('00000000-0000-0000-0000-000000000092', 'rb-x@test.cat', '{"full_name":"Bernat Soci"}', now());
-update public.profiles set role = 'member'
-  where id in ('00000000-0000-0000-0000-000000000091', '00000000-0000-0000-0000-000000000092');
-insert into public.events (id, type, title, starts_at, is_public, created_by) values
-  ('00000000-0000-0000-0000-0000000000d1', 'event', 'Sopar', now() + interval '3 days', false,
-   '00000000-0000-0000-0000-000000000091');
+  ('00000000-0000-0000-0000-000000000091', 'ra-x@test.cat', '{"full_name":"Anna Sòcia"}', now()),
+  ('00000000-0000-0000-0000-000000000092', 'rb-x@test.cat', '{"full_name":"Bernat Usuari"}', now());
+update public.profiles set role = 'member' where id = '00000000-0000-0000-0000-000000000091';
 set local role authenticated;
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-000000000091","role":"authenticated"}';
+select ok(exists (select 1 from public.member_directory where id = '00000000-0000-0000-0000-000000000091'),
+  'a member reads the members list');
+select ok(not exists (select 1 from public.member_directory where id = '00000000-0000-0000-0000-000000000092'),
+  'the members list holds members only');
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-000000000092","role":"authenticated"}';
-select throws_ok($$select public.rsvp('00000000-0000-0000-0000-0000000000d1', true)$$,
-  '42501', null, 'a member answering "Hi aniré" is refused');
+select is((select count(*)::int from public.member_directory), 0, 'a non-member reads no members');
 reset role;
-select is((select count(*)::int from public.event_notices where event_id = '00000000-0000-0000-0000-0000000000d1'),
-  0, 'no attendance notice is queued');
-
--- What is still read stays callable (the crònica editor, old counts).
-select ok(has_function_privilege('authenticated', 'public.event_participant_list(uuid)', 'execute'),
-  'event_participant_list is still callable');
-select ok(has_function_privilege('anon', 'public.event_counts(uuid)', 'execute'),
-  'event_counts is still callable');
 
 select * from finish();
 rollback;

@@ -4,16 +4,17 @@ import EditReportScreen from '@/app/sortides/[id]/edit';
 import EditEventReportScreen from '@/app/esdeveniments/[id]/edit';
 import { router } from 'expo-router';
 import { useAuth } from '@/auth/AuthProvider';
-import { getEvent, listParticipants } from '@/events/api';
+import { getEvent } from '@/events/api';
 import { initI18n } from '@/i18n';
-import { getReport, listAttendees, saveReport, setEventCoverFocus, setEventTrackUrls } from '@/sortides/api';
+import { getReport, listAttendees, listMembers, saveReport, setEventCoverFocus, setEventTrackUrls } from '@/sortides/api';
 import { listTracks, saveTracks } from '@/events/trackApi';
 
 jest.mock('@/auth/AuthProvider', () => ({ useAuth: jest.fn() }));
-jest.mock('@/events/api', () => ({ getEvent: jest.fn(), listParticipants: jest.fn() }));
+jest.mock('@/events/api', () => ({ getEvent: jest.fn() }));
 jest.mock('@/sortides/api', () => ({
   getReport: jest.fn(),
   listAttendees: jest.fn(),
+  listMembers: jest.fn(),
   renameEvent: jest.fn(),
   saveReport: jest.fn(),
   setEventTrackUrls: jest.fn(),
@@ -53,7 +54,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   (useAuth as jest.Mock).mockReturnValue({ role: 'admin', session: { user: { id: 'admin' } }, loading: false });
   (getEvent as jest.Mock).mockResolvedValue(event);
-  (listParticipants as jest.Mock).mockResolvedValue([]);
+  (listMembers as jest.Mock).mockResolvedValue([]);
   (listAttendees as jest.Mock).mockResolvedValue([]);
   (getReport as jest.Mock).mockResolvedValue(null);
   (listTracks as jest.Mock).mockResolvedValue([]);
@@ -98,6 +99,21 @@ it('does not touch the outing links when they did not change', async () => {
   await fireEvent.press(screen.getByRole('button', { name: 'Desa' }));
   await waitFor(() => expect(saveReport).toHaveBeenCalled());
   expect(setEventTrackUrls).not.toHaveBeenCalled();
+});
+
+describe('«Hi van anar»', () => {
+  it('offers the club members, none ticked on a new crònica, and keeps former members already in it', async () => {
+    (listMembers as jest.Mock).mockResolvedValue([
+      { user_id: 'm1', full_name: 'Anna Soci' },
+      { user_id: 'm2', full_name: 'Bernat Soci' },
+    ]);
+    (listAttendees as jest.Mock).mockResolvedValue([{ user_id: 'x9', full_name: 'Exsoci', avatar_path: null }]);
+    await render(<EditReportScreen />);
+    expect(await screen.findByRole('checkbox', { name: 'Anna Soci' })).toHaveProp('accessibilityState', { checked: false });
+    expect(screen.getByRole('checkbox', { name: 'Bernat Soci' })).toBeTruthy();
+    expect(screen.getByRole('checkbox', { name: 'Exsoci' })).toBeTruthy();
+    expect(screen.queryByText(/inscrits/)).toBeNull();
+  });
 });
 
 describe('the crònica place', () => {

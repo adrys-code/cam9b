@@ -136,7 +136,7 @@ describe('/sortides: the outings to come', () => {
   const upcoming = (over: Partial<EventRow>): EventRow => ({
     id: 'u1', title: 'Pica d’Estats', type: 'official_outing', starts_at: '2099-01-16T07:00:00Z', ends_at: null,
     location: '', destination: 'Pirineu', meeting_point: '', description: '', difficulty: '', discipline: null, gear: '',
-    is_public: true, max_places: null, cover_path: null, minutes_path: null, minutes_text: null, minutes_updated_at: null,
+    is_public: true, cover_path: null, minutes_path: null, minutes_text: null, minutes_updated_at: null,
     ...NO_OUTING_DETAILS, ...NO_PLACES, created_by: null, created_at: '2026-12-01T00:00:00Z', updated_at: '2026-12-01T00:00:00Z',
     ...over,
   });
