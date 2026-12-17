@@ -113,7 +113,7 @@ describe('startShopCheckout', () => {
     const { go, openOrder, sessionEvent, stripe } = setup();
     expect(await go()).toEqual({ status: 200, body: { url: 'https://checkout.stripe.com/c/pay/cs_new', orderId: ORDER } });
     expect(openOrder).toHaveBeenCalledWith([POLAR_LINE]);
-    expect(stripe.create.mock.calls[0][0].get('success_url')).toBe(`https://cam9b.pages.dev/botiga/comanda/${ORDER}?pagament=ok`);
+    expect((stripe.create as jest.Mock).mock.calls[0][0].get('success_url')).toBe(`https://cam9b.pages.dev/botiga/comanda/${ORDER}?pagament=ok`);
     expect(sessionEvent).toHaveBeenCalledWith(ORDER, 'cs_new', 'attach');
   });
 

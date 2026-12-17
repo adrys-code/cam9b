@@ -25,3 +25,41 @@ jest.mock('expo-notifications', () => ({
   getLastNotificationResponse: jest.fn(() => null),
   clearLastNotificationResponse: jest.fn(),
 }));
+
+// Botiga data: no network in tests (the header's cart reads it on every page). Shop tests set
+// these mocks' answers themselves.
+jest.mock('@/shop/api', () => {
+  const settings = {
+    pickupPlace: 'La Masia de la Guineueta',
+    pickupHours: { ca: 'Dimecres de 19 a 21 h', es: 'Miércoles de 19 a 21 h' },
+    leadTime: { ca: 'unes 3–4 setmanes', es: 'unas 3–4 semanas' },
+  };
+  class ShopError extends Error {
+    key: string;
+    constructor(k: string) {
+      super(k);
+      this.key = k;
+    }
+  }
+  return {
+    ShopError,
+    DEFAULT_SETTINGS: settings,
+    isMissing: () => false,
+    shopPhotoUrl: (p: string) => p,
+    listProducts: jest.fn().mockResolvedValue([]),
+    getProduct: jest.fn().mockResolvedValue(null),
+    saveProduct: jest.fn().mockResolvedValue('p-new'),
+    uploadProductPhotos: jest.fn().mockResolvedValue([]),
+    getShopSettings: jest.fn().mockResolvedValue(settings),
+    saveShopSettings: jest.fn().mockResolvedValue(undefined),
+    listCart: jest.fn().mockResolvedValue([]),
+    addToCart: jest.fn().mockResolvedValue(undefined),
+    setCartQuantity: jest.fn().mockResolvedValue(undefined),
+    removeFromCart: jest.fn().mockResolvedValue(undefined),
+    startShopCheckout: jest.fn().mockResolvedValue({ url: 'https://pay.example/cs', orderId: 'o1' }),
+    getOrder: jest.fn().mockResolvedValue(null),
+    listMyOrders: jest.fn().mockResolvedValue([]),
+    listAllOrders: jest.fn().mockResolvedValue([]),
+    advanceOrders: jest.fn().mockResolvedValue(0),
+  };
+});

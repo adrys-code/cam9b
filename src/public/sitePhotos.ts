@@ -44,4 +44,5 @@ export const PAGE_HEADER_PHOTOS = {
   esdeveniments: '/club/bulder-5.jpg',
   calendari: '/fotos-club/neu.jpg',
   sortides: '/fotos-club/raquetes.jpg',
+  botiga: '/botiga/producte_polar_2.jpg',
 } as const;

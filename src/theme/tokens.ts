@@ -18,6 +18,8 @@ const palette = {
   hairlineOnInk: 'rgba(236,237,228,0.25)',
   /** Backdrop behind bottom sheets and dialogs: ink at 45 %. */
   scrim: 'rgba(22,41,31,0.45)',
+  /** Behind Botiga product photos (shot on white): the photo's own background, never a surface. */
+  productBg: '#FFFFFF',
 } as const;
 
 export const colors = {

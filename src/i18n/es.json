@@ -53,7 +53,9 @@
     "calendar": "Calendario",
     "material": "Material",
     "menuOpen": "Abrir el menú",
-    "menuClose": "Cerrar el menú"
+    "menuClose": "Cerrar el menú",
+    "shop": "Tienda",
+    "myOrders": "Mis pedidos"
   },
   "auth": {
     "email": "Correo electrónico",
@@ -343,7 +345,8 @@
       "requests": "Solicitudes",
       "material": "Material",
       "meetings": "Reuniones",
-      "treasury": "Tesorería"
+      "treasury": "Tesorería",
+      "botiga": "Tienda"
     },
     "meetings": {
       "title": "Reuniones",
@@ -1293,7 +1296,8 @@
       "material": "Material",
       "outings": "Salidas",
       "insurance": "Seguros y federación",
-      "other": "Otros"
+      "other": "Otros",
+      "shop": "Tienda"
     },
     "byCategory": {
       "title": "Por categoría",
@@ -1441,6 +1445,9 @@
           "fedme": "A pagar a la FEDME"
         }
       }
+    },
+    "shop": {
+      "concept": "Tienda · pedido {{ref}} · {{name}}"
     }
   },
   "sections": {
@@ -1536,7 +1543,224 @@
         "mapa": "Dónde hemos estado",
         "properes": "Salidas que haremos",
         "fetes": "Salidas que hemos hecho"
+      },
+      "botiga": {
+        "capcalera": "Cabecera"
       }
+    }
+  },
+  "shop": {
+    "title": "Tienda",
+    "titleAccent": "ropa y cosas del club",
+    "catalogue": {
+      "oneSize": "talla única",
+      "and": "y",
+      "empty": "Todavía no hay productos en la tienda.",
+      "loading": "Cargando la tienda…"
+    },
+    "pickup": {
+      "title": "Solo recogida en La Masia",
+      "text": "Todo se hace por encargo: pagas online, lo pedimos al proveedor y te avisamos por correo cuando llegue a La Masia. Sin envíos."
+    },
+    "product": {
+      "back": "Tienda",
+      "model": "Modelo",
+      "color": "Color · {{name}}",
+      "size": "Talla",
+      "quantity": "Cantidad",
+      "less": "Menos",
+      "more": "Más",
+      "add": "Añadir al carrito · {{price}}",
+      "chooseSize": "Elige una talla",
+      "madeToOrder": "Se hace por encargo: lo tendrás en {{lead}}.",
+      "samplePhoto": "Foto de muestra en {{shown}}: el {{color}} es igual.",
+      "photo": "Foto {{n}}",
+      "notFound": "Este producto no existe o ya no se vende.",
+      "added": "✓ {{name}} añadido al carrito",
+      "addError": "No se ha podido añadir al carrito. Vuelve a probarlo."
+    },
+    "gate": {
+      "title": "Entra para comprar",
+      "accent": "es gratis y abierto a todos",
+      "text": "Para hacer un pedido necesitas una cuenta del CAM 9B. No hace falta ser socio: cualquier persona registrada puede comprar y recoger en La Masia.",
+      "login": "Entrar",
+      "register": "Crear cuenta",
+      "close": "Cerrar"
+    },
+    "cart": {
+      "title": "Carrito",
+      "accent": "revisa y paga",
+      "count": "Carrito · {{count}}",
+      "button": "Carrito",
+      "buttonWithCount": "Carrito, {{count}} productos",
+      "empty": "El carrito está vacío.",
+      "goShop": "Ir a la tienda",
+      "remove": "Quitar",
+      "summary": "Resumen",
+      "products": "Productos",
+      "pickup": "Recogida en La Masia",
+      "total": "Total",
+      "delivery": "Entrega",
+      "pickupDetail": "Gratis · por encargo ({{lead}}) · te avisamos por correo cuando llegue",
+      "pay": "Pagar {{total}}",
+      "payPlain": "Pagar",
+      "keepShopping": "Seguir comprando",
+      "viewCart": "Ver el carrito",
+      "buyingAs": "Compras como {{name}} · {{email}}",
+      "unavailable": "Ya no se vende: quítalo del carrito.",
+      "close": "Cerrar el carrito",
+      "cancelled": "Has cancelado el pago. No se ha cobrado nada.",
+      "pickupFree": "Recogida en La Masia · gratis",
+      "oneSize": "Talla única"
+    },
+    "checkout": {
+      "errors": {
+        "empty": "El carrito está vacío.",
+        "unavailable": "Algún producto ya no se vende. Quítalo del carrito.",
+        "invalid": "Alguna talla o color ya no existe. Vuelve a elegirlo.",
+        "paid": "Hace un momento ya has pagado un pedido. Lo encontrarás en «Mis pedidos».",
+        "processing": "Tienes un pago en trámite. El pedido saldrá en «Mis pedidos».",
+        "error": "No se ha podido abrir el pago. Vuelve a probarlo."
+      }
+    },
+    "order": {
+      "pill": "Pedido {{ref}}",
+      "thanks": "¡Gracias!",
+      "paidAccent": "pedido pagado",
+      "confirming": "Estamos confirmando el pago. En unos momentos saldrá como pagado.",
+      "processingTitle": "¡Gracias!",
+      "processingAccent": "pago en trámite",
+      "processingText": "Este pago tarda unos días en confirmarse. Te enviaremos un correo cuando esté pagado.",
+      "sent": "Te hemos enviado un correo con el resumen. Lo encargamos al proveedor y te avisaremos cuando llegue para recogerlo en La Masia.",
+      "notFound": "No encontramos este pedido.",
+      "unpaid": "Este pedido no se ha pagado. No se ha cobrado nada.",
+      "seeAll": "Ver mis pedidos",
+      "backToShop": "Volver a la tienda",
+      "paidOn": "{{date}} · pagado",
+      "orderedText": "La junta lo pide al proveedor junto con los demás pedidos. Suele tardar {{lead}}.",
+      "readyText": "Recibirás un correo. {{place}}, {{hours}}.",
+      "pickedText": "Enseña el número de pedido.",
+      "profileNote": "En el perfil, en «Mis pedidos», tienes este mismo seguimiento."
+    },
+    "status": {
+      "processing": "Pago en trámite",
+      "paid": "Pagado",
+      "ordered": "Encargado",
+      "ready": "Listo para recoger",
+      "picked_up": "Recogido",
+      "readyShort": "Listo"
+    },
+    "myOrders": {
+      "title": "Mis pedidos",
+      "accent": "dentro de tu perfil",
+      "empty": "Todavía no has hecho ningún pedido.",
+      "paidOn": "Pagado el {{date}}",
+      "pickedOn": "Recogido el {{date}}",
+      "where": "📍 {{place}} · {{hours}}",
+      "progress": "{{done}} de 4 pasos"
+    },
+    "admin": {
+      "title": "Tienda",
+      "sections": {
+        "label": "Secciones de la tienda",
+        "orders": "Pedidos",
+        "products": "Productos",
+        "settings": "Recogida"
+      },
+      "kpis": {
+        "toOrder": "Por encargar",
+        "ordered": "Encargados",
+        "ready": "Listos, sin recoger",
+        "sold": "Vendido este año"
+      },
+      "filters": {
+        "label": "Estado",
+        "paid": "Por encargar",
+        "ordered": "Encargados",
+        "ready": "Listos",
+        "picked_up": "Recogidos",
+        "all": "Todos"
+      },
+      "table": {
+        "order": "Pedido",
+        "who": "Quién",
+        "products": "Productos",
+        "total": "Total",
+        "status": "Estado"
+      },
+      "member": "socio",
+      "nonMember": "no socio",
+      "empty": "No hay pedidos.",
+      "actions": {
+        "ordered": "Marcar encargado",
+        "ready": "Ha llegado · listo",
+        "picked_up": "Marcar recogido"
+      },
+      "toOrder": {
+        "title": "Por encargar",
+        "text": "No hay stock: todo se hace por encargo. Esta lista suma los pedidos pagados que todavía no se han pedido al proveedor, para hacer un solo pedido. Cuando lo haces, marcas «Encargado» y los pedidos pasan a «Encargado».",
+        "empty": "No hay nada por encargar.",
+        "product": "Producto",
+        "variant": "Variante",
+        "quantity": "Cantidad",
+        "orders": "Pedidos",
+        "oneSize": "Talla única",
+        "markAll": "Marcar todo como encargado",
+        "csv": "Descargar CSV para el proveedor",
+        "confirmAll": "¿Marcar {{count}} pedidos como encargados?",
+        "fileTitle": "Tienda por encargar"
+      },
+      "products": {
+        "new": "+ Nuevo producto",
+        "edit": "Editar",
+        "hidden": "Oculto",
+        "save": "Guardar",
+        "cancel": "Cancelar",
+        "saved": "Guardado.",
+        "name": "Nombre",
+        "slug": "Dirección (botiga/…)",
+        "description": "Descripción",
+        "price": "Precio (€)",
+        "active": "A la venta",
+        "sort": "Orden en el catálogo",
+        "models": "Modelos (separados por comas, p. ej. Home, Dona). Vacío = sin modelos",
+        "sizes": "Tallas (separadas por comas). Vacío = talla única",
+        "colors": "Colores",
+        "colorName": "Nombre del color",
+        "colorHex": "Color (#RRGGBB)",
+        "colorModels": "Modelos con este color",
+        "addColor": "+ Añadir color",
+        "removeColor": "Quitar el color",
+        "specs": "Ficha (una línea por dato: «Etiqueta: valor»)",
+        "photos": "Fotos",
+        "addPhotos": "Añadir fotos",
+        "photoColor": "Color de la foto",
+        "anyColor": "Todos",
+        "removePhoto": "Quitar",
+        "first": "Primera",
+        "photoAlt": "Foto {{n}} de {{name}}"
+      },
+      "settings": {
+        "help": "Estos textos salen en la tienda, en el carrito y en los correos.",
+        "place": "Lugar de recogida",
+        "hoursCa": "Horario de recogida (catalán)",
+        "hoursEs": "Horario de recogida (castellano)",
+        "leadCa": "Plazo de encargo (catalán)",
+        "leadEs": "Plazo de encargo (castellano)",
+        "save": "Guardar",
+        "saved": "Guardado."
+      },
+      "errors": {
+        "name": "Ponle un nombre.",
+        "slug": "Solo minúsculas, números y guiones.",
+        "price": "Precio no válido.",
+        "slugTaken": "Ya hay un producto con esta dirección.",
+        "upload": "No se ha podido subir la foto.",
+        "color": "Cada color necesita un nombre y un color #RRGGBB."
+      }
+    },
+    "errors": {
+      "notAllowed": "No tienes permiso para hacer esto."
     }
   }
 }

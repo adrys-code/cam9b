@@ -310,6 +310,71 @@ isOneToOne: false
                   }
                   Relationships: [
                   ]
+                },"shop_cart_items": {
+                  Row: {
+                    "added_at": string,"color": string,"model": string,"product_id": string,"quantity": number,"size": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "added_at"?: string,"color"?: string,"model"?: string,"product_id": string,"quantity": number,"size"?: string,"user_id": string
+                  }
+                  Update: {
+                    "added_at"?: string,"color"?: string,"model"?: string,"product_id"?: string,"quantity"?: number,"size"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                  ]
+                },"shop_order_lines": {
+                  Row: {
+                    "color": string,"color_name": string,"id": string,"model": string,"order_id": string,"photo": string | null,"product_id": string | null,"product_name": string,"quantity": number,"size": string,"unit_price_cents": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "color"?: string,"color_name"?: string,"id"?: string,"model"?: string,"order_id": string,"photo"?: string | null,"product_id"?: string | null,"product_name": string,"quantity": number,"size"?: string,"unit_price_cents": number
+                  }
+                  Update: {
+                    "color"?: string,"color_name"?: string,"id"?: string,"model"?: string,"order_id"?: string,"photo"?: string | null,"product_id"?: string | null,"product_name"?: string,"quantity"?: number,"size"?: string,"unit_price_cents"?: number
+                  }
+                  Relationships: [
+                  ]
+                },"shop_orders": {
+                  Row: {
+                    "buyer_name": string,"cancelled_at": string | null,"created_at": string,"id": string,"number": number,"ordered_at": string | null,"paid_amount_cents": number | null,"paid_at": string | null,"paid_notified_at": string | null,"picked_up_at": string | null,"picked_up_notified_at": string | null,"ready_at": string | null,"ready_notified_at": string | null,"status": string,"stripe_payment_intent": string | null,"stripe_session_id": string | null,"total_cents": number,"user_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "buyer_name"?: string,"cancelled_at"?: string | null,"created_at"?: string,"id"?: string,"number"?: number,"ordered_at"?: string | null,"paid_amount_cents"?: number | null,"paid_at"?: string | null,"paid_notified_at"?: string | null,"picked_up_at"?: string | null,"picked_up_notified_at"?: string | null,"ready_at"?: string | null,"ready_notified_at"?: string | null,"status"?: string,"stripe_payment_intent"?: string | null,"stripe_session_id"?: string | null,"total_cents": number,"user_id"?: string | null
+                  }
+                  Update: {
+                    "buyer_name"?: string,"cancelled_at"?: string | null,"created_at"?: string,"id"?: string,"number"?: number,"ordered_at"?: string | null,"paid_amount_cents"?: number | null,"paid_at"?: string | null,"paid_notified_at"?: string | null,"picked_up_at"?: string | null,"picked_up_notified_at"?: string | null,"ready_at"?: string | null,"ready_notified_at"?: string | null,"status"?: string,"stripe_payment_intent"?: string | null,"stripe_session_id"?: string | null,"total_cents"?: number,"user_id"?: string | null
+                  }
+                  Relationships: [
+                  ]
+                },"shop_products": {
+                  Row: {
+                    "active": boolean,"created_at": string,"description": string,"id": string,"name": string,"options": Json,"photos": Json,"price_cents": number,"slug": string,"sort": number,"specs": Json,"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "active"?: boolean,"created_at"?: string,"description"?: string,"id"?: string,"name": string,"options"?: Json,"photos"?: Json,"price_cents": number,"slug": string,"sort"?: number,"specs"?: Json,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "active"?: boolean,"created_at"?: string,"description"?: string,"id"?: string,"name"?: string,"options"?: Json,"photos"?: Json,"price_cents"?: number,"slug"?: string,"sort"?: number,"specs"?: Json,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                  ]
+                },"shop_settings": {
+                  Row: {
+                    "id": boolean,"lead_time_ca": string,"lead_time_es": string,"pickup_hours_ca": string,"pickup_hours_es": string,"pickup_place": string,"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "id"?: boolean,"lead_time_ca"?: string,"lead_time_es"?: string,"pickup_hours_ca"?: string,"pickup_hours_es"?: string,"pickup_place"?: string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "id"?: boolean,"lead_time_ca"?: string,"lead_time_es"?: string,"pickup_hours_ca"?: string,"pickup_hours_es"?: string,"pickup_place"?: string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                  ]
                 },"stripe_fee_sessions": {
                   Row: {
                     "session_id": string,"status": string,"updated_at": string,"user_id": string,"year": number
@@ -681,6 +746,17 @@ isOneToOne: false
 "track_name_of":
 { Args: { "p_path": string }; Returns: string
                            },
+"shop_cart_add":
+{ Args: { "p_color": string,"p_model": string,"p_product": string,"p_quantity": number,"p_size": string }; Returns: undefined
+                           }
+"shop_set_status":
+{ Args: { "p_ids": string[],"p_status": string }; Returns: string[]
+                           }
+"treasury_shop_income":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "amount_cents": number,"buyer_name": string,"order_id": string,"order_number": number,"paid_on": string
+            }[]
+                           }
 "treasury_fee_income":
 { Args: Record<PropertyKey, never>; Returns: {
               "amount_cents": number | null,"avatar_path": string | null,"fee_year": number,"handling_cents": number | null,"licence_code": string | null,"licence_cents": number | null,"licence_federation": string | null,"member_name": string,"paid_on": string,"user_id": string,"via_stripe": boolean

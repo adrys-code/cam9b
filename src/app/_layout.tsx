@@ -11,6 +11,8 @@ import { PushNotifications } from '@/push/PushNotifications';
 import { afterHydration, pinDocument, shouldHoldForFonts } from '@/lib/startup';
 import { headerOptionsFor } from '@/public/SiteHeader';
 import { SectionsProvider } from '@/sections/EditProvider';
+import { CartDrawerHost } from '@/shop/CartDrawer';
+import { CartProvider } from '@/shop/CartProvider';
 import { EditingFrame, SectionDrawerHost } from '@/sections/SectionDrawer';
 import { StatusBarInset } from '@/ui/StatusBarInset';
 
@@ -52,16 +54,19 @@ export default function RootLayout() {
   if (shouldHoldForFonts(Platform.OS, fontsLoaded)) return null;
   return (
     <AuthProvider>
-      <SectionsProvider>
-        <View style={{ flex: 1 }}>
-          <StatusBarInset />
-          <EditingFrame>
-            <Stack screenOptions={({ route }) => headerOptionsFor(route.name)} />
-          </EditingFrame>
-          <SectionDrawerHost />
-          <PushNotifications />
-        </View>
-      </SectionsProvider>
+      <CartProvider>
+        <SectionsProvider>
+          <View style={{ flex: 1 }}>
+            <StatusBarInset />
+            <EditingFrame>
+              <Stack screenOptions={({ route }) => headerOptionsFor(route.name)} />
+            </EditingFrame>
+            <SectionDrawerHost />
+            <CartDrawerHost />
+            <PushNotifications />
+          </View>
+        </SectionsProvider>
+      </CartProvider>
     </AuthProvider>
   );
 }
