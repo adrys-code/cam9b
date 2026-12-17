@@ -34,6 +34,14 @@ insert into public.licence_prices (year, federation, code, cents) values
   (2027, 'fedme', 'D', 21870), (2027, 'fedme', 'E', 120365)
 on conflict (year, federation, code) do nothing;
 
+-- A year already open after 2027 was charged the 2027 prices (the code's fallback): it keeps them.
+insert into public.licence_prices (year, federation, code, cents)
+select y.year, lp.federation, lp.code, lp.cents
+  from public.membership_fee_years y
+  cross join public.licence_prices lp
+ where y.year > 2027 and lp.year = 2027
+on conflict (year, federation, code) do nothing;
+
 -- A year's licence prices, all at once: {"feec": {"A": 6605, ...}, "fedme": {...}} in integer
 -- cents, every federation and code present. Only for a year opened in Tresoreria.
 create function public.set_licence_prices(p_year int, p_prices jsonb) returns void
