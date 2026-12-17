@@ -747,7 +747,10 @@ isOneToOne: false
 { Args: { "p_incident": string,"p_res": string }; Returns: undefined
                            },
 "save_member_form":
-{ Args: { "p_address": string,"p_birth_date": string,"p_code": string | null,"p_consent": boolean,"p_federation": string | null,"p_first_name": string,"p_id_document": string,"p_last_name": string,"p_phone": string,"p_user": string,"p_whatsapp": boolean,"p_year": number }; Returns: undefined
+{ Args: { "p_address": string,"p_birth_date": string,"p_code": string | null,"p_consent": boolean,"p_federation": string | null,"p_first_name": string,"p_id_document": string,"p_last_name": string,"p_phone": string,"p_user": string,"p_whatsapp": boolean,"p_year": number | null }; Returns: undefined
+                           },
+"save_member_licence":
+{ Args: { "p_code": string | null,"p_federation": string | null,"p_user": string,"p_year": number }; Returns: undefined
                            },
 "save_report":
 { Args: { "p_album_url": string,"p_attendee_ids": (string)[],"p_body": string,"p_event": string,"p_guests": string,"p_photos": (string)[],"p_place"?: string | null,"p_place_lat"?: number | null,"p_place_lng"?: number | null,"p_wikiloc_url": string }; Returns: undefined

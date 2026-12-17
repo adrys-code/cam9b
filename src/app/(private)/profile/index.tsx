@@ -5,6 +5,7 @@ import { Platform, StyleSheet, View } from 'react-native';
 
 import { useAuth, type Profile, type Role } from '@/auth/AuthProvider';
 import { FeeCardView, FeeSummary, useFee, type FeeState } from '@/membership/FeeCard';
+import { LicenceSection } from '@/membership/LicenceSection';
 import { MemberFormSection } from '@/membership/MemberFormSection';
 import { AdminNoticeSettings } from '@/profile/AdminNoticeSettings';
 import { saveOwnAvatar, useAvatarEditor } from '@/profile/AvatarPicker';
@@ -108,8 +109,6 @@ function ProfileBody({
               profile={profile}
               email={session?.user.email}
               onSaved={async () => {
-                // Saving the form can change what the fee costs (licence).
-                fee?.reload();
                 await refreshProfile();
               }}
             />
@@ -133,7 +132,13 @@ function ProfileBody({
         </>
       ) : null}
 
-      {tab === 'quota' && fee ? <FeeCardView fee={fee} /> : null}
+      {tab === 'quota' && fee ? (
+        <>
+          {/* The year's licence: chosen here while the fee is unpaid, then locked. */}
+          {fee.data ? <LicenceSection userId={profile.id} year={fee.data.year} paid={!!fee.data.paidOn} onChanged={fee.reload} /> : null}
+          <FeeCardView fee={fee} />
+        </>
+      ) : null}
 
       {tab === 'comandes' ? <MyOrders /> : null}
 

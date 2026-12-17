@@ -15,7 +15,7 @@ import { Body, Notice } from '@/ui/Text';
 import { getCatalogue } from './fees';
 import { choiceOf, priceOf, type Catalogue } from './licences';
 import { MemberFormEditor } from './MemberFormEditor';
-import { formStatus, getFormYear, getMemberForm, memberFormDefaults, saveMemberForm, type StoredMemberForm } from './memberForm';
+import { formStatus, getFormYear, getMemberForm, memberFormDefaults, saveMemberDetails, saveMemberForm, type StoredMemberForm } from './memberForm';
 
 /** 'YYYY-MM-DD' (or ISO timestamp) → 'DD/MM/YYYY'. */
 const dmy = (iso: string) => iso.slice(0, 10).split('-').reverse().join('/');
@@ -46,6 +46,7 @@ export function MemberFormSummary({
   year,
   catalogue,
   layout = 'list',
+  withLicence = true,
 }: {
   form: StoredMemberForm;
   phone?: string | null;
@@ -57,6 +58,8 @@ export function MemberFormSummary({
   catalogue?: Catalogue | null;
   /** 'grid': two columns of short values, long ones across (the profile's Fitxa tab). */
   layout?: 'list' | 'grid';
+  /** With the year's licence row (default); the profile's Fitxa leaves it to the Quota tab. */
+  withLicence?: boolean;
 }) {
   const { t } = useTranslation();
   const d = form.details;
@@ -70,7 +73,9 @@ export function MemberFormSummary({
     ...(phone !== undefined ? ([[t('profile.phone'), phone ?? '—']] as [string, string][]) : []),
     ...(email !== undefined ? ([[t('auth.email'), email ?? '—']] as [string, string][]) : []),
     [t('memberForm.address'), d.address, true],
-    [t('memberForm.summary.licence', { year: form.licence?.year ?? year ?? '' }), licenceText(t, form.licence, catalogue), true],
+    ...(withLicence
+      ? ([[t('memberForm.summary.licence', { year: form.licence?.year ?? year ?? '' }), licenceText(t, form.licence, catalogue), true]] as [string, string, boolean][])
+      : []),
     [t('memberForm.summary.whatsapp'), t(d.whatsapp ? 'common.yes' : 'common.no')],
     [t('memberForm.summary.consent'), t('memberForm.summary.consentOn', { date: dmy(d.consent_at) })],
   ];
@@ -113,7 +118,8 @@ type Props = {
   admin?: boolean;
   /**
    * The profile's Fitxa tab: no card around it, "Editar" beside the title, the data as a two-column
-   * grid with the phone and email (the only place the member edits them).
+   * grid with the phone and email (the only place the member edits them), and no licence: that is
+   * chosen in the Quota tab (LicenceSection), where it locks once the fee is paid.
    */
   compact?: boolean;
 };
@@ -134,7 +140,9 @@ export function MemberFormSection({ userId, profile, email, onSaved, admin = fal
   const [editing, setEditing] = useState(false);
   if (data === undefined) return null;
   const { year, form, catalogue } = data;
-  const status = formStatus(form, profile.phone);
+  const stored = formStatus(form, profile.phone);
+  // The Fitxa without the licence: a missing choice is the Quota tab's business.
+  const status = compact && stored === 'licence' ? 'complete' : stored;
 
   const title = <MonoLabel>{t('memberForm.sectionTitle', { year })}</MonoLabel>;
   const editButton = (
@@ -157,8 +165,9 @@ export function MemberFormSection({ userId, profile, email, onSaved, admin = fal
             submitLabel={t('memberForm.save')}
             year={year}
             catalogue={catalogue}
+            withLicence={!compact}
             onSubmit={async (v) => {
-              await saveMemberForm(userId, v, year);
+              await (compact ? saveMemberDetails(userId, v) : saveMemberForm(userId, v, year));
               setEditing(false);
               reload();
               await onSaved?.();
@@ -168,7 +177,7 @@ export function MemberFormSection({ userId, profile, email, onSaved, admin = fal
         </>
       ) : compact ? (
         form.details ? (
-          <MemberFormSummary form={form} year={year} catalogue={catalogue} phone={profile.phone} email={email} layout="grid" />
+          <MemberFormSummary form={form} year={year} catalogue={catalogue} phone={profile.phone} email={email} layout="grid" withLicence={false} />
         ) : null
       ) : (
         <>

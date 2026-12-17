@@ -6,7 +6,7 @@ import { useAuth } from '@/auth/AuthProvider';
 import { initI18n } from '@/i18n';
 import { supabase } from '@/lib/supabase';
 import { getMyFee, getOpenFeeYear } from '@/membership/fees';
-import { getMemberForm, saveMemberForm, type StoredMemberForm } from '@/membership/memberForm';
+import { getMemberForm, saveMemberDetails, saveMemberForm, saveMemberLicence, type StoredMemberForm } from '@/membership/memberForm';
 import { createCheckout, getOnlinePayment, openCheckout, type FeeQuote } from '@/membership/onlinePayment';
 import { pickImage, uploadAvatar } from '@/profile/avatar';
 
@@ -47,6 +47,8 @@ jest.mock('@/membership/memberForm', () => ({
   ...jest.requireActual('@/membership/memberForm'),
   getMemberForm: jest.fn(),
   saveMemberForm: jest.fn(),
+  saveMemberDetails: jest.fn(),
+  saveMemberLicence: jest.fn(),
   getFormYear: jest.fn(() => Promise.resolve(2027)),
 }));
 jest.mock('@/profile/avatar', () => ({
@@ -127,6 +129,8 @@ beforeEach(() => {
   (getOnlinePayment as jest.Mock).mockResolvedValue(payable);
   (getMemberForm as jest.Mock).mockResolvedValue(form);
   (saveMemberForm as jest.Mock).mockResolvedValue(undefined);
+  (saveMemberDetails as jest.Mock).mockResolvedValue(undefined);
+  (saveMemberLicence as jest.Mock).mockResolvedValue(undefined);
   refreshProfile.mockResolvedValue(undefined);
   signOut.mockResolvedValue(undefined);
 });
@@ -145,6 +149,9 @@ it('soci: name, role chip, fee summary with «Pagar <total>» at the top, and th
   await waitFor(() => expect(screen.getByText('00000001R')).toBeTruthy());
   expect(screen.getByText('600111222')).toBeTruthy();
   expect(screen.getByText('ada@test.cat')).toBeTruthy();
+  // The Fitxa keeps «Edita la fitxa» but no licence: that lives in Quota.
+  expect(screen.getByRole('button', { name: 'Edita la fitxa' })).toBeTruthy();
+  expect(screen.queryByText('Llicència 2027')).toBeNull();
   // No second name/phone form, and no Admin button.
   expect(screen.queryByText('Nom i cognoms')).toBeNull();
   expect(screen.queryByRole('button', { name: 'Admin' })).toBeNull();
@@ -154,20 +161,22 @@ it('soci: name, role chip, fee summary with «Pagar <total>» at the top, and th
   await waitFor(() => expect(openCheckout).toHaveBeenCalledWith('https://checkout.test/c'));
 });
 
-it('soci: edits and saves the club form from the Fitxa tab, then the fee loads again', async () => {
+it('soci: edits and saves the club form from the Fitxa tab (personal data only)', async () => {
   signIn('member');
   await render(<ProfileScreen />);
   await fireEvent.press(await screen.findByRole('button', { name: 'Edita la fitxa' }));
   // The full editor, filled from what is stored.
   expect(screen.getByDisplayValue('00000001R')).toBeTruthy();
   await fireEvent.changeText(screen.getByDisplayValue('600111222'), '600999888');
-  const fees = (getMyFee as jest.Mock).mock.calls.length;
+  // The licence is chosen in Quota, not here.
+  expect(screen.queryByText(/Et vols federar/)).toBeNull();
   await fireEvent.press(screen.getByRole('button', { name: 'Desa la fitxa' }));
-  await waitFor(() => expect(saveMemberForm).toHaveBeenCalled());
-  expect((saveMemberForm as jest.Mock).mock.calls[0][0]).toBe('u1');
-  expect((saveMemberForm as jest.Mock).mock.calls[0][1]).toMatchObject({ phone: '600999888', idDocument: '00000001R' });
+  // Only the personal data: the licence is left as it is.
+  await waitFor(() => expect(saveMemberDetails).toHaveBeenCalled());
+  expect(saveMemberForm).not.toHaveBeenCalled();
+  expect((saveMemberDetails as jest.Mock).mock.calls[0][0]).toBe('u1');
+  expect((saveMemberDetails as jest.Mock).mock.calls[0][1]).toMatchObject({ phone: '600999888', idDocument: '00000001R' });
   await waitFor(() => expect(refreshProfile).toHaveBeenCalled());
-  await waitFor(() => expect((getMyFee as jest.Mock).mock.calls.length).toBeGreaterThan(fees));
   // Back to the summary.
   await waitFor(() => expect(screen.getByRole('button', { name: 'Edita la fitxa' })).toBeTruthy());
 });
@@ -180,6 +189,11 @@ it('switches tabs, keeps the choice in the URL, and Quota shows the full fee car
   expect(selectedTab()).toBe('Quota');
   await waitFor(() => expect(screen.getByText('Llicència FEEC B 2027')).toBeTruthy());
   expect(screen.getByText('Pagar online')).toBeTruthy();
+  // The year's licence is chosen here while unpaid.
+  await waitFor(() => expect(screen.getByText('Llicència 2027')).toBeTruthy());
+  expect(screen.getByRole('radio', { name: 'B · 110,90 €' }).props.accessibilityState).toMatchObject({ checked: true });
+  await fireEvent.press(screen.getByRole('radio', { name: 'C · 165,20 €' }));
+  await waitFor(() => expect(saveMemberLicence).toHaveBeenCalledWith('u1', 2027, { federation: 'feec', code: 'C' }));
   expect(screen.queryByText('00000001R')).toBeNull();
   await fireEvent.press(screen.getByRole('tab', { name: 'Compte' }));
   expect(screen.getByRole('button', { name: 'Tancar sessió' })).toBeTruthy();
