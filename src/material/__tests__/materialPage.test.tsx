@@ -376,7 +376,7 @@ describe('on a phone', () => {
     expect(within(screen.getByLabelText('Categoria')).getByRole('radio', { name: 'Tot, 1' })).toBeTruthy();
     await fireEvent.press(card('Corda 60 m'));
     const dock = screen.getByTestId('booking-dock');
-    expect(within(dock).getByText('1 peça · 19–21/12')).toBeTruthy();
+    expect(within(dock).getByText('1 peça · 19–21 des.')).toBeTruthy();
     // «Reservar» opens the booking to review it, then books.
     await fireEvent.press(within(dock).getByRole('button', { name: 'Reservar' }));
     await fireEvent.press(within(panel()).getByRole('button', { name: 'Reservar 1 peça' }));

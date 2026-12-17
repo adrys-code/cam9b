@@ -184,7 +184,7 @@ Type scale:
   accent «Reservar N peces», a short muted note; no dates, they live only in the sidebar).
   900–1100 px: sidebar + catalogue. Below 900 px (phones, the app): date, `CategoryChips`
   (horizontal), search and view on top. Below 1100 px a picked booking shows as an ink bar pinned
-  to the bottom («2 peces · 9–11/1» + accent «Reservar»), outside the scroll view, which opens
+  to the bottom («2 peces · 9–11 gen.» + accent «Reservar»), outside the scroll view, which opens
   the `BookingPanel` in a bottom sheet to review and book. Nothing can be added until there are
   dates; new dates trim the booking to what is free (`reconcile` in `src/material/booking.ts`).
   - `GearTile` — compact card: photo 4:3 (`GearPhoto`: initial on `colors.placeholder` without

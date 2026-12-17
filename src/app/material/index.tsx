@@ -19,7 +19,7 @@ import {
   type CategoryFilter,
   type Selection,
 } from '@/material/booking';
-import { formatShortRange, isValidDay, useMadridToday } from '@/material/dates';
+import { formatDockRange, isValidDay, useMadridToday } from '@/material/dates';
 import { GearRow } from '@/material/GearRow';
 import { GearTile } from '@/material/GearTile';
 import { groupByCategory } from '@/material/group';
@@ -31,6 +31,7 @@ import { clamp, colors, fonts, radius, space, tracking } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
 import { rowsOf } from '@/ui/cardGrid';
 import { SegmentedChoice } from '@/ui/Choice';
+import { toLang } from '@/ui/dateFormat';
 import { DateRangeField, type DateRange } from '@/ui/DateRangeField';
 import { Screen } from '@/ui/Screen';
 import { SubTabs } from '@/ui/SubTabs';
@@ -111,7 +112,7 @@ export default function MaterialPage() {
 }
 
 function MemberMaterial() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   // An outing's "El club en presta" link opens /material?item=…&from=…&to=… with that item picked.
   const params = useLocalSearchParams<{ item?: string; from?: string; to?: string; s?: string }>();
   // Reserving first; «Les meves reserves» one tab away (/material?s=reserves opens on it).
@@ -403,7 +404,7 @@ function MemberMaterial() {
         <View style={styles.dock} testID="booking-dock">
           <Text style={styles.dockText} numberOfLines={1}>
             {range
-              ? t('material.booking.summary', { pieces: t('material.booking.pieces', { count: total }), dates: formatShortRange(from, to) })
+              ? t('material.booking.summary', { pieces: t('material.booking.pieces', { count: total }), dates: formatDockRange(from, to, toLang(i18n.language)) })
               : t('material.booking.pieces', { count: total })}
           </Text>
           <Button variant="accent" compact label={t('material.booking.reserve')} onPress={() => setSheetOpen(true)} />
