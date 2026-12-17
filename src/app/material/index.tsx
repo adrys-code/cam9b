@@ -1,29 +1,44 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { Fragment, useCallback, useState } from 'react';
+import { useCallback, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, View } from 'react-native';
+import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View, type ViewStyle } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { hasRole, useAuth } from '@/auth/AuthProvider';
 import { useLoader } from '@/lib/useLoader';
-import { GearError, getAvailability, listItems, listMyReservations, reserveGear } from '@/material/api';
-import { isValidDay, useMadridToday } from '@/material/dates';
+import { GearError, getAvailability, listItems, listMyReservations, reserveGearMany } from '@/material/api';
+import { BookingPanel } from '@/material/BookingPanel';
+import {
+  addOne,
+  bookingLines,
+  categoryCounts,
+  filterItems,
+  reconcile,
+  step,
+  totalPieces,
+  type CategoryFilter,
+  type Selection,
+} from '@/material/booking';
+import { formatShortRange, isValidDay, useMadridToday } from '@/material/dates';
+import { GearRow } from '@/material/GearRow';
+import { GearTile } from '@/material/GearTile';
 import { groupByCategory } from '@/material/group';
-import { ItemCard } from '@/material/ItemCard';
 import { MyReservations } from '@/material/MyReservations';
-import { ReserveForm } from '@/material/ReserveForm';
-import { CATEGORIES, OPEN_STATUSES, type GearCategory, type GearItem } from '@/material/types';
+import { OPEN_STATUSES, type GearItem } from '@/material/types';
 import { useViewportWidth } from '@/public/useWide';
-import { colors, radius, space } from '@/theme/tokens';
+import { CategoryChips } from '@/shop/CategoryChips';
+import { colors, fonts, radius, space, tracking } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
-import { CARD_GAP, gridColumns, rowsOf } from '@/ui/cardGrid';
+import { rowsOf } from '@/ui/cardGrid';
 import { SegmentedChoice } from '@/ui/Choice';
+import { DateRangeField, type DateRange } from '@/ui/DateRangeField';
 import { Screen } from '@/ui/Screen';
 import { SubTabs } from '@/ui/SubTabs';
 import { Body, Notice, Title } from '@/ui/Text';
-import { DateRangeField, type DateRange } from '@/ui/DateRangeField';
+import { TextField } from '@/ui/TextField';
 
-type Filter = 'all' | GearCategory;
 type Loaded<T> = { value: T } | { errorKey: string };
+type View_ = 'cards' | 'list';
 
 const errorKeyOf = (e: unknown) => (e instanceof GearError ? e.key : 'common.error');
 
@@ -43,10 +58,19 @@ function initialDates(from: unknown, to: unknown): DateRange {
   return { from: f, to: f ? t : '' };
 }
 
-/** The page column: the standard 720 px of the member and admin utility pages. */
-const MAX_WIDTH = 720;
-/** Smallest card: four fit in the 720 px column, two on phones. */
-const CARD_MIN = 160;
+/** The page column: wide, so the sidebar, the catalogue and «La teva reserva» sit side by side. */
+const MAX_WIDTH = 1320;
+/** From this page width: sidebar + catalogue + «La teva reserva»; below WITH_SIDEBAR, filters on top. */
+const THREE_COLUMNS = 1100;
+const WITH_SIDEBAR = 900;
+const SIDEBAR_W = 240;
+const PANEL_W = 300;
+const COLUMN_GAP = 28;
+/** Screen side padding (space.lg each side). */
+const SIDE = 2 * space.lg;
+
+/** Sticky columns on the web (native scroll views have no `position: sticky`). */
+const sticky: ViewStyle = Platform.OS === 'web' ? ({ position: 'sticky', top: 24 } as unknown as ViewStyle) : {};
 
 /** The page's sections (`?s=`), in sub-menu order, as on the admin material page. */
 const SECTIONS = ['reservar', 'reserves'] as const;
@@ -88,16 +112,24 @@ export default function MaterialPage() {
 
 function MemberMaterial() {
   const { t } = useTranslation();
-  // An outing's "El club en presta" link opens /material?item=…&from=…&to=… with the form ready.
+  // An outing's "El club en presta" link opens /material?item=…&from=…&to=… with that item picked.
   const params = useLocalSearchParams<{ item?: string; from?: string; to?: string; s?: string }>();
   // Reserving first; «Les meves reserves» one tab away (/material?s=reserves opens on it).
   const [section, setSection] = useState<Section>(() => parseSection(params.s));
   const [{ from, to }, setDates] = useState(() => initialDates(params.from, params.to));
-  const [filter, setFilter] = useState<Filter>('all');
-  const [openItem, setOpenItem] = useState<string | null>(typeof params.item === 'string' ? params.item : null);
+  const [category, setCategory] = useState<CategoryFilter>('all');
+  const [query, setQuery] = useState('');
+  const [view, setView] = useState<View_>('cards');
+  const [picked, setPicked] = useState<Selection>({});
+  const [linkItem, setLinkItem] = useState<string | null>(typeof params.item === 'string' ? params.item : null);
+  const [busy, setBusy] = useState(false);
+  const [errorKey, setErrorKey] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
+  const [sheetOpen, setSheetOpen] = useState(false);
 
   const today = useMadridToday();
+  const width = useViewportWidth();
+  const layout = width >= THREE_COLUMNS ? 'wide' : width >= WITH_SIDEBAR ? 'sidebar' : 'narrow';
 
   // A range only once both days are set (the picker keeps them in order); otherwise just the inventory.
   const range = from && to ? `${from}|${to}` : null;
@@ -125,7 +157,18 @@ function MemberMaterial() {
       ? todayAvailability.result.value
       : null;
 
+  // What is picked, derived (no effects): the outing link's item until the member changes anything,
+  // then their own picks; always trimmed to what is free for the dates (new dates may have fewer).
+  const seed = linkItem && free ? addOne({}, linkItem, free[linkItem] ?? 0) : picked;
+  const sel = reconcile(seed, free);
+
   const openMine = mine && 'value' in mine ? mine.value.filter((r) => OPEN_STATUSES.includes(r.status)).length : 0;
+
+  const all = items && 'value' in items ? items.value : [];
+  // The catalogue's order (club categories, legacy ones last): «La teva reserva» lists them so.
+  const ordered = groupByCategory(all).flatMap((g) => g.items);
+  const total = totalPieces(sel);
+  const freeOf = (id: string) => (free ? (free[id] ?? 0) : 0);
 
   const reloadAll = () => {
     reloadAvailability();
@@ -133,166 +176,353 @@ function MemberMaterial() {
     reloadMine();
   };
 
-  const reserve = async (item: GearItem, qty: number) => {
-    if (!range) return;
-    await reserveGear(item.id, qty, from, to);
-    setOpenItem(null);
-    setSuccess(true);
-    reloadAll();
-  };
-
-  const openForm = (id: string) => {
+  const change = (next: (s: Selection) => Selection) => {
     setSuccess(false);
-    setOpenItem(id);
+    setErrorKey(null);
+    setLinkItem(null);
+    setPicked(next(sel));
+  };
+  const add = (item: GearItem) => change((s) => addOne(s, item.id, freeOf(item.id)));
+  const stepItem = (id: string, delta: number) => change((s) => step(s, id, delta, freeOf(id)));
+
+  const reserve = async () => {
+    const lines = bookingLines(sel, ordered);
+    if (!range || lines.length === 0) return;
+    setBusy(true);
+    setErrorKey(null);
+    try {
+      await reserveGearMany(lines, from, to);
+      setPicked({});
+      setLinkItem(null);
+      setSuccess(true);
+      setSheetOpen(false);
+      reloadAll();
+    } catch (e) {
+      setErrorKey(errorKeyOf(e));
+    } finally {
+      setBusy(false);
+    }
   };
 
   const blockedKey = (item: GearItem): string | null => {
     if (!range || !free) return 'material.needDates';
-    if ((free[item.id] ?? 0) < 1) return 'material.noneAvailable';
+    if (freeOf(item.id) < 1) return 'material.noneAvailable';
     return null;
   };
 
-  const filters: { value: Filter; label: string }[] = [
-    { value: 'all', label: t('material.all') },
-    ...CATEGORIES.map((c) => ({ value: c, label: t(`material.categories.${c}`) })),
+  const rangeValue = range ? { from, to } : null;
+  const counts = categoryCounts(all);
+  const categories: { value: CategoryFilter; label: string; count: number }[] = [
+    { value: 'all', label: t('material.all'), count: counts.all ?? 0 },
+    ...groupByCategory(all).map((g) => ({ value: g.category, label: t(`material.categories.${g.category}`), count: g.items.length })),
   ];
+  const groups = groupByCategory(filterItems(all, category, query));
+  const panelLines = bookingLines(sel, ordered).map((l) => ({ item: all.find((i) => i.id === l.itemId)!, qty: l.qty, free: freeOf(l.itemId) }));
 
-  const columns = gridColumns(useViewportWidth(), MAX_WIDTH, CARD_MIN);
-  const list = items && 'value' in items ? items.value.filter((i) => filter === 'all' || i.category === filter) : [];
+  // Cards per row in the catalogue column: as many of at least `min` px as fit, never fewer than two.
+  const content = Math.min(Math.max(width - SIDE, 0), MAX_WIDTH);
+  const mainWidth =
+    layout === 'wide' ? content - SIDEBAR_W - PANEL_W - 2 * COLUMN_GAP : layout === 'sidebar' ? content - SIDEBAR_W - COLUMN_GAP : content;
+  const tileGap = layout === 'narrow' ? space.sm : 10;
+  const tileMin = layout === 'narrow' ? 96 : 128;
+  const columns = Math.max(2, Math.floor((mainWidth + tileGap) / (tileMin + tileGap)));
 
-  const renderRows = (cards: GearItem[]) =>
-    rowsOf(cards, columns).map((row) => {
-      const openHere = row.find((item) => openItem === item.id && !!range && !!free && (free[item.id] ?? 0) > 0);
-      return (
-        <Fragment key={row[0].id}>
-          <View style={styles.row}>
-            {row.map((item) => (
-              <View key={item.id} style={[styles.cell, { width: `${100 / columns}%` }]}>
-                <ItemCard
-                  item={item}
-                  availableNow={freeNow ? (freeNow[item.id] ?? 0) : undefined}
-                  available={free ? (free[item.id] ?? 0) : undefined}
-                  range={range ? { from, to } : null}
-                  blockedKey={blockedKey(item)}
-                  open={openHere?.id === item.id}
-                  onReserve={() => openForm(item.id)}
-                />
+  const dateField = (
+    <DateRangeField
+      label={t('material.dates.range')}
+      placeholder={t('material.dates.placeholder')}
+      value={{ from, to }}
+      min={today ?? undefined}
+      onChange={setDates}
+    />
+  );
+  const search = (
+    <TextField label={t('material.search')} placeholder={t('material.searchPlaceholder')} value={query} onChangeText={setQuery} autoCorrect={false} />
+  );
+  const viewChoice = (
+    <SegmentedChoice
+      label={t('material.view.label')}
+      options={[
+        { value: 'cards', label: t('material.view.cards') },
+        { value: 'list', label: t('material.view.list') },
+      ]}
+      value={view}
+      onChange={setView}
+      inline={layout === 'narrow'}
+    />
+  );
+
+  const catalogue = (
+    <View style={styles.catalogue}>
+      {success ? <Notice tone="success">{t('material.reserved')}</Notice> : null}
+      {!range ? <Notice>{t('material.needDates')}</Notice> : null}
+      {current && 'errorKey' in current ? <Notice tone="error">{t(current.errorKey)}</Notice> : null}
+      {items === undefined ? (
+        <Notice>{t('common.loading')}</Notice>
+      ) : 'errorKey' in items ? (
+        <View style={styles.block}>
+          <Notice tone="error">{t(items.errorKey)}</Notice>
+          <Button label={t('common.retry')} variant="outline" onPress={reloadItems} />
+        </View>
+      ) : all.length === 0 ? (
+        <Notice>{t('material.empty')}</Notice>
+      ) : groups.length === 0 ? (
+        <Notice>{t('material.noMatch')}</Notice>
+      ) : (
+        groups.map((g) => {
+          const name = t(`material.categories.${g.category}`);
+          return (
+            <View key={g.category} style={styles.group}>
+              <View style={styles.groupHead}>
+                <Title aria-level={2} accessibilityLabel={name} style={styles.groupTitle}>
+                  {name}
+                </Title>
+                <Text style={styles.groupCount} aria-hidden>
+                  {g.items.length}
+                </Text>
               </View>
-            ))}
-          </View>
-          {/* The form opens under the item's row: the small cards have no room for it. */}
-          {openHere && free ? (
-            <View style={styles.formPanel}>
-              <ReserveForm
-                key={`${openHere.id}|${range}`}
-                itemName={openHere.name}
-                max={free[openHere.id] ?? 0}
-                from={from}
-                to={to}
-                onSubmit={(qty) => reserve(openHere, qty)}
-                onCancel={() => setOpenItem(null)}
-              />
+              {view === 'cards' ? (
+                <View style={{ gap: tileGap }}>
+                  {rowsOf(g.items, columns).map((row) => (
+                    <View key={row[0].id} style={[styles.tileRow, { marginHorizontal: -tileGap / 2 }]}>
+                      {row.map((item) => (
+                        <View key={item.id} style={{ width: `${100 / columns}%`, paddingHorizontal: tileGap / 2 }}>
+                          <GearTile
+                            item={item}
+                            picked={sel[item.id] ?? 0}
+                            free={free ? freeOf(item.id) : undefined}
+                            freeNow={freeNow ? (freeNow[item.id] ?? 0) : undefined}
+                            range={rangeValue}
+                            blockedKey={blockedKey(item)}
+                            onAdd={() => add(item)}
+                          />
+                        </View>
+                      ))}
+                    </View>
+                  ))}
+                </View>
+              ) : (
+                <View style={styles.list}>
+                  {g.items.map((item) => (
+                    <GearRow
+                      key={item.id}
+                      item={item}
+                      picked={sel[item.id] ?? 0}
+                      free={free ? freeOf(item.id) : undefined}
+                      freeNow={freeNow ? (freeNow[item.id] ?? 0) : undefined}
+                      range={rangeValue}
+                      blockedKey={blockedKey(item)}
+                      narrow={layout === 'narrow'}
+                      onAdd={() => add(item)}
+                      onStep={(d) => stepItem(item.id, d)}
+                    />
+                  ))}
+                </View>
+              )}
             </View>
-          ) : null}
-        </Fragment>
-      );
-    });
+          );
+        })
+      )}
+    </View>
+  );
+
+  const panel = (bare: boolean) => (
+    <BookingPanel
+      lines={panelLines}
+      total={total}
+      busy={busy}
+      errorKey={errorKey}
+      onStep={stepItem}
+      onReserve={reserve}
+      bare={bare}
+    />
+  );
+
+  let body: ReactNode;
+  if (layout === 'narrow') {
+    body = (
+      <View style={styles.block}>
+        <View style={styles.topFilters}>
+          {dateField}
+          <CategoryChips
+            compact
+            label={t('material.filterLabel')}
+            chips={categories.map((c) => ({ value: c.value, label: c.label, count: c.count }))}
+            chipLabel={(c) => t('material.categoryChip', { name: c.label, count: c.count })}
+            value={category}
+            onChange={(v) => setCategory((v ?? 'all') as CategoryFilter)}
+          />
+          {search}
+          {viewChoice}
+        </View>
+        {catalogue}
+      </View>
+    );
+  } else {
+    body = (
+      <View style={styles.columns}>
+        <View style={[styles.sidebar, sticky]}>
+          {dateField}
+          {search}
+          <View accessibilityRole="radiogroup" accessibilityLabel={t('material.filterLabel')}>
+            {categories.map((c) => {
+              const on = c.value === category;
+              return (
+                <Pressable
+                  key={c.value}
+                  accessibilityRole="radio"
+                  accessibilityLabel={t('material.categoryChip', { name: c.label, count: c.count })}
+                  accessibilityState={{ checked: on }}
+                  onPress={() => setCategory(c.value)}
+                  style={on ? styles.catOn : styles.cat}
+                >
+                  <Text style={on ? styles.catTextOn : styles.catText}>{c.label}</Text>
+                  <Text style={on ? styles.catCountOn : styles.catCount}>{c.count}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+          {viewChoice}
+        </View>
+        <View style={styles.main}>{catalogue}</View>
+        {layout === 'wide' ? <View style={[styles.panelColumn, sticky]}>{panel(false)}</View> : null}
+      </View>
+    );
+  }
+
+  // Phones and medium widths: «La teva reserva» is a bar pinned to the bottom, opening a sheet.
+  const dock =
+    layout !== 'wide' && section === 'reservar' && total > 0 ? (
+      <SafeAreaView edges={['bottom']} style={styles.dockSafe}>
+        <View style={styles.dock} testID="booking-dock">
+          <Text style={styles.dockText} numberOfLines={1}>
+            {range
+              ? t('material.booking.summary', { pieces: t('material.booking.pieces', { count: total }), dates: formatShortRange(from, to) })
+              : t('material.booking.pieces', { count: total })}
+          </Text>
+          <Button variant="accent" compact label={t('material.booking.reserve')} onPress={() => setSheetOpen(true)} />
+        </View>
+      </SafeAreaView>
+    ) : null;
 
   return (
-    <Screen maxWidth={MAX_WIDTH}>
-      <Title aria-level={1}>{t('material.title')}</Title>
-      <Body>{t('material.intro')}</Body>
+    <View style={styles.page}>
+      <Screen maxWidth={MAX_WIDTH}>
+        <View style={styles.head}>
+          <Title aria-level={1} style={styles.h1}>
+            {t('material.title')}
+          </Title>
+          <SubTabs
+            variant="page"
+            label={t('material.sections.label')}
+            value={section}
+            onChange={(s) => {
+              setSection(s);
+              // In the URL too, like the admin page: a reload keeps the tab.
+              router.setParams({ s });
+            }}
+            tabs={[
+              { value: 'reservar', label: t('material.sections.reserve') },
+              {
+                value: 'reserves',
+                label: t('material.mine.title'),
+                badge: openMine,
+                badgeLabel: `${t('material.mine.title')} (${openMine})`,
+              },
+            ]}
+          />
+        </View>
 
-      <SubTabs
-        label={t('material.sections.label')}
-        value={section}
-        onChange={(s) => {
-          setSection(s);
-          // In the URL too, like the admin page: a reload keeps the tab.
-          router.setParams({ s });
-        }}
-        tabs={[
-          { value: 'reservar', label: t('material.sections.reserve') },
-          { value: 'reserves', label: openMine > 0 ? `${t('material.mine.title')} (${openMine})` : t('material.mine.title') },
-        ]}
-      />
-
-      {section === 'reserves' ? (
-        mine === undefined ? (
-          <Notice>{t('common.loading')}</Notice>
-        ) : 'errorKey' in mine ? (
-          <View style={styles.block}>
-            <Notice tone="error">{t(mine.errorKey)}</Notice>
-            <Button label={t('common.retry')} variant="outline" onPress={reloadMine} />
-          </View>
-        ) : (
-          <MyReservations reservations={mine.value} onChanged={reloadAll} />
-        )
-      ) : (
-        <>
-          <View style={styles.block}>
-            <Title aria-level={2} style={styles.h2}>
-              {t('material.dates.heading')}
-            </Title>
-            <Notice>{t('material.dates.hint')}</Notice>
-            <DateRangeField
-              label={t('material.dates.range')}
-              placeholder={t('material.dates.placeholder')}
-              value={{ from, to }}
-              min={today ?? undefined}
-              onChange={setDates}
-            />
-            {current && 'errorKey' in current ? <Notice tone="error">{t(current.errorKey)}</Notice> : null}
-          </View>
-
-          {success ? <Notice tone="success">{t('material.reserved')}</Notice> : null}
-
-          <SegmentedChoice label={t('material.filterLabel')} options={filters} value={filter} onChange={setFilter} />
-
-          {items === undefined ? (
+        {section === 'reserves' ? (
+          mine === undefined ? (
             <Notice>{t('common.loading')}</Notice>
-          ) : 'errorKey' in items ? (
+          ) : 'errorKey' in mine ? (
             <View style={styles.block}>
-              <Notice tone="error">{t(items.errorKey)}</Notice>
-              <Button label={t('common.retry')} variant="outline" onPress={reloadItems} />
+              <Notice tone="error">{t(mine.errorKey)}</Notice>
+              <Button label={t('common.retry')} variant="outline" onPress={reloadMine} />
             </View>
-          ) : list.length === 0 ? (
-            <Notice>{t('material.empty')}</Notice>
           ) : (
-            <View style={styles.grid}>
-              {!range ? <Notice>{t('material.needDates')}</Notice> : null}
-              {filter === 'all'
-                ? // The whole inventory: one section per category, in the club's order.
-                  groupByCategory(list).map((g) => (
-                    <View key={g.category} style={styles.section}>
-                      <Title aria-level={2} style={styles.sectionTitle}>
-                        {t(`material.categories.${g.category}`)}
-                      </Title>
-                      {renderRows(g.items)}
-                    </View>
-                  ))
-                : renderRows(list)}
+            <MyReservations reservations={mine.value} onChanged={reloadAll} />
+          )
+        ) : (
+          body
+        )}
+      </Screen>
+      {dock}
+      <Modal visible={sheetOpen && layout !== 'wide'} transparent animationType="fade" onRequestClose={() => setSheetOpen(false)}>
+        <View style={styles.sheetLayer}>
+          <Pressable
+            accessibilityLabel={t('material.booking.close')}
+            focusable={false}
+            onPress={() => setSheetOpen(false)}
+            style={StyleSheet.flatten([StyleSheet.absoluteFill, styles.scrim])}
+          />
+          <SafeAreaView edges={['bottom']} style={styles.sheet} accessibilityViewIsModal>
+            <View style={styles.sheetClose}>
+              <Button variant="ghost" compact label={t('material.booking.close')} onPress={() => setSheetOpen(false)} />
             </View>
-          )}
-        </>
-      )}
-    </Screen>
+            <ScrollView>{panel(true)}</ScrollView>
+          </SafeAreaView>
+        </View>
+      </Modal>
+    </View>
   );
 }
 
+const cat = {
+  flexDirection: 'row',
+  justifyContent: 'space-between',
+  alignItems: 'center',
+  minHeight: 40,
+  paddingHorizontal: 10,
+  borderRadius: radius.control,
+} as const;
+const catText = { fontFamily: fonts.bodySemiBold, fontSize: 15, lineHeight: 20, color: colors.ink } as const;
+const catCount = { fontFamily: fonts.mono, fontSize: 11, lineHeight: 16, color: colors.muted } as const;
+
 const styles = StyleSheet.create({
-  block: { gap: space.sm },
-  h2: { fontSize: 24 },
-  section: { gap: CARD_GAP },
-  sectionTitle: { fontSize: 20, marginTop: space.sm },
-  grid: { gap: CARD_GAP },
-  row: { flexDirection: 'row', marginHorizontal: -CARD_GAP / 2 },
-  cell: { paddingHorizontal: CARD_GAP / 2 },
-  formPanel: {
-    backgroundColor: colors.surface,
-    borderColor: colors.hairline,
-    borderWidth: 1,
-    borderRadius: radius.card,
+  page: { flex: 1, backgroundColor: colors.bg },
+  head: { gap: space.md },
+  h1: { fontSize: 52, lineHeight: 50 },
+  block: { gap: space.md },
+  topFilters: { gap: space.sm },
+  columns: { flexDirection: 'row', alignItems: 'flex-start', gap: COLUMN_GAP },
+  sidebar: {
+    width: SIDEBAR_W,
+    gap: space.md,
     padding: space.md,
+    borderWidth: 1,
+    borderColor: colors.hairline,
+    borderRadius: radius.panel,
+    backgroundColor: colors.surface,
   },
+  cat,
+  catOn: { ...cat, backgroundColor: colors.ink },
+  catText,
+  catTextOn: { ...catText, color: colors.paper },
+  catCount,
+  catCountOn: { ...catCount, color: colors.mustard },
+  main: { flex: 1, minWidth: 0 },
+  panelColumn: { width: PANEL_W },
+  catalogue: { gap: 22 },
+  group: { gap: space.sm + 2 },
+  groupHead: { flexDirection: 'row', alignItems: 'baseline', gap: 10 },
+  groupTitle: { fontSize: 24, lineHeight: 26 },
+  groupCount: { fontFamily: fonts.mono, fontSize: 11, lineHeight: 16, letterSpacing: tracking(11, 0.1), color: colors.muted },
+  tileRow: { flexDirection: 'row' },
+  list: { borderTopWidth: 1, borderTopColor: colors.ink },
+  dockSafe: { backgroundColor: colors.ink },
+  dock: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.md, paddingVertical: space.sm + 4 },
+  dockText: { flex: 1, minWidth: 0, fontFamily: fonts.bodySemiBold, fontSize: 15, lineHeight: 20, color: colors.paper },
+  sheetLayer: { flex: 1, justifyContent: 'flex-end' },
+  scrim: { backgroundColor: colors.scrim },
+  sheet: {
+    maxHeight: '85%',
+    backgroundColor: colors.paper,
+    borderTopLeftRadius: radius.panel,
+    borderTopRightRadius: radius.panel,
+    paddingHorizontal: space.lg,
+    paddingBottom: space.lg,
+  },
+  sheetClose: { alignItems: 'flex-end', paddingTop: space.sm },
 });

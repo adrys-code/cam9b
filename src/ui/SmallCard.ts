@@ -3,7 +3,7 @@ import type { TextStyle, ViewStyle } from 'react-native';
 import { colors, fonts, radius, space, tracking } from '@/theme/tokens';
 
 /**
- * Frame of the small LinkedIn-style cards (`MemberCard`, `ItemCard`): raised paper, 1 px hairline,
+ * Frame of the small LinkedIn-style cards (`MemberCard`, `AdminItemCard`): raised paper, 1 px hairline,
  * `radius.card` and `overflow: 'hidden'` so a band or photo on top follows the rounded corners.
  * A plain object (not a StyleSheet array) so it can go straight to a `<Link asChild>` child.
  */

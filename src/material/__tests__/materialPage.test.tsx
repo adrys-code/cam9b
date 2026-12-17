@@ -6,7 +6,7 @@ import { useAuth } from '@/auth/AuthProvider';
 import { initI18n } from '@/i18n';
 import * as api from '@/material/api';
 import type { GearItem, GearReservation } from '@/material/types';
-import { colors, fonts } from '@/theme/tokens';
+import { colors } from '@/theme/tokens';
 
 jest.mock('expo-router', () => {
   const { Text } = jest.requireActual('react-native');
@@ -23,6 +23,13 @@ jest.mock('@/auth/AuthProvider', () => ({
 }));
 
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
+// The page's width: 1440 (sidebar, catalogue and «La teva reserva») unless a test narrows it.
+let mockWidth = 1440;
+jest.mock('@/public/useWide', () => ({
+  useViewportWidth: () => mockWidth,
+  useWide: (bp = 768) => mockWidth >= bp,
+  useHydrated: () => true,
+}));
 jest.mock('@/lib/useNow', () => ({ useNow: () => Date.UTC(2026, 11, 14, 10) }));
 
 jest.mock('@/material/api', () => {
@@ -37,7 +44,7 @@ jest.mock('@/material/api', () => {
     GearError,
     listItems: jest.fn(),
     getAvailability: jest.fn(),
-    reserveGear: jest.fn(),
+    reserveGearMany: jest.fn(),
     listMyReservations: jest.fn(),
     pickUp: jest.fn(),
     returnGear: jest.fn(),
@@ -113,11 +120,12 @@ beforeAll(() => initI18n('ca'));
 beforeEach(() => {
   jest.clearAllMocks();
   mockParams = {};
+  mockWidth = 1440;
   mocked.listItems.mockResolvedValue([rope]);
   // Today (14 Dec) one unit is free; for any chosen dates, two.
   mocked.getAvailability.mockImplementation(async (from: string) => (from === '2026-12-14' ? { i1: 1 } : { i1: 2 }));
   mocked.listMyReservations.mockResolvedValue([]);
-  mocked.reserveGear.mockResolvedValue('r9');
+  mocked.reserveGearMany.mockResolvedValue(['r9']);
   mocked.returnGear.mockResolvedValue();
   mocked.pickUp.mockResolvedValue();
   mocked.cancelReservation.mockResolvedValue();
@@ -140,90 +148,185 @@ it('asks anon to log in', async () => {
   expect(mocked.listItems).not.toHaveBeenCalled();
 });
 
-it('shows the inventory to a member', async () => {
+const helmet: GearItem = { ...rope, id: 'i2', name: 'Casc', category: 'climbing', notes: '', total_qty: 4 };
+const card = (name: string) => screen.getByRole('button', { name: `Afegir ${name}` });
+const panel = () => screen.getByLabelText('La teva reserva');
+
+async function withDates() {
+  await screen.findByText('Corda 60 m');
+  await setDates(SAT, MON);
+  await screen.findByText('2 lliures');
+}
+
+it('shows the inventory to a member with today\'s stock until there are dates', async () => {
   auth('member');
   await render(<MaterialPage />);
   expect(await screen.findByText('Corda 60 m')).toBeTruthy();
-  expect(screen.getByText('Dinàmica, 9,8 mm')).toBeTruthy();
-  expect(screen.getAllByText('Cordes').length).toBeGreaterThan(0);
   expect(await screen.findByLabelText('Disponibles ara: 1 de 3')).toBeTruthy();
-  expect(screen.queryByText('Total: 3')).toBeNull();
+  expect(screen.getByTestId('item-photo-placeholder-i1')).toBeTruthy();
   expect(mocked.getAvailability).toHaveBeenCalledTimes(1);
   expect(mocked.getAvailability).toHaveBeenCalledWith('2026-12-14', '2026-12-14');
+  // Nothing can be added before the dates.
+  expect(card('Corda 60 m')).toBeDisabled();
+  expect(screen.getAllByText('Tria les dates per reservar.').length).toBeGreaterThan(0);
+  expect(within(panel()).getByRole('button', { name: 'Reservar' })).toBeDisabled();
 });
 
-it('offers the club categories as filter pills, in order, and filters by them', async () => {
+it('puts the title above the sub-menu: «Reservar» and «Les meves reserves»', async () => {
   auth('member');
-  mocked.listItems.mockResolvedValue([rope, { ...rope, id: 'i2', name: 'Samarreta M', category: 'tshirts', notes: '' }]);
+  await render(<MaterialPage />);
+  expect(screen.getByRole('header', { name: 'Material del club' })).toBeTruthy();
+  expect((await screen.findByRole('tab', { name: 'Reservar' })).props.accessibilityState).toMatchObject({ selected: true });
+});
+
+it('lists the categories that have items, with their counts, in the sidebar, and filters by them', async () => {
+  auth('member');
+  mocked.listItems.mockResolvedValue([rope, helmet, { ...rope, id: 'i3', name: 'Samarreta M', category: 'tshirts', notes: '' }]);
   await render(<MaterialPage />);
   await screen.findByText('Samarreta M');
   const group = screen.getByLabelText('Categoria');
   const pills = within(group).getAllByRole('radio').map((r) => r.props.accessibilityLabel);
-  expect(pills).toEqual(['Tot', 'Escalada', 'Excursionisme', 'Neu', 'Samarretes', 'Material per equipar', 'Altres']);
-  // Old categories are not offered, but their items still show the old label.
-  expect(within(group).queryByRole('radio', { name: 'Cordes' })).toBeNull();
-  expect(screen.getAllByText('Cordes').length).toBeGreaterThan(0);
-  await fireEvent.press(within(group).getByRole('radio', { name: 'Samarretes' }));
+  expect(pills).toEqual(['Tot, 3', 'Escalada, 1', 'Samarretes, 1', 'Cordes, 1']);
+  await fireEvent.press(within(group).getByRole('radio', { name: 'Samarretes, 1' }));
   expect(screen.getByText('Samarreta M')).toBeTruthy();
   expect(screen.queryByText('Corda 60 m')).toBeNull();
 });
 
-it('shows each item as a card: placeholder photo, stock chip and a disabled pill until there are dates', async () => {
+it('groups the inventory under one heading per category, in the club order (legacy last)', async () => {
   auth('member');
+  mocked.listItems.mockResolvedValue([
+    { ...rope, id: 'i2', name: 'Samarreta M', category: 'tshirts', notes: '' },
+    { ...rope, id: 'i3', name: 'Arnès', category: 'climbing', notes: '' },
+    rope,
+  ]);
   await render(<MaterialPage />);
-  const chip = await screen.findByLabelText('Disponibles ara: 1 de 3');
-  // A bold "Stock" line over a short chip (cards are ~165 px), green while some are free.
-  expect(screen.getByText('Stock')).toHaveStyle({ fontFamily: fonts.bodySemiBold });
-  expect(screen.queryByText('Ara')).toBeNull();
-  expect(screen.getByText('1 de 3')).toBeTruthy();
-  expect(chip).toHaveStyle({ backgroundColor: colors.success });
-  expect(screen.getByTestId('item-photo-placeholder-i1')).toBeTruthy();
-  expect(screen.getByRole('button', { name: 'Reservar' })).toBeDisabled();
-  expect(screen.getByText('Tria les dates per reservar.')).toBeTruthy();
+  await screen.findByText('Arnès');
+  const headings = screen.getAllByRole('header').map((h) => h.props.accessibilityLabel ?? h.props.children);
+  const sections = headings.filter((h) => ['Escalada', 'Samarretes', 'Cordes'].includes(h));
+  expect(sections).toEqual(['Escalada', 'Samarretes', 'Cordes']);
 });
 
-it('keeps the selected-dates line in place before any dates, so the cards do not move', async () => {
+it('searches by name, ignoring accents', async () => {
   auth('member');
+  mocked.listItems.mockResolvedValue([rope, { ...helmet, name: 'Arnès' }]);
   await render(<MaterialPage />);
-  await screen.findByText('Corda 60 m');
-  expect(screen.getByText('Data seleccionada')).toBeTruthy();
-  expect(screen.getByLabelText('Tria les dates per reservar.')).toHaveTextContent('—');
+  await screen.findByText('Arnès');
+  await fireEvent.changeText(screen.getByLabelText('Cerca'), 'arnes');
+  expect(screen.getByText('Arnès')).toBeTruthy();
+  expect(screen.queryByText('Corda 60 m')).toBeNull();
+  await fireEvent.changeText(screen.getByLabelText('Cerca'), 'zzz');
+  expect(screen.getByText('Cap article coincideix amb la cerca.')).toBeTruthy();
 });
 
-it('shows availability once both dates are valid', async () => {
+it('shows what is free for the dates, and "Ocupat" when nothing is', async () => {
   auth('member');
+  mocked.listItems.mockResolvedValue([rope, helmet]);
+  mocked.getAvailability.mockImplementation(async (from: string): Promise<Record<string, number>> => (from === '2026-12-14' ? { i1: 1 } : { i1: 2, i2: 0 }));
   await render(<MaterialPage />);
-  await screen.findByText('Corda 60 m');
-  await setDates(SAT, MON);
-  expect(await screen.findByLabelText('Del 19/12/2026 al 21/12/2026: 2 de 3 disponibles')).toBeTruthy();
-  // A bold "Data seleccionada" line under Stock, with the chip for the chosen dates (no date text squeezed in).
-  expect(screen.getByText('Data seleccionada')).toHaveStyle({ fontFamily: fonts.bodySemiBold });
-  expect(screen.queryByText('19–21/12')).toBeNull();
-  expect(screen.getByText('2 de 3')).toHaveStyle({ backgroundColor: colors.success });
+  await withDates();
+  expect(screen.getByLabelText('Del 19/12/2026 al 21/12/2026: 2 de 3 disponibles')).toHaveStyle({ backgroundColor: colors.success });
+  expect(screen.getByText('Ocupat')).toHaveStyle({ backgroundColor: colors.mustard });
+  expect(card('Corda 60 m')).toBeEnabled();
+  expect(card('Casc')).toBeDisabled();
   expect(mocked.getAvailability).toHaveBeenCalledWith('2026-12-19', '2026-12-21');
-  expect(screen.getByRole('button', { name: 'Reservar' })).toBeEnabled();
-  expect(screen.queryByText('Tria les dates per reservar.')).toBeNull();
-  // The current stock stays visible above the stock for the chosen dates.
-  expect(screen.getByLabelText('Disponibles ara: 1 de 3')).toBeTruthy();
 });
 
-it('shows none available now when every unit is out today', async () => {
+it('adds a unit per tap on a card, up to what is free, into «La teva reserva»', async () => {
   auth('member');
-  mocked.getAvailability.mockResolvedValue({});
   await render(<MaterialPage />);
-  expect(await screen.findByLabelText('Disponibles ara: 0 de 3')).toHaveStyle({ backgroundColor: colors.mustard });
+  await withDates();
+  await fireEvent.press(card('Corda 60 m'));
+  expect(within(card('Corda 60 m')).getByText('1')).toBeTruthy();
+  expect(within(panel()).getByText('Corda 60 m')).toBeTruthy();
+  expect(within(panel()).getByRole('button', { name: 'Reservar 1 peça' })).toBeEnabled();
+  await fireEvent.press(card('Corda 60 m'));
+  await fireEvent.press(card('Corda 60 m'));
+  expect(within(card('Corda 60 m')).getByText('2')).toBeTruthy();
+  expect(within(panel()).getByRole('button', { name: 'Reservar 2 peces' })).toBeTruthy();
+  // The panel's stepper takes units away; at zero the line goes.
+  await fireEvent.press(within(panel()).getByRole('button', { name: 'Treu-ne un: Corda 60 m' }));
+  await fireEvent.press(within(panel()).getByRole('button', { name: 'Treu-ne un: Corda 60 m' }));
+  expect(within(panel()).queryByText('Corda 60 m')).toBeNull();
+  expect(within(panel()).getByText('Afegeix el material que vols reservar.')).toBeTruthy();
 });
 
-it('marks dates with no free units in mustard and keeps the pill disabled', async () => {
+it('offers a dense list with «+ Afegir» that becomes a stepper', async () => {
   auth('member');
-  mocked.getAvailability.mockImplementation(async (from: string): Promise<Record<string, number>> => (from === '2026-12-14' ? { i1: 1 } : {}));
   await render(<MaterialPage />);
-  await screen.findByText('Corda 60 m');
-  await setDates(SAT, MON);
-  expect(await screen.findByLabelText('Del 19/12/2026 al 21/12/2026: 0 de 3 disponibles')).toHaveStyle({
-    backgroundColor: colors.mustard,
-  });
-  expect(screen.getByRole('button', { name: 'Reservar' })).toBeDisabled();
+  await withDates();
+  await fireEvent.press(within(screen.getByLabelText('Vista')).getByRole('radio', { name: 'Llista' }));
+  expect(screen.getByText('3 al club · Dinàmica, 9,8 mm')).toBeTruthy();
+  await fireEvent.press(screen.getByRole('button', { name: 'Afegir Corda 60 m' }));
+  const row = screen.getByTestId('gear-row-i1');
+  expect(within(row).getByText('1')).toBeTruthy();
+  await fireEvent.press(within(row).getByRole('button', { name: 'Afegeix-ne un: Corda 60 m' }));
+  expect(within(row).getByText('2')).toBeTruthy();
+  expect(within(row).getByRole('button', { name: 'Afegeix-ne un: Corda 60 m' })).toBeDisabled();
+});
+
+it('reserves everything picked in one go for the chosen dates', async () => {
+  auth('member');
+  mocked.listItems.mockResolvedValue([rope, helmet]);
+  mocked.getAvailability.mockImplementation(async (from: string): Promise<Record<string, number>> => (from === '2026-12-14' ? { i1: 1 } : { i1: 2, i2: 3 }));
+  mocked.reserveGearMany.mockResolvedValue(['r1', 'r2']);
+  await render(<MaterialPage />);
+  await withDates();
+  await fireEvent.press(card('Casc'));
+  await fireEvent.press(card('Corda 60 m'));
+  await fireEvent.press(card('Casc'));
+  await fireEvent.press(within(panel()).getByRole('button', { name: 'Reservar 3 peces' }));
+  await waitFor(() =>
+    expect(mocked.reserveGearMany).toHaveBeenCalledWith(
+      [
+        { itemId: 'i2', qty: 2 },
+        { itemId: 'i1', qty: 1 },
+      ],
+      '2026-12-19',
+      '2026-12-21',
+    ),
+  );
+  expect(await screen.findByText(/Reserva feta/)).toBeTruthy();
+  expect(within(panel()).getByText('Afegeix el material que vols reservar.')).toBeTruthy();
+  expect(mocked.listMyReservations).toHaveBeenCalledTimes(2);
+  await waitFor(() =>
+    expect(mocked.getAvailability.mock.calls.filter(([f, t]) => f === '2026-12-14' && t === '2026-12-14')).toHaveLength(2),
+  );
+});
+
+it('shows the translated error and keeps the selection when the booking fails', async () => {
+  auth('member');
+  mocked.reserveGearMany.mockRejectedValue(new api.GearError('material.errors.notEnough'));
+  await render(<MaterialPage />);
+  await withDates();
+  await fireEvent.press(card('Corda 60 m'));
+  await fireEvent.press(within(panel()).getByRole('button', { name: 'Reservar 1 peça' }));
+  expect(await screen.findByText('No hi ha prou unitats lliures per a aquestes dates.')).toBeTruthy();
+  expect(within(panel()).getByText('Corda 60 m')).toBeTruthy();
+});
+
+it('drops what is no longer free when the dates change', async () => {
+  auth('member');
+  mocked.getAvailability.mockImplementation(async (from: string): Promise<Record<string, number>> =>
+    from === '2026-12-14' ? { i1: 1 } : from === '2026-12-19' ? { i1: 2 } : { i1: 0 },
+  );
+  await render(<MaterialPage />);
+  await withDates();
+  await fireEvent.press(card('Corda 60 m'));
+  expect(within(panel()).getByText('Corda 60 m')).toBeTruthy();
+  await setDates('dimarts, 22 de desembre del 2026', 'dimarts, 22 de desembre del 2026');
+  await screen.findByText('Ocupat');
+  expect(within(panel()).queryByText('Corda 60 m')).toBeNull();
+});
+
+it('opens with the dates and the item picked from an outing link (/material?item=…&from=…&to=…)', async () => {
+  auth('member');
+  mockParams = { item: 'i1', from: '2099-07-01', to: '2099-07-03' };
+  await render(<MaterialPage />);
+  expect(await screen.findByLabelText('Del 01/07/2099 al 03/07/2099: 2 de 3 disponibles')).toBeTruthy();
+  expect(mocked.getAvailability).toHaveBeenCalledWith('2099-07-01', '2099-07-03');
+  expect(screen.getByText('dc., 1 de jul. – dv., 3 de jul. 2099')).toBeTruthy();
+  expect(await within(panel()).findByText('Corda 60 m')).toBeTruthy();
+  expect(within(panel()).getByRole('button', { name: 'Reservar 1 peça' })).toBeTruthy();
 });
 
 it('picks pickup and return in one calendar with two clicks', async () => {
@@ -232,65 +335,39 @@ it('picks pickup and return in one calendar with two clicks', async () => {
   await screen.findByText('Corda 60 m');
   expect(screen.getByText('Tria les dates')).toBeTruthy();
   await openDates();
-  // No past days.
   expect(screen.getByLabelText('diumenge, 13 de desembre del 2026').props.accessibilityState).toEqual(
     expect.objectContaining({ disabled: true }),
   );
-  // A second click before the first one becomes the new pickup day.
   await fireEvent.press(day(MON));
   await fireEvent.press(day(SAT));
   expect(mocked.getAvailability).not.toHaveBeenCalledWith('2026-12-21', expect.anything());
   await fireEvent.press(day(MON));
   expect(screen.getByText('ds., 19 de des. – dl., 21 de des. 2026')).toBeTruthy();
   expect(await screen.findByLabelText('Del 19/12/2026 al 21/12/2026: 2 de 3 disponibles')).toBeTruthy();
-  // A new selection replaces the range.
-  await setDates('dimarts, 22 de desembre del 2026', 'dimarts, 22 de desembre del 2026');
-  expect(screen.getByText('dt., 22 de des. 2026')).toBeTruthy();
-  expect(await screen.findByLabelText('Del 22/12/2026 al 22/12/2026: 2 de 3 disponibles')).toBeTruthy();
 });
 
-it('opens with the dates and item from an outing link (/material?item=…&from=…&to=…)', async () => {
-  auth('member');
-  mockParams = { item: 'i1', from: '2099-07-01', to: '2099-07-03' };
-  try {
+describe('on a phone', () => {
+  beforeEach(() => {
+    mockWidth = 390;
+  });
+
+  it('puts dates and category chips on top and the booking in a bar at the bottom', async () => {
+    auth('member');
     await render(<MaterialPage />);
-    expect(await screen.findByLabelText('Del 01/07/2099 al 03/07/2099: 2 de 3 disponibles')).toBeTruthy();
-    expect(mocked.getAvailability).toHaveBeenCalledWith('2099-07-01', '2099-07-03');
-    expect(screen.getByText('dc., 1 de jul. – dv., 3 de jul. 2099')).toBeTruthy();
-    expect(await screen.findByRole('button', { name: 'Confirmar reserva' })).toBeTruthy();
-  } finally {
-    mockParams = {};
-  }
-});
-
-it('reserves with the chosen quantity and dates', async () => {
-  auth('member');
-  await render(<MaterialPage />);
-  await screen.findByText('Corda 60 m');
-  await setDates(SAT, MON);
-  await screen.findByLabelText('Del 19/12/2026 al 21/12/2026: 2 de 3 disponibles');
-  await fireEvent.press(screen.getByRole('button', { name: 'Reservar' }));
-  await fireEvent.changeText(screen.getByLabelText('Quantitat'), '2');
-  await fireEvent.press(screen.getByRole('button', { name: 'Confirmar reserva' }));
-  await waitFor(() => expect(mocked.reserveGear).toHaveBeenCalledWith('i1', 2, '2026-12-19', '2026-12-21'));
-  expect(await screen.findByText(/Reserva feta/)).toBeTruthy();
-  expect(mocked.listMyReservations).toHaveBeenCalledTimes(2);
-  // Today's stock is fetched again after reserving.
-  await waitFor(() =>
-    expect(mocked.getAvailability.mock.calls.filter(([f, t]) => f === '2026-12-14' && t === '2026-12-14')).toHaveLength(2),
-  );
-});
-
-it('shows the translated error when there are not enough units', async () => {
-  auth('member');
-  mocked.reserveGear.mockRejectedValue(new api.GearError('material.errors.notEnough'));
-  await render(<MaterialPage />);
-  await screen.findByText('Corda 60 m');
-  await setDates(SAT, MON);
-  await screen.findByLabelText('Del 19/12/2026 al 21/12/2026: 2 de 3 disponibles');
-  await fireEvent.press(screen.getByRole('button', { name: 'Reservar' }));
-  await fireEvent.press(screen.getByRole('button', { name: 'Confirmar reserva' }));
-  expect(await screen.findByText('No hi ha prou unitats lliures per a aquestes dates.')).toBeTruthy();
+    await withDates();
+    expect(screen.queryByLabelText('La teva reserva')).toBeNull();
+    expect(screen.queryByTestId('booking-dock')).toBeNull();
+    expect(within(screen.getByLabelText('Categoria')).getByRole('radio', { name: 'Tot, 1' })).toBeTruthy();
+    await fireEvent.press(card('Corda 60 m'));
+    const dock = screen.getByTestId('booking-dock');
+    expect(within(dock).getByText('1 peça · 19–21/12')).toBeTruthy();
+    // «Reservar» opens the booking to review it, then books.
+    await fireEvent.press(within(dock).getByRole('button', { name: 'Reservar' }));
+    await fireEvent.press(within(panel()).getByRole('button', { name: 'Reservar 1 peça' }));
+    await waitFor(() => expect(mocked.reserveGearMany).toHaveBeenCalledWith([{ itemId: 'i1', qty: 1 }], '2026-12-19', '2026-12-21'));
+    expect(await screen.findByText(/Reserva feta/)).toBeTruthy();
+    expect(screen.queryByTestId('booking-dock')).toBeNull();
+  });
 });
 
 it('returns picked-up gear with an incident', async () => {
@@ -316,29 +393,12 @@ it('offers pick-up and cancel for a reservation and flags overdue ones', async (
   await waitFor(() => expect(mocked.pickUp).toHaveBeenCalledWith('r1'));
 });
 
-it('groups the full inventory under one heading per category, in the club order', async () => {
-  auth('member');
-  mocked.listItems.mockResolvedValue([
-    { ...rope, id: 'i2', name: 'Samarreta M', category: 'tshirts', notes: '' },
-    { ...rope, id: 'i3', name: 'Arnès', category: 'climbing', notes: '' },
-    { ...rope, id: 'i4', name: 'Grampons', category: 'snow', notes: '' },
-  ]);
-  await render(<MaterialPage />);
-  await screen.findByText('Arnès');
-  const headings = screen.getAllByRole('header').map((h) => h.props.children);
-  const sections = headings.filter((h) => ['Escalada', 'Neu', 'Samarretes', 'Excursionisme'].includes(h));
-  expect(sections).toEqual(['Escalada', 'Neu', 'Samarretes']);
-  // One category picked: no section headings.
-  await fireEvent.press(within(screen.getByLabelText('Categoria')).getByRole('radio', { name: 'Neu' }));
-  expect(screen.getAllByRole('header').map((h) => h.props.children)).not.toContain('Neu');
-});
-
 describe('sub-menu', () => {
-  it('opens on «Reservar material», like the admin sections, with my reservations one tab away', async () => {
+  it('opens on «Reservar», like the admin sections, with my reservations one tab away', async () => {
     auth('member');
     mocked.listMyReservations.mockResolvedValue([reservation({ status: 'reserved' })]);
     await render(<MaterialPage />);
-    expect((await screen.findByRole('tab', { name: 'Reservar material' })).props.accessibilityState).toMatchObject({ selected: true });
+    expect((await screen.findByRole('tab', { name: 'Reservar' })).props.accessibilityState).toMatchObject({ selected: true });
     expect(await screen.findByText('Corda 60 m')).toBeTruthy();
     expect(screen.queryByText('Encara no tens cap reserva.')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Cancel·lar' })).toBeNull();

@@ -63,7 +63,7 @@ Type scale:
   (`Button`, `ButtonLink`, hand-rolled mono buttons like the Wikiloc link), picker cells (calendar
   days, time options), the event chips inside month-calendar cells, small tags on photos and the
   place-search result list. `radius.pill` for chips and pill filters,
-  `radius.card` (12 px, with `overflow: 'hidden'`) for small cards (`MemberCard`, `ItemCard`;
+  `radius.card` (12 px, with `overflow: 'hidden'`) for small cards (`MemberCard`, `AdminItemCard`;
   frame in `smallCardStyle` from `src/ui/SmallCard.ts`),
   `radius.media` (12 px, with `overflow: 'hidden'`) for photos and maps (photo cards, galleries,
   the Instagram grid, event covers, every Google and Leaflet map), `radius.panel` (12 px) for every
@@ -137,7 +137,7 @@ Type scale:
 - `Button` — every pressable action. Variants: `primary` (ink), `accent`/`mustard`
   (mustard CTA), `outline`, `outlineLight` (on ink), `paper` (on photos), `ghost` (header),
   `danger`. Corners `radius.control`. `compact` for header/inline use; `pill` rounds it (`radius.pill`, compact height)
-  for the action at the foot of a small card (`ItemCard` "Reservar").
+  for the action at the foot of a small card (`AdminItemCard` "Editar").
 - `ButtonLink` — the same look as a link (`href`). Use for navigation, not `Button` + router.
 - `BackLink` — "← back" mono link at the top of detail pages.
 - `ExternalButtonLink` (`src/ui/ExternalButtonLink.tsx`) — the `Button` look for an external URL: a real
@@ -174,17 +174,30 @@ Type scale:
   as the other admin tabs: 4 cards per row there (~170 px), 3 on mid widths, 2 on phones (and
   before hydration), via `useViewportWidth`, cards at least 150 px. Under 200 px the card is
   `narrow` and the chip drops "Quota" ("2026 ✓ pagada") to stay on one line.
-- `ItemCard` (`src/material/ItemCard.tsx`) — gear item in the member catalogue `/material`, the
-  same small-card language: photo on top (`gearPhotoUrl`, full width, 4:3, cover, rounded by the
-  card; no photo → `colors.placeholder` box with the name's initial), centred name (semibold 16),
-  muted category and up to two lines of notes, then availability: a centred "Stock" line
-  (`bodySemiBold` 13, ink), today's short `Chip` ("1 de 3") on the next line and, once dates are
-  chosen, a row with a muted range label and its chip ("19–21/12 [2 de 3]"); `success` above 0,
-  `mustard` at 0, the full wording ("Disponibles ara: 1 de 3", "Del … al …: 2 de 3 disponibles")
-  as the chip's `accessibilityLabel` — and a `pill` "Reservar" at the bottom (outline; ink while its form is
-  open; disabled with the reason as hint until there are dates and free units). Cards are
-  ~165 px: 4 per row in the 720 px column on desktop, 3 on mid widths, 2 on phones; the reserve
-  form opens in a `radius.card` panel under the item's row.
+- Member catalogue `/material` (`src/app/material/index.tsx`, `src/material/`) — pick several
+  items, book them in one go. `Screen maxWidth={1320}`; the title, then `SubTabs variant="page"`
+  («Reservar» · «Les meves reserves» with a mustard count). From 1100 px three columns: a sticky
+  (web) sidebar (`radius.panel`, raised paper: «Recollida i retorn» `DateRangeField`, search,
+  categories with counts as ink-when-selected rows, «Vista: Targetes / Llista» `SegmentedChoice`),
+  the catalogue grouped by category (display-font heading + mono count), and the sticky
+  `BookingPanel` «La teva reserva» (ink border: each picked item with a − N + `GearStepper`, one
+  accent «Reservar N peces», a short muted note; no dates, they live only in the sidebar).
+  900–1100 px: sidebar + catalogue. Below 900 px (phones, the app): date, `CategoryChips`
+  (horizontal), search and view on top. Below 1100 px a picked booking shows as an ink bar pinned
+  to the bottom («2 peces · 9–11/1» + accent «Reservar»), outside the scroll view, which opens
+  the `BookingPanel` in a bottom sheet to review and book. Nothing can be added until there are
+  dates; new dates trim the booking to what is free (`reconcile` in `src/material/booking.ts`).
+  - `GearTile` — compact card: photo 4:3 (`GearPhoto`: initial on `colors.placeholder` without
+    one), name (semibold 14, two lines), one `AvailabilityChip`. Tapping adds a unit (up to what is
+    free); picked → ink count badge, ink border and a 2 px mustard ring; free and not picked → a
+    paper «+» badge; occupied or no dates → disabled at 55 % with the reason as hint.
+    Min 128 px wide (96 on phones, three per row).
+  - `GearRow` — dense row: 48 px thumbnail (40 on phones), name over «N al club · notes», the
+    chip in a fixed 110 px column (in the text column on phones), and a fixed 128 px control
+    column: outline pill «+ Afegir», then a compact `GearStepper`.
+  - `AvailabilityChip` — with dates «3 lliures» (`success`) or «Ocupat» (`mustard`); before
+    them today's «1 de 3» (outline). The full wording ("Del … al …: 2 de 3 disponibles",
+    "Disponibles ara: 1 de 3") is its `accessibilityLabel`.
 - `StatsStrip` — row of big numerals with mono labels, separated by ink rules. Only show
   stats we actually have; never render a placeholder dash. `md` (detail pages, part of the page
   top) is slim: 12 px vertical padding, values `clamp(24, 2.2vw, 34)`, 120 px min cells (3 per row
@@ -261,7 +274,10 @@ Type scale:
   `role="tablist"`/`tab` with the selected state. A tab may carry a `badge` count that needs
   attention (a small `danger` pill with paper numerals) plus a spoken `badgeLabel`. The page keeps
   the choice in a search param (`router.setParams`) so reload and back keep it, and renders only the
-  chosen section. Used by `/admin/material`.
+  chosen section. Used by `/admin/material`. `variant="page"` is a page's main switch right under
+  its title (member `/material`): a full-width bar on a 1 px ink rule, mono 13 px labels, 52 px
+  tall targets with 18 px side padding, a 3 px mustard underline when active, and the badge as a
+  mustard count pill (a plain count, not an alert).
 - `Toggle` — boolean switch.
 - `MemberFormFields` / `MemberFormEditor` / `MemberFormSection` (`src/membership/`) — the club's
   membership form («Fitxa d'inscripció»): `TextField`s, a `DateField` for the birth date, yes/no
@@ -368,7 +384,7 @@ Type scale:
   dozens of items) filter with one search box, or type-ahead suggestions capped at seven, never a
   pill per item.
 - `AdminInventory` + `AdminItemCard` (`src/material/`, "Inventari" on `/admin/material`) — the
-  items as small cards in the catalogue's language (`ItemCard`, `smallCardStyle`, `gridColumns` /
+  items as small cards (`smallCardStyle`, `gridColumns` /
   `rowsOf`, min 150 px: 4 per row in the 720 px column, 2 on phones): photo or initial, name,
   category, an outline "Arxivat" chip when archived (card at 75 % opacity), bold "Stock" over a
   "1 de 3" chip (units at the Masia now = total minus picked-up units; `success` above 0, `mustard`

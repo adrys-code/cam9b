@@ -1,6 +1,6 @@
 import { space } from '@/theme/tokens';
 
-/** Gap between small cards (`MemberCard`, `ItemCard`) in a grid. */
+/** Gap between small cards (`MemberCard`, `AdminItemCard`) in a grid. */
 export const CARD_GAP = space.md;
 /** Screen side padding (space.lg each side). */
 const SIDE = 2 * space.lg;

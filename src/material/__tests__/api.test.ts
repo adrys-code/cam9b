@@ -14,7 +14,6 @@ import {
   listReservationHistory,
   listReturnedBetween,
   pickUp,
-  reserveGear,
   reserveGearMany,
   returnGear,
   updateItem,
@@ -55,42 +54,6 @@ function query(result: { data: unknown; error: unknown; count?: number }) {
   from.mockReturnValue(builder);
   return calls;
 }
-
-describe('reserveGear', () => {
-  it('reserves through the database and notifies the admins', async () => {
-    rpc.mockResolvedValue({ data: 'r1', error: null });
-    await expect(reserveGear('i1', 2, '2026-12-20', '2026-12-22')).resolves.toBe('r1');
-    expect(rpc).toHaveBeenCalledWith('reserve_gear', { p_item: 'i1', p_qty: 2, p_from: '2026-12-20', p_to: '2026-12-22' });
-    expect(invoke).toHaveBeenCalledWith('notify-gear', { body: { reservationId: 'r1', kind: 'reserved' } });
-  });
-
-  it('returns without waiting for the notice (email and push go out in the background)', async () => {
-    rpc.mockResolvedValue({ data: 'r1', error: null });
-    invoke.mockReturnValueOnce(new Promise(() => {}));
-    await expect(reserveGear('i1', 2, '2026-12-20', '2026-12-22')).resolves.toBe('r1');
-  });
-
-  it('still succeeds when the email throws or fails', async () => {
-    rpc.mockResolvedValue({ data: 'r1', error: null });
-    invoke.mockRejectedValueOnce(new Error('smtp down'));
-    await expect(reserveGear('i1', 1, '2026-12-20', '2026-12-20')).resolves.toBe('r1');
-    invoke.mockResolvedValueOnce({ error: new Error('500') });
-    await expect(reserveGear('i1', 1, '2026-12-20', '2026-12-20')).resolves.toBe('r1');
-  });
-
-  it.each([
-    ['not enough', 'material.errors.notEnough'],
-    ['invalid dates', 'material.errors.invalidDates'],
-    ['invalid quantity', 'material.errors.invalidQuantity'],
-    ['archived', 'material.errors.archived'],
-    ['not allowed', 'material.errors.notAllowed'],
-    ['something else', 'common.error'],
-  ])('maps "%s" to %s and sends no email', async (message, key) => {
-    rpc.mockResolvedValue({ data: null, error: { message } });
-    await expect(reserveGear('i1', 1, '2026-12-20', '2026-12-20')).rejects.toEqual(new GearError(key));
-    expect(invoke).not.toHaveBeenCalled();
-  });
-});
 
 describe('reserveGearMany', () => {
   const lines = [

@@ -137,15 +137,6 @@ export function gearPhotoUrl(path: string | null): string | null {
 
 // ---- Reservations ----
 
-/** Reserves units for [from, to] (YYYY-MM-DD) and tells the admins. Returns the reservation id. */
-export async function reserveGear(itemId: string, qty: number, from: string, to: string): Promise<string> {
-  const { data, error } = await supabase.rpc('reserve_gear', { p_item: itemId, p_qty: qty, p_from: from, p_to: to });
-  raise(error);
-  if (!data) throw new GearError('common.error');
-  await notify(data, 'reserved');
-  return data;
-}
-
 /** One line of a booking: how many units of an item. */
 export type BookingLine = { itemId: string; qty: number };
 
