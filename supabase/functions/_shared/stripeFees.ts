@@ -213,7 +213,7 @@ export type StripeError = { message?: string; param?: string; code?: string };
 /** The three Stripe calls checkout needs; index.ts wires them to fetch. */
 export type StripeApi = {
   create(form: URLSearchParams): Promise<{ ok: true; session: StripeSession } | { ok: false; status: number; error?: StripeError }>;
-  /** null when it cannot be read (gone, another account...). */
+  /** null when Stripe does not know it (404: gone, another account); throws on any other failure. */
   retrieve(sessionId: string): Promise<StripeSession | null>;
   /** POST /v1/checkout/sessions/{id}/expire; null when Stripe refuses (e.g. completed meanwhile). */
   expire(sessionId: string): Promise<StripeSession | null>;
@@ -271,18 +271,31 @@ export async function startCheckout(input: {
     return { status: 409, body: { error: 'processing' } };
   };
 
+  // Reading the remembered session must not fail silently: a Stripe hiccup taken for "gone"
+  // would leave two open sessions.
+  const read = async (id: string): Promise<StripeSession | null | 'error'> => {
+    try {
+      return await stripe.retrieve(id);
+    } catch (e) {
+      log(`could not read ${id}: ${e instanceof Error ? e.message : String(e)}`);
+      return 'error';
+    }
+  };
+  const stripeFailed: CheckoutResponse = { status: 502, body: { error: 'stripe' } };
+
   if (input.pending) {
-    const old = await stripe.retrieve(input.pending.sessionId);
+    const old = await read(input.pending.sessionId);
+    if (old === 'error') return stripeFailed;
     if (old?.status === 'complete') return completed(old);
     if (old?.status === 'open') {
       if (old.url && sameCheckout(old, quote)) return { status: 200, body: { url: old.url } };
       const expired = await stripe.expire(old.id);
       if (expired?.status !== 'expired') {
-        const now = await stripe.retrieve(old.id);
-        if (now?.status === 'complete') return completed(now);
-        if (now?.status !== 'expired') {
+        const now = await read(old.id);
+        if (now !== 'error' && now?.status === 'complete') return completed(now);
+        if (now === 'error' || now?.status !== 'expired') {
           log(`could not expire ${old.id}`);
-          return { status: 502, body: { error: 'stripe' } };
+          return stripeFailed;
         }
       }
     }

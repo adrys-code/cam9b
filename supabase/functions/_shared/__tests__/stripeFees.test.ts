@@ -461,6 +461,13 @@ describe('startCheckout', () => {
     expect(gone.stripe.create).toHaveBeenCalledTimes(1);
   });
 
+  it('is 502 without creating anything when the remembered session cannot be read (Stripe error, not 404)', async () => {
+    const { stripe, savePending, go } = setup({ retrieve: jest.fn(() => Promise.reject(new Error('stripe 500'))) });
+    expect(await go(payable, { sessionId: 'cs_old', status: 'open' })).toEqual({ status: 502, body: { error: 'stripe' } });
+    expect(stripe.create).not.toHaveBeenCalled();
+    expect(savePending).not.toHaveBeenCalled();
+  });
+
   it('refuses when the remembered session was completed (paid, or SEPA in flight)', async () => {
     const paid = setup({ retrieve: jest.fn(async (id: string) => sessionFor(id, { status: 'complete', payment_status: 'paid' })) });
     expect(await paid.go(payable, { sessionId: 'cs_old', status: 'open' })).toEqual({ status: 409, body: { error: 'paid' } });

@@ -29,6 +29,8 @@ de la sesión y del pago de Stripe, y el desglose del importe. En Tresoreria eso
   línea de un pago online con llicència dice «Llicència … cobrada per a la federació: … (no és
   ingrés del club)». En Llicències, la tarjeta «Llicències cobrades online <any>» suma lo cobrado
   por llicència (federación y código) y lo que hay que pagar a la FEEC y a la FEDME.
+  Ojo: la transferencia del club a la FEEC/FEDME **no** se apunta como despesa en Moviments (la
+  parte de la llicència nunca contó como ingreso); salda lo que dice esa tarjeta.
 - **Sin secretos no hay nada**: si falta `STRIPE_SECRET_KEY` o `STRIPE_WEBHOOK_SECRET`, las dos
   funciones responden 503 y el perfil no muestra el botón. Se puede mergear sin claves.
 - **Idempotente**: cada sesión se registra una sola vez (los reintentos de Stripe no cambian nada).

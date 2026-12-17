@@ -39,8 +39,9 @@ function stripeApi(secretKey: string): StripeApi {
     },
     async retrieve(id) {
       const { res, json } = await call(`${STRIPE}/${encodeURIComponent(id)}`, 'GET');
-      if (!res.ok) console.error('[fee-checkout] retrieve', id, res.status, json.error?.message);
-      return res.ok ? json : null;
+      if (res.ok) return json;
+      if (res.status === 404) return null;
+      throw new Error(`retrieve ${id}: ${res.status} ${json.error?.message ?? ''}`);
     },
     async expire(id) {
       const { res, json } = await call(`${STRIPE}/${encodeURIComponent(id)}/expire`, 'POST');

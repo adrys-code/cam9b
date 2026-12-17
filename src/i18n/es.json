@@ -1434,7 +1434,7 @@
       ],
       "online": {
         "title": "Licencias cobradas online {{year}}",
-        "intro": "La parte de la licencia pagada online con la cuota no es ingreso del club: el club la cobra para la federación y la tiene que pagar a la FEEC o a la FEDME.",
+        "intro": "La parte de la licencia pagada online con la cuota no es ingreso del club: el club la cobra para la federación y la tiene que pagar a la FEEC o a la FEDME. La transferencia a la federación no se apunta como gasto en Movimientos.",
         "none": "Todavía no se ha cobrado ninguna licencia online.",
         "owed": {
           "feec": "A pagar a la FEEC",
