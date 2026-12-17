@@ -152,7 +152,7 @@ describe('cart', () => {
   });
 });
 
-describe('Les meves comandes', () => {
+describe('Comandes', () => {
   it('shows each order with its status and links to it', async () => {
     (listMyOrders as jest.Mock).mockResolvedValue([order({}), order({ id: 'o5', number: 5, status: 'ready' }), order({ id: 'o9', number: 9, status: 'pending' })]);
     await render(<MyOrdersScreen />);

@@ -55,7 +55,7 @@
     "menuOpen": "Abrir el menú",
     "menuClose": "Cerrar el menú",
     "shop": "Tienda",
-    "myOrders": "Mis pedidos"
+    "myOrders": "Pedidos"
   },
   "auth": {
     "email": "Correo electrónico",
@@ -1640,8 +1640,8 @@
         "empty": "El carrito está vacío.",
         "unavailable": "Algún producto ya no se vende. Quítalo del carrito.",
         "invalid": "Alguna talla o color ya no existe. Vuelve a elegirlo.",
-        "paid": "Hace un momento ya has pagado un pedido. Lo encontrarás en «Mis pedidos».",
-        "processing": "Tienes un pago en trámite. El pedido saldrá en «Mis pedidos».",
+        "paid": "Hace un momento ya has pagado un pedido. Lo encontrarás en «Pedidos».",
+        "processing": "Tienes un pago en trámite. El pedido saldrá en «Pedidos».",
         "error": "No se ha podido abrir el pago. Vuelve a probarlo."
       }
     },
@@ -1662,7 +1662,7 @@
       "orderedText": "La junta lo pide al proveedor junto con los demás pedidos. Suele tardar {{lead}}.",
       "readyText": "Recibirás un correo. {{place}}, {{hours}}.",
       "pickedText": "Enseña el número de pedido.",
-      "profileNote": "En el perfil, en «Mis pedidos», tienes este mismo seguimiento."
+      "profileNote": "En el perfil, en «Pedidos», tienes este mismo seguimiento."
     },
     "status": {
       "processing": "Pago en trámite",
@@ -1673,7 +1673,7 @@
       "readyShort": "Listo"
     },
     "myOrders": {
-      "title": "Mis pedidos",
+      "title": "Pedidos",
       "accent": "dentro de tu perfil",
       "empty": "Todavía no has hecho ningún pedido.",
       "paidOn": "Pagado el {{date}}",
