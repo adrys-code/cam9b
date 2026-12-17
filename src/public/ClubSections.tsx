@@ -158,10 +158,10 @@ export function HistorySection({ above }: { above?: Background }) {
             <View testID="history-steps">
               {steps.map((s, i) => (
                 <Grid key={s.when} gap={20} rowGap={6} style={{ paddingVertical: 20, borderTopWidth: 1, borderTopColor: line }}>
-                  <Cell basis={160} style={{ flexGrow: 0 }}>
+                  <Cell basis={220} style={{ flexGrow: 0, flexShrink: 0 }}>
                     <Text style={{ ...styles.when, color: i === steps.length - 1 ? colors.mustardText : textColor(c.tone) }}>{s.when}</Text>
                   </Cell>
-                  <Cell basis={300} span={3} style={{ gap: 4 }}>
+                  <Cell basis={280} style={{ gap: 4 }}>
                     <Text accessibilityRole="header" aria-level={3} style={{ ...styles.stepTitle, color: textColor(c.tone) }}>
                       {s.h}
                     </Text>
@@ -239,8 +239,8 @@ const styles = StyleSheet.create({
   stepTitle: { fontFamily: fonts.condensed, fontSize: 19, lineHeight: 22, textTransform: 'uppercase' },
   body: { fontFamily: fonts.body, fontSize: 16, lineHeight: 25 },
   note: { fontFamily: fonts.body, fontSize: 14, lineHeight: 21, color: colors.sub },
-  big: { fontFamily: fonts.display, fontSize: 48, lineHeight: 50, textTransform: 'uppercase' },
-  when: { fontFamily: fonts.display, fontSize: 30, lineHeight: 32, textTransform: 'uppercase' },
+  big: { fontFamily: fonts.display, fontSize: 40, lineHeight: 44, textTransform: 'uppercase' },
+  when: { fontFamily: fonts.display, fontSize: 28, lineHeight: 30, textTransform: 'uppercase' },
   value: { fontFamily: fonts.serifItalic, fontSize: 38, lineHeight: 40 },
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4 },
   box: { borderWidth: 1, borderRadius: radius.panel, padding: 22, gap: 6 },
