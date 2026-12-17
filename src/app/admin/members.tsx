@@ -7,7 +7,7 @@ import { useNowYear } from '@/events/useNowYear';
 import { ImportUsers } from '@/admin/ImportUsers';
 import { exportFileName, listMembersForExport, membersCsv, membersReportHtml, saveCsv } from '@/admin/memberExport';
 import type { AppRole } from '@/membership/adminMember';
-import { listMembersWithFees, type MemberWithFee } from '@/membership/fees';
+import { getCatalogue, listMembersWithFees, type MemberWithFee } from '@/membership/fees';
 import { getFormYear } from '@/membership/memberForm';
 import { useLoader } from '@/lib/useLoader';
 import { MemberCard } from '@/membership/MemberCard';
@@ -54,7 +54,11 @@ export default function MembersScreen() {
   const needle = normalize(query.trim());
   const shown = members?.filter((m) => ROLES_OF[tab].includes(m.role) && (!needle || normalize(`${m.full_name ?? ''} ${m.email}`).includes(needle)));
   /** Everyone with a ticked role, with every field the export needs (the search does not apply). */
-  const exportRows = async () => (await listMembersForExport(await getFormYear())).filter((m) => exportRoles.includes(m.role));
+  const exportRows = async () => {
+    const year = await getFormYear();
+    const [rows, catalogue] = await Promise.all([listMembersForExport(year), getCatalogue(year)]);
+    return { rows: rows.filter((m) => exportRoles.includes(m.role)), catalogue };
+  };
   const roleCount = (r: AppRole) => members?.filter((m) => m.role === r).length ?? 0;
   /** "Socis", "Socis i admins", "Usuaris, socis i admins": the PDF's title and the file name. */
   const listTitle = EXPORT_ROLES.filter((r) => exportRoles.includes(r))
@@ -73,7 +77,8 @@ export default function MembersScreen() {
     setExportError(null);
     if (!exportRoles.length) return;
     try {
-      const csv = membersCsv(await exportRows(), i18n.language === 'es' ? 'es' : 'ca');
+      const { rows, catalogue } = await exportRows();
+      const csv = membersCsv(rows, i18n.language === 'es' ? 'es' : 'ca', catalogue);
       await saveCsv(csv, exportFileName(listTitle, localToday(), 'csv'), Platform.OS);
     } catch {
       setExportError('admin.export.failed');
@@ -87,8 +92,8 @@ export default function MembersScreen() {
     const tab = Platform.OS === 'web' ? window.open('', '_blank') : null;
     if (Platform.OS === 'web' && !tab) return setExportError('admin.export.blocked');
     try {
-      const rows = await exportRows();
-      const base = { rows, t, lang: i18n.language, title: listTitle, generatedOn: localToday() };
+      const { rows, catalogue } = await exportRows();
+      const base = { rows, catalogue, t, lang: i18n.language, title: listTitle, generatedOn: localToday() };
       if (Platform.OS === 'web') {
         openReport(membersReportHtml({ ...base, fontFaceCss: pageFontFaces(document) }), tab);
         return;

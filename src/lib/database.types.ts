@@ -169,6 +169,20 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"licence_prices": {
+                  Row: {
+                    "cents": number,"code": string,"federation": string,"updated_at": string,"updated_by": string | null,"year": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "cents": number,"code": string,"federation": string,"updated_at"?: string,"updated_by"?: string | null,"year": number
+                  }
+                  Update: {
+                    "cents"?: number,"code"?: string,"federation"?: string,"updated_at"?: string,"updated_by"?: string | null,"year"?: number
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"member_details": {
                   Row: {
                     "address": string,"birth_date": string,"consent_at": string,"created_at": string,"first_name": string,"id_document": string,"last_name": string,"updated_at": string,"user_id": string,"whatsapp": boolean
@@ -733,6 +747,9 @@ isOneToOne: false
                            },
 "set_handling_fee":
 { Args: { "p_cents": number }; Returns: undefined
+                           },
+"set_licence_prices":
+{ Args: { "p_prices": Json,"p_year": number }; Returns: undefined
                            },
 "stripe_fee_session_event":
 { Args: { "p_event": string,"p_session_id": string,"p_user": string,"p_year": number }; Returns: string

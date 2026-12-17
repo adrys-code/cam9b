@@ -35,6 +35,8 @@ jest.mock('@/membership/fees', () => ({
   listMembersWithFees: jest.fn(),
   // Tresoreria has opened 2028: the export lists each soci's licence for that year.
   getOpenFeeYear: jest.fn().mockResolvedValue(2028),
+  getNewestPricedYear: jest.fn().mockResolvedValue(2028),
+  getCatalogue: jest.fn().mockResolvedValue(null),
 }));
 jest.mock('@/membership/adminMember', () => ({ ...jest.requireActual('@/membership/adminMember'), setRole: jest.fn() }));
 jest.mock('@/membership/importUsers', () => ({ previewImport: jest.fn(), runImport: jest.fn() }));

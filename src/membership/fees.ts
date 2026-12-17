@@ -3,6 +3,7 @@ import type { Database } from '@/lib/database.types';
 import { supabase } from '@/lib/supabase';
 
 import { raise } from './api';
+import { catalogueFromRows, pricesFromRows, type Catalogue, type LicencePrices } from './licences';
 
 type ListRow = Database['public']['Functions']['admin_member_list']['Returns'][number];
 
@@ -72,6 +73,40 @@ export async function getMyFee(userId: string, year: number): Promise<MyFee> {
   raise(fee.error);
   raise(amount.error);
   return { year, paidOn: fee.data?.paid_on ?? null, amountCents: amount.data?.amount_cents ?? null };
+}
+
+/**
+ * A year's catalogue: its club quota (the Tresoreria amount) and licence prices (licence_prices),
+ * as the form shows them and the online payment charges them. null while either is missing.
+ */
+export async function getCatalogue(year: number): Promise<Catalogue | null> {
+  const [fee, prices] = await Promise.all([
+    supabase.from('membership_fee_years').select('amount_cents').eq('year', year).maybeSingle(),
+    supabase.from('licence_prices').select('year, federation, code, cents').eq('year', year),
+  ]);
+  raise(fee.error);
+  raise(prices.error);
+  return catalogueFromRows(year, fee.data?.amount_cents, prices.data);
+}
+
+/** A year's licence prices (federation part, cents), or null when not all set. */
+export async function getLicencePrices(year: number): Promise<LicencePrices | null> {
+  const { data, error } = await supabase.from('licence_prices').select('year, federation, code, cents').eq('year', year);
+  raise(error);
+  return pricesFromRows(data, year);
+}
+
+/** Sets every licence price of a year opened in Tresoreria (admins only). */
+export async function setLicencePrices(year: number, prices: LicencePrices): Promise<void> {
+  const { error } = await supabase.rpc('set_licence_prices', { p_year: year, p_prices: prices });
+  raise(error);
+}
+
+/** The newest year with licence prices, or null when there are none. */
+export async function getNewestPricedYear(): Promise<number | null> {
+  const { data, error } = await supabase.from('licence_prices').select('year').order('year', { ascending: false }).limit(1);
+  raise(error);
+  return data?.[0]?.year ?? null;
 }
 
 /** The online payment's handling fee («Despeses de gestió», cents; 0 = none). Admins only. */

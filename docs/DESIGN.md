@@ -319,7 +319,10 @@ Type scale:
 - `/admin/treasury` (Tresoreria, `src/treasury/`) — one fiscal (calendar) year at a time, `?y=`, moved
   with outline compact ← → buttons around the year in the display font (no pill per year), plus an
   accent compact "Exportar PDF" (web). Sections (`SubTabs`, `?s=`): Resum (`resum`, default) and
-  Moviments (`moviments`), Quotes (`quotes`) and Llicències (`llicencies`: one row per soci between
+  Moviments (`moviments`), Quotes (`quotes`: the fee checklist with the year's amount, i.e. the
+  club quota; «Preus de les llicències <any>», a `tint` `radius.panel` box like the handling fee's
+  with one line per federation "FEEC: A 66,05 € · B …" and "Canvia els preus" opening ten
+  `TextField`s, five per federation, wrapping on phones; then the handling fee) and Llicències (`llicencies`: one row per soci between
   `hairline` rules with name, a `success`/`mustard` paid chip, the licence in mono and "80,90 € FEEC +
   30,00 € quota = 110,90 €", then a totals `Card` and "Exportar CSV"). Resum: a `StatsStrip md` (Saldo inicial · Ingressos · Despeses · Saldo
   actual, or Saldo final for past years); the first year's opening balance is edited in a `Card`,

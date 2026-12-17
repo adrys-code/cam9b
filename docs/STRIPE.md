@@ -12,20 +12,26 @@ de la sesión y del pago de Stripe, y el desglose del importe. En Tresoreria eso
   Checkout) y `stripe-webhook` (pública, `--no-verify-jwt`: solo acepta peticiones con una firma de
   Stripe válida). Las despliega el workflow Deploy al hacer merge a `main`.
 - **Importe**: siempre calculado en el servidor, nunca lo manda la app. Es lo mismo que muestra la
-  ficha de soci: quota CAM 9B + parte de la federación de la llicència elegida para el año (catálogo
-  en `supabase/functions/_shared/licenceCatalogue.ts`), y, si es mayor que 0, una línea aparte
-  «Despeses de gestió» con el importe que fijan los admins en Tresoreria → Quotes (por defecto 0).
+  ficha de soci: quota CAM 9B + parte de la federación de la llicència elegida para el año, y, si es
+  mayor que 0, una línea aparte «Despeses de gestió» con el importe que fijan los admins en
+  Tresoreria → Quotes (por defecto 0). Todos los precios se editan en Tresoreria → Quotes, por año:
+  - **Quota CAM 9B** = el importe de la quota del año (`membership_fee_years.amount_cents`), el
+    mismo que cuentan las marcas manuales. Una sola fuente: ya no hay que igualarlos a mano.
+  - **Llicències** = «Preus de les llicències <any>» (tabla `licence_prices`: año, federación FEEC/
+    FEDME, código A–E, céntimos; la lee cualquier usuario con sesión, la escriben los admins con
+    `set_licence_prices`). Al abrir un año («Inicialitzar l'exercici», `set_fee_year`) se copian los
+    precios del año anterior; luego el admin los ajusta.
+  - Sin quota o sin los diez precios de llicència de un año, ese año no tiene catálogo: la ficha no
+    muestra importes y no se puede pagar online (`no_catalogue`).
 - **Año**: el más nuevo que los admins han abierto en Tresoreria (una fila en
   `membership_fee_years`: «Inicialitzar l'exercici» o el importe de la quota del año). Abrir el 2027
   → los socios ven y pagan «Quota 2027»; abrir el 2028 → «Quota 2028». `fee-checkout` lo lee en el
   servidor (la app nunca manda el año) y la tarjeta del perfil y la «Fitxa de soci» siguen el mismo
   año (la llicència se elige para ese año; sin fila en `member_licences` para él, la tarjeta pide
   primero rellenar la ficha). Sin ningún año abierto no hay tarjeta de quota ni botón (la ficha usa
-  el año del catálogo más nuevo). Los años anteriores sin pagar **no** se pagan online (el 2026
-  tampoco: no tiene catálogo, así que sale el estado sin botón); los marca un admin en Quotes.
-- **Precios de un año sin catálogo propio**: si Tresoreria abre un año que aún no está en
-  `licenceCatalogue.ts`, se usan los precios (quota CAM 9B y llicències) del catálogo más nuevo
-  anterior, con las etiquetas del año abierto. Antes del primer catálogo (2026) no hay pago online.
+  el año más nuevo con precios de llicència). Los años anteriores sin pagar **no** se pagan online
+  (el 2026 tampoco: nunca tuvo precios de llicència, así que sale el estado sin botón); los marca un
+  admin en Quotes.
 - **La llicència es de paso**: quien se federa paga quota + llicència en un solo pago, pero el club
   solo se queda la quota (y las «Despeses de gestió»); la parte de la llicència (con la habilitació
   FEDME si toca) la cobra para la federación y luego la paga a la FEEC o a la FEDME. El desglose
@@ -93,13 +99,9 @@ hay que tocar nada en Stripe**.
 
 ## Pendiente (propietario)
 
-- **Precios FEEC/FEDME cada año**: al abrir un año nuevo en Tresoreria hay que añadir su catálogo
-  (quota CAM 9B y llicències) en `supabase/functions/_shared/licenceCatalogue.ts`. Mientras no
-  esté, se cobra con los precios del año anterior (ver «Precios de un año sin catálogo propio»).
-- **Quota CAM 9B: catálogo o Tresoreria**: el pago online cobra la quota del catálogo
-  (`clubFeeCents`), no el importe de la quota que se pone en Tresoreria al abrir el año
-  (`membership_fee_years.amount_cents`, que es lo que cuentan las marcas manuales). Hoy deben
-  coincidir a mano.
+- **Precios FEEC/FEDME cada año**: al abrir un año nuevo en Tresoreria se copian los del año
+  anterior; cuando la FEEC/FEDME publique los nuevos, ponerlos en Tresoreria → Quotes → «Preus de
+  les llicències <any>» (sin tocar código).
 
 ## Nada de claves en el repo
 

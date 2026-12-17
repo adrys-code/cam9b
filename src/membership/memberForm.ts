@@ -3,11 +3,12 @@
 // read and written only by the person and the admins (member_details / member_licences RLS).
 import { z } from 'zod';
 
+import { madridYear } from '@/events/dates';
 import { supabase } from '@/lib/supabase';
 import { isValidIsoDate } from '@/profile/schema';
 
 import { MembershipError, raise } from './api';
-import { getOpenFeeYear } from './fees';
+import { getNewestPricedYear, getOpenFeeYear } from './fees';
 import { choiceOf, FEDERATIONS, formYearFor, LICENCE_CODES, type Federation, type LicenceChoice, type LicenceCode } from './licences';
 import { PHONE_RE } from './requestSchema';
 
@@ -117,7 +118,8 @@ export type StoredMemberForm = {
  * i.e. the newest one opened in Tresoreria (formYearFor covers "none open yet").
  */
 export async function getFormYear(): Promise<number> {
-  return formYearFor(await getOpenFeeYear());
+  const [open, priced] = await Promise.all([getOpenFeeYear(), getNewestPricedYear()]);
+  return formYearFor(open, priced === null ? [] : [priced], madridYear(Date.now()));
 }
 
 /** One person's form and their licence for `year` (own row, or anyone's for an admin). */

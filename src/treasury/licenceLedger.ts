@@ -1,10 +1,10 @@
 // Tresoreria → Llicències: what each soci owes for a year (the CAM 9B fee, plus the licence's
-// federation part when they chose one), from member_licences and the catalogue in
-// src/membership/licences.ts. "Paid" is the year's fee tick (membership_fees), the same as Quotes.
+// federation part when they chose one), from member_licences and the year's prices set in
+// Tresoreria (getCatalogue). "Paid" is the year's fee tick (membership_fees), the same as Quotes.
 import { field } from '@/admin/memberExport';
 import type { LicenceRow } from '@/membership/memberForm';
 import type { MemberWithFee } from '@/membership/fees';
-import { catalogueFor, choiceOf, priceOf, type Federation, type LicenceChoice, type LicenceCode } from '@/membership/licences';
+import { choiceOf, priceOf, type Catalogue, type Federation, type LicenceChoice, type LicenceCode } from '@/membership/licences';
 
 import type { FeePayment } from './ledger';
 
@@ -31,8 +31,9 @@ export type LedgerTotals = {
 
 export type Ledger = { year: number; hasPrices: boolean; rows: LedgerRow[]; totals: LedgerTotals };
 
-export function licenceLedger(year: number, members: MemberWithFee[], licences: LicenceRow[]): Ledger {
-  const catalogue = catalogueFor(year);
+/** `catalogue`: the year's prices (getCatalogue); null = none set, the choices without amounts. */
+export function licenceLedger(year: number, members: MemberWithFee[], licences: LicenceRow[], catalogue: Catalogue | null): Ledger {
+  if (catalogue?.year !== year) catalogue = null;
   const byUser = new Map(licences.map((l) => [l.userId, l]));
   const rows: LedgerRow[] = members
     .filter((m) => m.role !== 'user')

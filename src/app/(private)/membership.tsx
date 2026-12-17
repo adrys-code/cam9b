@@ -8,6 +8,8 @@ import {
   submitMembershipRequest,
   type MembershipRequest,
 } from '@/membership/api';
+import { getCatalogue } from '@/membership/fees';
+import type { Catalogue } from '@/membership/licences';
 import { MemberFormEditor } from '@/membership/MemberFormEditor';
 import { formStatus, getFormYear, getMemberForm, memberFormDefaults, saveMemberForm, type StoredMemberForm } from '@/membership/memberForm';
 import { clearRequestDraft, readRequestDraft } from '@/membership/requestDraft';
@@ -18,7 +20,7 @@ import { Body, Notice, Title } from '@/ui/Text';
 import { TextField } from '@/ui/TextField';
 import { TextLink } from '@/ui/TextLink';
 
-type Loaded = { latest: MembershipRequest | null; form: StoredMemberForm; year: number };
+type Loaded = { latest: MembershipRequest | null; form: StoredMemberForm; year: number; catalogue: Catalogue | null };
 
 /**
  * "Fer-me soci": the club's form («Fitxa d'inscripció») plus an optional motivation. Sending it
@@ -37,7 +39,8 @@ export default function MembershipScreen() {
     if (!profile) return null;
     // The form's year follows the year open in Tresoreria (the fee the new soci will pay).
     const [latest, year] = await Promise.all([getMyLatestRequest(profile.id), getFormYear()]);
-    return { latest, form: await getMemberForm(profile.id, year), year };
+    const [form, catalogue] = await Promise.all([getMemberForm(profile.id, year), getCatalogue(year)]);
+    return { latest, form, year, catalogue };
   }, [profile]);
   const { data, reload } = useLoader(fetchState);
   const latest = data?.latest;
@@ -83,6 +86,7 @@ export default function MembershipScreen() {
         submitLabel={t(pending ? 'memberForm.save' : 'membership.submit')}
         savedMessage={null}
         year={data.year}
+        catalogue={data.catalogue}
         onSubmit={async (v) => {
           await saveMemberForm(profile.id, v, data.year);
           if (!pending) {

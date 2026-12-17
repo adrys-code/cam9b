@@ -1,4 +1,5 @@
 import type { MemberWithFee } from '@/membership/fees';
+import type { Catalogue } from '@/membership/licences';
 
 import type { FeePayment } from '../ledger';
 import { ledgerCsv, licenceCollections, licenceLedger } from '../licenceLedger';
@@ -8,6 +9,16 @@ jest.mock('@/lib/supabase', () => ({ supabase: {} }));
 const member = (id: string, name: string, paid: boolean, role: MemberWithFee['role'] = 'member'): MemberWithFee =>
   ({ id, full_name: name, email: `${id}@test.cat`, role, fee_paid_on: paid ? '2027-01-10' : null }) as MemberWithFee;
 
+/** 2027 as Tresoreria has it (getCatalogue). */
+const CAT_2027: Catalogue = {
+  year: 2027,
+  clubFeeCents: 3000,
+  licences: {
+    feec: { A: 6605, B: 8090, C: 13520, D: 20320, E: 118815 },
+    fedme: { A: 8155, B: 9640, C: 15070, D: 21870, E: 120365 },
+  },
+};
+
 const members = [member('a', 'Ada', true), member('b', 'Biel', false), member('c', 'Cesc', false, 'admin'), member('d', 'Dani', false), member('u', 'Usuari', false, 'user')];
 const licences = [
   { userId: 'a', federation: 'feec', code: 'B' },
@@ -16,7 +27,7 @@ const licences = [
 ];
 
 it('splits what each soci owes into federation part and club fee, with totals', () => {
-  const l = licenceLedger(2027, members, licences);
+  const l = licenceLedger(2027, members, licences, CAT_2027);
   expect(l.hasPrices).toBe(true);
   expect(l.rows.map((r) => [r.name, r.federationCents, r.clubCents, r.totalCents, r.paid])).toEqual([
     ['Ada', 8090, 3000, 11090, true],
@@ -35,13 +46,13 @@ it('splits what each soci owes into federation part and club fee, with totals', 
 });
 
 it('has no amounts for a year without a catalogue', () => {
-  const l = licenceLedger(2026, members, []);
+  const l = licenceLedger(2026, members, [], null);
   expect(l.hasPrices).toBe(false);
   expect(l.totals.totalCents).toBe(0);
 });
 
 it('exports a CSV with the totals last', () => {
-  const csv = ledgerCsv(licenceLedger(2027, members, licences), {
+  const csv = ledgerCsv(licenceLedger(2027, members, licences, CAT_2027), {
     header: ['Soci', 'Llicència', 'Part federació', 'Quota CAM9B', 'Total', 'Pagat'],
     clubOnly: 'Només quota',
     undecided: 'Sense triar',

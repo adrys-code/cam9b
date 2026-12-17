@@ -9,7 +9,7 @@ import { Button } from '@/ui/Button';
 import { Notice } from '@/ui/Text';
 
 import { MembershipError } from './api';
-import { catalogueFor, CURRENT_CATALOGUE } from './licences';
+import type { Catalogue } from './licences';
 import { checkMemberForm, type MemberFormErrors, type MemberFormInput } from './memberForm';
 import { MemberFormFields } from './MemberFormFields';
 
@@ -30,15 +30,17 @@ type Props = {
   children?: ReactNode;
   /** Shown after a successful save (default "Desat"). Null to show nothing (the parent moves on). */
   savedMessage?: string | null;
-  /** The form's year (getFormYear): its licence prices. Default: the newest catalogue. */
-  year?: number;
+  /** The form's year (getFormYear). */
+  year: number;
+  /** That year's prices (getCatalogue); null while Tresoreria has not set them. */
+  catalogue: Catalogue | null;
 };
 
 /**
  * The club's form with its own state: checks every field on send (Catalan/Spanish messages under
  * each one, then re-checks as the person corrects them), then calls onSubmit.
  */
-export function MemberFormEditor({ initial, email, submitLabel, onSubmit, children, savedMessage, year }: Props) {
+export function MemberFormEditor({ initial, email, submitLabel, onSubmit, children, savedMessage, year, catalogue }: Props) {
   const { t } = useTranslation();
   const today = useToday();
   const [value, setValue] = useState<MemberFormInput>(initial);
@@ -69,7 +71,7 @@ export function MemberFormEditor({ initial, email, submitLabel, onSubmit, childr
 
   return (
     <View style={{ gap: space.md }}>
-      <MemberFormFields value={value} onChange={(patch) => setValue((v) => ({ ...v, ...patch }))} errors={errors} email={email} today={today} catalogue={(year !== undefined ? catalogueFor(year) : null) ?? CURRENT_CATALOGUE} />
+      <MemberFormFields value={value} onChange={(patch) => setValue((v) => ({ ...v, ...patch }))} errors={errors} email={email} today={today} year={year} catalogue={catalogue} />
       {children}
       {status ? <Notice tone={status.tone}>{t(status.key)}</Notice> : null}
       <Button label={submitLabel} variant="accent" onPress={() => void submit()} loading={busy} />

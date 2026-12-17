@@ -81,7 +81,9 @@ export function FeeYearPanel({
           <Button label={t('membership.fees.editAmount')} variant="outline" onPress={() => startEditing(year)} />
         </View>
       )}
-      {onSelectYear ? <Body style={{ color: colors.sub }}>{t('membership.fees.openInTreasury')}</Body> : null}
+      <Body style={{ color: colors.sub }}>
+        {onSelectYear ? t('membership.fees.openInTreasury') : t('membership.fees.clubQuotaHelp', { year })}
+      </Body>
     </View>
   );
 }

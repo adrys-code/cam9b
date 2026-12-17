@@ -188,7 +188,8 @@
       "paidOnlineOnDate": "Pagada online el {{date}}",
       "chipPaid": "Quota {{year}} pagada",
       "chipPending": "Quota {{year}} pendent",
-      "chipProcessing": "Quota {{year}} en tràmit"
+      "chipProcessing": "Quota {{year}} en tràmit",
+      "clubQuotaHelp": "És la quota CAM 9B del {{year}}: la que sumen el formulari de soci i el pagament online, i la que compten les quotes marcades a mà."
     },
     "online": {
       "pending": "Pendent de pagament",
@@ -231,7 +232,8 @@
       "account": "Compte del club: {{account}}",
       "accountPending": "El número de compte del club te'l farem arribar per correu.",
       "receipt": "Envia el comprovant del pagament a {{email}}.",
-      "other": "Per a qualsevol altre tipus de llicència, escriu a {{email}} o truca al {{phone}}."
+      "other": "Per a qualsevol altre tipus de llicència, escriu a {{email}} o truca al {{phone}}.",
+      "noPrices": "Els imports del {{year}} encara no estan fixats."
     },
     "whatsapp": "Vols incorporar-te al grup de WhatsApp per estar informat de les sortides i reunions del CAM9B?",
     "consent": "Accepto el tractament de les dades per a la gestió interna de la base de dades del CAM9B així com per rebre les comunicacions pertinents.",
@@ -1294,10 +1296,10 @@
       "next": "Exercici següent ({{year}})",
       "init": {
         "title": "L'exercici {{year}} encara no està inicialitzat",
-        "text": "En inicialitzar-lo fixes la quota de socis del {{year}}, i l'any surt a Socis per marcar qui ha pagat.",
+        "text": "En inicialitzar-lo fixes la quota de socis del {{year}}, i l'any surt a Socis per marcar qui ha pagat; els preus de les llicències es copien del {{previous}} i els pots canviar a Quotes.",
         "fee": "Quota de socis {{year}} (€)",
         "button": "Inicialitzar l'exercici {{year}}",
-        "done": "Exercici {{year}} inicialitzat. Ja surt a Socis."
+        "done": "Exercici {{year}} inicialitzat. Ja surt a Socis; revisa els preus de les llicències a Quotes."
       }
     },
     "stats": {
@@ -1347,7 +1349,19 @@
         "saved": "Despeses de gestió desades.",
         "error": "Escriu un import vàlid (de 0 a 100 €)."
       },
-      "licencePassThrough": "Llicència {{licence}} cobrada per a la federació: {{amount}} (no és ingrés del club)"
+      "licencePassThrough": "Llicència {{licence}} cobrada per a la federació: {{amount}} (no és ingrés del club)",
+      "licencePrices": {
+        "title": "Preus de les llicències {{year}}",
+        "help": "La part de la federació de cada llicència, sense la quota. El formulari de soci i el pagament online hi sumen la quota CAM 9B del {{year}}.",
+        "line": "{{federation}}: {{prices}}",
+        "none": "Encara no hi ha preus de les llicències del {{year}}. Sense preus, el formulari de soci no mostra imports i la quota no es pot pagar online.",
+        "edit": "Canvia els preus",
+        "set": "Posa els preus",
+        "save": "Desa els preus",
+        "saved": "Preus de les llicències desats.",
+        "field": "{{federation}} {{code}} (€)",
+        "error": "Escriu un import vàlid."
+      }
     },
     "movements": {
       "title": "Moviments {{year}}",
@@ -1438,7 +1452,7 @@
     },
     "licences": {
       "intro": "Què ha de pagar cada soci el {{year}} segons la fitxa: la quota CAM9B i, si es federa, la part de la federació. El pagament es marca a Quotes.",
-      "noPrices": "No hi ha tarifes del {{year}} a l'app: només es mostren les llicències triades.",
+      "noPrices": "Encara no hi ha preus de les llicències del {{year}}: posa'ls a Quotes. Només es mostren les llicències triades.",
       "exportCsv": "Exportar CSV",
       "clubOnly": "Només quota",
       "undecided": "Sense triar",
