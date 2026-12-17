@@ -5,7 +5,7 @@ import { Platform, Pressable, StyleSheet, Text, View, type TextStyle, type ViewS
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useAuth } from '@/auth/AuthProvider';
-import { GearStepper } from '@/material/GearParts';
+import { GearStepper, RemoveLineButton } from '@/material/GearParts';
 import { useViewportWidth } from '@/public/useWide';
 import { clamp, colors, fonts, layout, radius, space, tracking } from '@/theme/tokens';
 import { formatCents } from '@/treasury/money';
@@ -162,7 +162,10 @@ function PanelLine({ line }: { line: CartLine }) {
       </View>
       <View style={styles.lineEnd}>
         <Text style={styles.lineTotal}>{p.active ? formatCents(p.priceCents * line.quantity) : ''}</Text>
-        <GearStepper name={p.name} value={line.quantity} max={MAX_QUANTITY} onStep={step} compact disabled={busy || !p.active} />
+        <View style={styles.lineCtl}>
+          <GearStepper name={p.name} value={line.quantity} max={MAX_QUANTITY} onStep={step} compact disabled={busy || !p.active} />
+          <RemoveLineButton name={p.name} onPress={() => step(-line.quantity)} disabled={busy} />
+        </View>
       </View>
     </View>
   );
@@ -243,6 +246,7 @@ const styles = StyleSheet.create({
   lineName: { fontFamily: fonts.bodySemiBold, fontSize: 14, lineHeight: 18, color: colors.ink },
   lineSub: { fontFamily: fonts.body, fontSize: 12, lineHeight: 16, color: colors.sub },
   lineEnd: { alignItems: 'flex-end', gap: 4 },
+  lineCtl: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   lineTotal: { fontFamily: fonts.bodySemiBold, fontSize: 14, color: colors.ink },
   totalRow: { flexDirection: 'row', justifyContent: 'space-between', borderTopWidth: 1, borderTopColor: colors.ink, paddingTop: 12 },
   total: { fontFamily: fonts.display, fontSize: 22, lineHeight: 26, color: colors.ink },

@@ -302,6 +302,18 @@ it('adds with «Afegir», sets how many with − N +, and takes it out with «Tr
   expect(card('Corda 60 m')).toBeEnabled();
 });
 
+it('the bin in «La teva reserva» takes the whole item out', async () => {
+  auth('member');
+  await render(<MaterialPage />);
+  await withDates();
+  await fireEvent.press(card('Corda 60 m'));
+  await fireEvent.press(within(tile('i1')).getByRole('button', { name: 'Afegeix-ne un: Corda 60 m' }));
+  expect(within(panel()).getByRole('button', { name: 'Reservar 2 peces' })).toBeTruthy();
+  await fireEvent.press(within(panel()).getByRole('button', { name: 'Elimina Corda 60 m' }));
+  expect(within(panel()).queryByText('Corda 60 m')).toBeNull();
+  expect(within(panel()).getByText('Afegeix el material que vols reservar.')).toBeTruthy();
+});
+
 it('shows no stepper when only one unit is free', async () => {
   auth('member');
   mocked.getAvailability.mockImplementation(async (from: string): Promise<Record<string, number>> => ({ i1: 1 }));

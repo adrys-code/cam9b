@@ -163,6 +163,16 @@ describe('listing', () => {
     expect(within(screen.getByLabelText('Pàgines')).getByText('1 / 1')).toBeTruthy();
   });
 
+  it('the bin in «La teva comanda» removes the whole line at once', async () => {
+    await render(withCart(<ShopScreen />));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Afegir Buf Rocobloc' }));
+    await fireEvent.press(within(card('buf')).getByRole('button', { name: 'Afegeix-ne un: Buf Rocobloc' }));
+    expect(await within(panel()).findByText('2 × 8,00 €')).toBeTruthy();
+    await fireEvent.press(within(panel()).getByRole('button', { name: 'Elimina Buf Rocobloc' }));
+    expect(removeFromCart).toHaveBeenCalledWith(expect.objectContaining({ productId: 'p-buf' }));
+    expect(await within(panel()).findByText('Encara no hi ha res.')).toBeTruthy();
+  });
+
   it('«Afegir» puts it in «La teva comanda» without opening the drawer; then − N + and «Treure»', async () => {
     await render(withCart(<ShopScreen />));
     await fireEvent.press(await screen.findByRole('button', { name: 'Afegir Buf Rocobloc' }));
@@ -237,6 +247,9 @@ describe('product page', () => {
     expect(await screen.findByText('Roba')).toBeTruthy();
     expect(within(panel()).getByText('La teva comanda')).toBeTruthy();
     expect(screen.getAllByLabelText('Tria la talla').length).toBeGreaterThan(0);
+    // Same page header and tabs as the listing.
+    expect(screen.getByTestId('section:botiga/capcalera')).toBeTruthy();
+    expect(screen.getByRole('tab', { name: 'Productes' }).props.accessibilityState).toMatchObject({ selected: true });
   });
 
   it('«Afegir a la comanda» adds the choice to the panel in place, without the drawer', async () => {
@@ -265,6 +278,8 @@ describe('cart page', () => {
       { productId: 'p-buf', model: '', color: '', size: '', quantity: 1, product: buf },
     ];
     await render(withCart(<CartScreen />));
+    // The same editable page header as the rest of the Botiga, then the tabs.
+    expect(screen.getByTestId('section:botiga/capcalera')).toBeTruthy();
     expect(screen.getByRole('tab', { name: 'Carret 3' }).props.accessibilityState).toMatchObject({ selected: true });
     const rows = await screen.findAllByTestId('cart-line');
     expect(within(rows[0]).getByText('Home · Gris marí · M')).toBeTruthy();

@@ -12,6 +12,7 @@ import { LoginGate } from '@/shop/LoginGate';
 import { Price, ProductPhoto } from '@/shop/parts';
 import { payCart } from '@/shop/pay';
 import { QuantityStepper } from '@/shop/ProductDetail';
+import { EditablePageHeader } from '@/sections/EditablePageHeader';
 import { BackLink, ShopPage } from '@/shop/ShopFrame';
 import { colors, fonts, radius, space } from '@/theme/tokens';
 import { formatCents } from '@/treasury/money';
@@ -19,7 +20,6 @@ import { Button } from '@/ui/Button';
 import { ButtonLink } from '@/ui/ButtonLink';
 import { toLang } from '@/ui/dateFormat';
 import { MonoLabel } from '@/ui/MonoLabel';
-import { PageHeader } from '@/ui/PageTop';
 import { Body, Notice } from '@/ui/Text';
 
 import { colorName, photosFor, variantLabel } from '../../../supabase/functions/_shared/shopCatalogue';
@@ -140,7 +140,7 @@ export default function CartScreen() {
   ) : null;
 
   return (
-    <ShopPage top={<PageHeader title={{ line1: t('shop.cart.title') }} />} tab="cart" aside={summary} asideBelow>
+    <ShopPage top={<EditablePageHeader address="botiga/capcalera" />} tab="cart" aside={summary} asideBelow>
       {pagament === 'cancel' ? <Notice>{t('shop.cart.cancelled')}</Notice> : null}
       {role === 'anon' ? (
         <View style={styles.empty}>
