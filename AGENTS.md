@@ -36,7 +36,10 @@ Docs: https://docs.expo.dev/eas/index.md
 
 ## UI and design system (mandatory)
 
-Before building or changing any screen, read `docs/DESIGN.md`. Every page uses the tokens in
+Before building or changing any screen (or a mockup for one), use the `cam9b-page-consistency` skill
+(`.claude/skills/cam9b-page-consistency/SKILL.md`): every page must look the same (standard top,
+editable header on section pages and their sub-pages, tabs below it, same layout family). Then read
+`docs/DESIGN.md`. Every page uses the tokens in
 `src/theme/tokens.ts` and the shared components in `src/ui/` and `src/public/` (Page/Screen,
 Headline, MonoLabel, Button/ButtonLink, Chip, TextField, SegmentedChoice, PhotoCard...). No
 ad-hoc colours, font families, radii or shadows; extend the system and document it instead.
