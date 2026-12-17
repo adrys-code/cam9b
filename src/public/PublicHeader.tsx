@@ -1,6 +1,6 @@
 import { Link, router, usePathname, type Href } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { useRef, useState } from 'react';
+import { useRef, useState, useSyncExternalStore } from 'react';
 import { Image, Modal, Platform, Pressable, StyleSheet, Text, View, type TextStyle, type ViewProps } from 'react-native';
 
 import { useAuth } from '@/auth/AuthProvider';
@@ -33,10 +33,23 @@ const navText: TextStyle = {
 // One style object per link, never an array: expo-router's Link writes web styles straight to the <a>.
 const navStyle = (active: boolean): TextStyle => ({ ...navText, borderBottomColor: active ? colors.mustard : 'transparent' });
 
-function Anchor({ to, label }: { to: string; label: string }) {
+/** The page's `#hash` on the web, kept current as anchor links change it ('' in the app). */
+const readHash = () => (Platform.OS === 'web' && typeof window !== 'undefined' ? window.location.hash : '');
+function subscribeHash(onChange: () => void): () => void {
+  if (Platform.OS !== 'web' || typeof window === 'undefined') return () => undefined;
+  window.addEventListener('hashchange', onChange);
+  window.addEventListener('popstate', onChange);
+  return () => {
+    window.removeEventListener('hashchange', onChange);
+    window.removeEventListener('popstate', onChange);
+  };
+}
+const useLocationHash = () => useSyncExternalStore(subscribeHash, readHash, () => '');
+
+function Anchor({ to, label, active }: { to: string; label: string; active: boolean }) {
   // Home page sections; from another page they go back to the home page at that section.
   return (
-    <Text style={navStyle(false)} {...({ href: `/#${to}` } as object)} accessibilityRole="link">
+    <Text style={navStyle(active)} {...({ href: `/#${to}` } as object)} accessibilityRole="link">
       {label}
     </Text>
   );
@@ -123,6 +136,12 @@ function HeaderAvatar() {
 
 type NavItem = { key: string; label: string; href?: string; anchor?: string };
 
+/** A page link is current under its path; «On som» while the home page shows its section (#on-som). */
+export function navActive(item: NavItem, pathname: string, hash: string): boolean {
+  if (item.anchor) return pathname === '/' && hash === `#${item.anchor}`;
+  return !!item.href && pathname.startsWith(item.href);
+}
+
 /** `withAnchors`: the «On som» link jumps to a section of the home page, which only the web can do. */
 export function navItems(role: string, t: (k: string) => string, withAnchors: boolean): NavItem[] {
   const items: NavItem[] = [{ key: 'about', label: t('nav.about'), href: '/qui-som' }];
@@ -198,13 +217,14 @@ export function PublicHeader() {
     setMenuOpenAt(pathname);
   };
 
+  const hash = useLocationHash();
   const navLinks = (
     <View testID="site-nav" style={styles.nav}>
       {navItems(role, t, Platform.OS === 'web').map((item) =>
         item.anchor ? (
-          <Anchor key={item.key} to={item.anchor} label={item.label} />
+          <Anchor key={item.key} to={item.anchor} label={item.label} active={navActive(item, pathname, hash)} />
         ) : (
-          <Link key={item.key} href={item.href as Href} style={navStyle(pathname.startsWith(item.href ?? '-'))}>
+          <Link key={item.key} href={item.href as Href} style={navStyle(navActive(item, pathname, hash))}>
             {item.label}
           </Link>
         ),
@@ -287,7 +307,7 @@ export function PublicHeader() {
                 <SectionContainer innerStyle={styles.panelInner}>
                   <View testID="site-nav" accessibilityRole="menu" style={styles.panelNav}>
                     {navItems(role, t, Platform.OS === 'web').map((item) => {
-                      const active = !!item.href && pathname.startsWith(item.href);
+                      const active = navActive(item, pathname, hash);
                       if (item.anchor) {
                         // A home section (web only): a real navigation, so the home page reads the hash and lands on it.
                         const to = `/#${item.anchor}`;
@@ -299,9 +319,9 @@ export function PublicHeader() {
                               close();
                               window.location.assign(to);
                             }}
-                            style={styles.panelItem}
+                            style={StyleSheet.flatten([styles.panelItem, active && styles.panelItemOn])}
                           >
-                            <Text style={styles.panelText}>{item.label}</Text>
+                            <Text style={StyleSheet.flatten([styles.panelText, active && styles.panelTextOn])}>{item.label}</Text>
                           </Pressable>
                         );
                       }
