@@ -573,8 +573,10 @@ own hero height, top padding or headline size.
   event (up to three, in the event's chip colours) instead of titles, which stay in the day list below;
   the month title steps down to 26 px and the arrows to 44 px so "Desembre del 2026" fits. The selected
   day's 2 px frame is drawn inside the cell, so selecting a day never moves the grid's rules.
-- Form, account and admin pages (`Screen` + `Title`: `/material`, `/admin/*`, profile, editors)
-  keep their compact title inside the column; they have no band.
+- Section pages (`/material`, `/botiga` and their sub-pages `/botiga/carret`, `/botiga/<slug>`) use
+  `EditablePageHeader` (`<page>/capcalera`) with the page tabs (`SubTabs variant="page"`) below it.
+- Form, account and admin pages (`Screen` + `Title`: `/admin/*`, profile, editors) keep their compact
+  title inside the column; they have no band.
 
 ## Editable sections (`src/sections/`)
 
