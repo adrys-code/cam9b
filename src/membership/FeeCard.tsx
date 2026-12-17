@@ -70,6 +70,8 @@ export function FeeCard({ userId, paymentResult }: Props) {
       reload();
     } catch {
       setFailed(true);
+      // Refused (e.g. paid or a SEPA payment found in flight meanwhile): show the current state.
+      reload();
     } finally {
       setBusy(false);
     }
@@ -80,10 +82,13 @@ export function FeeCard({ userId, paymentResult }: Props) {
       <MonoLabel>{t('membership.fees.title', { year })}</MonoLabel>
       {data.paidOn ? (
         <Notice tone="success">{t('membership.fees.paidOnDate', { date: dmy(data.paidOn) })}</Notice>
+      ) : quote?.status === 'processing' ? (
+        // A SEPA debit takes a few business days: no second payment meanwhile.
+        <Notice>{t('membership.online.sepaProcessing')}</Notice>
       ) : (
         <Body style={styles.pending}>{t('membership.online.pending')}</Body>
       )}
-      {paymentResult === 'ok' && !data.paidOn ? <Notice>{t('membership.online.processing')}</Notice> : null}
+      {paymentResult === 'ok' && !data.paidOn && quote?.status !== 'processing' ? <Notice>{t('membership.online.processing')}</Notice> : null}
       {paymentResult === 'ok' && data.paidOn ? <Notice tone="success">{t('membership.online.thanks')}</Notice> : null}
       {paymentResult === 'cancel' && !data.paidOn ? <Notice>{t('membership.online.cancelled')}</Notice> : null}
       {!data.paidOn && quote?.status === 'no_form' ? <Notice>{t('membership.online.needsForm', { year })}</Notice> : null}

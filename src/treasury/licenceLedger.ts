@@ -4,7 +4,9 @@
 import { field } from '@/admin/memberExport';
 import type { LicenceRow } from '@/membership/memberForm';
 import type { MemberWithFee } from '@/membership/fees';
-import { catalogueFor, choiceOf, priceOf, type Federation, type LicenceChoice } from '@/membership/licences';
+import { catalogueFor, choiceOf, priceOf, type Federation, type LicenceChoice, type LicenceCode } from '@/membership/licences';
+
+import type { FeePayment } from './ledger';
 
 export type LedgerRow = {
   id: string;
@@ -95,4 +97,39 @@ export function ledgerCsv(
     .map((v) => field(v))
     .join(';');
   return `﻿${[text.header.join(';'), ...lines, totalLine].join('\r\n')}\r\n`;
+}
+
+export type CollectionLine = { federation: Federation; code: LicenceCode; count: number; cents: number };
+
+/** Licence parts collected online for a fee year: pass-through money the club owes the federations. */
+export type LicenceCollections = {
+  year: number;
+  /** Per federation (FEEC first) and code. */
+  lines: CollectionLine[];
+  /** What the club has to pay on to each federation. */
+  owed: Record<Federation, number>;
+  totalCents: number;
+  /** Members whose licence was paid online. */
+  memberIds: Set<string>;
+};
+
+const FED_ORDER: Record<Federation, number> = { feec: 0, fedme: 1 };
+
+export function licenceCollections(year: number, fees: FeePayment[]): LicenceCollections {
+  const byKey = new Map<string, CollectionLine>();
+  const owed: Record<Federation, number> = { feec: 0, fedme: 0 };
+  const memberIds = new Set<string>();
+  for (const f of fees) {
+    if (f.feeYear !== year || !f.viaStripe || !f.licence || f.licence.cents <= 0) continue;
+    const { federation, code, cents } = f.licence;
+    const key = `${federation}:${code}`;
+    const line = byKey.get(key) ?? { federation, code, count: 0, cents: 0 };
+    line.count += 1;
+    line.cents += cents;
+    byKey.set(key, line);
+    owed[federation] += cents;
+    memberIds.add(f.member.id);
+  }
+  const lines = [...byKey.values()].sort((a, b) => FED_ORDER[a.federation] - FED_ORDER[b.federation] || a.code.localeCompare(b.code));
+  return { year, lines, owed, totalCents: owed.feec + owed.fedme, memberIds };
 }

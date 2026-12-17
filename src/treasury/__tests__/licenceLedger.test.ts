@@ -1,6 +1,7 @@
 import type { MemberWithFee } from '@/membership/fees';
 
-import { ledgerCsv, licenceLedger } from '../licenceLedger';
+import type { FeePayment } from '../ledger';
+import { ledgerCsv, licenceCollections, licenceLedger } from '../licenceLedger';
 
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
 
@@ -53,4 +54,39 @@ it('exports a CSV with the totals last', () => {
   expect(lines[2]).toBe('Biel;Només quota;0,00;30,00;30,00;no');
   expect(lines[4]).toBe('Dani;Sense triar;;;;no');
   expect(lines[5]).toBe('Total;;162,45;90,00;252,45;110,90');
+});
+
+describe('licenceCollections', () => {
+  const fee = (id: string, feeYear: number, licence: FeePayment['licence']): FeePayment => ({
+    date: '2027-01-10',
+    feeYear,
+    amountCents: 3000,
+    member: { id, name: id, avatarPath: null },
+    viaStripe: true,
+    licence,
+  });
+
+  it('adds up the licence parts collected online for a year, per federation and code, owed to each federation', () => {
+    const c = licenceCollections(2027, [
+      fee('a', 2027, { federation: 'feec', code: 'B', cents: 8090 }),
+      fee('b', 2027, { federation: 'feec', code: 'B', cents: 8090 }),
+      fee('c', 2027, { federation: 'fedme', code: 'A', cents: 8155 }),
+      fee('d', 2027, { federation: 'feec', code: 'A', cents: 6605 }),
+      fee('e', 2027, null),
+      fee('f', 2026, { federation: 'feec', code: 'B', cents: 7000 }),
+      { ...fee('g', 2027, null), viaStripe: false },
+    ]);
+    expect(c.lines).toEqual([
+      { federation: 'feec', code: 'A', count: 1, cents: 6605 },
+      { federation: 'feec', code: 'B', count: 2, cents: 16180 },
+      { federation: 'fedme', code: 'A', count: 1, cents: 8155 },
+    ]);
+    expect(c.owed).toEqual({ feec: 22785, fedme: 8155 });
+    expect(c.totalCents).toBe(22785 + 8155);
+    expect([...c.memberIds].sort()).toEqual(['a', 'b', 'c', 'd']);
+  });
+
+  it('is empty without online licences', () => {
+    expect(licenceCollections(2027, [])).toEqual({ year: 2027, lines: [], owed: { feec: 0, fedme: 0 }, totalCents: 0, memberIds: new Set() });
+  });
 });

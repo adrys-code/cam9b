@@ -10,15 +10,16 @@ import { Chip } from '@/ui/Chip';
 import { MonoLabel } from '@/ui/MonoLabel';
 import { Body, Notice } from '@/ui/Text';
 
-import { choiceLabel, ledgerCsv, type Ledger } from './licenceLedger';
+import { choiceLabel, ledgerCsv, type Ledger, type LicenceCollections } from './licenceLedger';
 import { formatCents } from './money';
 
 /**
  * Tresoreria → Llicències: one row per soci with what they owe for the year (licence choice,
  * federation part + CAM 9B fee = total) and whether the year's fee is ticked as paid (ticked in
- * Quotes), then the totals and a CSV for the treasurer.
+ * Quotes), then the totals, a CSV for the treasurer, and the licence parts collected online
+ * (Stripe): money the club holds for FEEC/FEDME and has to pay on to them.
  */
-export function LicencesLedger({ ledger }: { ledger: Ledger | undefined }) {
+export function LicencesLedger({ ledger, collections }: { ledger: Ledger | undefined; collections?: LicenceCollections }) {
   const { t } = useTranslation();
   const [failed, setFailed] = useState(false);
   if (!ledger) return <Body>{t('common.loading')}</Body>;
@@ -95,6 +96,33 @@ export function LicencesLedger({ ledger }: { ledger: Ledger | undefined }) {
         <Body style={styles.muted}>
           {t('treasury.licences.counts', { members: totals.members, undecided: totals.undecided })}
         </Body>
+      </Card>
+      {collections ? <CollectedOnline collections={collections} /> : null}
+    </View>
+  );
+}
+
+/** The licence parts paid online with the fee, per licence, and what is owed to each federation. */
+function CollectedOnline({ collections }: { collections: LicenceCollections }) {
+  const { t } = useTranslation();
+  return (
+    <View testID="licence-collections">
+      <Card>
+        <MonoLabel size={11}>{t('treasury.licences.online.title', { year: collections.year })}</MonoLabel>
+        <Body style={styles.muted}>{t('treasury.licences.online.intro')}</Body>
+        {collections.lines.length === 0 ? <Body>{t('treasury.licences.online.none')}</Body> : null}
+        {collections.lines.map((l) => (
+          <View key={`${l.federation}:${l.code}`} style={styles.totalRow}>
+            <Body>{`${l.federation.toUpperCase()} ${l.code} · ${l.count}`}</Body>
+            <Body>{formatCents(l.cents)}</Body>
+          </View>
+        ))}
+        {(['feec', 'fedme'] as const).map((f) => (
+          <View key={f} style={styles.totalRow}>
+            <Body>{t(`treasury.licences.online.owed.${f}`)}</Body>
+            <Text style={styles.amount}>{formatCents(collections.owed[f])}</Text>
+          </View>
+        ))}
       </Card>
     </View>
   );

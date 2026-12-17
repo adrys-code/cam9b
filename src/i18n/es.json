@@ -175,7 +175,8 @@
       "needsForm": "Rellena la ficha de socio {{year}} (con la licencia) para poder pagar la cuota online.",
       "total": "Total",
       "pay": "Pagar online",
-      "error": "No se ha podido abrir el pago. Vuelve a intentarlo."
+      "error": "No se ha podido abrir el pago. Vuelve a intentarlo.",
+      "sepaProcessing": "Pago en trámite (SEPA)"
     }
   },
   "memberForm": {
@@ -1319,7 +1320,8 @@
         "save": "Guarda los gastos",
         "saved": "Gastos de gestión guardados.",
         "error": "Escribe un importe válido (de 0 a 100 €)."
-      }
+      },
+      "licencePassThrough": "Licencia {{licence}} cobrada para la federación: {{amount}} (no es ingreso del club)"
     },
     "movements": {
       "title": "Movimientos {{year}}",
@@ -1429,7 +1431,16 @@
         "Cuota CAM9B",
         "Total",
         "Pagado"
-      ]
+      ],
+      "online": {
+        "title": "Licencias cobradas online {{year}}",
+        "intro": "La parte de la licencia pagada online con la cuota no es ingreso del club: el club la cobra para la federación y la tiene que pagar a la FEEC o a la FEDME.",
+        "none": "Todavía no se ha cobrado ninguna licencia online.",
+        "owed": {
+          "feec": "A pagar a la FEEC",
+          "fedme": "A pagar a la FEDME"
+        }
+      }
     }
   },
   "sections": {

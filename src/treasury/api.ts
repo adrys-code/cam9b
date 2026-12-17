@@ -2,6 +2,7 @@ import * as DocumentPicker from 'expo-document-picker';
 
 import { utcToMadridParts } from '@/events/dates';
 import { supabase } from '@/lib/supabase';
+import { choiceOf } from '@/membership/licences';
 import { compressImage } from '@/sortides/photos';
 
 import type { FeePayment, ManualCategory, Movement, MovementKind, TreasuryStart } from './ledger';
@@ -75,17 +76,25 @@ export async function listMovements(): Promise<Movement[]> {
   return ((data ?? []) as unknown as MovementRow[]).map(toMovement);
 }
 
-/** Every member fee paid, one per payment, with who paid it (admins only). */
+/**
+ * Every member fee paid, one per payment, with who paid it (admins only). Online payments carry
+ * the licence part collected for the federation, which is not in amountCents (club income).
+ */
 export async function listFeeIncome(): Promise<FeePayment[]> {
   const { data, error } = await supabase.rpc('treasury_fee_income');
   raise(error);
-  return (data ?? []).map((r) => ({
-    date: r.paid_on,
-    feeYear: r.fee_year,
-    amountCents: r.amount_cents,
-    member: { id: r.user_id, name: r.member_name, avatarPath: r.avatar_path },
-    viaStripe: r.via_stripe,
-  }));
+  return (data ?? []).map((r) => {
+    const choice = choiceOf(r.licence_federation, r.licence_code);
+    return {
+      date: r.paid_on,
+      feeYear: r.fee_year,
+      amountCents: r.amount_cents,
+      member: { id: r.user_id, name: r.member_name, avatarPath: r.avatar_path },
+      viaStripe: r.via_stripe,
+      handlingCents: r.handling_cents,
+      licence: choice && r.licence_cents ? { ...choice, cents: r.licence_cents } : null,
+    };
+  });
 }
 
 export async function getTreasuryStart(): Promise<TreasuryStart | null> {
