@@ -10,6 +10,7 @@ import {
   deleteMovement,
   getTreasuryStart,
   listFeeIncome,
+  listShopIncome,
   listMovements,
   setTreasuryStart,
   updateMovement,
@@ -75,6 +76,7 @@ jest.mock('../api', () => ({
   ...jest.requireActual('../api'),
   listMovements: jest.fn(),
   listFeeIncome: jest.fn(),
+  listShopIncome: jest.fn(),
   getTreasuryStart: jest.fn(),
   setTreasuryStart: jest.fn(),
   addMovement: jest.fn(),
@@ -107,6 +109,7 @@ beforeEach(() => {
     { date: '2026-01-20', feeYear: 2026, amountCents: 4000, member: { id: 'u2', name: 'Bet Soler', avatarPath: null } },
     { date: '2026-01-20', feeYear: 2026, amountCents: 4000, member: { id: 'u3', name: 'Carla Puig', avatarPath: null } },
   ]);
+  (listShopIncome as jest.Mock).mockResolvedValue([]);
   (getTreasuryStart as jest.Mock).mockResolvedValue({ year: 2025, openingCents: 100000 });
   (addMovement as jest.Mock).mockResolvedValue(undefined);
   (updateMovement as jest.Mock).mockResolvedValue(undefined);
@@ -443,6 +446,19 @@ describe('Quotes', () => {
     await waitFor(() => expect(setHandlingFee).toHaveBeenCalledWith(150));
     expect(await screen.findByText('Despeses de gestió del pagament online: 1,50 €')).toBeTruthy();
     expect(screen.getByText('Despeses de gestió desades.')).toBeTruthy();
+  });
+});
+
+describe('Botiga', () => {
+  it('lists each paid shop order as income in «Botiga», with no edit actions', async () => {
+    mockParams = { s: 'moviments' };
+    (listShopIncome as jest.Mock).mockResolvedValue([{ date: '2026-12-17', orderId: 'o7', orderNumber: 7, buyerName: 'Anna Sòcia', amountCents: 5100 }]);
+    await render(<TreasuryScreen />);
+    const line = await screen.findByTestId('entry-s:o7');
+    expect(within(line).getByText('Botiga · comanda B-0007 · Anna Sòcia')).toBeTruthy();
+    expect(within(line).getByText('+51,00 €')).toBeTruthy();
+    expect(within(line).getByText('17/12/2026 · Botiga')).toBeTruthy();
+    expect(within(line).queryByRole('button')).toBeNull();
   });
 });
 

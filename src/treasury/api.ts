@@ -5,7 +5,7 @@ import { supabase } from '@/lib/supabase';
 import { choiceOf } from '@/membership/licences';
 import { compressImage } from '@/sortides/photos';
 
-import type { FeePayment, ManualCategory, Movement, MovementKind, TreasuryStart } from './ledger';
+import type { FeePayment, ManualCategory, Movement, MovementKind, ShopSale, TreasuryStart } from './ledger';
 
 /**
  * Treasury data access. Every table, function and the receipts bucket are admin-only in the
@@ -95,6 +95,23 @@ export async function listFeeIncome(): Promise<FeePayment[]> {
       licence: choice && r.licence_cents ? { ...choice, cents: r.licence_cents } : null,
     };
   });
+}
+
+/**
+ * Every paid Botiga order as income, on its payment day (admins only). Empty where the shop is not
+ * in the database yet (a preview against an older schema).
+ */
+export async function listShopIncome(): Promise<ShopSale[]> {
+  const { data, error } = await supabase.rpc('treasury_shop_income');
+  if (error && (['PGRST202', 'PGRST205', '42883', '42P01'].includes(error.code ?? '') || /does not exist|schema cache/i.test(error.message ?? ''))) return [];
+  raise(error);
+  return (data ?? []).map((r) => ({
+    date: r.paid_on,
+    orderId: r.order_id,
+    orderNumber: r.order_number,
+    buyerName: r.buyer_name,
+    amountCents: Number(r.amount_cents),
+  }));
 }
 
 export async function getTreasuryStart(): Promise<TreasuryStart | null> {

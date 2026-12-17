@@ -43,6 +43,10 @@ describe('categories', () => {
     expect(MANUAL_CATEGORIES).not.toContain('fees');
     expect(MANUAL_CATEGORIES).toEqual(expect.arrayContaining(['events', 'material', 'outings', 'insurance', 'other']));
   });
+  it('keeps Botiga sales out of them too (they come from the paid orders)', () => {
+    expect(CATEGORIES).toContain('shop');
+    expect(MANUAL_CATEGORIES).not.toContain('shop');
+  });
 });
 
 describe('buildEntries', () => {
@@ -61,6 +65,13 @@ describe('buildEntries', () => {
     const [entry] = buildEntries([], [fee('2026-02-01', 2027, 2, null)]);
     expect(entry.amountCents).toBe(0);
     expect(entry.source === 'fees' && entry.fee.missingAmount).toBe(true);
+  });
+  it('adds the Botiga\'s paid orders as income in «Botiga»', () => {
+    const entries = buildEntries([mv('2026-12-01', 'income', 1)], [], [{ date: '2026-12-17', orderId: 'o7', orderNumber: 7, buyerName: 'Anna', amountCents: 5100 }]);
+    expect(entries.map((e) => [e.date, e.source, e.kind, e.amountCents, e.category, e.key])).toEqual([
+      ['2026-12-01', 'manual', 'income', 1, 'other', expect.any(String)],
+      ['2026-12-17', 'shop', 'income', 5100, 'shop', 's:o7'],
+    ]);
   });
   it('gives every entry a unique key', () => {
     const entries = buildEntries([mv('2026-01-01', 'income', 1)], [fee('2026-01-01', 2026, 1, 100), fee('2026-01-01', 2027, 1, 100)]);

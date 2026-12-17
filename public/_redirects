@@ -9,3 +9,6 @@
 /sortides/:id /sortides/[id] 200
 /esdeveniments/:id/edit /esdeveniments/[id]/edit 200
 /esdeveniments/:id /esdeveniments/[id] 200
+/botiga/carret /botiga/carret 200
+/botiga/comanda/:id /botiga/comanda/[id] 200
+/botiga/:slug /botiga/[slug] 200
