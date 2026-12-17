@@ -1733,6 +1733,9 @@
         "picked_up": "Marcar recogido"
       },
       "toOrder": {
+        "view": "Ver",
+        "byProduct": "Por producto",
+        "byOrder": "Por pedido",
         "title": "Por encargar",
         "text": "No hay stock: todo se hace por encargo. Esta lista suma los pedidos pagados que todavía no se han pedido al proveedor, para hacer un solo pedido. Cuando lo haces, marcas «Encargado» y los pedidos pasan a «Encargado».",
         "empty": "No hay nada por encargar.",

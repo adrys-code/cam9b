@@ -32,6 +32,10 @@ import { shareAsync } from 'expo-sharing';
 
 let mockParams: { s?: string; y?: string } = {};
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
+jest.mock('@/profile/avatarUrl', () => ({
+  ...jest.requireActual('@/profile/avatarUrl'),
+  avatarUrl: (path: string | null) => (path ? `https://img.test/${path}` : null),
+}));
 jest.mock('expo-router', () => {
   const { Text } = require('react-native');
   return {
@@ -524,6 +528,16 @@ describe('Botiga', () => {
     expect(within(line).getByText('+51,00 €')).toBeTruthy();
     expect(within(line).getByText('17/12/2026 · Botiga')).toBeTruthy();
     expect(within(line).queryByRole('button')).toBeNull();
+  });
+
+  it('shows the buyer\'s photo next to a shop sale, as for a fee', async () => {
+    mockParams = { s: 'moviments' };
+    (listShopIncome as jest.Mock).mockResolvedValue([
+      { date: '2026-12-17', orderId: 'o7', orderNumber: 7, buyerName: 'Anna Sòcia', buyerAvatarPath: 'u7/a.jpg', amountCents: 5100 },
+    ]);
+    await render(<TreasuryScreen />);
+    const line = await screen.findByTestId('entry-s:o7');
+    expect(within(line).getByTestId('shop-buyer-avatar', { includeHiddenElements: true })).toBeTruthy();
   });
 });
 

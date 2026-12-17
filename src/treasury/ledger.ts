@@ -57,7 +57,15 @@ export type FeePayment = {
 };
 
 /** A paid Botiga order: the club's income on its payment day (Madrid). */
-export type ShopSale = { date: string; orderId: string; orderNumber: number; buyerName: string; amountCents: number };
+export type ShopSale = {
+  date: string;
+  orderId: string;
+  orderNumber: number;
+  buyerName: string;
+  /** The buyer's profile photo, when they have one. */
+  buyerAvatarPath?: string | null;
+  amountCents: number;
+};
 
 /** Where the treasury starts: its first year and the cash on hand at 1 January of that year. */
 export type TreasuryStart = { year: number; openingCents: number };
