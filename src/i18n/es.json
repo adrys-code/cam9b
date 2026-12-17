@@ -1723,6 +1723,7 @@
       }
     },
     "order": {
+      "items": "Qué has comprado",
       "pill": "Pedido {{ref}}",
       "thanks": "¡Gracias!",
       "paidAccent": "pedido pagado",

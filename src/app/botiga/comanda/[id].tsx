@@ -7,6 +7,7 @@ import { useRequireRole } from '@/auth/useRequireRole';
 import { useLoader } from '@/lib/useLoader';
 import { getOrder, getShopSettings } from '@/shop/api';
 import { useCart } from '@/shop/CartProvider';
+import { OrderLines } from '@/shop/OrderLines';
 import { OrderSteps } from '@/shop/OrderSteps';
 import { orderLabel, stepsDone } from '@/shop/orders';
 import { colors, space } from '@/theme/tokens';
@@ -94,6 +95,7 @@ function OrderView() {
       ) : (
         <Notice>{t('shop.order.unpaid')}</Notice>
       )}
+      <OrderLines order={order} />
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, borderTopWidth: paid ? 0 : 1, borderTopColor: colors.hairline }}>
         <ButtonLink href="/profile?tab=comandes" label={t('shop.order.seeAll')} variant="outline" />
         <ButtonLink href="/botiga" label={t('shop.order.backToShop')} variant="ghost" />
