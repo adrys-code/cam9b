@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react-native';
 
 import AdminShopScreen from '@/app/admin/botiga';
-import MyOrdersScreen from '@/app/(private)/profile/comandes';
+import { MyOrders as MyOrdersScreen } from '@/shop/MyOrders';
 import CartScreen from '@/app/botiga/carret';
 import ShopScreen from '@/app/botiga';
 import ProductScreen from '@/app/botiga/[slug]';

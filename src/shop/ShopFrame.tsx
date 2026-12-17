@@ -62,23 +62,22 @@ export function BackLink({ href, label }: { href: string; label: string }) {
 
 type ShopTab = 'products' | 'cart';
 
-/** «Productes · Carret N · Comandes» under the page's title: each one is a page of its own. */
+/** «Productes · Carret N» under the page's title: each one is a page of its own (orders live in the profile). */
 export function ShopTabs({ value }: { value: ShopTab }) {
   const { t } = useTranslation();
   const { count } = useCart();
   return (
-    <SubTabs<ShopTab | 'orders'>
+    <SubTabs<ShopTab>
       variant="page"
       label={t('shop.tabs.label')}
       value={value}
       onChange={(v) => {
         if (v === value) return;
-        router.push(v === 'products' ? '/botiga' : v === 'cart' ? '/botiga/carret' : '/profile/comandes');
+        router.push(v === 'products' ? '/botiga' : '/botiga/carret');
       }}
       tabs={[
         { value: 'products', label: t('shop.tabs.products') },
         { value: 'cart', label: t('shop.tabs.cart'), badge: count, badgeLabel: t('shop.tabs.cartCount', { count }) },
-        { value: 'orders', label: t('shop.tabs.orders') },
       ]}
     />
   );

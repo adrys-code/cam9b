@@ -95,7 +95,7 @@ function OrderView() {
         <Notice>{t('shop.order.unpaid')}</Notice>
       )}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, borderTopWidth: paid ? 0 : 1, borderTopColor: colors.hairline }}>
-        <ButtonLink href="/profile/comandes" label={t('shop.order.seeAll')} variant="outline" />
+        <ButtonLink href="/profile?tab=comandes" label={t('shop.order.seeAll')} variant="outline" />
         <ButtonLink href="/botiga" label={t('shop.order.backToShop')} variant="ghost" />
       </View>
     </Screen>

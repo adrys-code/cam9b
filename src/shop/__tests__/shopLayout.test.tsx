@@ -120,8 +120,8 @@ describe('listing', () => {
     expect(screen.getByTestId('section:botiga/capcalera')).toBeTruthy();
     expect(screen.getByRole('tab', { name: 'Productes' }).props.accessibilityState).toMatchObject({ selected: true });
     expect(screen.getByRole('tab', { name: 'Carret' })).toBeTruthy();
-    await fireEvent.press(screen.getByRole('tab', { name: 'Comandes' }));
-    expect(mockPush).toHaveBeenCalledWith('/profile/comandes');
+    // Orders live in the profile («Comandes» tab), not among the shop's tabs.
+    expect(screen.queryByRole('tab', { name: 'Comandes' })).toBeNull();
     expect(await screen.findByRole('radio', { name: 'Tot, 10 productes' })).toBeTruthy();
     expect(screen.getByRole('radio', { name: 'Roba, 1 producte' })).toBeTruthy();
     expect(screen.getByLabelText('Cerca')).toBeTruthy();

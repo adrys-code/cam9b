@@ -1,11 +1,7 @@
 import type { Role } from '@/auth/AuthProvider';
 
-/**
- * The profile's tabs (`?tab=`), in order. Extension point: the shop's «Comandes» tab goes between
- * «quota» and «avisos» (add it to PROFILE_TABS and to profileTabs, with its label in
- * profile.tabs.<id> and a pane in the profile screen).
- */
-export const PROFILE_TABS = ['fitxa', 'quota', 'avisos', 'compte'] as const;
+/** The profile's tabs (`?tab=`), in order. «Comandes»: the person's Botiga orders. */
+export const PROFILE_TABS = ['fitxa', 'quota', 'comandes', 'avisos', 'compte'] as const;
 export type ProfileTab = (typeof PROFILE_TABS)[number];
 
 /**

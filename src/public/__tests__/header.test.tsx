@@ -123,7 +123,7 @@ describe('PublicHeader', () => {
     (useAuth as jest.Mock).mockReturnValue({ role: 'user', profile: { full_name: 'Pep', avatar_path: null }, session: { user: {} }, changeLanguage: mockChangeLanguage });
     await render(<PublicHeader />);
     await fireEvent.press(screen.getByRole('button', { name: 'Perfil · Pep' }));
-    expect(screen.getByTestId('link:/profile/comandes')).toContainElement(screen.getByRole('menuitem', { name: 'Comandes' }));
+    expect(screen.getByTestId('link:/profile?tab=comandes')).toContainElement(screen.getByRole('menuitem', { name: 'Comandes' }));
   });
 
   it('puts Admin in the avatar menu for admins only', async () => {

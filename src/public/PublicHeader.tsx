@@ -104,7 +104,7 @@ function HeaderAvatar() {
                 <Text style={styles.menuText}>{t('nav.profile')}</Text>
               </Pressable>
             </Link>
-            <Link href="/profile/comandes" asChild>
+            <Link href="/profile?tab=comandes" asChild>
               <Pressable accessibilityRole="menuitem" onPress={() => setOpen(false)} style={styles.menuItem}>
                 <Text style={styles.menuText}>{t('nav.myOrders')}</Text>
               </Pressable>
