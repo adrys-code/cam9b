@@ -17,7 +17,7 @@ const polar: ShopProduct = {
     ],
     sizes: ['XS', 'S', 'M'],
   },
-  photos: [{ path: '/botiga/producte_polar_1.jpg', color: 'gris' }],
+  photos: [{ path: '/productes/producte_polar_1.jpg', color: 'gris' }],
   specs: [['Base', 'Projob 2325/2326']],
 };
 
@@ -75,6 +75,6 @@ describe('product drafts', () => {
     const d = { ...draftFromProduct(polar), specs: 'Base: X\nnonsense\n Material :  Polar ', colors: [] };
     const r = draftToProduct(d);
     expect(r.ok && r.product.specs).toEqual([['Base', 'X'], ['Material', 'Polar']]);
-    expect(r.ok && r.product.photos).toEqual([{ path: '/botiga/producte_polar_1.jpg', color: null }]);
+    expect(r.ok && r.product.photos).toEqual([{ path: '/productes/producte_polar_1.jpg', color: null }]);
   });
 });

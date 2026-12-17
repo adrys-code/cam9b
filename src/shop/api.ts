@@ -38,7 +38,7 @@ function raise(error: PgError): void {
 const PRODUCT_COLUMNS = 'id, slug, name, description, price_cents, active, sort, options, photos, specs';
 const BUCKET = 'shop-photos';
 
-/** A product photo: a site file (/botiga/…, the seeded ones) or an admin upload in shop-photos. */
+/** A product photo: a site file (/productes/…, the seeded ones: not under /botiga, whose /botiga/:slug rewrite would catch them) or an admin upload in shop-photos. */
 export function shopPhotoUrl(path: string): string {
   if (path.startsWith('/') || /^https?:\/\//.test(path)) return siteAsset(path);
   return supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;

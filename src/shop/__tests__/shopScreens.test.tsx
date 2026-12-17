@@ -52,7 +52,7 @@ const polar: ShopProduct = {
     colors: [{ key: 'gris', name: 'Gris marí', hex: '#3A4250' }],
     sizes: ['S', 'M'],
   },
-  photos: [{ path: '/botiga/producte_polar_2.jpg', color: 'gris' }],
+  photos: [{ path: '/productes/producte_polar_2.jpg', color: 'gris' }],
   specs: [],
 };
 const buf: ShopProduct = { ...polar, id: 'p-buf', slug: 'buf-rocobloc', name: 'Buf Rocobloc', priceCents: 800, options: {}, photos: [] };

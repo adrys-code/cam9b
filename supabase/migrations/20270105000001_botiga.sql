@@ -359,8 +359,8 @@ insert into public.shop_products (slug, name, description, price_cents, sort, op
               {"key":"red","name":"Vermell","hex":"#C8262E","panel":"#1B1B1B"},
               {"key":"sky","name":"Blau cel","hex":"#7FB5DE","panel":"#1B1B1B"}],
     "sizes":["XS","S","M","L","XL"]}',
-  '[{"path":"/botiga/producte_polar_3.jpg","color":"navy"},{"path":"/botiga/producte_polar.jpg","color":"navy"},
-    {"path":"/botiga/producte_polar_2.jpg","color":"navy"},{"path":"/botiga/producte_polar_4.jpg","color":"navy"}]',
+  '[{"path":"/productes/producte_polar_3.jpg","color":"navy"},{"path":"/productes/producte_polar.jpg","color":"navy"},
+    {"path":"/productes/producte_polar_2.jpg","color":"navy"},{"path":"/productes/producte_polar_4.jpg","color":"navy"}]',
   '[["Base","Projob 2325 (home) · 2326 (dona)"],["Teixit","100 % polièster, micropolar"],
     ["Detalls","Panells negres, cremallera sencera, butxaques amb cremallera"],
     ["Brodat","Escut al pit i «CAM 9B» a la màniga, en vermell"]]'
@@ -372,41 +372,41 @@ insert into public.shop_products (slug, name, description, price_cents, sort, op
   '{"colors":[{"key":"red","name":"Vermell","hex":"#C8262E"},{"key":"white","name":"Blanc","hex":"#F7F7F4"},
               {"key":"black","name":"Negre","hex":"#1B1B1B"}],
     "sizes":["XS","S","M","L","XL"]}',
-  '[{"path":"/botiga/producte_camiseta_1.jpg","color":"red"},{"path":"/botiga/producte_camiseta_2.jpg","color":"red"},
-    {"path":"/botiga/producte_camiseta_3.jpg","color":"white"},{"path":"/botiga/producte_camiseta_4.jpg","color":"white"},
-    {"path":"/botiga/producte_camiseta_5.jpg","color":"black"},{"path":"/botiga/producte_camiseta_6.jpg","color":"black"}]',
+  '[{"path":"/productes/producte_camiseta_1.jpg","color":"red"},{"path":"/productes/producte_camiseta_2.jpg","color":"red"},
+    {"path":"/productes/producte_camiseta_3.jpg","color":"white"},{"path":"/productes/producte_camiseta_4.jpg","color":"white"},
+    {"path":"/productes/producte_camiseta_5.jpg","color":"black"},{"path":"/productes/producte_camiseta_6.jpg","color":"black"}]',
   '[["Teixit","Cotó"],["Davant","Escut CAM 9B"],["Esquena","Rocobloc · open d''escalada urbana"]]'
 ),
 (
   'buf-rocobloc', 'Buf Rocobloc', 'Tub multifunció amb l''escut i el mapa topogràfic, vermell i negre.', 800, 30, '{}',
-  '[{"path":"/botiga/producte_buf.jpg","color":null},{"path":"/botiga/producte_buf_1.jpg","color":null}]',
+  '[{"path":"/productes/producte_buf.jpg","color":null},{"path":"/productes/producte_buf_1.jpg","color":null}]',
   '[["Mida","Única"],["Disseny","Escut CAM 9B · Rocobloc"]]'
 ),
 (
   'bandera', 'Bandera CAM 9B',
   'Bandera vermella amb l''escut, amb ullets metàl·lics per penjar-la al refugi, a la paret de bloc o al balcó.', 2000, 40, '{}',
-  '[{"path":"/botiga/producte_bandera.jpg","color":null}]',
+  '[{"path":"/productes/producte_bandera.jpg","color":null}]',
   '[["Mida","Una mida"],["Acabat","Ullets als quatre cantons"]]'
 ),
 (
   'tassa', 'Tassa CAM 9B', 'Tassa de ceràmica amb l''escut del club.', 1000, 50,
   '{"colors":[{"key":"white","name":"Blanc","hex":"#F7F7F4"},{"key":"black","name":"Negre","hex":"#1B1B1B"}]}',
-  '[{"path":"/botiga/producte_taza_1.jpg","color":"white"},{"path":"/botiga/producte_taza_2.jpg","color":"black"}]',
+  '[{"path":"/productes/producte_taza_1.jpg","color":"white"},{"path":"/productes/producte_taza_2.jpg","color":"black"}]',
   '[["Material","Ceràmica"],["Disseny","Escut CAM 9B"]]'
 ),
 (
   'mosqueto', 'Mosquetó CAM 9B', 'Mosquetó vermell i negre amb «CAM 9B» gravat.', 1200, 60, '{}',
-  '[{"path":"/botiga/producte_mosqueto.jpg","color":null}]',
+  '[{"path":"/productes/producte_mosqueto.jpg","color":null}]',
   '[["Acabat","Vermell i negre, gravat «CAM 9B»"]]'
 ),
 (
   'ronyonera', 'Ronyonera CAM 9B', 'Ronyonera negra amb l''escut brodat en vermell i cremalleres.', 1800, 70, '{}',
-  '[{"path":"/botiga/producte_rinyonera.jpg","color":null}]',
+  '[{"path":"/productes/producte_rinyonera.jpg","color":null}]',
   '[["Color","Negre"],["Brodat","Escut CAM 9B en vermell"]]'
 ),
 (
   'agenda-2027', 'Agenda 2027', 'Agenda 2027 de tapa negra amb l''escut, goma i punt de llibre vermells.', 1200, 80, '{}',
-  '[{"path":"/botiga/producte_agenda.jpg","color":null}]',
+  '[{"path":"/productes/producte_agenda.jpg","color":null}]',
   '[["Any","2027"],["Detalls","Goma i cinta de punt de llibre"]]'
 )
 on conflict (slug) do nothing;

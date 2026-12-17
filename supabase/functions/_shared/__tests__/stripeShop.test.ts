@@ -28,7 +28,7 @@ const POLAR_LINE: PricedLine = {
   color: 'navy',
   color_name: 'Gris marí',
   size: 'M',
-  photo: '/botiga/producte_polar_3.jpg',
+  photo: '/productes/producte_polar_3.jpg',
   quantity: 1,
   unit_price_cents: 3500,
 };

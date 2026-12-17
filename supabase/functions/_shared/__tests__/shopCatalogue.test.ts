@@ -39,8 +39,8 @@ const POLAR: ShopProduct = productFromRow({
     sizes: SIZES,
   },
   photos: [
-    { path: '/botiga/producte_polar_3.jpg', color: 'navy' },
-    { path: '/botiga/producte_polar.jpg', color: 'navy' },
+    { path: '/productes/producte_polar_3.jpg', color: 'navy' },
+    { path: '/productes/producte_polar.jpg', color: 'navy' },
   ],
   specs: [['Teixit', 'Micropolar'], ['broken']],
 });
@@ -141,7 +141,7 @@ describe('priceCart', () => {
       ok: true,
       totalCents: 5100,
       lines: [
-        { product_id: 'p-polar', product_name: 'Polar CAM 9B', model: 'Home', color: 'red', color_name: 'Vermell', size: 'M', photo: '/botiga/producte_polar_3.jpg', quantity: 1, unit_price_cents: 3500 },
+        { product_id: 'p-polar', product_name: 'Polar CAM 9B', model: 'Home', color: 'red', color_name: 'Vermell', size: 'M', photo: '/productes/producte_polar_3.jpg', quantity: 1, unit_price_cents: 3500 },
         { product_id: 'p-buf', product_name: 'Buf Rocobloc', model: '', color: '', color_name: '', size: '', photo: '/botiga/buf.jpg', quantity: 2, unit_price_cents: 800 },
       ],
     });
