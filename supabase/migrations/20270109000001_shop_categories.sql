@@ -7,7 +7,8 @@
 --    product with no category shows under «Tot» only.
 --
 -- Also seeds the four first categories, assigns the eight products on sale and adds eight new
--- products, hidden (active = false) with example prices, for admins to complete and put on sale.
+-- products, on sale at example prices with no options yet: admins change prices, options and
+-- visibility in Admin › Botiga.
 
 create table public.shop_categories (
   id uuid primary key default gen_random_uuid(),
@@ -63,9 +64,9 @@ update public.shop_products p
                ('tassa', 50, 130), ('bandera', 40, 140), ('agenda-2027', 80, 150)) as v (slug, seed_sort, new_sort)
  where p.slug = v.slug and p.sort = v.seed_sort;
 
--- New products, hidden until admins set their price, sizes and colours and put them on sale.
+-- New products, on sale at example prices; admins add sizes and colours in Admin › Botiga.
 insert into public.shop_products (slug, name, description, price_cents, active, sort, options, photos, specs, category_id)
-select v.slug, v.name, v.description, v.price_cents, false, v.sort, '{}'::jsonb,
+select v.slug, v.name, v.description, v.price_cents, true, v.sort, '{}'::jsonb,
        jsonb_build_array(jsonb_build_object('path', '/productes/producte_' || v.slug || '.jpg', 'color', null)),
        '[]'::jsonb, c.id
   from (values

@@ -29,24 +29,24 @@ select results_eq(
            ('polar', 'roba'), ('ronyonera', 'muntanya'), ('samarreta-rocobloc', 'roba'), ('tassa', 'casa')$$,
   'the eight products on sale have their category');
 
--- The eight new products are seeded hidden, priced, with their photo and category.
+-- The eight new products are seeded on sale, at example prices, with their photo and category.
 select results_eq(
   $$select p.slug, c.slug, p.price_cents, p.active, p.photos->0->>'path' from public.shop_products p
       join public.shop_categories c on c.id = p.category_id
      where p.slug in ('dessuadora', 'gorro', 'magnesera', 'cantimplora', 'clauer', 'pegats', 'adhesius', 'portallapis')
      order by p.sort$$,
-  $$values ('dessuadora', 'roba', 3000, false, '/productes/producte_dessuadora.jpg'),
-           ('gorro', 'roba', 1500, false, '/productes/producte_gorro.jpg'),
-           ('magnesera', 'muntanya', 1800, false, '/productes/producte_magnesera.jpg'),
-           ('cantimplora', 'muntanya', 2000, false, '/productes/producte_cantimplora.jpg'),
-           ('clauer', 'accessoris', 600, false, '/productes/producte_clauer.jpg'),
-           ('pegats', 'accessoris', 800, false, '/productes/producte_pegats.jpg'),
-           ('adhesius', 'accessoris', 400, false, '/productes/producte_adhesius.jpg'),
-           ('portallapis', 'casa', 900, false, '/productes/producte_portallapis.jpg')$$,
-  'eight new products are seeded hidden');
+  $$values ('dessuadora', 'roba', 3000, true, '/productes/producte_dessuadora.jpg'),
+           ('gorro', 'roba', 1500, true, '/productes/producte_gorro.jpg'),
+           ('magnesera', 'muntanya', 1800, true, '/productes/producte_magnesera.jpg'),
+           ('cantimplora', 'muntanya', 2000, true, '/productes/producte_cantimplora.jpg'),
+           ('clauer', 'accessoris', 600, true, '/productes/producte_clauer.jpg'),
+           ('pegats', 'accessoris', 800, true, '/productes/producte_pegats.jpg'),
+           ('adhesius', 'accessoris', 400, true, '/productes/producte_adhesius.jpg'),
+           ('portallapis', 'casa', 900, true, '/productes/producte_portallapis.jpg')$$,
+  'eight new products are seeded on sale');
 select is((select count(*)::int from public.shop_products where slug in ('dessuadora', 'gorro', 'portallapis') and options = '{}'::jsonb), 3,
   'the new products have no options yet');
-select is((select count(*)::int from public.shop_products where active), 8, 'still eight products on sale');
+select is((select count(*)::int from public.shop_products where active), 16, 'sixteen products on sale');
 -- «Tot» lists them grouped by category, as in the approved design.
 select is(
   (select array_agg(slug order by sort) from public.shop_products),
