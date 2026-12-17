@@ -66,3 +66,19 @@ it('no year open yet: the newest year with licence prices (2027)', async () => {
   // 2027 has no club quota (not opened): the licence without an amount.
   expect(screen.getByText('No federat (només quota CAM9B)')).toBeTruthy();
 });
+
+it('a filled form without the phone says what is missing, not that it was never filled', async () => {
+  (getOpenFeeYear as jest.Mock).mockResolvedValue(2028);
+  (getMemberForm as jest.Mock).mockResolvedValue({ details, licence: null });
+  await render(<MemberFormSection userId="u1" profile={{ ...profile, phone: null }} admin compact />);
+  await waitFor(() => expect(screen.getByText('A la fitxa li falta el telèfon.')).toBeTruthy());
+  expect(screen.queryByText('Aquesta persona encara no ha omplert la fitxa.')).toBeNull();
+  expect(screen.getByRole('button', { name: 'Edita la fitxa' })).toBeTruthy();
+});
+
+it('the member sees the same about their own form', async () => {
+  (getOpenFeeYear as jest.Mock).mockResolvedValue(2028);
+  (getMemberForm as jest.Mock).mockResolvedValue({ details, licence: null });
+  await render(<MemberFormSection userId="u1" profile={{ ...profile, phone: null }} compact />);
+  await waitFor(() => expect(screen.getByText('A la teva fitxa hi falta el telèfon. Afegeix-lo a «Edita la fitxa».')).toBeTruthy());
+});

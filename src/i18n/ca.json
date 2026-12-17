@@ -271,6 +271,8 @@
     "licencePrompt": "Confirma si et vols federar el {{year}} i quina llicència vols.",
     "licenceLocked": "Ja està pagada, així que la llicència no es pot canviar. Si t'has equivocat o vols ampliar-la, parla amb la junta.",
     "adminMissing": "Aquesta persona encara no ha omplert la fitxa.",
+    "phoneMissing": "A la teva fitxa hi falta el telèfon. Afegeix-lo a «Edita la fitxa».",
+    "adminPhoneMissing": "A la fitxa li falta el telèfon.",
     "adminLicenceMissing": "Encara no ha triat la llicència del {{year}}.",
     "summary": {
       "none": "Fitxa pendent: encara no l'ha omplert.",
