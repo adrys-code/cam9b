@@ -1767,7 +1767,8 @@
         "label": "Secciones de la tienda",
         "orders": "Pedidos",
         "products": "Productos",
-        "settings": "Recogida"
+        "settings": "Recogida",
+        "fees": "Gastos"
       },
       "kpis": {
         "toOrder": "Por encargar",

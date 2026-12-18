@@ -23,6 +23,7 @@ const SECTIONS = [
   { value: 'comandes', label: 'orders' },
   { value: 'productes', label: 'products' },
   { value: 'recollida', label: 'settings' },
+  { value: 'despeses', label: 'fees' },
 ] as const;
 type Section = (typeof SECTIONS)[number]['value'];
 
@@ -31,7 +32,7 @@ const parseSection = (v: string | undefined): Section => SECTIONS.find((s) => s.
 
 /**
  * /admin/botiga: the shop's orders (what to ask the supplier for, what has arrived, what was
- * picked up), its products and the pickup texts. The section lives in `?s=`.
+ * picked up), its products, the pickup texts and the handling fee of online payments. The section lives in `?s=`.
  */
 export default function AdminShopScreen() {
   const { t } = useTranslation();
@@ -79,9 +80,9 @@ export default function AdminShopScreen() {
       {section === 'recollida' ? (
         <View style={styles.settings}>
           {settings ? <AdminPickup settings={settings} adminId={profile?.id ?? ''} onSaved={reloadSettings} /> : loading}
-          <HandlingFeePanel />
         </View>
       ) : null}
+      {section === 'despeses' ? <HandlingFeePanel /> : null}
     </Screen>
   );
 }
