@@ -56,7 +56,10 @@ export function CartDrawerHost() {
         <View testID="cart-drawer" accessibilityViewIsModal accessibilityLabel={t('shop.cart.title')} style={styles.drawer}>
           <StatusBarInset />
           <View style={styles.head}>
-            <Text style={styles.headTitle}>{t('shop.cart.count', { count: cart.count })}</Text>
+            <View>
+              <Text style={styles.headTitle}>{t('shop.cart.title')}</Text>
+              <Text style={styles.note}>{t('shop.cart.items', { count: cart.count })}</Text>
+            </View>
             <Pressable accessibilityRole="button" accessibilityLabel={t('shop.cart.close')} onPress={close} style={styles.closeBtn}>
               <Text style={styles.closeX} aria-hidden>
                 ×

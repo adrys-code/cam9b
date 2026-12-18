@@ -8,12 +8,13 @@ import { space } from '@/theme/tokens';
 import { pillStyle } from '@/ui/Choice';
 
 export const ADMIN_TABS = [
+  // Grouped: people, money, then the rest.
   { key: 'members', href: '/admin/members' },
-  { key: 'treasury', href: '/admin/treasury' },
-  { key: 'meetings', href: '/admin/meetings' },
-  { key: 'material', href: '/admin/material' },
   { key: 'requests', href: '/admin/requests' },
+  { key: 'treasury', href: '/admin/treasury' },
   { key: 'botiga', href: '/admin/botiga' },
+  { key: 'material', href: '/admin/material' },
+  { key: 'meetings', href: '/admin/meetings' },
 ] as const satisfies readonly { key: string; href: Href }[];
 
 /**

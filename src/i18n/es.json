@@ -1685,7 +1685,8 @@
     "cart": {
       "title": "Carrito",
       "accent": "revisa y paga",
-      "count": "Carrito · {{count}}",
+      "items_one": "{{count}} artículo",
+      "items_other": "{{count}} artículos",
       "button": "Carrito",
       "buttonWithCount": "Carrito, {{count}} productos",
       "empty": "El carrito está vacío.",
