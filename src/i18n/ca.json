@@ -1767,7 +1767,8 @@
         "label": "Seccions de la botiga",
         "orders": "Comandes",
         "products": "Productes",
-        "settings": "Recollida"
+        "settings": "Recollida",
+        "fees": "Despeses"
       },
       "kpis": {
         "toOrder": "Per encarregar",

@@ -318,8 +318,16 @@ describe('Admin › Botiga', () => {
     expect(screen.getByTestId('to-order')).toBeTruthy();
   });
 
-  it('sets the handling fee of Botiga orders paid online in «Recollida» (none by default)', async () => {
+  it('the handling fee has its own tab «Despeses», not «Recollida»', async () => {
     mockParams.s = 'recollida';
+    (getHandlingFee as jest.Mock).mockResolvedValue(0);
+    await render(<AdminShopScreen />);
+    expect(screen.getByRole('tab', { name: 'Despeses' })).toBeTruthy();
+    expect(screen.queryByText(/Despeses de gestió de la Botiga/)).toBeNull();
+  });
+
+  it('sets the handling fee of Botiga orders paid online in «Despeses» (none by default)', async () => {
+    mockParams.s = 'despeses';
     (getHandlingFee as jest.Mock).mockResolvedValue(0);
     (setHandlingFee as jest.Mock).mockResolvedValue(undefined);
     await render(<AdminShopScreen />);
