@@ -5,6 +5,7 @@ import { StyleSheet } from 'react-native';
 import { PublicHeader } from '@/public/PublicHeader';
 import { initI18n } from '@/i18n';
 import { useAuth } from '@/auth/AuthProvider';
+import { getMyLatestRequest } from '@/membership/api';
 
 let mockWidth = 1400;
 let mockPathname = '/sortides';
@@ -13,6 +14,7 @@ jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
   default: () => ({ width: mockWidth, height: 900, scale: 1, fontScale: 1 }),
 }));
 jest.mock('@/auth/AuthProvider', () => ({ useAuth: jest.fn() }));
+jest.mock('@/membership/api', () => ({ getMyLatestRequest: jest.fn(() => Promise.resolve(null)) }));
 jest.mock('expo-router', () => ({
   router: { push: jest.fn(), replace: jest.fn() },
   usePathname: () => mockPathname,
@@ -138,6 +140,14 @@ describe('PublicHeader', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Perfil · Ada' }));
     expect(screen.getByTestId('header-menu')).toBeTruthy();
     expect(screen.queryByRole('menuitem', { name: 'Admin' })).toBeNull();
+  });
+
+  it('no «Vull ser soci» once the request is sent (pending)', async () => {
+    (getMyLatestRequest as jest.Mock).mockResolvedValueOnce({ id: 'r1', status: 'pending' });
+    (useAuth as jest.Mock).mockReturnValue({ role: 'user', profile: { id: 'u9', full_name: 'Nou', avatar_path: null }, session: { user: {} }, changeLanguage: mockChangeLanguage });
+    await render(<PublicHeader />);
+    await waitFor(() => expect(getMyLatestRequest).toHaveBeenCalledWith('u9'));
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Vull ser soci' })).toBeNull());
   });
 
   it('shows "+ Crear" only to members, and "Vull ser soci" only to non-members', async () => {

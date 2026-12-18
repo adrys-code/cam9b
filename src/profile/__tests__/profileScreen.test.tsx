@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 
 import ProfileScreen from '@/app/(private)/profile';
 import { useAuth } from '@/auth/AuthProvider';
+import { getMyLatestRequest } from '@/membership/api';
 import { initI18n } from '@/i18n';
 import { supabase } from '@/lib/supabase';
 import { getMyFee, getOpenFeeYear } from '@/membership/fees';
@@ -14,6 +15,7 @@ let mockParams: Record<string, string> = {};
 
 jest.mock('@/lib/supabase', () => ({ supabase: { from: jest.fn() } }));
 jest.mock('@/auth/AuthProvider', () => ({ useAuth: jest.fn() }));
+jest.mock('@/membership/api', () => ({ ...jest.requireActual('@/membership/api'), getMyLatestRequest: jest.fn(() => Promise.resolve(null)) }));
 jest.mock('@/shop/MyOrders', () => ({ MyOrders: () => { const { Text } = require('react-native'); return <Text>my-orders-pane</Text>; } }));
 jest.mock('@/lib/useNow', () => ({ useNow: () => Date.UTC(2026, 11, 17, 10) }));
 jest.mock('expo-router', () => {
@@ -258,7 +260,7 @@ it('admin: Soci + Admin chips, the Avisos tab with the admin toggles, and no Adm
   expect(screen.queryByRole('button', { name: 'Admin' })).toBeNull();
 });
 
-it('user: «Usuari», «Fer-me soci», no fee, and name/phone edited in Fitxa', async () => {
+it('user: «Usuari», «Fer-me soci», no fee, and the same club Fitxa as a soci', async () => {
   signIn('user');
   await render(<ProfileScreen />);
   expect(screen.getByText('Usuari')).toBeTruthy();
@@ -267,14 +269,28 @@ it('user: «Usuari», «Fer-me soci», no fee, and name/phone edited in Fitxa', 
   expect(getOnlinePayment).not.toHaveBeenCalled();
   await fireEvent.press(screen.getByRole('button', { name: 'Fer-me soci' }));
   expect(router.push).toHaveBeenCalledWith('/membership');
-  // Only name and phone here (language is in Compte).
-  expect(screen.queryByRole('radio', { name: 'Castellano' })).toBeNull();
-  await fireEvent.changeText(screen.getByDisplayValue('Ada Prova'), 'Ada Nova');
-  // Two forms in Fitxa: name/phone first, then the licence.
+  // The club's form, as for socis: the grid and «Edita la fitxa», not a separate name/phone form.
+  await waitFor(() => expect(screen.getByText('00000001R')).toBeTruthy());
+  expect(screen.getByRole('button', { name: 'Edita la fitxa' })).toBeTruthy();
+  expect(screen.queryByText('Les teves dades')).toBeNull();
+  expect(screen.queryByDisplayValue('Ada Prova')).toBeNull();
+  // The federation card stays, as in a soci's Fitxa.
   expect(screen.getByText('Llicència federativa')).toBeTruthy();
-  await fireEvent.press(screen.getAllByRole('button', { name: 'Desa' })[0]);
-  await waitFor(() => expect(update).toHaveBeenCalledWith({ full_name: 'Ada Nova', phone: '600111222' }));
-  expect(refreshProfile).toHaveBeenCalled();
+});
+
+it('user with a request sent: no «Fer-me soci», a «Sol·licitud enviada» chip instead', async () => {
+  signIn('user');
+  (getMyLatestRequest as jest.Mock).mockResolvedValueOnce({ id: 'r1', status: 'pending' });
+  await render(<ProfileScreen />);
+  expect(await screen.findByText('Sol·licitud enviada')).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Fer-me soci' })).toBeNull();
+});
+
+it('user without a form yet: asked to fill it in, from the same Fitxa', async () => {
+  signIn('user');
+  (getMemberForm as jest.Mock).mockResolvedValue({ details: null, licence: null });
+  await render(<ProfileScreen />);
+  expect(await screen.findByRole('button', { name: 'Omple la fitxa' })).toBeTruthy();
 });
 
 it('Compte: changes the photo (also from the avatar at the top), the language, and signs out', async () => {
