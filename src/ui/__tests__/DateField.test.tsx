@@ -79,6 +79,31 @@ describe('DateField', () => {
     expect(day('diumenge, 14 de març del 2027').props.accessibilityState).toEqual(expect.objectContaining({ selected: true }));
   });
 
+  it('always draws six week rows, so the calendar keeps its height from month to month', async () => {
+    // Febrer 2027 fits in 4 rows, març 2027 in 5, and agost 2027 needs 6.
+    await render(<DateHarness initial="2027-02-10" spy={jest.fn()} />);
+    await fireEvent.press(screen.getByLabelText('Data'));
+    expect(screen.getAllByTestId('calendar-week')).toHaveLength(6);
+    await fireEvent.press(screen.getByRole('button', { name: 'Mes següent' }));
+    expect(screen.getAllByTestId('calendar-week')).toHaveLength(6);
+  });
+
+  it('jumps to a year and a month (a birth date in 1980 without 500 clicks)', async () => {
+    const spy = jest.fn();
+    await render(<DateHarness spy={spy} max="2026-12-14" min="1900-01-01" />);
+    await fireEvent.press(screen.getByLabelText('Data'));
+    // The title opens the years.
+    await fireEvent.press(screen.getByRole('button', { name: "Tria l'any i el mes: Desembre del 2026" }));
+    // Only years within min/max.
+    expect(screen.queryByRole('button', { name: '2027' })).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: '1980' }));
+    // Then the months of that year.
+    await fireEvent.press(screen.getByRole('button', { name: 'maig' }));
+    expect(screen.getByText('Maig del 1980')).toBeTruthy();
+    await fireEvent.press(day('diumenge, 4 de maig del 1980'));
+    expect(spy).toHaveBeenCalledWith('1980-05-04');
+  });
+
   it('navigates months with the arrow buttons', async () => {
     await render(<DateHarness spy={jest.fn()} />);
     await fireEvent.press(screen.getByLabelText('Data'));

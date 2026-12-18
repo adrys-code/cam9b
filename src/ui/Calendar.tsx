@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Platform, Pressable, StyleSheet, Text, View, type ViewProps } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, Text, View, type ViewProps } from 'react-native';
 
 import { buildMonthGrid, shiftMonth } from '@/events/monthGrid';
 import { colors, fonts, radius } from '@/theme/tokens';
 
 import { Button } from './Button';
-import { calendarKey, clampDay, dayLabel, isValidDay, monthTitle, parseDay, toLang } from './dateFormat';
+import { calendarKey, clampDay, dayLabel, isValidDay, monthName, monthTitle, parseDay, toLang } from './dateFormat';
 import { MonoLabel } from './MonoLabel';
 
 type KeyEvent = { key?: string; nativeEvent?: { key?: string }; preventDefault?: () => void; stopPropagation?: () => void };
@@ -16,7 +16,8 @@ type KeyProps = { onKeyDown: (e: KeyEvent) => void };
 
 /**
  * Month view for picking one day ('YYYY-MM-DD'): serif month title, round ← → buttons, Monday-first
- * grid, today on paper-raised with a mustard numeral, the selected day in ink. Keyboard on web: arrows,
+ * grid of always six weeks (no height jump between months). The title opens a list of years, then
+ * that year's months, for long jumps such as a birth date; today on paper-raised with a mustard numeral, the selected day in ink. Keyboard on web: arrows,
  * Home/End, PageUp/PageDown move the focus, Enter/space select, Escape closes.
  *
  * With `range` it draws a period instead (DateRangeField): start and end in ink, the days between on
@@ -48,6 +49,8 @@ export function Calendar({
   const lang = toLang(i18n.language);
   const [focus, setFocus] = useState(() => clampDay(isValidDay(value) ? value : (today ?? min ?? max ?? '2000-01-01'), min, max));
   const [view, setView] = useState(() => parseDay(focus));
+  // 'days' the month grid; the title opens 'years', a year then opens its 'months'.
+  const [mode, setMode] = useState<'days' | 'years' | 'months'>('days');
   const focusRef = useRef<ComponentRef<typeof View>>(null);
   // Move the DOM focus only after a keyboard move or when the calendar opens, not on every click.
   const pendingFocus = useRef(true);
@@ -95,6 +98,19 @@ export function Calendar({
 
   const weekdays = t('events.calendar.weekdays', { returnObjects: true }) as string[];
   const weeks = buildMonthGrid(view.year, view.month0);
+  // Always six rows: the calendar keeps its height from one month to the next.
+  while (weeks.length < 6) weeks.push(Array.from({ length: 7 }, () => null));
+  const thisYear = parseDay(today ?? focus).year;
+  const firstYear = min ? parseDay(min).year : thisYear - 100;
+  const lastYear = max ? parseDay(max).year : thisYear + 10;
+  // Newest first: birth dates (the long jumps) are years back.
+  const years = Array.from({ length: Math.max(0, lastYear - firstYear + 1) }, (_, i) => lastYear - i);
+  const monthOutside = (month0: number) => {
+    const first = `${view.year}-${String(month0 + 1).padStart(2, '0')}-01`;
+    const last = `${view.year}-${String(month0 + 1).padStart(2, '0')}-31`;
+    return (!!min && last < min) || (!!max && first > max);
+  };
+  const title = monthTitle(view.year, view.month0, lang);
   // The roving tab stop: the focused day when it is in this month, else the month's first enabled day.
   const visibleDays = weeks.flat().filter((d): d is string => !!d);
   const tabStop = visibleDays.includes(focus) ? focus : (visibleDays.find((d) => !outside(d)) ?? visibleDays[0]);
@@ -103,27 +119,90 @@ export function Calendar({
   return (
     <View style={styles.root} {...({ onKeyDown: onRootKey } satisfies KeyProps as unknown as ViewProps)}>
       <View style={styles.bar}>
+        {mode === 'days' ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t('common.picker.prevMonth')}
+            onPress={() => goMonth(-1)}
+            style={(s) => StyleSheet.flatten([styles.arrow, (s as { hovered?: boolean }).hovered && styles.arrowHover])}
+          >
+            {(s) => <Text style={[styles.arrowText, (s as { hovered?: boolean }).hovered && styles.arrowTextHover]}>←</Text>}
+          </Pressable>
+        ) : (
+          <View style={styles.arrowSpace} />
+        )}
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={t('common.picker.prevMonth')}
-          onPress={() => goMonth(-1)}
-          style={(s) => StyleSheet.flatten([styles.arrow, (s as { hovered?: boolean }).hovered && styles.arrowHover])}
+          accessibilityLabel={t('common.picker.chooseYearMonth', { title })}
+          accessibilityState={{ expanded: mode !== 'days' }}
+          onPress={() => setMode(mode === 'days' ? 'years' : 'days')}
+          style={styles.titleButton}
         >
-          {(s) => <Text style={[styles.arrowText, (s as { hovered?: boolean }).hovered && styles.arrowTextHover]}>←</Text>}
+          <Text style={styles.title} accessibilityLiveRegion="polite">
+            {mode === 'months' ? String(view.year) : title}
+          </Text>
+          <Text style={styles.titleGlyph} aria-hidden>
+            ▾
+          </Text>
         </Pressable>
-        <Text style={styles.title} accessibilityRole="header" accessibilityLiveRegion="polite">
-          {monthTitle(view.year, view.month0, lang)}
-        </Text>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t('common.picker.nextMonth')}
-          onPress={() => goMonth(1)}
-          style={(s) => StyleSheet.flatten([styles.arrow, (s as { hovered?: boolean }).hovered && styles.arrowHover])}
-        >
-          {(s) => <Text style={[styles.arrowText, (s as { hovered?: boolean }).hovered && styles.arrowTextHover]}>→</Text>}
-        </Pressable>
+        {mode === 'days' ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t('common.picker.nextMonth')}
+            onPress={() => goMonth(1)}
+            style={(s) => StyleSheet.flatten([styles.arrow, (s as { hovered?: boolean }).hovered && styles.arrowHover])}
+          >
+            {(s) => <Text style={[styles.arrowText, (s as { hovered?: boolean }).hovered && styles.arrowTextHover]}>→</Text>}
+          </Pressable>
+        ) : (
+          <View style={styles.arrowSpace} />
+        )}
       </View>
 
+      {mode === 'years' ? (
+        <ScrollView testID="calendar-years" style={styles.pickArea} contentContainerStyle={styles.pickGrid}>
+          {years.map((y) => (
+            <Pressable
+              key={y}
+              accessibilityRole="button"
+              accessibilityLabel={String(y)}
+              accessibilityState={{ selected: y === view.year }}
+              onPress={() => {
+                setView({ year: y, month0: view.month0, day: 1 });
+                setMode('months');
+              }}
+              style={(s) => StyleSheet.flatten([styles.pick, y === view.year && styles.selected, (s as { hovered?: boolean }).hovered && y !== view.year && styles.dayHover])}
+            >
+              <Text style={[styles.num, y === view.year && styles.numSelected]}>{y}</Text>
+            </Pressable>
+          ))}
+        </ScrollView>
+      ) : mode === 'months' ? (
+        <View testID="calendar-months" style={[styles.pickArea, styles.pickGrid]}>
+          {Array.from({ length: 12 }, (_, m) => {
+            const disabled = monthOutside(m);
+            const name = monthName(m, lang);
+            return (
+              <Pressable
+                key={m}
+                accessibilityRole="button"
+                accessibilityLabel={name}
+                accessibilityState={{ selected: m === view.month0, disabled }}
+                disabled={disabled}
+                onPress={() => {
+                  setView({ year: view.year, month0: m, day: 1 });
+                  setMode('days');
+                }}
+                style={(s) =>
+                  StyleSheet.flatten([styles.pick, styles.pickMonth, m === view.month0 && styles.selected, (s as { hovered?: boolean }).hovered && m !== view.month0 && styles.dayHover, disabled && styles.disabled])
+                }
+              >
+                <Text style={[styles.num, m === view.month0 && styles.numSelected]}>{name}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      ) : (
       <View testID="calendar" {...({ onKeyDown: onGridKey } satisfies KeyProps as unknown as ViewProps)}>
         <View style={styles.week}>
           {weekdays.map((d) => (
@@ -135,7 +214,7 @@ export function Calendar({
           ))}
         </View>
         {weeks.map((week, wi) => (
-          <View key={wi} style={styles.week}>
+          <View key={wi} testID="calendar-week" style={styles.week}>
             {week.map((day, di) => {
               if (!day) return <View key={`pad-${di}`} style={styles.cell} />;
               const edge = range ? day === range.from || day === range.to : day === value;
@@ -189,6 +268,7 @@ export function Calendar({
           </View>
         ))}
       </View>
+      )}
 
       <View style={styles.footer}>
         <Button compact variant="outline" label={t('common.picker.today')} disabled={!todayAllowed} onPress={() => today && select(today)} />
@@ -203,7 +283,14 @@ export function Calendar({
 const styles = StyleSheet.create({
   root: { gap: 12 },
   bar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  title: { flex: 1, textAlign: 'center', fontFamily: fonts.serifItalic, fontSize: 28, lineHeight: 32, color: colors.ink },
+  titleButton: { flex: 1, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 6, borderRadius: radius.control, paddingVertical: 2 },
+  title: { textAlign: 'center', fontFamily: fonts.serifItalic, fontSize: 28, lineHeight: 32, color: colors.ink },
+  titleGlyph: { fontFamily: fonts.body, fontSize: 14, color: colors.muted },
+  // Years and months: about the height of the six-week grid.
+  pickArea: { height: 300 },
+  pickGrid: { flexDirection: 'row', flexWrap: 'wrap', alignContent: 'flex-start', gap: 6 },
+  pick: { width: '23%', height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: radius.control, borderWidth: 1, borderColor: colors.hairline },
+  pickMonth: { width: '31%' },
   arrow: {
     width: 40,
     height: 40,
@@ -214,6 +301,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   arrowHover: { backgroundColor: colors.ink },
+  arrowSpace: { width: 40, height: 40 },
   arrowText: { fontSize: 18, color: colors.ink },
   arrowTextHover: { color: colors.paper },
   week: { flexDirection: 'row' },

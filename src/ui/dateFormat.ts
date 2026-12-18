@@ -15,6 +15,10 @@ const formatters = {
   },
   long: { ca: new Intl.DateTimeFormat(LOCALES.ca, longFormat), es: new Intl.DateTimeFormat(LOCALES.es, longFormat) },
   month: { ca: new Intl.DateTimeFormat(LOCALES.ca, monthFormat), es: new Intl.DateTimeFormat(LOCALES.es, monthFormat) },
+  monthName: {
+    ca: new Intl.DateTimeFormat(LOCALES.ca, { timeZone: 'UTC', month: 'long' }),
+    es: new Intl.DateTimeFormat(LOCALES.es, { timeZone: 'UTC', month: 'long' }),
+  },
 };
 
 export const toLang = (language: string | undefined): Lang => (language?.startsWith('es') ? 'es' : 'ca');
@@ -79,6 +83,11 @@ export function dayLabel(value: string, lang: Lang): string {
 export function monthTitle(year: number, month0: number, lang: Lang): string {
   const s = formatters.month[lang].format(new Date(Date.UTC(year, month0, 1)));
   return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
+/** «maig» / «mayo»: a month on its own, for the calendar's month list. */
+export function monthName(month0: number, lang: Lang): string {
+  return formatters.monthName[lang].format(new Date(Date.UTC(2000, month0, 1)));
 }
 
 export function clampDay(value: string, min?: string, max?: string): string {
