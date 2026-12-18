@@ -21,7 +21,7 @@ export type LedgerRow = {
 
 export type LedgerTotals = {
   members: number;
-  /** Socis with no choice for the year (left out of the amounts). */
+  /** Socis with no licence choice for the year (counted with the club fee only). */
   undecided: number;
   clubCents: number;
   federationCents: Record<Federation, number>;
@@ -31,23 +31,35 @@ export type LedgerTotals = {
 
 export type Ledger = { year: number; hasPrices: boolean; rows: LedgerRow[]; totals: LedgerTotals };
 
-/** `catalogue`: the year's prices (getCatalogue); null = none set, the choices without amounts. */
-export function licenceLedger(year: number, members: MemberWithFee[], licences: LicenceRow[], catalogue: Catalogue | null): Ledger {
+/**
+ * `catalogue`: the year's prices (getCatalogue); null = no licence prices. `clubFeeCents`: the
+ * year's club fee from Quotes, which every soci owes whatever their licence choice (also when the
+ * year has no licence prices or they have not chosen yet); the catalogue's own wins when present.
+ */
+export function licenceLedger(
+  year: number,
+  members: MemberWithFee[],
+  licences: LicenceRow[],
+  catalogue: Catalogue | null,
+  clubFeeCents: number | null = null,
+): Ledger {
   if (catalogue?.year !== year) catalogue = null;
+  const club = catalogue?.clubFeeCents ?? clubFeeCents ?? 0;
   const byUser = new Map(licences.map((l) => [l.userId, l]));
   const rows: LedgerRow[] = members
     .filter((m) => m.role !== 'user')
     .map((m) => {
       const l = byUser.get(m.id);
       const choice = l ? choiceOf(l.federation, l.code) : undefined;
-      const price = catalogue && choice !== undefined ? priceOf(catalogue, choice) : null;
+      // The federation part only for a chosen licence with prices; the club fee always.
+      const federationCents = catalogue && choice ? priceOf(catalogue, choice).federationCents : 0;
       return {
         id: m.id,
         name: m.full_name || m.email,
         choice,
-        federationCents: price?.federationCents ?? 0,
-        clubCents: price?.clubCents ?? 0,
-        totalCents: price?.totalCents ?? 0,
+        federationCents,
+        clubCents: club,
+        totalCents: federationCents + club,
         paid: !!m.fee_paid_on,
       };
     });
@@ -85,9 +97,9 @@ export function ledgerCsv(
     [
       r.name,
       choiceLabel(r.choice, text),
-      r.choice === undefined ? '' : euros(r.federationCents),
-      r.choice === undefined ? '' : euros(r.clubCents),
-      r.choice === undefined ? '' : euros(r.totalCents),
+      euros(r.federationCents),
+      euros(r.clubCents),
+      euros(r.totalCents),
       r.paid ? text.yes : text.no,
     ]
       .map((v) => field(v))

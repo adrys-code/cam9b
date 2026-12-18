@@ -64,9 +64,9 @@ export function LicencesLedger({ ledger, collections }: { ledger: Ledger | undef
             <MonoLabel size={11} tone="muted">
               {choiceLabel(r.choice, labels)}
             </MonoLabel>
-            {r.choice !== undefined && ledger.hasPrices ? (
+            {r.totalCents > 0 ? (
               <Body>
-                {r.choice
+                {r.choice && r.federationCents > 0
                   ? t('treasury.licences.breakdown', {
                       federation: formatCents(r.federationCents),
                       name: r.choice.federation.toUpperCase(),
