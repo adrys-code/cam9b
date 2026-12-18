@@ -4,7 +4,7 @@
 // imports here, so jest tests it as is.
 //
 // The amount comes from the cart priced with the catalogue on the server (priceCart), plus the
-// handling fee («Despeses de gestió», payment_settings.handling_fee_cents, set in Tresoreria) as its
+// handling fee («Despeses de gestió», payment_settings.handling_fee_cents, set in Admin › Botiga) as its
 // own line when it is > 0: the app never sends a price. The order's total includes that fee. One order per checkout (shop_orders), frozen with its lines; the webhook
 // marks it paid. Anything that cannot be paid (an unknown, cancelled or other-session order, or an
 // amount that is not the order's total) is refunded automatically, like a duplicate fee.

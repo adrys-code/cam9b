@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react-native';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 
 import AdminShopScreen from '@/app/admin/botiga';
 import { MyOrders as MyOrdersScreen } from '@/shop/MyOrders';
@@ -8,6 +8,7 @@ import ProductScreen from '@/app/botiga/[slug]';
 import { useAuth } from '@/auth/AuthProvider';
 import { initI18n } from '@/i18n';
 import { saveCsv } from '@/admin/memberExport';
+import { getHandlingFee, setHandlingFee } from '@/membership/fees';
 import {
   advanceOrders,
   addToCart,
@@ -38,6 +39,7 @@ jest.mock('@/membership/api', () => ({ listPendingRequests: jest.fn(() => Promis
 jest.mock('@/lib/useNow', () => ({ useNow: () => Date.parse('2026-12-17T12:00:00Z') }));
 jest.mock('@/shop/pay', () => ({ payCart: jest.fn() }));
 jest.mock('@/ui/confirm', () => ({ confirm: jest.fn() }));
+jest.mock('@/membership/fees', () => ({ ...jest.requireActual('@/membership/fees'), getHandlingFee: jest.fn(), setHandlingFee: jest.fn() }));
 jest.mock('@/admin/memberExport', () => ({ ...jest.requireActual('@/admin/memberExport'), saveCsv: jest.fn() }));
 const mockParams: Record<string, string> = {};
 const mockPush = jest.fn();
@@ -314,6 +316,28 @@ describe('Admin › Botiga', () => {
     expect(screen.queryByTestId('to-order-order-6')).toBeNull();
     await fireEvent.press(screen.getByRole('radio', { name: 'Per producte' }));
     expect(screen.getByTestId('to-order')).toBeTruthy();
+  });
+
+  it('sets the handling fee of Botiga orders paid online in «Recollida» (none by default)', async () => {
+    mockParams.s = 'recollida';
+    (getHandlingFee as jest.Mock).mockResolvedValue(0);
+    (setHandlingFee as jest.Mock).mockResolvedValue(undefined);
+    await render(<AdminShopScreen />);
+    expect(await screen.findByText('Despeses de gestió de la Botiga: Sense despeses')).toBeTruthy();
+    expect(
+      screen.getByText("Quan algú paga una comanda de la Botiga online, s'afegeixen com a línia a part («Despeses de gestió»). 0 € = sense despeses."),
+    ).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Canvia les despeses' }));
+    await fireEvent.changeText(screen.getByLabelText('Import (€)'), '200');
+    await fireEvent.press(screen.getByRole('button', { name: 'Desa les despeses' }));
+    expect(await screen.findByText('Escriu un import vàlid (de 0 a 100 €).')).toBeTruthy();
+    expect(setHandlingFee).not.toHaveBeenCalled();
+    (getHandlingFee as jest.Mock).mockResolvedValue(500);
+    await fireEvent.changeText(screen.getByLabelText('Import (€)'), '5');
+    await fireEvent.press(screen.getByRole('button', { name: 'Desa les despeses' }));
+    await waitFor(() => expect(setHandlingFee).toHaveBeenCalledWith(500));
+    expect(await screen.findByText('Despeses de gestió de la Botiga: 5 €')).toBeTruthy();
+    expect(screen.getByText('Despeses de gestió desades.')).toBeTruthy();
   });
 
   it('edits a product\'s price', async () => {

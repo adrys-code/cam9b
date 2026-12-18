@@ -1380,7 +1380,7 @@
       "memberConcept": "Cuota socio {{year}} · {{name}}",
       "viaStripe": "Pagada online",
       "handling": {
-        "title": "Gastos de gestión de los pedidos de la Botiga",
+        "title": "Gastos de gestión de la Tienda",
         "help": "Cuando alguien paga un pedido de la Botiga online, se añaden como línea aparte («Gastos de gestión»). 0 € = sin gastos.",
         "none": "Sin gastos",
         "edit": "Cambia los gastos",

@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
+import { StyleSheet, View } from 'react-native';
 
 import { AdminTabs } from '@/admin/AdminTabs';
 import { useAuth } from '@/auth/AuthProvider';
@@ -10,7 +11,9 @@ import { useNow } from '@/lib/useNow';
 import { AdminOrders } from '@/shop/admin/AdminOrders';
 import { AdminPickup } from '@/shop/admin/AdminPickup';
 import { AdminProducts } from '@/shop/admin/AdminProducts';
+import { HandlingFeePanel } from '@/shop/admin/HandlingFeePanel';
 import { getShopSettings, listAllOrders, listCategories, listProducts } from '@/shop/api';
+import { space } from '@/theme/tokens';
 import { MonoLabel } from '@/ui/MonoLabel';
 import { Screen } from '@/ui/Screen';
 import { SubTabs } from '@/ui/SubTabs';
@@ -73,7 +76,16 @@ export default function AdminShopScreen() {
           loading
         )
       ) : null}
-      {section === 'recollida' ? (settings ? <AdminPickup settings={settings} adminId={profile?.id ?? ''} onSaved={reloadSettings} /> : loading) : null}
+      {section === 'recollida' ? (
+        <View style={styles.settings}>
+          {settings ? <AdminPickup settings={settings} adminId={profile?.id ?? ''} onSaved={reloadSettings} /> : loading}
+          <HandlingFeePanel />
+        </View>
+      ) : null}
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  settings: { gap: space.lg },
+});

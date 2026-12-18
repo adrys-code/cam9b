@@ -10,7 +10,7 @@
 // The amount is always computed here, on the server, from the same catalogue the app shows (the
 // year's club quota and licence prices, set in Tresoreria: membership_fee_years + licence_prices,
 // see licenceCatalogue.ts). The client never sends an amount. The handling fee («Despeses de
-// gestió», set in Tresoreria) is charged only on Botiga orders (stripeShop.ts): fee-checkout passes
+// gestió», set in Admin › Botiga) is charged only on Botiga orders (stripeShop.ts): fee-checkout passes
 // handlingFeeCents = 0, so the breakdown's handlingCents is 0 (the field stays for older payments).
 import { choiceOf, priceOf, type Catalogue, type Federation, type LicenceCode } from './licenceCatalogue.ts';
 

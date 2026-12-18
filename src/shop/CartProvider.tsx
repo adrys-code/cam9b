@@ -80,7 +80,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     };
   }, [userId]);
 
-  // The handling fee (set in Tresoreria), once per signed-in user: shown before paying.
+  // The handling fee (set in Admin › Botiga), once per signed-in user: shown before paying.
   useEffect(() => {
     if (!userId) return;
     let active = true;

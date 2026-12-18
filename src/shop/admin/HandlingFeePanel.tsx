@@ -3,20 +3,20 @@ import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
 import { useLoader } from '@/lib/useLoader';
+import { eurosToCents, formatEuros, getHandlingFee, setHandlingFee } from '@/membership/fees';
 import { colors, radius, space } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
 import { Body, Notice } from '@/ui/Text';
 import { TextField } from '@/ui/TextField';
 
-import { eurosToCents, formatEuros, getHandlingFee, setHandlingFee } from './fees';
-
 /** The most the database accepts (100 €). */
 const MAX_CENTS = 10000;
 
 /**
- * Tresoreria → Quotes: the optional handling fee («Despeses de gestió») added to Botiga orders paid
- * online, as its own line of the order (shown in the cart before paying, and in the order's total).
- * Never added to the membership fee. 0 = none (the default).
+ * Admin › Botiga › Recollida: the optional handling fee («Despeses de gestió») added to Botiga
+ * orders paid online, as its own line of the order (shown in the cart before paying, and in the
+ * order's total). Never added to the membership fee. 0 = none (the default). Same setting and RPC
+ * as before (payment_settings.handling_fee_cents, set_handling_fee).
  */
 export function HandlingFeePanel() {
   const { t } = useTranslation();

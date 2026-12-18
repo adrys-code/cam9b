@@ -3,7 +3,7 @@
 // empty, has a product that is gone (`unavailable`) or a variant that no longer exists
 // (`invalid`), or an earlier payment was just made (`paid` / `processing`). 503 { enabled: false }
 // while STRIPE_SECRET_KEY / STRIPE_WEBHOOK_SECRET are not set. The cart is read here and priced
-// from shop_products (the app never sends a price), plus the handling fee set in Tresoreria
+// from shop_products (the app never sends a price), plus the handling fee set in Admin › Botiga
 // (payment_settings.handling_fee_cents) as its own line «Despeses de gestió»: read once here, it is
 // both the order's handling_cents (part of its total) and the Checkout line, so the payment matches
 // the order. stripe-webhook records the payment. See docs/STRIPE.md.

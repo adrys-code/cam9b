@@ -456,24 +456,14 @@ describe('Quotes', () => {
     expect(screen.getByText('Pagada el 11/01/2026')).toBeTruthy();
   });
 
-  it('sets the handling fee for Botiga orders paid online (none by default)', async () => {
+  it('no longer sets the handling fee: it lives in Admin › Botiga', async () => {
     mockParams = { s: 'quotes' };
     await render(<TreasuryScreen />);
-    expect(await screen.findByText('Despeses de gestió de les comandes de la Botiga: Sense despeses')).toBeTruthy();
-    expect(
-      screen.getByText("Quan algú paga una comanda de la Botiga online, s'afegeixen com a línia a part («Despeses de gestió»). 0 € = sense despeses."),
-    ).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: 'Canvia les despeses' }));
-    await fireEvent.changeText(screen.getByLabelText('Import (€)'), '200');
-    await fireEvent.press(screen.getByRole('button', { name: 'Desa les despeses' }));
-    expect(await screen.findByText('Escriu un import vàlid (de 0 a 100 €).')).toBeTruthy();
+    expect(await screen.findByText('Preus de les llicències 2026')).toBeTruthy();
+    expect(screen.queryByText(/Despeses de gestió/)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Canvia les despeses' })).toBeNull();
+    expect(getHandlingFee).not.toHaveBeenCalled();
     expect(setHandlingFee).not.toHaveBeenCalled();
-    (getHandlingFee as jest.Mock).mockResolvedValue(150);
-    await fireEvent.changeText(screen.getByLabelText('Import (€)'), '1,50');
-    await fireEvent.press(screen.getByRole('button', { name: 'Desa les despeses' }));
-    await waitFor(() => expect(setHandlingFee).toHaveBeenCalledWith(150));
-    expect(await screen.findByText('Despeses de gestió de les comandes de la Botiga: 1,50 €')).toBeTruthy();
-    expect(screen.getByText('Despeses de gestió desades.')).toBeTruthy();
   });
 });
 

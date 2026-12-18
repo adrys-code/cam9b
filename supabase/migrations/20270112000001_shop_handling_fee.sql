@@ -1,6 +1,7 @@
 -- «Despeses de gestió» move from the membership fee to the Botiga.
 --
--- The single handling fee set in Tresoreria → Quotes (payment_settings.handling_fee_cents) is no
+-- The single handling fee (payment_settings.handling_fee_cents, set_handling_fee; its panel moves
+-- from Tresoreria → Quotes to Admin › Botiga › Recollida) is no
 -- longer added to online membership fee payments (fee-checkout passes 0); it is charged on Botiga
 -- orders paid online, as its own Checkout line. So:
 --  * shop_orders.handling_cents: the fee charged on the order (0 = none). total_cents includes it,

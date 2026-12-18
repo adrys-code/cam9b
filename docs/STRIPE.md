@@ -81,8 +81,9 @@ hay que tocar nada en Stripe**.
   reintenta solo con tarjeta). Metadata: `kind = shop_order`, `order_id`, `user_id`. Antes caduca las
   sesiones abiertas de comandas anteriores del mismo usuario; si una ya se pagó o está en trámite,
   responde 409 (`paid` / `processing`).
-- **«Despeses de gestió»**: el importe único que fijan los admins en Tresoreria → Quotes
-  (`payment_settings.handling_fee_cents`, por defecto 0) se cobra en cada comanda de la Botiga, si
+- **«Despeses de gestió»**: el importe único que fijan los admins en Admin › Botiga →
+  Recollida («Despeses de gestió de la Botiga»; antes estaba en Tresoreria → Quotes; mismo ajuste
+  `payment_settings.handling_fee_cents` y RPC `set_handling_fee`, por defecto 0) se cobra en cada comanda de la Botiga, si
   es mayor que 0, como última línea de Checkout «Despeses de gestió». `shop-checkout` lo lee una vez
   y lo pasa a `shop_open_order(..., p_handling_cents)` y al formulario de Checkout: la comanda lo
   guarda en `shop_orders.handling_cents` y su `total_cents` = líneas + despeses, así que el

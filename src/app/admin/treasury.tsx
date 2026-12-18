@@ -9,7 +9,6 @@ import { useNowYear } from '@/events/useNowYear';
 import { useLoader } from '@/lib/useLoader';
 import { useNow } from '@/lib/useNow';
 import { getCatalogue, listFeeYears, listMembersWithFees, setFee, setFeeYear, type MemberWithFee } from '@/membership/fees';
-import { HandlingFeePanel } from '@/membership/HandlingFeePanel';
 import { listLicences } from '@/membership/memberForm';
 import { colors, fonts, space } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
@@ -268,7 +267,6 @@ export default function TreasuryScreen() {
                 <View style={styles.quotes}>
                   <FeesChecklist year={year} members={feeMembers} feeYears={feeYears ?? []} onToggle={onToggleFee} onSaveAmount={onSaveFeeAmount} />
                   <LicencePricesPanel year={year} />
-                  <HandlingFeePanel />
                 </View>
               ) : (
                 <View style={styles.movements}>

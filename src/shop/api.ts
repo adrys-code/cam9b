@@ -201,7 +201,7 @@ export async function saveShopSettings(s: ShopSettings, adminId: string): Promis
 }
 
 // ---------------------------------------------------------------------------------------------
-// Handling fee («Despeses de gestió»: set in Tresoreria, charged on every order paid online)
+// Handling fee («Despeses de gestió»: set in Admin › Botiga, charged on every order paid online)
 // ---------------------------------------------------------------------------------------------
 
 /** The handling fee added to an order (cents, 0 = none). Anyone may read it; 0 if it cannot be read. */
