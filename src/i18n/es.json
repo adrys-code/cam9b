@@ -23,6 +23,7 @@
       "chooseTime": "Elige la hora",
       "prevMonth": "Mes anterior",
       "nextMonth": "Mes siguiente",
+      "chooseYearMonth": "Elige el año y el mes: {{title}}",
       "today": "Hoy",
       "clear": "Borrar",
       "close": "Cerrar",

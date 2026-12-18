@@ -23,6 +23,7 @@
       "chooseTime": "Tria l'hora",
       "prevMonth": "Mes anterior",
       "nextMonth": "Mes següent",
+      "chooseYearMonth": "Tria l'any i el mes: {{title}}",
       "today": "Avui",
       "clear": "Esborrar",
       "close": "Tancar",
