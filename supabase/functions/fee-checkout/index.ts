@@ -6,8 +6,9 @@
 // 503 { enabled: false } while STRIPE_SECRET_KEY / STRIPE_WEBHOOK_SECRET are not set: the profile
 // then shows no pay button. The year is the newest one opened in Tresoreria (membership_fee_years,
 // read here: the app never sends a year) and the amount is computed here from that year's club
-// quota (membership_fee_years.amount_cents), licence prices (licence_prices) and the handling fee,
-// all set in Tresoreria; never sent by the app. The payment is recorded by stripe-webhook. See docs/STRIPE.md.
+// quota (membership_fee_years.amount_cents) and licence prices (licence_prices), both set in
+// Tresoreria; never sent by the app. No handling fee here: «Despeses de gestió» applies only to
+// Botiga orders (shop-checkout), so the fee's breakdown always has handlingCents = 0. The payment is recorded by stripe-webhook. See docs/STRIPE.md.
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 
 import { catalogueFromRows } from '../_shared/licenceCatalogue.ts';
@@ -88,15 +89,14 @@ Deno.serve(async (req) => {
       const quote = feeQuote({ year, catalogue: null, paid: false, licence: undefined, handlingFeeCents: 0 });
       return action === 'status' ? json({ enabled: true, quote }) : json({ error: quote.status }, 409);
     }
-    const [fee, licence, settings, open, prices] = await Promise.all([
+    const [fee, licence, open, prices] = await Promise.all([
       admin.from('membership_fees').select('paid_on').eq('user_id', user.id).eq('year', year).maybeSingle(),
       admin.from('member_licences').select('federation, code').eq('user_id', user.id).eq('year', year).maybeSingle(),
-      admin.from('payment_settings').select('handling_fee_cents').maybeSingle(),
       admin.from('stripe_fee_sessions').select('session_id, status').eq('user_id', user.id).eq('year', year).maybeSingle(),
       admin.from('licence_prices').select('year, federation, code, cents').eq('year', year),
     ]);
-    if (fee.error || licence.error || settings.error || open.error || prices.error) {
-      throw fee.error ?? licence.error ?? settings.error ?? open.error ?? prices.error;
+    if (fee.error || licence.error || open.error || prices.error) {
+      throw fee.error ?? licence.error ?? open.error ?? prices.error;
     }
     // The year's club quota (its Tresoreria amount) and licence prices: null unless both are there.
     const catalogue = catalogueFromRows(year, opened.data?.[0]?.amount_cents, prices.data);
@@ -109,7 +109,8 @@ Deno.serve(async (req) => {
       paid: !!fee.data,
       processing: pending?.status === 'processing',
       licence: licence.data ?? undefined,
-      handlingFeeCents: settings.data?.handling_fee_cents ?? 0,
+      // The handling fee is charged on Botiga orders only, never on the membership fee.
+      handlingFeeCents: 0,
     });
 
     if (action === 'status') return json({ enabled: true, quote });

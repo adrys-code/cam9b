@@ -27,6 +27,8 @@ export type ShopEmailData = {
   /** Public base URL of the shop-photos bucket (…/storage/v1/object/public/shop-photos), for uploaded photos. */
   photoStorageUrl?: string;
   lines: ShopEmailLine[];
+  /** The handling fee («Despeses de gestió») included in totalCents; 0 or absent = none. */
+  handlingCents?: number;
   totalCents: number;
   pickupPlace: string;
   pickupHours: string;
@@ -51,8 +53,10 @@ export function shopPhotoEmailUrl(photo: string | null | undefined, siteUrl: str
   return storageUrl ? `${storageUrl.replace(/\/$/, '')}/${photo.replace(/^\/+/, '')}` : null;
 }
 
-/** The order lines as a block: with prices (and the total) or with quantities only. */
-function linesBlock(d: ShopEmailData, site: string, withPrice: boolean, totalLabel: string): Block {
+const HANDLING_LABEL: Record<ShopEmailLang, string> = { ca: 'Despeses de gestió', es: 'Gastos de gestión' };
+
+/** The order lines as a block: with prices (the handling fee, if any, and the total) or with quantities only. */
+function linesBlock(d: ShopEmailData, site: string, withPrice: boolean, totalLabel: string, lang: ShopEmailLang): Block {
   const items = d.lines.map((l) => {
     const variant = variantLabel({ model: l.model, colorName: l.colorName, size: l.size });
     const qty = `×${l.quantity}`;
@@ -63,7 +67,13 @@ function linesBlock(d: ShopEmailData, site: string, withPrice: boolean, totalLab
       imageUrl: shopPhotoEmailUrl(l.photo, site, d.photoStorageUrl),
     };
   });
-  const text = d.lines.map((l) => lineText(l, withPrice)).join('\n');
+  const textLines = d.lines.map((l) => lineText(l, withPrice));
+  const handling = d.handlingCents ?? 0;
+  if (withPrice && handling > 0) {
+    items.push({ name: HANDLING_LABEL[lang], detail: '', aside: euros(handling), imageUrl: null });
+    textLines.push(`${HANDLING_LABEL[lang]} — ${euros(handling)}`);
+  }
+  const text = textLines.join('\n');
   return withPrice
     ? { items, total: { label: totalLabel, value: euros(d.totalCents) }, text: `${text}\n${totalLabel}: ${euros(d.totalCents)}` }
     : { items, text };
@@ -73,8 +83,8 @@ const greet = (name: string, lang: ShopEmailLang) => (name.trim() ? `Hola ${name
 
 function copyFor(kind: ShopEmailKind, lang: ShopEmailLang, d: ShopEmailData, site: string): Copy {
   const ref = `#${orderRef(d.orderNumber)}`;
-  const priced = linesBlock(d, site, true, 'Total');
-  const counted = linesBlock(d, site, false, 'Total');
+  const priced = linesBlock(d, site, true, 'Total', lang);
+  const counted = linesBlock(d, site, false, 'Total', lang);
   const total = euros(d.totalCents);
   const where = `📍 ${d.pickupPlace}\n🕖 ${d.pickupHours}`;
   const orders = { label: lang === 'es' ? 'Ver los pedidos' : 'Veure les comandes', url: `${site}/profile/comandes` };

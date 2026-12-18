@@ -52,6 +52,7 @@ describe('shopCheckoutForm', () => {
       userId: USER,
       email: 'pep@test.cat',
       lines: [POLAR_LINE, BUF_LINE],
+      handlingCents: 0,
       successUrl: 'https://cam9b.pages.dev/ok',
       cancelUrl: 'https://cam9b.pages.dev/ko',
       paymentMethods: ['card', 'sepa_debit'],
@@ -67,6 +68,27 @@ describe('shopCheckoutForm', () => {
     expect(f.get('payment_intent_data[metadata][order_id]')).toBe(ORDER);
     expect(f.get('payment_intent_data[description]')).toBe('Botiga CAM 9B · Comanda B-0007');
     expect(lineName(BUF_LINE)).toBe('Buf Rocobloc');
+  });
+
+  it('adds the handling fee as its own line «Despeses de gestió», and none when it is 0', () => {
+    const base = {
+      orderId: ORDER,
+      orderNumber: 7,
+      userId: USER,
+      email: 'pep@test.cat',
+      lines: [POLAR_LINE, BUF_LINE],
+      successUrl: 'https://cam9b.pages.dev/ok',
+      cancelUrl: 'https://cam9b.pages.dev/ko',
+      paymentMethods: ['card'],
+    };
+    const f = shopCheckoutForm({ ...base, handlingCents: 500 });
+    expect(f.get('line_items[2][quantity]')).toBe('1');
+    expect(f.get('line_items[2][price_data][currency]')).toBe('eur');
+    expect(f.get('line_items[2][price_data][unit_amount]')).toBe('500');
+    expect(f.get('line_items[2][price_data][product_data][name]')).toBe('Despeses de gestió');
+    const none = shopCheckoutForm({ ...base, handlingCents: 0 });
+    expect(none.get('line_items[2][quantity]')).toBeNull();
+    expect([...none.keys()].some((k) => k.startsWith('line_items[2]'))).toBe(false);
   });
 
   it('never sends the removed payment_method_types parameter (Stripe API 2026-09-30)', () => {
@@ -92,9 +114,10 @@ function setup(over: Partial<StripeApi> = {}) {
   };
   const openOrder = jest.fn(async () => ({ id: ORDER, number: 7 }));
   const sessionEvent = jest.fn(async () => undefined);
-  const go = (pending: { orderId: string; sessionId: string }[] = [], methods = ['card', 'sepa_debit'], lines = [POLAR_LINE]) =>
+  const go = (pending: { orderId: string; sessionId: string }[] = [], methods = ['card', 'sepa_debit'], lines = [POLAR_LINE], handlingCents = 0) =>
     startShopCheckout({
       lines,
+      handlingCents,
       pending,
       userId: USER,
       email: 'pep@test.cat',
@@ -112,9 +135,18 @@ describe('startShopCheckout', () => {
   it('opens an order and its Checkout Session', async () => {
     const { go, openOrder, sessionEvent, stripe } = setup();
     expect(await go()).toEqual({ status: 200, body: { url: 'https://checkout.stripe.com/c/pay/cs_new', orderId: ORDER } });
-    expect(openOrder).toHaveBeenCalledWith([POLAR_LINE]);
+    expect(openOrder).toHaveBeenCalledWith([POLAR_LINE], 0);
     expect((stripe.create as jest.Mock).mock.calls[0][0].get('success_url')).toBe(`https://cam9b.pages.dev/botiga/comanda/${ORDER}?pagament=ok`);
     expect(sessionEvent).toHaveBeenCalledWith(ORDER, 'cs_new', 'attach');
+  });
+
+  it('opens the order with the handling fee and charges the same fee, so the payment matches the total', async () => {
+    const { go, openOrder, stripe } = setup();
+    await go([], ['card'], [POLAR_LINE], 500);
+    expect(openOrder).toHaveBeenCalledWith([POLAR_LINE], 500);
+    const form = (stripe.create as jest.Mock).mock.calls[0][0] as URLSearchParams;
+    expect(form.get('line_items[1][price_data][product_data][name]')).toBe('Despeses de gestió');
+    expect(form.get('line_items[1][price_data][unit_amount]')).toBe('500');
   });
 
   it('refuses an empty cart', async () => {

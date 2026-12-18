@@ -1380,8 +1380,8 @@
       "memberConcept": "Cuota socio {{year}} · {{name}}",
       "viaStripe": "Pagada online",
       "handling": {
-        "title": "Gastos de gestión del pago online",
-        "help": "Cuando un socio paga la cuota online, se añaden como línea aparte («Despeses de gestió»). 0 € = sin gastos.",
+        "title": "Gastos de gestión de los pedidos de la Botiga",
+        "help": "Cuando alguien paga un pedido de la Botiga online, se añaden como línea aparte («Gastos de gestión»). 0 € = sin gastos.",
         "none": "Sin gastos",
         "edit": "Cambia los gastos",
         "save": "Guarda los gastos",
@@ -1709,6 +1709,7 @@
       "oneSize": "Talla única",
       "articles": "Artículos",
       "free": "Gratis",
+      "handling": "Gastos de gestión",
       "continue": "‹ Seguir comprando",
       "payNote": "Pago con tarjeta en una página segura. Cuando llegue el pedido te avisaremos para recogerlo en la Masia (plazo de entrega habitual: {{lead}})."
     },

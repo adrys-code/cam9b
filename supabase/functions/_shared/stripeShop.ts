@@ -3,8 +3,9 @@
 // same endpoint as the membership fees: sessions are told apart by metadata.kind). No Deno or npm
 // imports here, so jest tests it as is.
 //
-// The amount comes from the cart priced with the catalogue on the server (priceCart): the app
-// never sends a price. One order per checkout (shop_orders), frozen with its lines; the webhook
+// The amount comes from the cart priced with the catalogue on the server (priceCart), plus the
+// handling fee («Despeses de gestió», payment_settings.handling_fee_cents, set in Tresoreria) as its
+// own line when it is > 0: the app never sends a price. The order's total includes that fee. One order per checkout (shop_orders), frozen with its lines; the webhook
 // marks it paid. Anything that cannot be paid (an unknown, cancelled or other-session order, or an
 // amount that is not the order's total) is refunded automatically, like a duplicate fee.
 import type { PricedLine } from './shopCatalogue.ts';
@@ -37,13 +38,21 @@ export function lineName(l: Pick<PricedLine, 'product_name' | 'model' | 'color_n
   return [l.product_name, l.model, l.color_name, l.size].filter((s) => s !== '').join(' · ');
 }
 
-/** The form body for POST /v1/checkout/sessions: inline EUR prices, card (+ SEPA unless refused). */
+/** The Checkout line of the handling fee. */
+export const HANDLING_LINE_NAME = 'Despeses de gestió';
+
+/**
+ * The form body for POST /v1/checkout/sessions: inline EUR prices, card (+ SEPA unless refused),
+ * and the handling fee as a last line «Despeses de gestió» when it is > 0.
+ */
 export function shopCheckoutForm(input: {
   orderId: string;
   orderNumber: number;
   userId: string;
   email: string | null | undefined;
   lines: PricedLine[];
+  /** The handling fee (cents) included in the order's total; 0 = no line. */
+  handlingCents: number;
   successUrl: string;
   cancelUrl: string;
   paymentMethods: string[];
@@ -63,6 +72,13 @@ export function shopCheckoutForm(input: {
     f.set(`line_items[${i}][price_data][unit_amount]`, String(l.unit_price_cents));
     f.set(`line_items[${i}][price_data][product_data][name]`, lineName(l));
   });
+  if (input.handlingCents > 0) {
+    const i = input.lines.length;
+    f.set(`line_items[${i}][quantity]`, '1');
+    f.set(`line_items[${i}][price_data][currency]`, 'eur');
+    f.set(`line_items[${i}][price_data][unit_amount]`, String(input.handlingCents));
+    f.set(`line_items[${i}][price_data][product_data][name]`, HANDLING_LINE_NAME);
+  }
   const meta = { kind: SHOP_KIND, order_id: input.orderId, user_id: input.userId };
   for (const [k, v] of Object.entries(meta)) {
     f.set(`metadata[${k}]`, v);
@@ -78,7 +94,9 @@ export type PendingOrder = { orderId: string; sessionId: string };
 export type ShopCheckoutResponse = { status: number; body: Record<string, unknown> };
 
 /**
- * shop-checkout, minus I/O. The cart is already priced (`lines`, `totalCents`). Nobody pays the
+ * shop-checkout, minus I/O. The cart is already priced (`lines`); `handlingCents` (the fee read
+ * once by the caller) goes both into the order's total and into the Checkout line, so the payment
+ * always matches the order. Nobody pays the
  * same cart twice by accident: the user's earlier open sessions are expired first (and their
  * orders cancelled); if one turns out completed, no new session (409 `paid` / `processing`).
  * Then a new order, a new session (one retry with card only if a method is refused), and the
@@ -86,6 +104,8 @@ export type ShopCheckoutResponse = { status: number; body: Record<string, unknow
  */
 export async function startShopCheckout(input: {
   lines: PricedLine[];
+  /** The handling fee (cents, 0 = none). */
+  handlingCents: number;
   pending: PendingOrder[];
   userId: string;
   email: string | null | undefined;
@@ -93,7 +113,8 @@ export async function startShopCheckout(input: {
   siteUrl: string | null | undefined;
   paymentMethods: string[];
   stripe: StripeApi;
-  openOrder: (lines: PricedLine[]) => Promise<{ id: string; number: number }>;
+  /** shop_open_order(): the order with its lines and handling fee (total = lines + fee). */
+  openOrder: (lines: PricedLine[], handlingCents: number) => Promise<{ id: string; number: number }>;
   /** shop_session_event(): 'attach' the new session, 'release' (cancel) an order. */
   sessionEvent: (orderId: string, sessionId: string | null, event: 'attach' | 'release') => Promise<void>;
   log?: (msg: string) => void;
@@ -131,10 +152,11 @@ export async function startShopCheckout(input: {
     await input.sessionEvent(p.orderId, p.sessionId, 'release');
   }
 
-  const order = await input.openOrder(input.lines);
+  const handlingCents = Number.isInteger(input.handlingCents) && input.handlingCents > 0 ? input.handlingCents : 0;
+  const order = await input.openOrder(input.lines, handlingCents);
   const { successUrl, cancelUrl } = shopReturnUrls(order.id, input.origin, input.siteUrl);
   const form = (methods: string[]) =>
-    shopCheckoutForm({ orderId: order.id, orderNumber: order.number, userId: input.userId, email: input.email, lines: input.lines, successUrl, cancelUrl, paymentMethods: methods });
+    shopCheckoutForm({ orderId: order.id, orderNumber: order.number, userId: input.userId, email: input.email, lines: input.lines, handlingCents, successUrl, cancelUrl, paymentMethods: methods });
   let res = await stripe.create(form(input.paymentMethods));
   const cardOnly = input.paymentMethods.length === 1 && input.paymentMethods[0] === 'card';
   if (!res.ok && !cardOnly && isPaymentMethodError(res.status, res.error)) {

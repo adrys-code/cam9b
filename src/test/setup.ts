@@ -57,6 +57,7 @@ jest.mock('@/shop/api', () => {
     getShopSettings: jest.fn().mockResolvedValue(settings),
     saveShopSettings: jest.fn().mockResolvedValue(undefined),
     listCart: jest.fn().mockResolvedValue([]),
+    getShopHandlingFee: jest.fn().mockResolvedValue(0),
     addToCart: jest.fn().mockResolvedValue(undefined),
     setCartQuantity: jest.fn().mockResolvedValue(undefined),
     removeFromCart: jest.fn().mockResolvedValue(undefined),

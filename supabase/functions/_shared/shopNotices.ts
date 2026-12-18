@@ -33,7 +33,7 @@ async function claim(admin: SupabaseClient, orderId: string, notice: Notice): Pr
 
 async function load(admin: SupabaseClient, orderId: string) {
   const [{ data: order }, { data: lines }, { data: settings }] = await Promise.all([
-    admin.from('shop_orders').select('id, number, user_id, buyer_name, total_cents').eq('id', orderId).single(),
+    admin.from('shop_orders').select('id, number, user_id, buyer_name, total_cents, handling_cents').eq('id', orderId).single(),
     admin.from('shop_order_lines').select('product_name, model, color_name, size, photo, quantity, unit_price_cents').eq('order_id', orderId),
     admin.from('shop_settings').select('*').maybeSingle(),
   ]);
@@ -56,6 +56,7 @@ async function load(admin: SupabaseClient, orderId: string) {
       unitPriceCents: l.unit_price_cents,
       photo: l.photo,
     })),
+    handlingCents: order.handling_cents ?? 0,
     totalCents: order.total_cents,
     pickupPlace: settings?.pickup_place ?? 'La Masia de la Guineueta',
     pickupHours: (lang === 'es' ? settings?.pickup_hours_es : settings?.pickup_hours_ca) ?? 'Dimecres de 19 a 21 h',

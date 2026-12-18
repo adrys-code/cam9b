@@ -170,7 +170,10 @@ function PanelLine({ line }: { line: CartLine }) {
   );
 }
 
-/** «La teva comanda»: the cart's lines with − N +, the total and «Comprar · total» (to the cart page). */
+/**
+ * «La teva comanda»: the cart's lines with − N +, the handling fee («Despeses de gestió») when there
+ * is one, the total and «Comprar · total» (to the cart page).
+ */
 export function OrderPanel() {
   const { t } = useTranslation();
   const { role } = useAuth();
@@ -191,9 +194,15 @@ export function OrderPanel() {
           ))}
         </View>
       )}
+      {cart.handlingCents > 0 ? (
+        <View testID="order-panel-handling" style={styles.handlingRow}>
+          <Text style={styles.handlingText}>{t('shop.cart.handling')}</Text>
+          <Text style={styles.handlingText}>{formatCents(cart.handlingCents)}</Text>
+        </View>
+      ) : null}
       <View style={styles.totalRow}>
         <Text style={styles.total}>{t('shop.cart.total')}</Text>
-        <Text style={styles.total}>{formatCents(cart.totalCents)}</Text>
+        <Text style={styles.total}>{formatCents(cart.payCents)}</Text>
       </View>
       {role === 'anon' ? (
         <>
@@ -203,7 +212,7 @@ export function OrderPanel() {
         </>
       ) : (
         <Button
-          label={cart.count > 0 ? t('shop.panel.buy', { total: formatCents(cart.totalCents) }) : t('shop.panel.buyPlain')}
+          label={cart.count > 0 ? t('shop.panel.buy', { total: formatCents(cart.payCents) }) : t('shop.panel.buyPlain')}
           variant="accent"
           disabled={cart.count === 0}
           onPress={() => router.push('/botiga/carret')}
@@ -214,7 +223,7 @@ export function OrderPanel() {
   );
 }
 
-/** Phones and medium widths: «2 articles · 16,00 €» and «Comprar», pinned to the bottom. */
+/** Phones and medium widths: «2 articles · 16,00 €» (handling fee included) and «Comprar», pinned to the bottom. */
 export function OrderBar() {
   const { t } = useTranslation();
   const cart = useCart();
@@ -223,7 +232,7 @@ export function OrderBar() {
     <SafeAreaView edges={['bottom']} style={styles.barSafe}>
       <View style={styles.bar} testID="order-bar">
         <Text style={styles.barText} numberOfLines={1}>
-          {t('shop.panel.bar', { articles: t('shop.panel.articles', { count: cart.count }), total: formatCents(cart.totalCents) })}
+          {t('shop.panel.bar', { articles: t('shop.panel.articles', { count: cart.count }), total: formatCents(cart.payCents) })}
         </Text>
         <Button variant="accent" compact label={t('shop.panel.buyPlain')} onPress={() => router.push('/botiga/carret')} />
       </View>
@@ -247,6 +256,8 @@ const styles = StyleSheet.create({
   lineEnd: { alignItems: 'flex-end', gap: 4 },
   lineCtl: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   lineTotal: { fontFamily: fonts.bodySemiBold, fontSize: 14, color: colors.ink },
+  handlingRow: { flexDirection: 'row', justifyContent: 'space-between' },
+  handlingText: { fontFamily: fonts.body, fontSize: 14, lineHeight: 18, color: colors.ink },
   totalRow: { flexDirection: 'row', justifyContent: 'space-between', borderTopWidth: 1, borderTopColor: colors.ink, paddingTop: 12 },
   total: { fontFamily: fonts.display, fontSize: 22, lineHeight: 26, color: colors.ink },
   note: { fontFamily: fonts.body, fontSize: 13, lineHeight: 18, color: colors.sub },

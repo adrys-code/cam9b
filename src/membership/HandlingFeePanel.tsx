@@ -14,8 +14,9 @@ import { eurosToCents, formatEuros, getHandlingFee, setHandlingFee } from './fee
 const MAX_CENTS = 10000;
 
 /**
- * Tresoreria → Quotes: the optional handling fee added to online fee payments as its own Checkout
- * line («Despeses de gestió»). 0 = none (the default). Only used when Stripe is configured.
+ * Tresoreria → Quotes: the optional handling fee («Despeses de gestió») added to Botiga orders paid
+ * online, as its own line of the order (shown in the cart before paying, and in the order's total).
+ * Never added to the membership fee. 0 = none (the default).
  */
 export function HandlingFeePanel() {
   const { t } = useTranslation();

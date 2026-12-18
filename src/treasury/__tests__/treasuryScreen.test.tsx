@@ -456,10 +456,13 @@ describe('Quotes', () => {
     expect(screen.getByText('Pagada el 11/01/2026')).toBeTruthy();
   });
 
-  it('sets the handling fee for online payments (none by default)', async () => {
+  it('sets the handling fee for Botiga orders paid online (none by default)', async () => {
     mockParams = { s: 'quotes' };
     await render(<TreasuryScreen />);
-    expect(await screen.findByText('Despeses de gestió del pagament online: Sense despeses')).toBeTruthy();
+    expect(await screen.findByText('Despeses de gestió de les comandes de la Botiga: Sense despeses')).toBeTruthy();
+    expect(
+      screen.getByText("Quan algú paga una comanda de la Botiga online, s'afegeixen com a línia a part («Despeses de gestió»). 0 € = sense despeses."),
+    ).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Canvia les despeses' }));
     await fireEvent.changeText(screen.getByLabelText('Import (€)'), '200');
     await fireEvent.press(screen.getByRole('button', { name: 'Desa les despeses' }));
@@ -469,7 +472,7 @@ describe('Quotes', () => {
     await fireEvent.changeText(screen.getByLabelText('Import (€)'), '1,50');
     await fireEvent.press(screen.getByRole('button', { name: 'Desa les despeses' }));
     await waitFor(() => expect(setHandlingFee).toHaveBeenCalledWith(150));
-    expect(await screen.findByText('Despeses de gestió del pagament online: 1,50 €')).toBeTruthy();
+    expect(await screen.findByText('Despeses de gestió de les comandes de la Botiga: 1,50 €')).toBeTruthy();
     expect(screen.getByText('Despeses de gestió desades.')).toBeTruthy();
   });
 });

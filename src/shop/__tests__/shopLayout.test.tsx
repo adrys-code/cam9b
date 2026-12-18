@@ -6,7 +6,7 @@ import ShopScreen from '@/app/botiga';
 import ProductScreen from '@/app/botiga/[slug]';
 import { useAuth } from '@/auth/AuthProvider';
 import { initI18n } from '@/i18n';
-import { addToCart, getProduct, listCart, listCategories, listProducts, removeFromCart, setCartQuantity, type CartLine } from '@/shop/api';
+import { addToCart, getProduct, getShopHandlingFee, listCart, listCategories, listProducts, removeFromCart, setCartQuantity, type CartLine } from '@/shop/api';
 import type { ShopCategory } from '@/shop/categories';
 import { CartDrawerHost } from '@/shop/CartDrawer';
 import { CartProvider, useCart } from '@/shop/CartProvider';
@@ -101,6 +101,7 @@ beforeEach(() => {
   (listCategories as jest.Mock).mockResolvedValue([roba, muntanya]);
   (getProduct as jest.Mock).mockResolvedValue(polar);
   (listCart as jest.Mock).mockImplementation(async () => cart.map((l) => ({ ...l })));
+  (getShopHandlingFee as jest.Mock).mockResolvedValue(0);
   (addToCart as jest.Mock).mockImplementation(async (item: CartItem) => {
     const l = cart.find((x) => same(x, item));
     if (l) l.quantity += item.quantity;
@@ -234,6 +235,70 @@ describe('listing', () => {
     expect(within(bar).getByText('2 articles · 16,00 €')).toBeTruthy();
     await fireEvent.press(within(bar).getByRole('button', { name: 'Comprar' }));
     expect(mockPush).toHaveBeenCalledWith('/botiga/carret');
+  });
+});
+
+describe('handling fee («Despeses de gestió»)', () => {
+  beforeEach(() => (getShopHandlingFee as jest.Mock).mockResolvedValue(500));
+
+  it('«La teva comanda» shows it as a row and adds it to the total and to «Comprar»', async () => {
+    cart = [{ productId: 'p-buf', model: '', color: '', size: '', quantity: 1, product: buf }];
+    await render(withCart(<ShopScreen />));
+    expect(await within(panel()).findByRole('button', { name: 'Comprar · 13,00 €' })).toBeTruthy();
+    const row = within(panel()).getByTestId('order-panel-handling');
+    expect(within(row).getByText('Despeses de gestió')).toBeTruthy();
+    expect(within(row).getByText('5,00 €')).toBeTruthy();
+    expect(within(panel()).getByText('13,00 €')).toBeTruthy();
+  });
+
+  it('the phones\' bottom bar counts it in the total', async () => {
+    mockWidth = 390;
+    cart = [{ productId: 'p-buf', model: '', color: '', size: '', quantity: 2, product: buf }];
+    await render(withCart(<ShopScreen />));
+    expect(await within(await screen.findByTestId('order-bar')).findByText('2 articles · 21,00 €')).toBeTruthy();
+  });
+
+  it('the cart page shows it next to «Recollida», and «Pagar» charges it', async () => {
+    cart = [
+      { productId: 'p-polar', model: 'Home', color: 'gris', size: 'M', quantity: 2, product: polar },
+      { productId: 'p-buf', model: '', color: '', size: '', quantity: 1, product: buf },
+    ];
+    await render(withCart(<CartScreen />));
+    await waitFor(() => expect(screen.getByTestId('cart-pay').props.accessibilityLabel).toBe('Pagar · 83,00 €'));
+    const sum = screen.getByTestId('cart-summary');
+    const row = within(sum).getByTestId('cart-summary-handling');
+    expect(within(row).getByText('Despeses de gestió')).toBeTruthy();
+    expect(within(row).getByText('5,00 €')).toBeTruthy();
+    expect(within(sum).getByText('83,00 €')).toBeTruthy();
+  });
+
+  it('the header drawer\'s total includes it', async () => {
+    cart = [{ productId: 'p-buf', model: '', color: '', size: '', quantity: 1, product: buf }];
+    function Opener() {
+      const { openDrawer } = useCart();
+      return <Text onPress={openDrawer}>open-drawer</Text>;
+    }
+    await render(withCart(<Opener />));
+    await fireEvent.press(screen.getByText('open-drawer'));
+    const drawer = await screen.findByTestId('cart-drawer');
+    expect(await within(drawer).findByText('13,00 €')).toBeTruthy();
+    expect(within(drawer).getByText('Despeses de gestió')).toBeTruthy();
+  });
+
+  it('an empty cart shows no fee and a 0 total', async () => {
+    await render(withCart(<ShopScreen />));
+    expect(await within(panel()).findByText('Encara no hi ha res.')).toBeTruthy();
+    await waitFor(() => expect(getShopHandlingFee).toHaveBeenCalled());
+    expect(within(panel()).queryByText('Despeses de gestió')).toBeNull();
+    expect(within(panel()).getByText('0,00 €')).toBeTruthy();
+  });
+
+  it('with no fee set there is no row', async () => {
+    (getShopHandlingFee as jest.Mock).mockResolvedValue(0);
+    cart = [{ productId: 'p-buf', model: '', color: '', size: '', quantity: 1, product: buf }];
+    await render(withCart(<CartScreen />));
+    await waitFor(() => expect(screen.getByTestId('cart-pay').props.accessibilityLabel).toBe('Pagar · 8,00 €'));
+    expect(screen.queryByText('Despeses de gestió')).toBeNull();
   });
 });
 

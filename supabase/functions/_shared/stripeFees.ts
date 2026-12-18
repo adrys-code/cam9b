@@ -9,8 +9,9 @@
 //
 // The amount is always computed here, on the server, from the same catalogue the app shows (the
 // year's club quota and licence prices, set in Tresoreria: membership_fee_years + licence_prices,
-// see licenceCatalogue.ts) plus the handling fee admins set in Tresoreria. The client never sends
-// an amount.
+// see licenceCatalogue.ts). The client never sends an amount. The handling fee («Despeses de
+// gestió», set in Tresoreria) is charged only on Botiga orders (stripeShop.ts): fee-checkout passes
+// handlingFeeCents = 0, so the breakdown's handlingCents is 0 (the field stays for older payments).
 import { choiceOf, priceOf, type Catalogue, type Federation, type LicenceCode } from './licenceCatalogue.ts';
 
 /** Marks our sessions (metadata.kind) so the webhook ignores any other payment on the account. */
@@ -84,7 +85,8 @@ export function openFeeYear(rows: { year: number }[] | null | undefined): number
 
 /**
  * What a member owes for `year` (the open year; null = none open), as Checkout line items: «Quota CAM 9B <year>», the licence's
- * federation part when they chose one, and «Despeses de gestió» when the handling fee is > 0.
+ * federation part when they chose one, and «Despeses de gestió» when `handlingFeeCents` is > 0
+ * (fee-checkout always passes 0 now: the handling fee applies to Botiga orders only).
  * Nothing to pay when the fee is already ticked, a SEPA payment is processing, the year has no
  * catalogue (no club quota or licence prices in Tresoreria), or the member has not chosen for
  * the year yet (no licence row: never assume "club fee only").

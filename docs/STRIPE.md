@@ -12,9 +12,10 @@ de la sesión y del pago de Stripe, y el desglose del importe. En Tresoreria eso
   Checkout) y `stripe-webhook` (pública, `--no-verify-jwt`: solo acepta peticiones con una firma de
   Stripe válida). Las despliega el workflow Deploy al hacer merge a `main`.
 - **Importe**: siempre calculado en el servidor, nunca lo manda la app. Es lo mismo que muestra la
-  ficha de soci: quota CAM 9B + parte de la federación de la llicència elegida para el año, y, si es
-  mayor que 0, una línea aparte «Despeses de gestió» con el importe que fijan los admins en
-  Tresoreria → Quotes (por defecto 0). Todos los precios se editan en Tresoreria → Quotes, por año:
+  ficha de soci: quota CAM 9B + parte de la federación de la llicència elegida para el año. **Sin
+  «Despeses de gestió»**: desde el 2026-12 solo se cobran en las comandas de la Botiga (ver abajo);
+  `fee-checkout` pasa siempre 0 y el desglose guarda `handling_cents = 0`. Todos los precios se
+  editan en Tresoreria → Quotes, por año:
   - **Quota CAM 9B** = el importe de la quota del año (`membership_fee_years.amount_cents`), el
     mismo que cuentan las marcas manuales. Una sola fuente: ya no hay que igualarlos a mano.
   - **Llicències** = «Preus de les llicències <any>» (tabla `licence_prices`: año, federación FEEC/
@@ -33,7 +34,7 @@ de la sesión y del pago de Stripe, y el desglose del importe. En Tresoreria eso
   (el 2026 tampoco: nunca tuvo precios de llicència, así que sale el estado sin botón); los marca un
   admin en Quotes.
 - **La llicència es de paso**: quien se federa paga quota + llicència en un solo pago, pero el club
-  solo se queda la quota (y las «Despeses de gestió»); la parte de la llicència (con la habilitació
+  solo se queda la quota (y las «Despeses de gestió» de los pagos antiguos que las llevaban); la parte de la llicència (con la habilitació
   FEDME si toca) la cobra para la federación y luego la paga a la FEEC o a la FEDME. El desglose
   (quota, llicència con federación y código, despeses) se fija en la sesión de Checkout al crearla
   (metadata) y se guarda con el pago (`membership_fees.stripe_club_cents`, `stripe_licence_cents`,
@@ -80,6 +81,16 @@ hay que tocar nada en Stripe**.
   reintenta solo con tarjeta). Metadata: `kind = shop_order`, `order_id`, `user_id`. Antes caduca las
   sesiones abiertas de comandas anteriores del mismo usuario; si una ya se pagó o está en trámite,
   responde 409 (`paid` / `processing`).
+- **«Despeses de gestió»**: el importe único que fijan los admins en Tresoreria → Quotes
+  (`payment_settings.handling_fee_cents`, por defecto 0) se cobra en cada comanda de la Botiga, si
+  es mayor que 0, como última línea de Checkout «Despeses de gestió». `shop-checkout` lo lee una vez
+  y lo pasa a `shop_open_order(..., p_handling_cents)` y al formulario de Checkout: la comanda lo
+  guarda en `shop_orders.handling_cents` y su `total_cents` = líneas + despeses, así que el
+  `amount_total` de Stripe coincide con el total y `record_shop_payment` no la devuelve. El cliente
+  lo ve antes de pagar (carrito, «La teva comanda», barra inferior, cajón del carrito) con
+  `shop_handling_fee()` (anon y authenticated; `payment_settings` sigue siendo solo para admins), y
+  luego en la página de la comanda y en el correo «Comanda rebuda». En Tresoreria la comanda cuenta
+  entera (`treasury_shop_income`, despeses incluidas).
 - **Webhook**: `stripe-webhook` mira `metadata.kind` después de verificar la firma; las sesiones
   `shop_order` van a `handleShopEvent` (`_shared/stripeShop.ts`) y las demás siguen el camino de la
   quota. `record_shop_payment` marca la comanda como pagada una sola vez (los reintentos no hacen

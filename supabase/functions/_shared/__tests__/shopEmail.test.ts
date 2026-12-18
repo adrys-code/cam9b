@@ -30,6 +30,17 @@ it('«Comanda rebuda» lists what was paid, the total and the lead time', () => 
   expect(m.html).toContain('Comanda rebuda #B-0007');
 });
 
+it('lists the handling fee before the total when the order had one, so the lines add up', () => {
+  const withFee = { ...DATA, handlingCents: 500, totalCents: 5600 };
+  const ca = buildShopEmail('paid_buyer', 'ca', withFee, SITE);
+  expect(ca.text).toContain('Buf Rocobloc ×2 — 16,00 €\nDespeses de gestió — 5,00 €\nTotal: 56,00 €');
+  expect(ca.html).toContain('Despeses de gestió');
+  expect(buildShopEmail('paid_buyer', 'es', withFee, SITE).text).toContain('Gastos de gestión — 5,00 €\nTotal: 56,00 €');
+  // Lists with quantities only (pickup notices) do not show it.
+  expect(buildShopEmail('ready', 'ca', withFee, SITE).text).not.toContain('Despeses de gestió');
+  expect(buildShopEmail('paid_buyer', 'ca', DATA, SITE).text).not.toContain('Despeses de gestió');
+});
+
 it('«Nova comanda» goes to the admins with the link to Admin › Botiga', () => {
   const m = buildShopEmail('paid_admin', 'ca', DATA, SITE);
   expect(m.subject).toBe('CAM 9B · Adrian · Nova comanda #B-0007 · 51,00 €');
