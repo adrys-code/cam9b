@@ -148,7 +148,8 @@
     "chips": {
       "member": "Soci",
       "admin": "Admin",
-      "user": "Usuari"
+      "user": "Usuari",
+      "requestSent": "Sol·licitud enviada"
     },
     "photo": "Foto de perfil",
     "session": "Sessió",

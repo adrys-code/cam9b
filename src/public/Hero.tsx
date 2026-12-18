@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { useAuth } from '@/auth/AuthProvider';
+import { usePendingRequest } from '@/membership/usePendingRequest';
 import { sectionPhotoUrl } from '@/sections/api';
 import { EditableSection } from '@/sections/EditableSection';
 import { sidePhotos } from '@/sections/model';
@@ -22,6 +23,7 @@ import { useViewportWidth, useWide } from './useWide';
 export function Hero() {
   const { t } = useTranslation();
   const { role } = useAuth();
+  const requestSent = usePendingRequest();
   const width = useViewportWidth();
   const wide = useWide();
   const gutter = clamp(layout.gutter[0], layout.gutter[1], layout.gutter[2], width);
@@ -69,7 +71,7 @@ export function Hero() {
               ) : null}
               <View style={styles.ctas}>
                 <ButtonLink href="/calendari" label={t('public.ctaOutings')} variant={onInk ? 'paper' : main} />
-                {role === 'member' || role === 'admin' ? null : (
+                {role === 'member' || role === 'admin' || requestSent ? null : (
                   <Button
                     label={t('public.ctaJoin')}
                     variant={second}

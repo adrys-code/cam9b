@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useAuth } from '@/auth/AuthProvider';
+import { usePendingRequest } from '@/membership/usePendingRequest';
 import { EventCard } from '@/events/EventCard';
 import { listUpcoming } from '@/events/api';
 import { useLoader } from '@/lib/useLoader';
@@ -206,6 +207,7 @@ export function JoinBand() {
   const { t } = useTranslation();
   const { role } = useAuth();
   const member = role === 'member' || role === 'admin';
+  const requestSent = usePendingRequest();
   return (
     <EditableSection address="portada/vine">
       {(c) => {
@@ -225,7 +227,7 @@ export function JoinBand() {
                 )}
                 <SectionParagraphs c={c} style={styles.p} />
                 <View style={styles.ctas}>
-                  {member ? null : <Button label={t('public.ctaJoin')} variant={main} onPress={() => router.push(role === 'anon' ? '/register?join=1' : '/membership')} />}
+                  {member || requestSent ? null : <Button label={t('public.ctaJoin')} variant={main} onPress={() => router.push(role === 'anon' ? '/register?join=1' : '/membership')} />}
                   <ButtonLink href="/calendari" label={t('public.ctaOutings')} variant={second} />
                 </View>
               </Cell>

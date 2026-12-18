@@ -5,6 +5,7 @@ import { Image, Modal, Platform, Pressable, StyleSheet, Text, View, type TextSty
 
 import { useAuth } from '@/auth/AuthProvider';
 import { type Language } from '@/i18n';
+import { usePendingRequest } from '@/membership/usePendingRequest';
 import { avatarUrl, initialsFor } from '@/profile/avatarUrl';
 import { CartButton } from '@/shop/CartDrawer';
 import { colors, fonts, radius, space, tracking } from '@/theme/tokens';
@@ -238,6 +239,7 @@ export function PublicHeader() {
     </View>
   );
 
+  const requestSent = usePendingRequest();
   const ctaLabel = member ? t('nav.create') : t('public.ctaJoin');
   // A phone bar fits the short wording ("Fes-te soci") beside the language switch and the menu button.
   const barCtaLabel = member || bar.wordmark ? ctaLabel : t('public.ctaJoinShort');
@@ -245,7 +247,8 @@ export function PublicHeader() {
     close();
     router.push(member ? '/events/new' : role === 'anon' ? '/register?join=1' : '/membership');
   };
-  const cta = <Button label={barCtaLabel} variant={member ? 'outline' : 'accent'} compact onPress={ctaGo} style={compact ? styles.barCta : undefined} />;
+  // A sent request (pending): no «Vull ser soci», it would only lead back to it.
+  const cta = !member && requestSent ? null : <Button label={barCtaLabel} variant={member ? 'outline' : 'accent'} compact onPress={ctaGo} style={compact ? styles.barCta : undefined} />;
 
   const langs = (
     <View style={styles.langs} accessibilityRole="radiogroup" accessibilityLabel={t('common.language')}>

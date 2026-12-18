@@ -7,6 +7,7 @@ import { useAuth, type Profile, type Role } from '@/auth/AuthProvider';
 import { FeeCardView, FeeSummary, useFee, type FeeState } from '@/membership/FeeCard';
 import { LicenceSection } from '@/membership/LicenceSection';
 import { MemberFormSection } from '@/membership/MemberFormSection';
+import { usePendingRequest } from '@/membership/usePendingRequest';
 import { AdminNoticeSettings } from '@/profile/AdminNoticeSettings';
 import { saveOwnAvatar, useAvatarEditor } from '@/profile/AvatarPicker';
 import { LanguageSetting } from '@/profile/LanguageSetting';
@@ -17,6 +18,7 @@ import { PushToggle } from '@/profile/PushToggle';
 import { colors, space } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
+import { Chip } from '@/ui/Chip';
 import { MonoLabel } from '@/ui/MonoLabel';
 import { Screen } from '@/ui/Screen';
 import { MyOrders } from '@/shop/MyOrders';
@@ -60,6 +62,7 @@ function ProfileBody({
 }) {
   const { t } = useTranslation();
   const { session, refreshProfile, signOut } = useAuth();
+  const requestSent = usePendingRequest();
   const params = useLocalSearchParams<{ tab?: string }>();
   const tabs = profileTabs(role, { push: Platform.OS === 'android' || Platform.OS === 'web', fee: !fee?.noYear });
   const [chosen, setChosen] = useState<ProfileTab>(() => initialTab(tabs, params.tab, paymentResult));
@@ -71,7 +74,6 @@ function ProfileBody({
     name: profile.full_name,
     onSave: saveOwnAvatar(profile, refreshProfile),
   });
-  const member = !!fee;
 
   return (
     <Screen maxWidth={MAX_WIDTH}>
@@ -83,7 +85,11 @@ function ProfileBody({
           fee ? (
             <FeeSummary fee={fee} />
           ) : role === 'user' ? (
-            <Button label={t('nav.membership')} variant="accent" compact onPress={() => router.push('/membership')} />
+            requestSent ? (
+              <Chip kind="outline" size="md" label={t('profile.chips.requestSent')} />
+            ) : (
+              <Button label={t('nav.membership')} variant="accent" compact onPress={() => router.push('/membership')} />
+            )
           ) : null
         }
       />
@@ -101,24 +107,8 @@ function ProfileBody({
 
       {tab === 'fitxa' ? (
         <>
-          {member ? (
-            // Name and phone live in the club's form for socis: edited here only.
-            <MemberFormSection
-              compact
-              userId={profile.id}
-              profile={profile}
-              email={session?.user.email}
-              onSaved={async () => {
-                await refreshProfile();
-              }}
-            />
-          ) : (
-            <View style={styles.pane}>
-              <MonoLabel>{t('profile.contactTitle')}</MonoLabel>
-              {/* Keyed by name and phone: a save elsewhere starts it again from them. */}
-              <ProfileForm key={`${profile.full_name}|${profile.phone ?? ''}`} part="contact" profile={profile} onSaved={refreshProfile} />
-            </View>
-          )}
+          {/* The club's form, the same for everyone (socis and not yet): name and phone live in it. */}
+          <MemberFormSection compact userId={profile.id} profile={profile} email={session?.user.email} onSaved={refreshProfile} />
           {/* Everyone keeps their own federation licence number and expiry up to date. */}
           <View style={styles.pane}>
             <MonoLabel>{t('profile.licenceTitle')}</MonoLabel>

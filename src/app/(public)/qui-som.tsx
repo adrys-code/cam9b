@@ -5,6 +5,7 @@ import { Image } from 'expo-image';
 import { Image as RNImage, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useAuth } from '@/auth/AuthProvider';
+import { usePendingRequest } from '@/membership/usePendingRequest';
 import { siteAsset } from '@/lib/siteAsset';
 import { HistorySection, HowWeWork, RockStrip } from '@/public/ClubSections';
 import { ABOUT_PHOTOS } from '@/public/sitePhotos';
@@ -30,6 +31,7 @@ export default function QuiSomScreen() {
   const { role } = useAuth();
   const width = useViewportWidth();
   const member = role === 'member' || role === 'admin';
+  const requestSent = usePendingRequest();
   const items = t('aboutPage.do', { returnObjects: true }) as Item[];
   const alts = t('aboutPage.photos', { returnObjects: true }) as string[];
   const gap = clamp(16, 2, 24, width);
@@ -122,7 +124,7 @@ export default function QuiSomScreen() {
                 <Cell basis={380} style={{ gap: 20, maxWidth: 560 }}>
                   <SectionParagraphs c={c} style={styles.p} />
                   <View style={styles.ctas}>
-                    {member ? null : (
+                    {member || requestSent ? null : (
                       <Button label={t('public.ctaJoin')} variant={main} onPress={() => router.push(role === 'anon' ? '/register?join=1' : '/membership')} />
                     )}
                     <ButtonLink href="/calendari" label={t('public.ctaOutings')} variant={second} />
