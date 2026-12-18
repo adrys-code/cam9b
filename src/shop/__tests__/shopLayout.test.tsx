@@ -316,6 +316,10 @@ describe('cart page', () => {
     await render(withCart(<Opener />));
     await fireEvent.press(screen.getByText('open-drawer'));
     const drawer = await screen.findByTestId('cart-drawer');
+    // «Carret» as the title and the count in words, not «Carret · 1».
+    expect(within(drawer).getByText('Carret')).toBeTruthy();
+    expect(within(drawer).getByText('1 article')).toBeTruthy();
+    expect(within(drawer).queryByText(/Carret · /)).toBeNull();
     await fireEvent.press(await within(drawer).findByRole('button', { name: 'Elimina Buf Rocobloc' }));
     await waitFor(() => expect(removeFromCart).toHaveBeenCalledWith(expect.objectContaining({ productId: 'p-buf' })));
   });

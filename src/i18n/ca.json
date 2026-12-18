@@ -1685,7 +1685,8 @@
     "cart": {
       "title": "Carret",
       "accent": "revisa i paga",
-      "count": "Carret · {{count}}",
+      "items_one": "{{count}} article",
+      "items_other": "{{count}} articles",
       "button": "Carret",
       "buttonWithCount": "Carret, {{count}} productes",
       "empty": "El carret és buit.",
