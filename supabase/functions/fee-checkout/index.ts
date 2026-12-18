@@ -8,7 +8,8 @@
 // read here: the app never sends a year) and the amount is computed here from that year's club
 // quota (membership_fee_years.amount_cents) and licence prices (licence_prices), both set in
 // Tresoreria; never sent by the app. No handling fee here: «Despeses de gestió» applies only to
-// Botiga orders (shop-checkout), so the fee's breakdown always has handlingCents = 0. The payment is recorded by stripe-webhook. See docs/STRIPE.md.
+// Botiga orders (shop-checkout), so the fee's breakdown always has handlingCents = 0. The payment
+// is recorded by stripe-webhook. See docs/STRIPE.md.
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 
 import { catalogueFromRows } from '../_shared/licenceCatalogue.ts';
