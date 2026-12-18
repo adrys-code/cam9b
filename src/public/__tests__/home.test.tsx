@@ -132,7 +132,7 @@ describe('public home (ca)', () => {
       .getAllByText(/./)
       .map((n) => n.props.children as string)
       .filter((w) => w !== '✕');
-    expect(words).toEqual(['Escalada', 'Alpinisme', 'Barranquisme', 'Senderisme', 'Esquí', 'Trail run']);
+    expect(words).toEqual(['Escalada', 'Alpinisme', 'Senderisme', 'Esquí', 'Trail run']);
   });
 
   it('links to the club Instagram, also from every photo tile', async () => {
@@ -180,6 +180,6 @@ describe('public home (es)', () => {
       .getAllByText(/./)
       .map((n) => n.props.children as string)
       .filter((w) => w !== '✕');
-    expect(words).toEqual(['Escalada', 'Alpinismo', 'Barranquismo', 'Senderismo', 'Esquí', 'Trail run']);
+    expect(words).toEqual(['Escalada', 'Alpinismo', 'Senderismo', 'Esquí', 'Trail run']);
   });
 });

@@ -51,7 +51,7 @@ describe('home on a phone', () => {
     mockWidth = 390;
     await render(<ActivityTicker />);
     const rows = screen.getAllByTestId('activity-ticker-row');
-    expect(rows.map(words)).toEqual([['Escalada', 'Alpinisme', 'Barranquisme'], ['Senderisme', 'Esquí', 'Trail run']]);
+    expect(rows.map(words)).toEqual([['Escalada', 'Alpinisme', 'Senderisme'], ['Esquí', 'Trail run']]);
     for (const row of rows) expect(row.props.style).toEqual(expect.objectContaining({ justifyContent: 'center' }));
   });
 
