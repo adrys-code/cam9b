@@ -96,8 +96,8 @@ export default function TreasuryScreen() {
   // Llicències: each soci's licence choice for the year, with what they owe (the year's prices, set in Quotes).
   const fetchLedger = useCallback(async () => {
     if (section !== 'llicencies' || year === null) return undefined;
-    const [members, licences, catalogue] = await Promise.all([listMembersWithFees(year), listLicences(year), getCatalogue(year)]);
-    return licenceLedger(year, members, licences, catalogue);
+    const [members, licences, catalogue, allFeeYears] = await Promise.all([listMembersWithFees(year), listLicences(year), getCatalogue(year), listFeeYears()]);
+    return licenceLedger(year, members, licences, catalogue, allFeeYears.find((f) => f.year === year)?.amountCents ?? null);
   }, [section, year]);
   const { data: ledger } = useLoader(fetchLedger);
   // …and the licence parts paid online with the fee: collected for FEEC/FEDME, not club income.

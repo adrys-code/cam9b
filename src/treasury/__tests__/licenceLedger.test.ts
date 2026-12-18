@@ -33,22 +33,35 @@ it('splits what each soci owes into federation part and club fee, with totals', 
     ['Ada', 8090, 3000, 11090, true],
     ['Biel', 0, 3000, 3000, false],
     ['Cesc', 8155, 3000, 11155, false],
-    ['Dani', 0, 0, 0, false],
+    // No licence chosen yet: still owes the club fee.
+    ['Dani', 0, 3000, 3000, false],
   ]);
   expect(l.totals).toEqual({
     members: 4,
     undecided: 1,
-    clubCents: 9000,
+    clubCents: 12000,
     federationCents: { feec: 8090, fedme: 8155 },
-    totalCents: 25245,
+    totalCents: 28245,
     paidCents: 11090,
   });
 });
 
-it('has no amounts for a year without a catalogue', () => {
+it('has no amounts for a year with neither licence prices nor a club fee', () => {
   const l = licenceLedger(2026, members, [], null);
   expect(l.hasPrices).toBe(false);
   expect(l.totals.totalCents).toBe(0);
+});
+
+it('a year with only the club fee (no licence prices, nobody chose): the fee counts, paid ones in «Ja pagat»', () => {
+  // 2026: 27 € in Quotes, no licence prices; Ada ticked as paid.
+  const l = licenceLedger(2026, members, [], null, 2700);
+  expect(l.rows.map((r) => [r.name, r.clubCents, r.totalCents, r.paid])).toEqual([
+    ['Ada', 2700, 2700, true],
+    ['Biel', 2700, 2700, false],
+    ['Cesc', 2700, 2700, false],
+    ['Dani', 2700, 2700, false],
+  ]);
+  expect(l.totals).toMatchObject({ clubCents: 10800, totalCents: 10800, paidCents: 2700, undecided: 4 });
 });
 
 it('exports a CSV with the totals last', () => {
@@ -63,8 +76,8 @@ it('exports a CSV with the totals last', () => {
   const lines = csv.slice(1).trim().split('\r\n');
   expect(lines[1]).toBe('Ada;FEEC B;80,90;30,00;110,90;sí');
   expect(lines[2]).toBe('Biel;Només quota;0,00;30,00;30,00;no');
-  expect(lines[4]).toBe('Dani;Sense triar;;;;no');
-  expect(lines[5]).toBe('Total;;162,45;90,00;252,45;110,90');
+  expect(lines[4]).toBe('Dani;Sense triar;0,00;30,00;30,00;no');
+  expect(lines[5]).toBe('Total;;162,45;120,00;282,45;110,90');
 });
 
 describe('licenceCollections', () => {
