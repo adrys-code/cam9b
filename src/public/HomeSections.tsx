@@ -61,14 +61,14 @@ export function TopStrip() {
   );
 }
 
-/** Below this width the six activities no longer fit on one line. */
+/** Below this width the activities no longer fit on one line. */
 const TICKER_ONE_LINE = 768;
 
-/** Escalada ✕ Alpinisme ✕ Barranquisme ✕ Senderisme ✕ Esquí ✕ Trail run */
+/** Escalada ✕ Alpinisme ✕ Senderisme ✕ Esquí ✕ Trail run */
 export function ActivityTicker() {
   const { t } = useTranslation();
   const width = useViewportWidth();
-  const words = (['climbing', 'mountaineering', 'canyoning', 'hiking', 'ski', 'trail'] as const).map((k) => t(`public.ticker.${k}`));
+  const words = (['climbing', 'mountaineering', 'hiking', 'ski', 'trail'] as const).map((k) => t(`public.ticker.${k}`));
   const size = clamp(18, 2, 26, width);
   const word = { fontFamily: fonts.condensedBold, fontSize: size, lineHeight: Math.round(size * 1.15), textTransform: 'uppercase', color: colors.ink, letterSpacing: size * 0.02 } as const;
   const line = (list: string[]) =>
