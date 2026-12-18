@@ -27,7 +27,10 @@ export type Order = {
   /** The buyer's role now (admins' list: soci / no soci); null when unknown. */
   buyerRole?: string | null;
   status: OrderStatus;
+  /** What was paid: the lines plus the handling fee. */
   totalCents: number;
+  /** The handling fee («Despeses de gestió») included in totalCents; 0 or absent = none. */
+  handlingCents?: number;
   createdAt: string;
   paidAt: string | null;
   orderedAt: string | null;

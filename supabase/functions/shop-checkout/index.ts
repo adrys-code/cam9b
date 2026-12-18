@@ -3,8 +3,10 @@
 // empty, has a product that is gone (`unavailable`) or a variant that no longer exists
 // (`invalid`), or an earlier payment was just made (`paid` / `processing`). 503 { enabled: false }
 // while STRIPE_SECRET_KEY / STRIPE_WEBHOOK_SECRET are not set. The cart is read here and priced
-// from shop_products (the app never sends a price). stripe-webhook records the payment. See
-// docs/STRIPE.md.
+// from shop_products (the app never sends a price), plus the handling fee set in Admin › Botiga
+// (payment_settings.handling_fee_cents) as its own line «Despeses de gestió»: read once here, it is
+// both the order's handling_cents (part of its total) and the Checkout line, so the payment matches
+// the order. stripe-webhook records the payment. See docs/STRIPE.md.
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 
 import { priceCart, productFromRow, type CartItem } from '../_shared/shopCatalogue.ts';
@@ -62,12 +64,13 @@ Deno.serve(async (req) => {
     const user = caller.user;
     if (!user) return json({ error: 'unauthorized' }, 401);
 
-    const [cart, profile, pending] = await Promise.all([
+    const [cart, profile, pending, settings] = await Promise.all([
       admin.from('shop_cart_items').select('product_id, model, color, size, quantity').eq('user_id', user.id).order('added_at'),
       admin.from('profiles').select('full_name').eq('id', user.id).maybeSingle(),
       admin.from('shop_orders').select('id, stripe_session_id').eq('user_id', user.id).eq('status', 'pending').not('stripe_session_id', 'is', null),
+      admin.from('payment_settings').select('handling_fee_cents').maybeSingle(),
     ]);
-    if (cart.error || profile.error || pending.error) throw cart.error ?? profile.error ?? pending.error;
+    if (cart.error || profile.error || pending.error || settings.error) throw cart.error ?? profile.error ?? pending.error ?? settings.error;
     const items: CartItem[] = (cart.data ?? []).map((r) => ({ productId: r.product_id, model: r.model, color: r.color, size: r.size, quantity: r.quantity }));
     const ids = [...new Set(items.map((i) => i.productId))];
     const products = ids.length
@@ -79,6 +82,7 @@ Deno.serve(async (req) => {
 
     const res = await startShopCheckout({
       lines: priced.lines,
+      handlingCents: settings.data?.handling_fee_cents ?? 0,
       pending: (pending.data ?? []).map((o) => ({ orderId: o.id, sessionId: o.stripe_session_id as string })),
       userId: user.id,
       email: user.email,
@@ -86,11 +90,12 @@ Deno.serve(async (req) => {
       siteUrl: Deno.env.get('SITE_URL'),
       paymentMethods: config.paymentMethods,
       stripe: stripeApi(config.secretKey),
-      openOrder: async (lines) => {
+      openOrder: async (lines, handlingCents) => {
         const { data: id, error } = await admin.rpc('shop_open_order', {
           p_user: user.id,
           p_buyer_name: profile.data?.full_name ?? '',
           p_lines: lines,
+          p_handling_cents: handlingCents,
         });
         if (error) throw error;
         const { data: order, error: readError } = await admin.from('shop_orders').select('id, number').eq('id', id).single();

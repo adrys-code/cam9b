@@ -365,14 +365,14 @@ isOneToOne: false
                   ]
                 },"shop_orders": {
                   Row: {
-                    "buyer_name": string,"cancelled_at": string | null,"created_at": string,"id": string,"number": number,"ordered_at": string | null,"paid_amount_cents": number | null,"paid_at": string | null,"paid_notified_at": string | null,"picked_up_at": string | null,"picked_up_notified_at": string | null,"ready_at": string | null,"ready_notified_at": string | null,"status": string,"stripe_payment_intent": string | null,"stripe_session_id": string | null,"total_cents": number,"user_id": string | null
+                    "buyer_name": string,"cancelled_at": string | null,"created_at": string,"handling_cents": number,"id": string,"number": number,"ordered_at": string | null,"paid_amount_cents": number | null,"paid_at": string | null,"paid_notified_at": string | null,"picked_up_at": string | null,"picked_up_notified_at": string | null,"ready_at": string | null,"ready_notified_at": string | null,"status": string,"stripe_payment_intent": string | null,"stripe_session_id": string | null,"total_cents": number,"user_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "buyer_name"?: string,"cancelled_at"?: string | null,"created_at"?: string,"id"?: string,"number"?: number,"ordered_at"?: string | null,"paid_amount_cents"?: number | null,"paid_at"?: string | null,"paid_notified_at"?: string | null,"picked_up_at"?: string | null,"picked_up_notified_at"?: string | null,"ready_at"?: string | null,"ready_notified_at"?: string | null,"status"?: string,"stripe_payment_intent"?: string | null,"stripe_session_id"?: string | null,"total_cents": number,"user_id"?: string | null
+                    "buyer_name"?: string,"cancelled_at"?: string | null,"created_at"?: string,"handling_cents"?: number,"id"?: string,"number"?: number,"ordered_at"?: string | null,"paid_amount_cents"?: number | null,"paid_at"?: string | null,"paid_notified_at"?: string | null,"picked_up_at"?: string | null,"picked_up_notified_at"?: string | null,"ready_at"?: string | null,"ready_notified_at"?: string | null,"status"?: string,"stripe_payment_intent"?: string | null,"stripe_session_id"?: string | null,"total_cents": number,"user_id"?: string | null
                   }
                   Update: {
-                    "buyer_name"?: string,"cancelled_at"?: string | null,"created_at"?: string,"id"?: string,"number"?: number,"ordered_at"?: string | null,"paid_amount_cents"?: number | null,"paid_at"?: string | null,"paid_notified_at"?: string | null,"picked_up_at"?: string | null,"picked_up_notified_at"?: string | null,"ready_at"?: string | null,"ready_notified_at"?: string | null,"status"?: string,"stripe_payment_intent"?: string | null,"stripe_session_id"?: string | null,"total_cents"?: number,"user_id"?: string | null
+                    "buyer_name"?: string,"cancelled_at"?: string | null,"created_at"?: string,"handling_cents"?: number,"id"?: string,"number"?: number,"ordered_at"?: string | null,"paid_amount_cents"?: number | null,"paid_at"?: string | null,"paid_notified_at"?: string | null,"picked_up_at"?: string | null,"picked_up_notified_at"?: string | null,"ready_at"?: string | null,"ready_notified_at"?: string | null,"status"?: string,"stripe_payment_intent"?: string | null,"stripe_session_id"?: string | null,"total_cents"?: number,"user_id"?: string | null
                   }
                   Relationships: [
                   ]
@@ -785,6 +785,9 @@ isOneToOne: false
 "shop_cart_add":
 { Args: { "p_color": string,"p_model": string,"p_product": string,"p_quantity": number,"p_size": string }; Returns: undefined
                            }
+"shop_handling_fee":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
 "shop_set_status":
 { Args: { "p_ids": string[],"p_status": string }; Returns: string[]
                            }

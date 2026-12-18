@@ -109,7 +109,7 @@ export async function getNewestPricedYear(): Promise<number | null> {
   return data?.[0]?.year ?? null;
 }
 
-/** The online payment's handling fee («Despeses de gestió», cents; 0 = none). Admins only. */
+/** The handling fee of Botiga orders paid online («Despeses de gestió», cents; 0 = none). Admins only. */
 export async function getHandlingFee(): Promise<number> {
   const { data, error } = await supabase.from('payment_settings').select('handling_fee_cents').maybeSingle();
   raise(error);

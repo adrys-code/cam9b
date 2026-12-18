@@ -1380,8 +1380,8 @@
       "memberConcept": "Quota soci {{year}} · {{name}}",
       "viaStripe": "Pagada online",
       "handling": {
-        "title": "Despeses de gestió del pagament online",
-        "help": "Quan un soci paga la quota online, s'afegeixen com a línia a part («Despeses de gestió»). 0 € = sense despeses.",
+        "title": "Despeses de gestió de la Botiga",
+        "help": "Quan algú paga una comanda de la Botiga online, s'afegeixen com a línia a part («Despeses de gestió»). 0 € = sense despeses.",
         "none": "Sense despeses",
         "edit": "Canvia les despeses",
         "save": "Desa les despeses",
@@ -1710,6 +1710,7 @@
       "oneSize": "Mida única",
       "articles": "Articles",
       "free": "Gratis",
+      "handling": "Despeses de gestió",
       "continue": "‹ Continuar comprant",
       "payNote": "Pagament amb targeta en una pàgina segura. Quan la comanda arribi t'avisarem per recollir-la a la Masia (temps d'entrega habitual: {{lead}})."
     },

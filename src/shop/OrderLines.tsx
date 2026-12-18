@@ -12,7 +12,8 @@ import { Price, ProductPhoto } from './parts';
 
 /**
  * «Què has comprat» on an order's page: each line as in the cart (photo, name, variant or «Mida
- * única», «N × preu», line total) and the order's total, at the prices it was paid at.
+ * única», «N × preu», line total), the handling fee («Despeses de gestió») when it had one, and the
+ * order's total, at the prices it was paid at.
  */
 export function OrderLines({ order }: { order: Order }) {
   const { t } = useTranslation();
@@ -35,6 +36,12 @@ export function OrderLines({ order }: { order: Order }) {
           </View>
         );
       })}
+      {(order.handlingCents ?? 0) > 0 ? (
+        <View testID="order-handling" style={styles.handlingRow}>
+          <Body>{t('shop.cart.handling')}</Body>
+          <Body>{formatCents(order.handlingCents ?? 0)}</Body>
+        </View>
+      ) : null}
       <View style={styles.totalRow}>
         <Text style={styles.total}>{t('shop.cart.total')}</Text>
         <Price size={22}>{formatCents(order.totalCents)}</Price>
@@ -51,6 +58,7 @@ const styles = StyleSheet.create({
   name: { fontFamily: fonts.condensed, fontSize: 16, lineHeight: 19, textTransform: 'uppercase', color: colors.ink },
   end: { alignItems: 'flex-end', gap: 2 },
   sub: { color: colors.sub, fontSize: 14 },
+  handlingRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: colors.hairline },
   totalRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', paddingTop: space.sm },
   total: { fontFamily: fonts.display, fontSize: 22, lineHeight: 26, textTransform: 'uppercase', color: colors.ink },
 });

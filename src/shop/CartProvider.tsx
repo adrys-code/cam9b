@@ -2,14 +2,19 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 
 import { useAuth } from '@/auth/AuthProvider';
 
-import { addToCart, listCart, removeFromCart, setCartQuantity, type CartItem, type CartLine } from './api';
+import { addToCart, getShopHandlingFee, listCart, removeFromCart, setCartQuantity, type CartItem, type CartLine } from './api';
 
 type CartState = {
   /** The signed-in user's cart (null while loading or signed out). */
   lines: CartLine[] | null;
   /** Units in the cart (the header badge). */
   count: number;
+  /** The lines' total (products only). */
   totalCents: number;
+  /** The handling fee («Despeses de gestió») this cart pays: 0 when there is none or the cart is empty. */
+  handlingCents: number;
+  /** What «Pagar» charges: the lines plus the handling fee. */
+  payCents: number;
   drawerOpen: boolean;
   /** "✓ Polar CAM 9B afegit al carret" right after adding, shown on top of the drawer. */
   added: string | null;
@@ -31,6 +36,8 @@ const NOOP_CART: CartState = {
   lines: null,
   count: 0,
   totalCents: 0,
+  handlingCents: 0,
+  payCents: 0,
   drawerOpen: false,
   added: null,
   openDrawer: () => undefined,
@@ -48,6 +55,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const [loaded, setLoaded] = useState<{ userId: string; lines: CartLine[] } | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [added, setAdded] = useState<string | null>(null);
+  const [fee, setFee] = useState(0);
 
   const reload = useCallback(async () => {
     if (!userId) return;
@@ -72,15 +80,31 @@ export function CartProvider({ children }: { children: ReactNode }) {
     };
   }, [userId]);
 
+  // The handling fee (set in Admin › Botiga), once per signed-in user: shown before paying.
+  useEffect(() => {
+    if (!userId) return;
+    let active = true;
+    getShopHandlingFee().then(
+      (cents) => active && setFee(cents),
+      () => undefined,
+    );
+    return () => {
+      active = false;
+    };
+  }, [userId]);
+
   const lines = userId && loaded?.userId === userId ? loaded.lines : null;
 
   const value = useMemo<CartState>(() => {
     const count = (lines ?? []).reduce((s, l) => s + l.quantity, 0);
     const totalCents = (lines ?? []).reduce((s, l) => s + (l.product?.active ? l.product.priceCents * l.quantity : 0), 0);
+    const handlingCents = (lines ?? []).length > 0 ? fee : 0;
     return {
       lines,
       count,
       totalCents,
+      handlingCents,
+      payCents: totalCents + handlingCents,
       drawerOpen: drawerOpen && !!userId,
       added,
       openDrawer: () => {
@@ -105,7 +129,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       },
       reload,
     };
-  }, [lines, drawerOpen, added, userId, reload]);
+  }, [lines, fee, drawerOpen, added, userId, reload]);
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
 }

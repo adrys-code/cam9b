@@ -120,15 +120,21 @@ export default function CartScreen() {
         <Body>{t('shop.cart.pickup')}</Body>
         <Body>{t('shop.cart.free')}</Body>
       </View>
+      {cart.handlingCents > 0 ? (
+        <View testID="cart-summary-handling" style={styles.row}>
+          <Body>{t('shop.cart.handling')}</Body>
+          <Body>{formatCents(cart.handlingCents)}</Body>
+        </View>
+      ) : null}
       <View style={[styles.row, styles.totalRow]}>
         <Text style={styles.total}>{t('shop.cart.total')}</Text>
-        <Text style={styles.total}>{formatCents(cart.totalCents)}</Text>
+        <Text style={styles.total}>{formatCents(cart.payCents)}</Text>
       </View>
       {broken ? <Notice tone="error">{t('shop.checkout.errors.unavailable')}</Notice> : null}
       {errorKey ? <Notice tone="error">{t(errorKey)}</Notice> : null}
       <Button
         testID="cart-pay"
-        label={t('shop.cart.pay', { total: formatCents(cart.totalCents) })}
+        label={t('shop.cart.pay', { total: formatCents(cart.payCents) })}
         variant="accent"
         loading={busy}
         disabled={busy || broken}

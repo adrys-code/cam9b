@@ -201,6 +201,17 @@ export async function saveShopSettings(s: ShopSettings, adminId: string): Promis
 }
 
 // ---------------------------------------------------------------------------------------------
+// Handling fee («Despeses de gestió»: set in Admin › Botiga, charged on every order paid online)
+// ---------------------------------------------------------------------------------------------
+
+/** The handling fee added to an order (cents, 0 = none). Anyone may read it; 0 if it cannot be read. */
+export async function getShopHandlingFee(): Promise<number> {
+  const { data, error } = await supabase.rpc('shop_handling_fee');
+  if (error || typeof data !== 'number' || !Number.isInteger(data) || data < 0) return 0;
+  return data;
+}
+
+// ---------------------------------------------------------------------------------------------
 // Cart (the signed-in user's own rows)
 // ---------------------------------------------------------------------------------------------
 
@@ -264,7 +275,7 @@ export async function startShopCheckout(): Promise<{ url: string; orderId: strin
 }
 
 const ORDER_COLUMNS =
-  'id, number, user_id, buyer_name, status, total_cents, created_at, paid_at, ordered_at, ready_at, picked_up_at';
+  'id, number, user_id, buyer_name, status, total_cents, handling_cents, created_at, paid_at, ordered_at, ready_at, picked_up_at';
 const LINE_COLUMNS = 'order_id, product_id, product_name, model, color, color_name, size, photo, quantity, unit_price_cents';
 
 type OrderRow = {
@@ -274,6 +285,7 @@ type OrderRow = {
   buyer_name: string;
   status: string;
   total_cents: number;
+  handling_cents: number;
   created_at: string;
   paid_at: string | null;
   ordered_at: string | null;
@@ -321,6 +333,7 @@ async function withLines(rows: OrderRow[], roles?: Map<string, string>): Promise
     buyerRole: r.user_id ? (roles?.get(r.user_id) ?? null) : null,
     status: r.status as OrderStatus,
     totalCents: r.total_cents,
+    handlingCents: r.handling_cents ?? 0,
     createdAt: r.created_at,
     paidAt: r.paid_at,
     orderedAt: r.ordered_at,

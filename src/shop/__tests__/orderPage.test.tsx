@@ -73,6 +73,22 @@ it('shows what was bought: each line with its variant, «N × preu», line total
   expect(within(box).getByText('85,00 €')).toBeTruthy();
 });
 
+it('shows the handling fee as its own row before the total', async () => {
+  (getOrder as jest.Mock).mockResolvedValue({ ...order, totalCents: 9000, handlingCents: 500 });
+  await render(<OrderScreen />);
+  const box = await screen.findByTestId('order-lines');
+  const row = within(box).getByTestId('order-handling');
+  expect(within(row).getByText('Despeses de gestió')).toBeTruthy();
+  expect(within(row).getByText('5,00 €')).toBeTruthy();
+  expect(within(box).getByText('90,00 €')).toBeTruthy();
+});
+
+it('shows no handling row when the order had none', async () => {
+  await render(<OrderScreen />);
+  const box = await screen.findByTestId('order-lines');
+  expect(within(box).queryByTestId('order-handling')).toBeNull();
+});
+
 it('shows the lines also while the payment is not confirmed', async () => {
   (getOrder as jest.Mock).mockResolvedValue({ ...order, status: 'pending' });
   await render(<OrderScreen />);

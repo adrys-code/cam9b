@@ -82,9 +82,15 @@ export function CartDrawerHost() {
             )}
           </ScrollView>
           <View style={styles.foot}>
+            {cart.handlingCents > 0 ? (
+              <View testID="cart-drawer-handling" style={styles.handlingRow}>
+                <Text style={styles.note}>{t('shop.cart.handling')}</Text>
+                <Text style={styles.note}>{formatCents(cart.handlingCents)}</Text>
+              </View>
+            ) : null}
             <View style={styles.totalRow}>
               <Text style={styles.total}>{t('shop.cart.total')}</Text>
-              <Text style={styles.total}>{formatCents(cart.totalCents)}</Text>
+              <Text style={styles.total}>{formatCents(cart.payCents)}</Text>
             </View>
             <Text style={styles.note}>{t('shop.cart.pickupFree')}</Text>
             <Button
@@ -154,6 +160,7 @@ const styles = StyleSheet.create({
   linePrice: { fontFamily: fonts.bodySemiBold, fontSize: 15, color: colors.ink },
   note: { fontFamily: fonts.body, fontSize: 13, lineHeight: 18, color: colors.sub },
   foot: { borderTopWidth: 1, borderTopColor: colors.ink, padding: 20, gap: 10, backgroundColor: colors.surface },
+  handlingRow: { flexDirection: 'row', justifyContent: 'space-between' },
   totalRow: { flexDirection: 'row', justifyContent: 'space-between' },
   total: { fontFamily: fonts.display, fontSize: 24, lineHeight: 28, color: colors.ink },
   cartBtn: { width: TAP, height: TAP, borderWidth: 1, borderColor: colors.ink, borderRadius: radius.control, alignItems: 'center', justifyContent: 'center', position: 'relative' },
